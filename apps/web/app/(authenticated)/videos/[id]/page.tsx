@@ -3,16 +3,21 @@
 import type { SceneStatus, VideoScene, VideoStatus } from "@framly/shared";
 import {
 	CheckCircle2,
+	ChevronLeft,
+	Download,
 	ImageIcon,
 	Loader2,
+	Plus,
 	RefreshCw,
 	Sparkles,
 	Video,
 	XCircle,
 } from "lucide-react";
-import { use, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { use, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
+import { Dialog, DialogContent } from "@/components/ui/Dialog";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Typography } from "@/components/ui/Typography";
 import { useVideoPolling } from "@/hooks/useVideoPolling";
@@ -114,48 +119,46 @@ function SceneCard({
 	index,
 	videoId,
 	showRegenerateImage,
+	isVideoPhase,
 	onRegenerationStart,
 	onRegenerationEnd,
+	onPreview,
 }: {
 	scene: VideoScene;
 	index: number;
 	videoId: string;
 	showRegenerateImage: boolean;
+	isVideoPhase: boolean;
 	onRegenerationStart: () => void;
 	onRegenerationEnd: () => void;
+	onPreview: (url: string, type: "image" | "video", label: string) => void;
 }) {
 	const [isRegenerating, setIsRegenerating] = useState(false);
-
-	// Détecte quand le backend a fini de régénérer (status quitte "generating_image")
-	const prevStatusRef = useRef(scene.status);
-	useEffect(() => {
-		const prev = prevStatusRef.current;
-		prevStatusRef.current = scene.status;
-		if (prev === "generating_image" && scene.status !== "generating_image") {
-			setIsRegenerating(false);
-			onRegenerationEnd();
-		}
-	}, [scene.status, onRegenerationEnd]);
 
 	const isActive =
 		isRegenerating ||
 		scene.status === "generating_image" ||
 		scene.status === "generating_video";
 
-	// Le statut DB "pending" + imageUrl = image générée, en attente de vidéo.
-	// On affiche "Prête" pour l'image phase plutôt que "En attente".
-	// Pendant une régénération, on force "generating_image" pour feedback visuel immédiat.
+	// Règles d'affichage :
+	// - Régénération en cours → "generating_image" (feedback immédiat)
+	// - Phase image, status "pending" + imageUrl → "done" (image prête, vidéo pas encore lancée)
+	// - Phase vidéo, status "done" sans videoUrl → "pending" (image ok, vidéo pas encore générée)
 	const effectiveStatus: SceneStatus = isRegenerating
 		? "generating_image"
-		: scene.status === "pending" && scene.imageUrl
+		: !isVideoPhase && scene.status === "pending" && scene.imageUrl
 			? "done"
-			: scene.status;
+			: isVideoPhase && scene.status === "done" && !scene.videoUrl
+				? "pending"
+				: scene.status;
 
 	async function handleRegenerateImage() {
 		setIsRegenerating(true);
 		onRegenerationStart();
 		try {
 			await apiClient.post(`/videos/${videoId}/scenes/${index}/regenerate-image`, {});
+			setIsRegenerating(false);
+			onRegenerationEnd();
 		} catch {
 			toast.error("Impossible de regénérer l'image.");
 			setIsRegenerating(false);
@@ -193,17 +196,25 @@ function SceneCard({
 					</div>
 				)}
 
-				{scene.videoUrl && (
-					<a
-						href={scene.videoUrl}
-						target="_blank"
-						rel="noreferrer"
+				{scene.videoUrl ? (
+					<button
+						type="button"
+						onClick={() => onPreview(scene.videoUrl as string, "video", `Scène ${index + 1}`)}
 						title="Voir le clip"
 						className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 hover:opacity-100 transition-opacity"
 					>
 						<Video className="h-6 w-6 text-white" />
-					</a>
-				)}
+					</button>
+				) : scene.imageUrl ? (
+					<button
+						type="button"
+						onClick={() => onPreview(scene.imageUrl as string, "image", `Scène ${index + 1}`)}
+						title="Voir l'image"
+						className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 hover:opacity-100 transition-opacity"
+					>
+						<ImageIcon className="h-6 w-6 text-white" />
+					</button>
+				) : null}
 			</div>
 
 			{/* Content — right */}
@@ -277,9 +288,21 @@ export default function VideoPage({
 	params: Promise<{ id: string }>;
 }) {
 	const { id } = use(params);
+	const router = useRouter();
 	const { video, error, triggerPoll } = useVideoPolling(id);
 	const [isValidatingImages, setIsValidatingImages] = useState(false);
 	const [regeneratingCount, setRegeneratingCount] = useState(0);
+	const [preview, setPreview] = useState<{ url: string; type: "image" | "video"; label: string } | null>(null);
+
+	function openPreview(url: string, type: "image" | "video", label: string) {
+		setPreview({ url, type, label });
+	}
+
+	useEffect(() => {
+		if (video?.status === "generating_videos" || video?.status === "assembling" || video?.status === "done") {
+			setIsValidatingImages(false);
+		}
+	}, [video?.status]);
 
 	function handleRegenerationStart() {
 		setRegeneratingCount((c) => c + 1);
@@ -287,6 +310,16 @@ export default function VideoPage({
 	}
 	function handleRegenerationEnd() {
 		setRegeneratingCount((c) => c - 1);
+		triggerPoll();
+	}
+
+	function handleRetry() {
+		const params = new URLSearchParams();
+		if (video) {
+			params.set("prompt", video.prompt);
+			params.set("template", video.template);
+		}
+		router.push(`/videos/new?${params.toString()}`);
 	}
 
 	async function handleGenerateVideos() {
@@ -320,6 +353,9 @@ export default function VideoPage({
 			</div>
 		);
 	}
+
+	const allScenesErrored =
+		video.scenes.length > 0 && video.scenes.every((s) => s.status === "error");
 
 	// Dériver l'état depuis les données réelles des scènes,
 	// pas uniquement depuis le statut vidéo (peut être en transit)
@@ -355,6 +391,84 @@ export default function VideoPage({
 					errorMessage: null,
 				}));
 
+	// ─── Layout "done" ───────────────────────────────────────────────────────────
+	if (video.status === "done") {
+		return (
+			<div className="flex flex-col gap-6 max-w-2xl mx-auto">
+				<div className="flex items-center gap-2">
+					<Stepper status={video.status} />
+					<CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+				</div>
+
+				{/* Player */}
+				{video.finalVideoUrl ? (
+					<div className="flex flex-col gap-3">
+						<video
+							src={video.finalVideoUrl}
+							controls
+							autoPlay
+							className="w-full rounded-2xl border shadow-sm"
+						>
+							<track kind="captions" />
+						</video>
+						<div className="flex gap-2">
+							<Button
+								variant="outline"
+								leftIcon={Plus}
+								onClick={() => router.push("/videos/new")}
+								className="flex-1"
+							>
+								Nouvelle vidéo
+							</Button>
+							<a href={video.finalVideoUrl} download target="_blank" rel="noreferrer" className="flex-1">
+								<Button leftIcon={Download} className="w-full">
+									Télécharger
+								</Button>
+							</a>
+						</div>
+					</div>
+				) : (
+					<div className="flex flex-col items-center gap-3 p-8 rounded-2xl border border-emerald-200 bg-emerald-50/40 dark:border-emerald-900 dark:bg-emerald-950/20 text-center">
+						<CheckCircle2 className="h-8 w-8 text-emerald-500" />
+						<Typography variant="h3">Vidéo générée</Typography>
+						<Typography color="muted" variant="sm">
+							La vidéo finale n'a pas pu être assemblée.
+						</Typography>
+						<Button leftIcon={Plus} onClick={() => router.push("/videos/new")}>
+							Nouvelle vidéo
+						</Button>
+					</div>
+				)}
+
+				{/* Scènes — secondaires */}
+				<details className="group">
+					<summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground transition-colors list-none flex items-center gap-1.5">
+						<span className="group-open:rotate-90 inline-block transition-transform">›</span>
+						Voir les {video.scenes.length} scènes
+					</summary>
+					<div className="flex flex-col gap-3 mt-3">
+						{video.scenes.map((scene, i) => (
+							<SceneCard
+								key={scene.id}
+								scene={scene}
+								index={i}
+								videoId={id}
+								showRegenerateImage={false}
+								isVideoPhase={false}
+								onRegenerationStart={handleRegenerationStart}
+								onRegenerationEnd={handleRegenerationEnd}
+								onPreview={openPreview}
+							/>
+						))}
+					</div>
+				</details>
+
+				<MediaPreviewModal preview={preview} onClose={() => setPreview(null)} />
+			</div>
+		);
+	}
+
+	// ─── Layout en cours / erreur ─────────────────────────────────────────────────
 	return (
 		<div className="flex flex-col gap-6 max-w-2xl mx-auto">
 			{/* Header */}
@@ -364,11 +478,10 @@ export default function VideoPage({
 					<Typography variant="h3" className="mt-1">
 						{isVideoPhase && video.status === "generating_videos" && "Génération des vidéos…"}
 						{video.status === "assembling" && "Assemblage final…"}
-						{video.status === "done" && "Vidéo terminée"}
 						{video.status === "error" && "Génération échouée"}
 						{isImagePhase && allImagesReady && "Images prêtes — valide pour continuer"}
 						{isImagePhase && !allImagesReady && "Génération des images…"}
-						{!isImagePhase && !isVideoPhase && video.status !== "done" && video.status !== "error" && "Démarrage…"}
+						{!isImagePhase && !isVideoPhase && video.status !== "error" && "Démarrage…"}
 					</Typography>
 					{isImagePhase && (
 						<Typography variant="sm" color="muted">
@@ -388,9 +501,6 @@ export default function VideoPage({
 				{(isVideoPhase) && (
 					<Loader2 className="h-5 w-5 animate-spin text-primary shrink-0" />
 				)}
-				{video.status === "done" && (
-					<CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
-				)}
 				{video.status === "error" && (
 					<XCircle className="h-5 w-5 text-destructive shrink-0" />
 				)}
@@ -405,8 +515,10 @@ export default function VideoPage({
 						index={i}
 						videoId={id}
 						showRegenerateImage={isImagePhase}
+						isVideoPhase={isVideoPhase}
 						onRegenerationStart={handleRegenerationStart}
 						onRegenerationEnd={handleRegenerationEnd}
+						onPreview={openPreview}
 					/>
 				))}
 			</div>
@@ -435,29 +547,63 @@ export default function VideoPage({
 				</div>
 			)}
 
-			{/* Final video */}
-			{video.status === "done" && video.finalVideoUrl && (
-				<div className="flex flex-col gap-3">
-					<Typography variant="sm" className="font-semibold">
-						Vidéo finale
+			{allScenesErrored && (
+				<div className="flex items-center justify-between p-4 rounded-xl border border-destructive/30 bg-destructive/5">
+					<Typography variant="sm" className="text-destructive">
+						Toutes les scènes ont échoué.
 					</Typography>
-					<video
-						src={video.finalVideoUrl}
-						controls
-						className="w-full max-w-xs mx-auto rounded-xl border"
+					<Button
+						variant="outline"
+						size="sm"
+						leftIcon={ChevronLeft}
+						onClick={handleRetry}
 					>
-						<track kind="captions" />
-					</video>
+						Modifier le prompt
+					</Button>
 				</div>
 			)}
-
-			{video.errorMessage && (
+			{!allScenesErrored && video.errorMessage && (
 				<div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
 					<Typography variant="sm" className="text-destructive">
 						{video.errorMessage}
 					</Typography>
 				</div>
 			)}
+
+			<MediaPreviewModal preview={preview} onClose={() => setPreview(null)} />
 		</div>
+	);
+}
+
+// ─── Media preview modal ──────────────────────────────────────────────────────
+
+function MediaPreviewModal({
+	preview,
+	onClose,
+}: {
+	preview: { url: string; type: "image" | "video"; label: string } | null;
+	onClose: () => void;
+}) {
+	return (
+		<Dialog open={preview !== null} onOpenChange={(open) => !open && onClose()}>
+			<DialogContent className="max-w-3xl p-0 overflow-hidden bg-black border-0">
+				{preview?.type === "video" ? (
+					// biome-ignore lint/a11y/useMediaCaption: preview modal
+					<video
+						src={preview.url}
+						controls
+						autoPlay
+						className="w-full max-h-[80vh] object-contain"
+					/>
+				) : preview?.type === "image" ? (
+					// biome-ignore lint/performance/noImgElement: preview modal
+					<img
+						src={preview.url}
+						alt={preview.label}
+						className="w-full max-h-[80vh] object-contain"
+					/>
+				) : null}
+			</DialogContent>
+		</Dialog>
 	);
 }

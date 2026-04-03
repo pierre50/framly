@@ -38,6 +38,7 @@ export const envSchema = {
 		COOKIE_SECRET: { type: "string" },
 		FAKE_DATA: { type: "string", default: "false" },
 		LOW_QUALITY: { type: "string", default: "false" },
+		PEXELS_API_KEY: { type: "string", default: "" },
 		GOOGLE_CLIENT_ID: { type: "string" },
 		GOOGLE_CLIENT_SECRET: { type: "string" },
 		FAL_KEY: { type: "string" },

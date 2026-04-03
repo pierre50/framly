@@ -1,11 +1,11 @@
+import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import type { FastifyInstance } from "fastify";
 import ffmpegStatic from "ffmpeg-static";
 import ffmpeg from "fluent-ffmpeg";
-import type { FastifyInstance } from "fastify";
 
-// Point fluent-ffmpeg to the bundled binary
 if (ffmpegStatic) ffmpeg.setFfmpegPath(ffmpegStatic);
 
 // ─── Download helper ──────────────────────────────────────────────────────────
@@ -13,8 +13,28 @@ if (ffmpegStatic) ffmpeg.setFfmpegPath(ffmpegStatic);
 async function downloadToTmp(url: string, dest: string): Promise<void> {
 	const res = await fetch(url);
 	if (!res.ok) throw new Error(`Failed to download ${url}: ${res.status}`);
-	const buffer = Buffer.from(await res.arrayBuffer());
-	await fs.writeFile(dest, buffer);
+	await fs.writeFile(dest, Buffer.from(await res.arrayBuffer()));
+}
+
+// ─── Normalize clip (fake mode only) ─────────────────────────────────────────
+
+function normalizeClip(input: string, output: string): Promise<void> {
+	return new Promise((resolve, reject) => {
+		ffmpeg()
+			.input(input)
+			.outputOptions([
+				"-c:v libx264",
+				"-preset ultrafast",
+				"-crf 28",
+				"-vf scale=480:854,fps=24",
+				"-an",
+				"-movflags +faststart",
+			])
+			.output(output)
+			.on("end", () => resolve())
+			.on("error", (err) => reject(err))
+			.run();
+	});
 }
 
 // ─── FFmpeg concat ────────────────────────────────────────────────────────────
@@ -24,7 +44,7 @@ function concatClips(listFile: string, output: string): Promise<void> {
 		ffmpeg()
 			.input(listFile)
 			.inputOptions(["-f concat", "-safe 0"])
-			.outputOptions(["-c copy"])
+			.outputOptions(["-c copy", "-movflags +faststart"])
 			.output(output)
 			.on("end", () => resolve())
 			.on("error", (err) => reject(err))
@@ -41,39 +61,60 @@ export async function assembleAndStore(
 	clipUrls: string[],
 ): Promise<string> {
 	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), `framly-${videoId}-`));
+	const isFakeMode = process.env.FAKE_DATA === "true";
 
 	try {
 		// 1. Download each clip
 		const clipPaths = await Promise.all(
 			clipUrls.map(async (url, i) => {
 				const dest = path.join(tmpDir, `scene_${i}.mp4`);
+				fastify.log.info(`⬇️  Downloading clip ${i}...`);
+				const start = Date.now();
 				await downloadToTmp(url, dest);
+				fastify.log.info(`✅ Clip ${i} downloaded in ${Date.now() - start}ms`);
 				return dest;
 			}),
 		);
 
-		// 2. Build concat list file
+		// 2. Normalize clips in fake mode
+		const finalClipPaths = isFakeMode
+			? await Promise.all(
+					clipPaths.map(async (p, i) => {
+						const normalized = path.join(tmpDir, `norm_${i}.mp4`);
+						fastify.log.info(`🔧 Normalizing clip ${i}...`);
+						const start = Date.now();
+						await normalizeClip(p, normalized);
+						fastify.log.info(
+							`✅ Clip ${i} normalized in ${Date.now() - start}ms`,
+						);
+						return normalized;
+					}),
+				)
+			: clipPaths;
+
+		// 3. Build concat list file
 		const listPath = path.join(tmpDir, "list.txt");
-		const listContent = clipPaths
-			.map((p) => `file '${p}'`)
-			.join("\n");
-		await fs.writeFile(listPath, listContent);
+		await fs.writeFile(
+			listPath,
+			finalClipPaths.map((p) => `file '${p}'`).join("\n"),
+		);
 
-		// 3. Concat with FFmpeg
+		// 4. Concat
 		const outputPath = path.join(tmpDir, "final.mp4");
+		fastify.log.info("🎬 Starting FFmpeg concat...");
+		const ffmpegStart = Date.now();
 		await concatClips(listPath, outputPath);
+		fastify.log.info(`✅ FFmpeg concat done in ${Date.now() - ffmpegStart}ms`);
 
-		// 4. Read output buffer
-		const finalBuffer = await fs.readFile(outputPath);
-
-		// 5. Upload to Supabase Storage
+		// 5. Upload via stream — pas de readFile, RAM quasi nulle
 		const storagePath = `${userId}/${videoId}/final.mp4`;
 
 		const { error: uploadError } = await fastify.supabase.storage
 			.from("videos")
-			.upload(storagePath, finalBuffer, {
+			.upload(storagePath, createReadStream(outputPath), {
 				contentType: "video/mp4",
 				upsert: true,
+				duplex: "half",
 			});
 
 		if (uploadError) throw uploadError;
@@ -85,7 +126,6 @@ export async function assembleAndStore(
 
 		return urlData.publicUrl;
 	} finally {
-		// Cleanup temp files regardless of success/failure
 		await fs.rm(tmpDir, { recursive: true, force: true });
 	}
 }

@@ -8,10 +8,10 @@ import type {
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import OpenAI from "openai";
-import { decomposePrompt } from "@/ai/video/decomposePrompt";
-import { generateImage } from "@/ai/video/generateImage";
-import { enqueueVideoGeneration } from "@/services/jobs/videoQueue";
-import { mapToCamel } from "@/utils/mapping";
+import { decomposePrompt } from "../../ai/video/decomposePrompt";
+import { generateImage } from "../../ai/video/generateImage";
+import { enqueueVideoGeneration } from "../jobs/videoQueue";
+import { mapToCamel } from "../../utils/mapping";
 
 export class VideoService {
 	constructor(private fastify: FastifyInstance) {}
@@ -24,7 +24,7 @@ export class VideoService {
 			.order("created_at", { ascending: false })
 			.limit(50);
 
-		if (error) throw error;
+		if (error) throw new Error(error.message);
 		return mapToCamel<VideoListItem[]>(data);
 	}
 
@@ -47,6 +47,7 @@ export class VideoService {
 			payload.template,
 			payload.sceneCount,
 			payload.language,
+			payload.character,
 			openai,
 		);
 		if (result.userError) throw new Error(result.userError);
@@ -85,7 +86,7 @@ export class VideoService {
 			.select("*")
 			.single();
 
-		if (error) throw error;
+		if (error) throw new Error(error.message);
 
 		const video = mapToCamel<Video>(data);
 
@@ -107,13 +108,26 @@ export class VideoService {
 	async generateVideos(id: string, userId: string): Promise<void> {
 		const { data: video } = await this.fastify.supabase
 			.from("videos")
-			.select("status, user_id")
+			.select("status, user_id, scenes")
 			.eq("id", id)
 			.eq("user_id", userId)
 			.single();
 
 		if (!video) throw new Error("Vidéo introuvable");
-		if (video.status !== "images_ready") throw new Error("Les images ne sont pas encore prêtes");
+
+		const scenes = (video.scenes ?? []) as VideoScene[];
+		const allScenesHaveImages =
+			scenes.length > 0 &&
+			scenes.every((s) => s.imageUrl || s.status === "error");
+
+		if (video.status !== "images_ready" && !allScenesHaveImages) {
+			throw new Error("Les images ne sont pas encore prêtes");
+		}
+
+		await this.fastify.supabase
+			.from("videos")
+			.update({ status: "generating_videos" })
+			.eq("id", id);
 
 		await enqueueVideoGeneration({
 			videoId: id,
@@ -154,12 +168,21 @@ export class VideoService {
 	}
 
 	async delete(id: string, userId: string): Promise<void> {
+		// Vérifie que la vidéo appartient bien à l'utilisateur avant de supprimer
+		const { data: video } = await this.fastify.supabase
+			.from("videos")
+			.select("id")
+			.eq("id", id)
+			.eq("user_id", userId)
+			.single();
+
+		if (!video) throw new Error("Vidéo introuvable");
+
 		const { error } = await this.fastify.supabase
 			.from("videos")
 			.delete()
-			.eq("id", id)
-			.eq("user_id", userId);
+			.eq("id", id);
 
-		if (error) throw error;
+		if (error) throw new Error(error.message);
 	}
 }

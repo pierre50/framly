@@ -1,6 +1,6 @@
 "use client";
 
-import type { DecomposedScene } from "@framly/shared";
+import type { DecomposedScene, VideoCharacter } from "@framly/shared";
 import {
 	BookOpen,
 	ChevronLeft,
@@ -11,6 +11,7 @@ import {
 	Sword,
 	Zap,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useCreateVideo } from "@/components/dashboard/hooks/useCreateVideo";
 import { useDecomposeScenes } from "@/components/dashboard/hooks/useDecomposeScenes";
@@ -23,6 +24,17 @@ import { cn } from "@/lib/utils";
 type Template = "educatif" | "cinema" | "anime";
 type Language = "fr" | "en";
 type Step = "form" | "scenes";
+
+const CHARACTERS: { id: VideoCharacter; label: string; emoji: string; description: string }[] = [
+	{ id: "none",       label: "Aucun",         emoji: "🎬", description: "Visuel conceptuel" },
+	{ id: "everyman",   label: "Homme lambda",  emoji: "👤", description: "Personnage moderne" },
+	{ id: "skeleton",   label: "Squelette",     emoji: "💀", description: "Macabre & fun" },
+	{ id: "napoleon",   label: "Napoléon",      emoji: "👑", description: "Historique" },
+	{ id: "samurai",    label: "Samouraï",      emoji: "⚔️", description: "Action" },
+	{ id: "scientist",  label: "Scientifique",  emoji: "🔬", description: "Éducatif" },
+	{ id: "astronaut",  label: "Astronaute",    emoji: "🚀", description: "Futuriste" },
+	{ id: "knight",     label: "Chevalier",     emoji: "🛡️", description: "Médiéval" },
+];
 
 const TEMPLATES: {
 	id: Template;
@@ -153,14 +165,18 @@ function SceneEditor({
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function NewVideoPage() {
+	const searchParams = useSearchParams();
 	const { decomposeScenes, isDecomposing } = useDecomposeScenes();
 	const { createVideo, isCreating } = useCreateVideo();
 
 	const [step, setStep] = useState<Step>("form");
-	const [prompt, setPrompt] = useState("");
-	const [template, setTemplate] = useState<Template>("educatif");
+	const [prompt, setPrompt] = useState(searchParams.get("prompt") ?? "");
+	const [template, setTemplate] = useState<Template>(
+		(searchParams.get("template") as Template) ?? "educatif",
+	);
 	const [sceneCount, setSceneCount] = useState<3 | 4 | 5>(4);
 	const [language, setLanguage] = useState<Language>("fr");
+	const [character, setCharacter] = useState<VideoCharacter>("none");
 	const [scenes, setScenes] = useState<DecomposedScene[]>([]);
 
 	const canSubmitForm = prompt.trim().length >= 10 && !isDecomposing;
@@ -168,7 +184,7 @@ export default function NewVideoPage() {
 
 	async function handleDecompose() {
 		if (!canSubmitForm) return;
-		const result = await decomposeScenes({ prompt, template, sceneCount, language });
+		const result = await decomposeScenes({ prompt, template, sceneCount, language, character });
 		if (result) {
 			setScenes(result);
 			setStep("scenes");
@@ -177,7 +193,7 @@ export default function NewVideoPage() {
 
 	async function handleCreate() {
 		if (!canSubmitScenes) return;
-		await createVideo({ prompt, template, language, scenes });
+		await createVideo({ prompt, template, language, character, scenes });
 	}
 
 	function updateScene(index: number, updated: DecomposedScene) {
@@ -288,6 +304,35 @@ export default function NewVideoPage() {
 									{n}
 								</button>
 							))}
+						</div>
+					</section>
+
+					{/* Personnage */}
+					<section className="flex flex-col gap-3">
+						<Typography variant="sm" className="font-medium">
+							Personnage central
+						</Typography>
+						<div className="grid grid-cols-4 gap-2">
+							{CHARACTERS.map((c) => {
+								const isSelected = character === c.id;
+								return (
+									<button
+										key={c.id}
+										type="button"
+										onClick={() => setCharacter(c.id)}
+										className={cn(
+											"flex flex-col items-center gap-1.5 p-3 rounded-(--radius) border text-center transition-all",
+											isSelected
+												? "border-primary bg-primary/5 shadow-sm"
+												: "border-border hover:border-primary/40 hover:bg-muted/40",
+										)}
+									>
+										<span className="text-xl">{c.emoji}</span>
+										<span className="text-xs font-semibold leading-tight">{c.label}</span>
+										<span className="text-[10px] text-muted-foreground leading-tight">{c.description}</span>
+									</button>
+								);
+							})}
 						</div>
 					</section>
 

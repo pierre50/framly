@@ -1,4 +1,13 @@
 export type VideoTemplate = "educatif" | "cinema" | "anime";
+export type VideoCharacter =
+	| "none"
+	| "everyman"
+	| "skeleton"
+	| "napoleon"
+	| "samurai"
+	| "scientist"
+	| "astronaut"
+	| "knight";
 export type VideoStatus =
 	| "pending"
 	| "generating_images"
@@ -54,11 +63,13 @@ export interface DecomposeVideoBody {
 	template: VideoTemplate;
 	sceneCount: 3 | 4 | 5;
 	language: VideoLanguage;
+	character: VideoCharacter;
 }
 
 export interface CreateVideoBody {
 	prompt: string;
 	template: VideoTemplate;
 	language: VideoLanguage;
+	character: VideoCharacter;
 	scenes: DecomposedScene[];
 }

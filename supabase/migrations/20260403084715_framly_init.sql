@@ -52,6 +52,10 @@ CREATE TABLE public.videos (
     CHECK (status = ANY (ARRAY[
       'pending'::text,
       'processing'::text,
+      'generating_images'::text,
+      'images_ready'::text,
+      'generating_videos'::text,
+      'assembling'::text,
       'done'::text,
       'error'::text
     ])),
@@ -213,3 +217,25 @@ BEGIN
   VALUES (p_user_id, -1, 'video_generated', p_video_id);
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+-- ------------------------------------------------------------
+-- 8. STORAGE — bucket videos
+-- ------------------------------------------------------------
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('videos', 'videos', true)
+ON CONFLICT (id) DO NOTHING;
+
+-- Seul le service role peut uploader (via le backend)
+CREATE POLICY "videos_storage_insert_service" ON storage.objects
+  FOR INSERT TO service_role
+  WITH CHECK (bucket_id = 'videos');
+
+CREATE POLICY "videos_storage_update_service" ON storage.objects
+  FOR UPDATE TO service_role
+  USING (bucket_id = 'videos');
+
+-- Tout le monde peut lire (vidéos publiques)
+CREATE POLICY "videos_storage_select_public" ON storage.objects
+  FOR SELECT USING (bucket_id = 'videos');

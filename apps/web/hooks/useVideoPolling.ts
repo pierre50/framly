@@ -8,8 +8,11 @@ const POLL_INTERVAL = 2000;
 
 function isTerminal(video: Video): boolean {
 	if (video.status === "done" || video.status === "error") return true;
+	// All scenes errored out — nothing left to wait for
+	if (video.scenes.length > 0 && video.scenes.every((s) => s.status === "error")) return true;
+	// Keep polling while any scene is actively regenerating
+	if (video.scenes.some((s) => s.status === "generating_image")) return false;
 	if (video.status === "images_ready") {
-		// Continue polling if any scene is still regenerating (no imageUrl yet or actively generating)
 		return video.scenes.every((s) => s.imageUrl || s.status === "error");
 	}
 	return false;
