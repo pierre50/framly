@@ -58,10 +58,12 @@ export type VideoListItem = Pick<
 	"id" | "status" | "template" | "prompt" | "createdAt" | "updatedAt"
 >;
 
+export type SceneCountOption = 3 | 4 | 5 | 6 | 7;
+
 export interface DecomposeVideoBody {
 	prompt: string;
 	template: VideoTemplate;
-	sceneCount: 3 | 4 | 5;
+	sceneCount: SceneCountOption;
 	language: VideoLanguage;
 	character: VideoCharacter;
 }

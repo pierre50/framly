@@ -30,7 +30,9 @@ function Stepper({ status }: { status: VideoStatus }) {
 	const stepIndex =
 		status === "generating_images" || status === "images_ready"
 			? 1
-			: status === "generating_videos" || status === "assembling" || status === "done"
+			: status === "generating_videos" ||
+					status === "assembling" ||
+					status === "done"
 				? 2
 				: 1;
 
@@ -156,7 +158,10 @@ function SceneCard({
 		setIsRegenerating(true);
 		onRegenerationStart();
 		try {
-			await apiClient.post(`/videos/${videoId}/scenes/${index}/regenerate-image`, {});
+			await apiClient.post(
+				`/videos/${videoId}/scenes/${index}/regenerate-image`,
+				{},
+			);
 			setIsRegenerating(false);
 			onRegenerationEnd();
 		} catch {
@@ -199,7 +204,9 @@ function SceneCard({
 				{scene.videoUrl ? (
 					<button
 						type="button"
-						onClick={() => onPreview(scene.videoUrl as string, "video", `Scène ${index + 1}`)}
+						onClick={() =>
+							onPreview(scene.videoUrl as string, "video", `Scène ${index + 1}`)
+						}
 						title="Voir le clip"
 						className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 hover:opacity-100 transition-opacity"
 					>
@@ -208,7 +215,9 @@ function SceneCard({
 				) : scene.imageUrl ? (
 					<button
 						type="button"
-						onClick={() => onPreview(scene.imageUrl as string, "image", `Scène ${index + 1}`)}
+						onClick={() =>
+							onPreview(scene.imageUrl as string, "image", `Scène ${index + 1}`)
+						}
 						title="Voir l'image"
 						className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 hover:opacity-100 transition-opacity"
 					>
@@ -254,7 +263,9 @@ function SceneCard({
 						disabled={isRegenerating || scene.status === "generating_image"}
 						className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 w-fit"
 					>
-						<RefreshCw className={cn("h-3 w-3", isRegenerating && "animate-spin")} />
+						<RefreshCw
+							className={cn("h-3 w-3", isRegenerating && "animate-spin")}
+						/>
 						Regénérer l'image
 					</button>
 				)}
@@ -292,14 +303,22 @@ export default function VideoPage({
 	const { video, error, triggerPoll } = useVideoPolling(id);
 	const [isValidatingImages, setIsValidatingImages] = useState(false);
 	const [regeneratingCount, setRegeneratingCount] = useState(0);
-	const [preview, setPreview] = useState<{ url: string; type: "image" | "video"; label: string } | null>(null);
+	const [preview, setPreview] = useState<{
+		url: string;
+		type: "image" | "video";
+		label: string;
+	} | null>(null);
 
 	function openPreview(url: string, type: "image" | "video", label: string) {
 		setPreview({ url, type, label });
 	}
 
 	useEffect(() => {
-		if (video?.status === "generating_videos" || video?.status === "assembling" || video?.status === "done") {
+		if (
+			video?.status === "generating_videos" ||
+			video?.status === "assembling" ||
+			video?.status === "done"
+		) {
 			setIsValidatingImages(false);
 		}
 	}, [video?.status]);
@@ -366,7 +385,10 @@ export default function VideoPage({
 	const isImagePhase =
 		video.status === "generating_images" ||
 		video.status === "images_ready" ||
-		(hasAnyImage && !isVideoPhase && video.status !== "done" && video.status !== "error");
+		(hasAnyImage &&
+			!isVideoPhase &&
+			video.status !== "done" &&
+			video.status !== "error");
 
 	const allImagesReady =
 		video.scenes.length > 0 &&
@@ -407,6 +429,7 @@ export default function VideoPage({
 							src={video.finalVideoUrl}
 							controls
 							autoPlay
+							loop
 							className="w-full rounded-2xl border shadow-sm"
 						>
 							<track kind="captions" />
@@ -420,7 +443,13 @@ export default function VideoPage({
 							>
 								Nouvelle vidéo
 							</Button>
-							<a href={video.finalVideoUrl} download target="_blank" rel="noreferrer" className="flex-1">
+							<a
+								href={video.finalVideoUrl}
+								download
+								target="_blank"
+								rel="noreferrer"
+								className="flex-1"
+							>
 								<Button leftIcon={Download} className="w-full">
 									Télécharger
 								</Button>
@@ -443,7 +472,9 @@ export default function VideoPage({
 				{/* Scènes — secondaires */}
 				<details className="group">
 					<summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground transition-colors list-none flex items-center gap-1.5">
-						<span className="group-open:rotate-90 inline-block transition-transform">›</span>
+						<span className="group-open:rotate-90 inline-block transition-transform">
+							›
+						</span>
 						Voir les {video.scenes.length} scènes
 					</summary>
 					<div className="flex flex-col gap-3 mt-3">
@@ -476,12 +507,19 @@ export default function VideoPage({
 				<div className="flex flex-col gap-1">
 					<Stepper status={video.status} />
 					<Typography variant="h3" className="mt-1">
-						{isVideoPhase && video.status === "generating_videos" && "Génération des vidéos…"}
+						{isVideoPhase &&
+							video.status === "generating_videos" &&
+							"Génération des vidéos…"}
 						{video.status === "assembling" && "Assemblage final…"}
 						{video.status === "error" && "Génération échouée"}
-						{isImagePhase && allImagesReady && "Images prêtes — valide pour continuer"}
+						{isImagePhase &&
+							allImagesReady &&
+							"Images prêtes — valide pour continuer"}
 						{isImagePhase && !allImagesReady && "Génération des images…"}
-						{!isImagePhase && !isVideoPhase && video.status !== "error" && "Démarrage…"}
+						{!isImagePhase &&
+							!isVideoPhase &&
+							video.status !== "error" &&
+							"Démarrage…"}
 					</Typography>
 					{isImagePhase && (
 						<Typography variant="sm" color="muted">
@@ -495,10 +533,10 @@ export default function VideoPage({
 					)}
 				</div>
 
-				{(isImagePhase && !allImagesReady) && (
+				{isImagePhase && !allImagesReady && (
 					<Loader2 className="h-5 w-5 animate-spin text-primary shrink-0" />
 				)}
-				{(isVideoPhase) && (
+				{isVideoPhase && (
 					<Loader2 className="h-5 w-5 animate-spin text-primary shrink-0" />
 				)}
 				{video.status === "error" && (
@@ -543,7 +581,9 @@ export default function VideoPage({
 			{isImagePhase && allImagesReady && isValidatingImages && (
 				<div className="flex items-center justify-center gap-2 p-4 rounded-xl border border-border bg-muted/20">
 					<Loader2 className="h-4 w-4 animate-spin" />
-					<Typography variant="sm" color="muted">Lancement de la génération…</Typography>
+					<Typography variant="sm" color="muted">
+						Lancement de la génération…
+					</Typography>
 				</div>
 			)}
 
@@ -592,6 +632,7 @@ function MediaPreviewModal({
 					<video
 						src={preview.url}
 						controls
+						loop
 						autoPlay
 						className="w-full max-h-[80vh] object-contain"
 					/>

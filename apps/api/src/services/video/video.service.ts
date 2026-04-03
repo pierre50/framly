@@ -1,7 +1,7 @@
 import type {
 	CreateVideoBody,
-	DecomposeVideoBody,
 	DecomposedScene,
+	DecomposeVideoBody,
 	Video,
 	VideoListItem,
 	VideoScene,
@@ -10,8 +10,8 @@ import type { FastifyInstance } from "fastify";
 import OpenAI from "openai";
 import { decomposePrompt } from "../../ai/video/decomposePrompt";
 import { generateImage } from "../../ai/video/generateImage";
-import { enqueueVideoGeneration } from "../jobs/videoQueue";
 import { mapToCamel } from "../../utils/mapping";
+import { enqueueVideoGeneration } from "../jobs/videoQueue";
 
 export class VideoService {
 	constructor(private fastify: FastifyInstance) {}
@@ -19,7 +19,9 @@ export class VideoService {
 	async getAll(userId: string): Promise<VideoListItem[]> {
 		const { data, error } = await this.fastify.supabase
 			.from("videos")
-			.select("id, status, template, prompt, created_at, updated_at")
+			.select(
+				"id, status, template, prompt, created_at, updated_at, final_video_url",
+			)
 			.eq("user_id", userId)
 			.order("created_at", { ascending: false })
 			.limit(50);
@@ -136,7 +138,11 @@ export class VideoService {
 		});
 	}
 
-	async regenerateImage(id: string, userId: string, sceneIndex: number): Promise<void> {
+	async regenerateImage(
+		id: string,
+		userId: string,
+		sceneIndex: number,
+	): Promise<void> {
 		const { data: videoData } = await this.fastify.supabase
 			.from("videos")
 			.select("scenes, user_id")
@@ -150,7 +156,11 @@ export class VideoService {
 		const scene = scenes[sceneIndex];
 		if (!scene) throw new Error("Scène introuvable");
 
-		scenes[sceneIndex] = { ...scene, status: "generating_image", imageUrl: null };
+		scenes[sceneIndex] = {
+			...scene,
+			status: "generating_image",
+			imageUrl: null,
+		};
 		await this.fastify.supabase.from("videos").update({ scenes }).eq("id", id);
 
 		try {
@@ -160,7 +170,8 @@ export class VideoService {
 			scenes[sceneIndex] = {
 				...scene,
 				status: "error",
-				errorMessage: err instanceof Error ? err.message : "Image generation failed",
+				errorMessage:
+					err instanceof Error ? err.message : "Image generation failed",
 			};
 		}
 

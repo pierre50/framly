@@ -1,6 +1,10 @@
 "use client";
 
-import type { DecomposedScene, VideoCharacter } from "@framly/shared";
+import type {
+	DecomposedScene,
+	SceneCountOption,
+	VideoCharacter,
+} from "@framly/shared";
 import {
 	BookOpen,
 	ChevronLeft,
@@ -18,6 +22,7 @@ import { useDecomposeScenes } from "@/components/dashboard/hooks/useDecomposeSce
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
+import { ToggleButton } from "@/components/ui/ToggleButton";
 import { Typography } from "@/components/ui/Typography";
 import { cn } from "@/lib/utils";
 
@@ -25,15 +30,40 @@ type Template = "educatif" | "cinema" | "anime";
 type Language = "fr" | "en";
 type Step = "form" | "scenes";
 
-const CHARACTERS: { id: VideoCharacter; label: string; emoji: string; description: string }[] = [
-	{ id: "none",       label: "Aucun",         emoji: "🎬", description: "Visuel conceptuel" },
-	{ id: "everyman",   label: "Homme lambda",  emoji: "👤", description: "Personnage moderne" },
-	{ id: "skeleton",   label: "Squelette",     emoji: "💀", description: "Macabre & fun" },
-	{ id: "napoleon",   label: "Napoléon",      emoji: "👑", description: "Historique" },
-	{ id: "samurai",    label: "Samouraï",      emoji: "⚔️", description: "Action" },
-	{ id: "scientist",  label: "Scientifique",  emoji: "🔬", description: "Éducatif" },
-	{ id: "astronaut",  label: "Astronaute",    emoji: "🚀", description: "Futuriste" },
-	{ id: "knight",     label: "Chevalier",     emoji: "🛡️", description: "Médiéval" },
+const CHARACTERS: {
+	id: VideoCharacter;
+	label: string;
+	emoji: string;
+	description: string;
+}[] = [
+	{ id: "none", label: "Aucun", emoji: "🎬", description: "Visuel conceptuel" },
+	{
+		id: "everyman",
+		label: "Homme lambda",
+		emoji: "👤",
+		description: "Personnage moderne",
+	},
+	{
+		id: "skeleton",
+		label: "Squelette",
+		emoji: "💀",
+		description: "Macabre & fun",
+	},
+	{ id: "napoleon", label: "Napoléon", emoji: "👑", description: "Historique" },
+	{ id: "samurai", label: "Samouraï", emoji: "⚔️", description: "Action" },
+	{
+		id: "scientist",
+		label: "Scientifique",
+		emoji: "🔬",
+		description: "Éducatif",
+	},
+	{
+		id: "astronaut",
+		label: "Astronaute",
+		emoji: "🚀",
+		description: "Futuriste",
+	},
+	{ id: "knight", label: "Chevalier", emoji: "🛡️", description: "Médiéval" },
 ];
 
 const TEMPLATES: {
@@ -66,7 +96,7 @@ const TEMPLATES: {
 	},
 ];
 
-const SCENE_OPTIONS = [3, 4, 5] as const;
+const SCENE_OPTIONS = [3, 4, 5, 6, 7] as const;
 const DURATION_OPTIONS = [5, 7, 10] as const;
 
 // ─── Stepper ─────────────────────────────────────────────────────────────────
@@ -135,19 +165,14 @@ function SceneEditor({
 				</Typography>
 				<div className="flex gap-1">
 					{DURATION_OPTIONS.map((d) => (
-						<button
+						<ToggleButton
 							key={d}
-							type="button"
+							selected={scene.duration === d}
 							onClick={() => onChange({ ...scene, duration: d })}
-							className={cn(
-								"w-10 h-7 rounded text-xs font-medium border transition-all",
-								scene.duration === d
-									? "border-primary bg-primary/5 text-primary"
-									: "border-border hover:border-primary/40 text-muted-foreground",
-							)}
+							className="w-10 h-7 text-xs rounded"
 						>
 							{d}s
-						</button>
+						</ToggleButton>
 					))}
 				</div>
 			</div>
@@ -174,7 +199,7 @@ export default function NewVideoPage() {
 	const [template, setTemplate] = useState<Template>(
 		(searchParams.get("template") as Template) ?? "educatif",
 	);
-	const [sceneCount, setSceneCount] = useState<3 | 4 | 5>(4);
+	const [sceneCount, setSceneCount] = useState<SceneCountOption>(4);
 	const [language, setLanguage] = useState<Language>("fr");
 	const [character, setCharacter] = useState<VideoCharacter>("none");
 	const [scenes, setScenes] = useState<DecomposedScene[]>([]);
@@ -184,7 +209,13 @@ export default function NewVideoPage() {
 
 	async function handleDecompose() {
 		if (!canSubmitForm) return;
-		const result = await decomposeScenes({ prompt, template, sceneCount, language, character });
+		const result = await decomposeScenes({
+			prompt,
+			template,
+			sceneCount,
+			language,
+			character,
+		});
 		if (result) {
 			setScenes(result);
 			setStep("scenes");
@@ -216,7 +247,10 @@ export default function NewVideoPage() {
 
 					{/* Prompt */}
 					<section className="flex flex-col gap-2">
-						<label htmlFor="prompt" className="text-sm font-medium text-foreground">
+						<label
+							htmlFor="prompt"
+							className="text-sm font-medium text-foreground"
+						>
 							Ton idée
 						</label>
 						<Textarea
@@ -240,23 +274,17 @@ export default function NewVideoPage() {
 						<div className="grid grid-cols-3 gap-3">
 							{TEMPLATES.map((t) => {
 								const Icon = t.icon;
-								const isSelected = template === t.id;
 								return (
-									<button
+									<ToggleButton
 										key={t.id}
-										type="button"
+										selected={template === t.id}
 										onClick={() => setTemplate(t.id)}
-										className={cn(
-											"flex flex-col gap-2 p-4 rounded-(--radius) border text-left transition-all",
-											isSelected
-												? "border-primary bg-primary/5 shadow-sm"
-												: "border-border hover:border-primary/40 hover:bg-muted/40",
-										)}
+										className="flex flex-col gap-2 p-4 text-left"
 									>
 										<div
 											className={cn(
 												"flex items-center justify-center w-8 h-8 rounded-md",
-												isSelected
+												template === t.id
 													? "bg-primary/10 text-primary"
 													: "bg-muted text-muted-foreground",
 											)}
@@ -272,7 +300,7 @@ export default function NewVideoPage() {
 												{t.example}
 											</span>
 										</div>
-									</button>
+									</ToggleButton>
 								);
 							})}
 						</div>
@@ -290,19 +318,14 @@ export default function NewVideoPage() {
 						</div>
 						<div className="flex gap-2">
 							{SCENE_OPTIONS.map((n) => (
-								<button
+								<ToggleButton
 									key={n}
-									type="button"
+									selected={sceneCount === n}
 									onClick={() => setSceneCount(n)}
-									className={cn(
-										"w-12 h-10 rounded-(--radius) border text-sm font-medium transition-all",
-										sceneCount === n
-											? "border-primary bg-primary/5 text-primary"
-											: "border-border hover:border-primary/40 text-foreground",
-									)}
+									className="w-12 h-10 text-sm"
 								>
 									{n}
-								</button>
+								</ToggleButton>
 							))}
 						</div>
 					</section>
@@ -313,26 +336,22 @@ export default function NewVideoPage() {
 							Personnage central
 						</Typography>
 						<div className="grid grid-cols-4 gap-2">
-							{CHARACTERS.map((c) => {
-								const isSelected = character === c.id;
-								return (
-									<button
-										key={c.id}
-										type="button"
-										onClick={() => setCharacter(c.id)}
-										className={cn(
-											"flex flex-col items-center gap-1.5 p-3 rounded-(--radius) border text-center transition-all",
-											isSelected
-												? "border-primary bg-primary/5 shadow-sm"
-												: "border-border hover:border-primary/40 hover:bg-muted/40",
-										)}
-									>
-										<span className="text-xl">{c.emoji}</span>
-										<span className="text-xs font-semibold leading-tight">{c.label}</span>
-										<span className="text-[10px] text-muted-foreground leading-tight">{c.description}</span>
-									</button>
-								);
-							})}
+							{CHARACTERS.map((c) => (
+								<ToggleButton
+									key={c.id}
+									selected={character === c.id}
+									onClick={() => setCharacter(c.id)}
+									className="flex flex-col items-center gap-1.5 p-3 text-center"
+								>
+									<span className="text-xl">{c.emoji}</span>
+									<span className="text-xs font-semibold leading-tight">
+										{c.label}
+									</span>
+									<span className="text-[10px] text-muted-foreground leading-tight">
+										{c.description}
+									</span>
+								</ToggleButton>
+							))}
 						</div>
 					</section>
 
@@ -347,28 +366,24 @@ export default function NewVideoPage() {
 						<div className="flex gap-2">
 							{(["fr", "en"] as Language[]).map((lang) => {
 								const isEn = lang === "en";
-								const isSelected = language === lang;
 								return (
-									<button
+									<ToggleButton
 										key={lang}
-										type="button"
+										selected={language === lang && !isEn}
 										disabled={isEn}
-										onClick={() => !isEn && setLanguage(lang)}
-										className={cn(
-											"flex items-center gap-2 px-4 h-10 rounded-(--radius) border text-sm font-medium transition-all",
-											isSelected && !isEn
-												? "border-primary bg-primary/5 text-primary"
-												: "border-border text-foreground",
-											isEn && "opacity-50 cursor-not-allowed",
-										)}
+										onClick={() => setLanguage(lang)}
+										className="flex items-center gap-2 px-4 h-10 text-sm"
 									>
 										{lang === "fr" ? "🇫🇷 Français" : "🇬🇧 English"}
 										{isEn && (
-											<Badge variant="outline" className="text-[10px] py-0 px-1.5">
+											<Badge
+												variant="outline"
+												className="text-[10px] py-0 px-1.5"
+											>
 												Bientôt
 											</Badge>
 										)}
-									</button>
+									</ToggleButton>
 								);
 							})}
 						</div>
@@ -409,7 +424,8 @@ export default function NewVideoPage() {
 					<Stepper step="scenes" />
 					<Typography variant="h2">Valide tes scènes</Typography>
 					<Typography variant="sm" color="muted">
-						Modifie les narrations et la durée de chaque scène avant de générer les images.
+						Modifie les narrations et la durée de chaque scène avant de générer
+						les images.
 					</Typography>
 				</div>
 

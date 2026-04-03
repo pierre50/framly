@@ -1,10 +1,11 @@
+import { randomUUID } from "node:crypto";
 import type {
 	DecomposedScene,
+	SceneCountOption,
 	VideoCharacter,
 	VideoLanguage,
 	VideoTemplate,
 } from "@framly/shared";
-import { randomUUID } from "node:crypto";
 import type OpenAI from "openai";
 
 interface DecomposeResult {
@@ -58,7 +59,7 @@ const CAMERA_ANGLES = [
 export async function decomposePrompt(
 	prompt: string,
 	template: VideoTemplate,
-	sceneCount: 3 | 4 | 5,
+	sceneCount: SceneCountOption,
 	language: VideoLanguage,
 	character: VideoCharacter,
 	openai: OpenAI,
@@ -100,13 +101,16 @@ Return ONLY valid JSON, no markdown.`;
 
 	if (process.env.FAKE_DATA === "true") {
 		await new Promise((r) => setTimeout(r, 1500));
-		const scenes: DecomposedScene[] = Array.from({ length: sceneCount }, (_, i) => ({
-			id: randomUUID(),
-			order: i + 1,
-			narration: `Scène ${i + 1} — narration fictive pour "${prompt}".`,
-			imagePrompt: `Scene ${i + 1}: dramatic wide shot, ${prompt}, ${style}, vertical 9:16.`,
-			duration: 5 as const,
-		}));
+		const scenes: DecomposedScene[] = Array.from(
+			{ length: sceneCount },
+			(_, i) => ({
+				id: randomUUID(),
+				order: i + 1,
+				narration: `Scène ${i + 1} — narration fictive pour "${prompt}".`,
+				imagePrompt: `Scene ${i + 1}: dramatic wide shot, ${prompt}, ${style}, vertical 9:16.`,
+				duration: 5 as const,
+			}),
+		);
 		return { scenes };
 	}
 
@@ -131,7 +135,10 @@ Return ONLY valid JSON, no markdown.`;
 	}
 
 	if (!Array.isArray(parsed.scenes) || parsed.scenes.length === 0) {
-		return { scenes: [], userError: "Impossible de décomposer ce sujet en scènes." };
+		return {
+			scenes: [],
+			userError: "Impossible de décomposer ce sujet en scènes.",
+		};
 	}
 
 	const scenes: DecomposedScene[] = parsed.scenes.map((s) => ({
