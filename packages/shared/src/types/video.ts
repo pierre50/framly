@@ -1,0 +1,64 @@
+export type VideoTemplate = "educatif" | "cinema" | "anime";
+export type VideoStatus =
+	| "pending"
+	| "generating_images"
+	| "images_ready"
+	| "generating_videos"
+	| "assembling"
+	| "done"
+	| "error";
+export type VideoLanguage = "fr" | "en";
+export type SceneStatus =
+	| "pending"
+	| "generating_image"
+	| "generating_video"
+	| "done"
+	| "error";
+
+export interface DecomposedScene {
+	id: string;
+	order: number;
+	narration: string;
+	imagePrompt: string;
+	duration: 5 | 7 | 10;
+}
+
+export interface VideoScene extends DecomposedScene {
+	imageUrl: string | null;
+	videoUrl: string | null;
+	status: SceneStatus;
+	errorMessage: string | null;
+}
+
+export interface Video {
+	id: string;
+	userId: string;
+	status: VideoStatus;
+	template: VideoTemplate;
+	prompt: string;
+	scenes: VideoScene[];
+	finalVideoUrl: string | null;
+	creditCost: number;
+	errorMessage: string | null;
+	createdAt: string;
+	updatedAt: string;
+}
+
+export type VideoListItem = Pick<
+	Video,
+	"id" | "status" | "template" | "prompt" | "createdAt" | "updatedAt"
+>;
+
+export interface DecomposeVideoBody {
+	prompt: string;
+	template: VideoTemplate;
+	sceneCount: 3 | 4 | 5;
+	language: VideoLanguage;
+}
+
+export interface CreateVideoBody {
+	prompt: string;
+	template: VideoTemplate;
+	language: VideoLanguage;
+	scenes: DecomposedScene[];
+}

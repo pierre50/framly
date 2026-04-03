@@ -1,0 +1,234 @@
+@import "tailwindcss";
+
+@plugin "tailwindcss-animate";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+	--font-sans: var(--font-geist-sans);
+	--font-mono: var(--font-geist-mono);
+
+	--body-text: 222 47% 11%;
+
+	--radius-lg: var(--radius);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-sm: calc(var(--radius) - 4px);
+
+	--color-background: hsl(var(--background));
+	--color-foreground: hsl(var(--foreground));
+
+	--color-popover: hsl(var(--popover));
+	--color-popover-foreground: hsl(var(--popover-foreground));
+	--color-card: hsl(var(--card));
+	--color-card-foreground: hsl(var(--card-foreground));
+
+	--color-primary: hsl(var(--primary));
+	--color-primary-foreground: hsl(var(--primary-foreground));
+
+	--color-secondary: hsl(var(--secondary));
+	--color-secondary-foreground: hsl(var(--secondary-foreground));
+
+	--color-muted: hsl(var(--muted));
+	--color-muted-foreground: hsl(var(--muted-foreground));
+	--color-muted-dark: hsl(var(--muted-dark));
+
+	--color-accent: hsl(var(--accent));
+	--color-accent-foreground: hsl(var(--accent-foreground));
+
+	--color-destructive: hsl(var(--destructive));
+	--color-destructive-foreground: hsl(var(--destructive-foreground));
+
+	--color-success: hsl(var(--success));
+	--color-success-foreground: hsl(var(--success-foreground));
+
+	--color-warning: hsl(var(--warning));
+	--color-warning-foreground: hsl(var(--warning-foreground));
+
+	--color-info: hsl(var(--info));
+	--color-info-foreground: hsl(var(--info-foreground));
+
+	--color-border: hsl(var(--border));
+	--color-input: hsl(var(--input));
+	--color-ring: hsl(var(--ring));
+
+	--color-chart-1: hsl(var(--chart-1));
+	--color-chart-2: hsl(var(--chart-2));
+	--color-chart-3: hsl(var(--chart-3));
+	--color-chart-4: hsl(var(--chart-4));
+	--color-chart-5: hsl(var(--chart-5));
+
+	--color-hover-primary: hsl(var(--hover-primary));
+	--color-active-primary: hsl(var(--active-primary));
+	--color-hover-secondary: hsl(var(--hover-secondary));
+	--color-active-secondary: hsl(var(--active-secondary));
+	--color-disabled: hsl(var(--disabled));
+}
+
+@layer base {
+	:root {
+		/* ----------------- Fond et texte ----------------- */
+		--background: 215 25% 95%; /* Un gris-bleu très léger pour créer du relief avec les cartes */
+		--foreground: 222 47% 11%;
+
+		/* ----------------- Cartes ----------------- */
+		--card: 0 0% 100%; /* Le blanc des cartes va "pop" sur le fond gris-bleu */
+		--card-foreground: 224 71% 4%;
+
+		/* ----------------- Couleurs principales ----------------- */
+		/* Un bleu royal profond qui fait moins "violet" */
+		--primary: 221 83% 53%;
+		--ring: 221 83% 53%;
+		--primary-foreground: 210 40% 98%;
+
+		/* ----------------- Couleurs secondaires ----------------- */
+		/* On utilise un Slate beaucoup plus froid */
+		--secondary: 222 47% 11%;
+		--secondary-foreground: 210 40% 98%;
+
+		/* ----------------- Muted (Pour le côté moins fade) ----------------- */
+		--muted: 210 40% 96.1%;
+		--muted-dark: 215 20% 65%;
+
+		--muted-foreground: 215 20.2% 45.1%;
+
+		--popover: 0 0% 100%; /* Blanc pur */
+		--popover-foreground: 222.2 47% 11.2%;
+
+		--accent: 214 32% 91%;
+		--accent-foreground: 222.2 47.4% 11.2%;
+
+		/* ----------------- Destructive (Red 600) ----------------- */
+		--destructive: 0 72% 51%;
+		--destructive-foreground: 210 40% 98%;
+
+		/* ----------------- Success (Emerald 600) ----------------- */
+		--success: 161 64% 43%;
+		--success-foreground: 210 40% 98%;
+
+		--warning: 43 74% 66%;
+		--warning-foreground: 222.2 47% 11.2%;
+
+		--info: 207 90% 54%;
+		--info-foreground: 210 40% 98%;
+
+		--border: 214.3 32% 91%;
+		--input: 214.3 32% 91%;
+
+		--chart-1: 243 75% 59%;
+		--chart-2: 173 58% 39%;
+		--chart-3: 12 76% 61%;
+		--chart-4: 43 74% 66%;
+		--chart-5: 27 87% 67%;
+
+		--hover-primary: 243 75% 65%;
+		--active-primary: 243 75% 50%;
+		--hover-secondary: 222.2 47.4% 17%;
+		--active-secondary: 222.2 47.4% 7%;
+		--disabled: 210 10% 80%;
+
+		--radius: 0.75rem;
+
+		--sidebar: hsl(var(--secondary)); /* Ton bleu nuit profond */
+		--sidebar-foreground: hsl(
+			210 20% 98%
+		); /* Texte blanc cassé (très lisible) */
+		--sidebar-primary: hsl(
+			217.2 91.2% 59.8%
+		); /* Bleu vif pour les boutons d'action */
+		--sidebar-primary-foreground: hsl(0 0% 100%);
+		--sidebar-accent: hsl(
+			222 40% 18%
+		); /* Un bleu un peu plus clair pour le hover */
+		--sidebar-accent-foreground: hsl(210 20% 98%);
+		--sidebar-border: hsl(
+			222 30% 18%
+		); /* Bordures sombres pour rester discret */
+		--sidebar-ring: hsl(var(--primary));
+	}
+
+	.dark {
+		--background: 222.2 47% 4.9%;
+		--foreground: 210 40% 98%;
+
+		--card: 222.2 47% 6%;
+		--card-foreground: 210 40% 98%;
+		--popover: 222.2 47% 6%;
+		--popover-foreground: 210 40% 98%;
+
+		--primary: 243 75% 65%;
+		--primary-foreground: 210 40% 98%;
+
+		--secondary: 217.2 32.6% 17.5%;
+		--secondary-foreground: 210 40% 98%;
+
+		--muted: 217.2 32% 12%;
+		--muted-foreground: 210 40% 80%;
+
+		--accent: 217.2 32% 12%;
+		--accent-foreground: 210 40% 98%;
+
+		--destructive: 0 84.2% 60.2%;
+		--destructive-foreground: 210 40% 98%;
+
+		--success: 173 58% 39%;
+		--success-foreground: 210 40% 98%;
+
+		--warning: 38 92% 50%;
+		--warning-foreground: 32 95% 15%;
+
+		--info: 207 90% 54%;
+		--info-foreground: 210 40% 98%;
+
+		--border: 217.2 32.6% 17.5%;
+		--input: 217.2 32.6% 17.5%;
+		--ring: 243 75% 65%;
+
+		--sidebar: hsl(var(--secondary));
+		--sidebar-foreground: hsl(240 4.8% 95.9%);
+		--sidebar-primary: hsl(224.3 76.3% 48%);
+		--sidebar-primary-foreground: hsl(0 0% 100%);
+		--sidebar-accent: hsl(240 3.7% 15.9%);
+		--sidebar-accent-foreground: hsl(240 4.8% 95.9%);
+		--sidebar-border: hsl(240 3.7% 15.9%);
+		--sidebar-ring: hsl(217.2 91.2% 59.8%);
+	}
+}
+
+@theme inline {
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	body {
+		@apply text-base leading-relaxed antialiased bg-background;
+		color: hsl(var(--body-text));
+		font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+	}
+	html {
+		scroll-behavior: smooth;
+	}
+
+	@keyframes pulseSlow {
+		0%,
+		100% {
+			opacity: 0.8;
+		}
+		50% {
+			opacity: 1.2;
+		}
+	}
+	.animation-pulse-slow {
+		animation: pulseSlow 8s ease-in-out infinite;
+	}
+}

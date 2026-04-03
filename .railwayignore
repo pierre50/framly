@@ -1,0 +1,4 @@
+apps/web
+.next
+.turbo
+dist
