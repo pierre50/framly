@@ -28,7 +28,7 @@ import { VideosProvider, useVideos } from "@/context/VideosContext";
 import { useUser } from "@/context/UserContext";
 
 function AppSidebar() {
-	const { activeVideos } = useVideos();
+	const { videos } = useVideos();
 
 	return (
 		<Sidebar collapsible="icon" className="shrink-0 border-r">
@@ -47,7 +47,7 @@ function AppSidebar() {
 							</Link>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
-					{activeVideos.length > 0 && (
+					{videos.length > 0 && (
 						<SidebarMenuItem>
 							<SidebarMenuButton asChild tooltip="Vidéos">
 								<Link href="/videos">

@@ -14,9 +14,9 @@ import { Typography } from "../ui/Typography";
 export function VideoList() {
 	const pathname = usePathname();
 
-	const { activeVideos, loading } = useVideos();
+	const { videos, loading } = useVideos();
 
-	const recentProjects = activeVideos.slice(0, 5);
+	const recentProjects = videos.slice(0, 5);
 
 	if (loading) {
 		return (
@@ -26,7 +26,7 @@ export function VideoList() {
 		);
 	}
 
-	if (activeVideos.length === 0) {
+	if (videos.length === 0) {
 		return (
 			<div className="px-4 py-2 group-data-[collapsible=icon]:hidden">
 				<Typography
@@ -68,7 +68,7 @@ export function VideoList() {
 					</SidebarMenuItem>
 				);
 			})}
-			{activeVideos.length > 5 && (
+			{videos.length > 5 && (
 				<SidebarMenuItem>
 					<SidebarMenuButton asChild>
 						<Link
@@ -80,7 +80,7 @@ export function VideoList() {
 								color="mutedDark"
 								className="group-data-[collapsible=icon]:hidden"
 							>
-								Voir toutes les vidéos ({activeVideos.length})
+								Voir toutes les vidéos ({videos.length})
 							</Typography>
 						</Link>
 					</SidebarMenuButton>
