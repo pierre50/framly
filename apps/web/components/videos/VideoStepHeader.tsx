@@ -1,6 +1,7 @@
-import type { VideoStatus } from "@framly/shared";
+"use client";
+
 import { VIDEO_STEPS } from "@framly/shared";
-import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { Typography } from "@/components/ui/Typography";
 import { Stepper } from "./Stepper";
 
@@ -8,29 +9,29 @@ interface VideoStepHeaderProps {
 	activeIndex: number;
 	title: string;
 	subtitle?: string;
-	icon?: React.ReactNode;
+	trailing?: ReactNode;
 }
 
 export function VideoStepHeader({
 	activeIndex,
 	title,
 	subtitle,
-	icon,
+	trailing,
 }: VideoStepHeaderProps) {
 	return (
-		<div className="flex items-center justify-between">
+		<div className="flex items-start justify-between gap-4">
 			<div className="flex flex-col gap-1">
 				<Stepper steps={VIDEO_STEPS} activeIndex={activeIndex} />
 				<Typography variant="h3" className="mt-1">
 					{title}
 				</Typography>
-				{subtitle && (
+				{subtitle ? (
 					<Typography variant="sm" color="muted">
 						{subtitle}
 					</Typography>
-				)}
+				) : null}
 			</div>
-			{icon && <div className="shrink-0">{icon}</div>}
+			{trailing ? <div className="shrink-0 pt-1">{trailing}</div> : null}
 		</div>
 	);
 }

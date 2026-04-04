@@ -48,6 +48,8 @@ const STATUS_BADGE: Record<
 	}
 > = {
 	pending: { label: "En attente", variant: "outline" },
+	generating_audio: { label: "Voix…", variant: "primaryGlass" },
+	audio_ready: { label: "Voix prêtes", variant: "primaryGlass" },
 	generating_images: { label: "Images…", variant: "primaryGlass" },
 	images_ready: { label: "Images prêtes", variant: "primaryGlass" },
 	generating_videos: { label: "Vidéos…", variant: "primaryGlass" },
@@ -58,6 +60,7 @@ const STATUS_BADGE: Record<
 };
 
 const IN_PROGRESS_STATUSES: VideoListItem["status"][] = [
+	"generating_audio",
 	"generating_images",
 	"generating_videos",
 	"assembling",
@@ -87,8 +90,8 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 		>
 			<div className="flex items-center gap-3.5 min-w-0">
 				{hasVideo && (
-					<div
-						role="presentation"
+					<button
+						type="button"
 						className="relative shrink-0 w-10 h-14 rounded-md overflow-hidden border border-border/40 bg-muted"
 						onMouseEnter={() => {
 							if (videoRef.current) {
@@ -96,6 +99,17 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 							}
 						}}
 						onMouseLeave={() => {
+							if (videoRef.current) {
+								videoRef.current.pause();
+								videoRef.current.currentTime = 0;
+							}
+						}}
+						onFocus={() => {
+							if (videoRef.current) {
+								videoRef.current.play().catch(() => {});
+							}
+						}}
+						onBlur={() => {
 							if (videoRef.current) {
 								videoRef.current.pause();
 								videoRef.current.currentTime = 0;
@@ -117,7 +131,7 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 								<Clapperboard className="h-3.5 w-3.5 text-muted-foreground/50" />
 							</div>
 						)}
-					</div>
+					</button>
 				)}
 				<div className="flex justify-between items-center flex-1 min-w-0 gap-3">
 					<div className="overflow-hidden flex-1 min-w-0 space-y-0.5">
@@ -127,7 +141,10 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 							)}
 							{badge.label}
 						</Badge>
-						<Typography variant="sm" className="truncate text-foreground font-medium">
+						<Typography
+							variant="sm"
+							className="truncate text-foreground font-medium"
+						>
 							{project.prompt}
 						</Typography>
 						<Typography variant="xs" color="muted">

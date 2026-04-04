@@ -1,4 +1,8 @@
-import type { CreateVideoBody, DecomposeVideoBody } from "@framly/shared";
+import type {
+	CreateVideoBody,
+	DecomposedScene,
+	DecomposeVideoBody,
+} from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import { guardAuthenticated } from "@/routes/guards/project.guards";
 import { VideoService } from "@/services/video/video.service";
@@ -7,9 +11,6 @@ import { getErrorMessage } from "@/utils/utils";
 export async function videoRoutes(fastify: FastifyInstance) {
 	const videoService = new VideoService(fastify);
 
-	/**
-	 * GET / — Liste les vidéos de l'utilisateur
-	 */
 	fastify.get("/", async (request, reply) => {
 		try {
 			const { userId } = guardAuthenticated(request, reply);
@@ -20,10 +21,6 @@ export async function videoRoutes(fastify: FastifyInstance) {
 		}
 	});
 
-	/**
-	 * POST /preview-audio — Génère l'audio TTS pour les scènes validées à l'étape 1
-	 * Appelé avant la création de la vidéo — l'utilisateur peut modifier la narration et re-générer
-	 */
 	fastify.post<{ Body: { scenes: { id: string; narration: string }[] } }>(
 		"/preview-audio",
 		async (request, reply) => {
@@ -43,28 +40,25 @@ export async function videoRoutes(fastify: FastifyInstance) {
 		},
 	);
 
-	/**
-	 * POST /decompose — Décompose un prompt en scènes (sans créer de vidéo, sans crédit)
-	 */
-	fastify.post<{ Body: DecomposeVideoBody }>("/decompose", async (request, reply) => {
-		try {
-			guardAuthenticated(request, reply);
-			const body = request.body;
+	fastify.post<{ Body: DecomposeVideoBody }>(
+		"/decompose",
+		async (request, reply) => {
+			try {
+				guardAuthenticated(request, reply);
+				const body = request.body;
 
-			if (!body.prompt?.trim()) {
-				return reply.status(400).send({ error: "Le prompt est requis" });
+				if (!body.prompt?.trim()) {
+					return reply.status(400).send({ error: "Le prompt est requis" });
+				}
+
+				const scenes = await videoService.decompose(body);
+				return { data: { scenes } };
+			} catch (error: unknown) {
+				return reply.status(500).send({ error: getErrorMessage(error) });
 			}
+		},
+	);
 
-			const scenes = await videoService.decompose(body);
-			return { data: { scenes } };
-		} catch (error: unknown) {
-			return reply.status(500).send({ error: getErrorMessage(error) });
-		}
-	});
-
-	/**
-	 * POST / — Crée une vidéo avec les scènes validées et lance la génération d'images
-	 */
 	fastify.post<{ Body: CreateVideoBody }>("/", async (request, reply) => {
 		try {
 			const { userId } = guardAuthenticated(request, reply);
@@ -83,18 +77,16 @@ export async function videoRoutes(fastify: FastifyInstance) {
 			const message = getErrorMessage(error);
 
 			if (message === "insufficient_credits") {
-				return reply
-					.status(402)
-					.send({ error: "Crédits insuffisants", code: "INSUFFICIENT_CREDITS" });
+				return reply.status(402).send({
+					error: "Crédits insuffisants",
+					code: "INSUFFICIENT_CREDITS",
+				});
 			}
 
 			return reply.status(500).send({ error: message });
 		}
 	});
 
-	/**
-	 * GET /:id — Récupère une vidéo avec ses scènes
-	 */
 	fastify.get<{ Params: { id: string } }>("/:id", async (request, reply) => {
 		try {
 			const { userId } = guardAuthenticated(request, reply);
@@ -111,25 +103,42 @@ export async function videoRoutes(fastify: FastifyInstance) {
 	});
 
 	/**
-	 * POST /:id/generate-videos — Lance la génération vidéo après validation des images
+	 * POST /:id/generate-images — Lance la génération des images depuis l'étape pending
 	 */
-	fastify.post<{ Params: { id: string } }>("/:id/generate-videos", async (request, reply) => {
-		try {
-			const { userId } = guardAuthenticated(request, reply);
-			await videoService.generateVideos(request.params.id, userId);
-			return { data: { ok: true } };
-		} catch (error: unknown) {
-			const message = getErrorMessage(error);
-			if (message.includes("pas encore prêtes")) {
-				return reply.status(409).send({ error: message });
+	fastify.post<{ Params: { id: string } }>(
+		"/:id/generate-images",
+		async (request, reply) => {
+			try {
+				const { userId } = guardAuthenticated(request, reply);
+				await videoService.generateImages(request.params.id, userId);
+				return { data: { ok: true } };
+			} catch (error: unknown) {
+				const message = getErrorMessage(error);
+				if (message.includes("Statut invalide")) {
+					return reply.status(409).send({ error: message });
+				}
+				return reply.status(500).send({ error: message });
 			}
-			return reply.status(500).send({ error: message });
-		}
-	});
+		},
+	);
 
-	/**
-	 * POST /:id/scenes/:index/regenerate-image — Regénère l'image d'une scène spécifique
-	 */
+	fastify.post<{ Params: { id: string } }>(
+		"/:id/generate-videos",
+		async (request, reply) => {
+			try {
+				const { userId } = guardAuthenticated(request, reply);
+				await videoService.generateVideos(request.params.id, userId);
+				return { data: { ok: true } };
+			} catch (error: unknown) {
+				const message = getErrorMessage(error);
+				if (message.includes("pas encore prêtes")) {
+					return reply.status(409).send({ error: message });
+				}
+				return reply.status(500).send({ error: message });
+			}
+		},
+	);
+
 	fastify.post<{ Params: { id: string; index: string } }>(
 		"/:id/scenes/:index/regenerate-image",
 		async (request, reply) => {
@@ -141,7 +150,11 @@ export async function videoRoutes(fastify: FastifyInstance) {
 					return reply.status(400).send({ error: "Index de scène invalide" });
 				}
 
-				await videoService.regenerateImage(request.params.id, userId, sceneIndex);
+				await videoService.regenerateImage(
+					request.params.id,
+					userId,
+					sceneIndex,
+				);
 				return { data: { ok: true } };
 			} catch (error: unknown) {
 				return reply.status(500).send({ error: getErrorMessage(error) });
@@ -149,9 +162,6 @@ export async function videoRoutes(fastify: FastifyInstance) {
 		},
 	);
 
-	/**
-	 * POST /:id/scenes/:index/regenerate-video — Regénère la vidéo d'une scène spécifique
-	 */
 	fastify.post<{ Params: { id: string; index: string } }>(
 		"/:id/scenes/:index/regenerate-video",
 		async (request, reply) => {
@@ -163,7 +173,11 @@ export async function videoRoutes(fastify: FastifyInstance) {
 					return reply.status(400).send({ error: "Index de scène invalide" });
 				}
 
-				await videoService.regenerateVideo(request.params.id, userId, sceneIndex);
+				await videoService.regenerateVideo(
+					request.params.id,
+					userId,
+					sceneIndex,
+				);
 				return { data: { ok: true } };
 			} catch (error: unknown) {
 				return reply.status(500).send({ error: getErrorMessage(error) });
@@ -171,35 +185,32 @@ export async function videoRoutes(fastify: FastifyInstance) {
 		},
 	);
 
-	/**
-	 * POST /:id/assemble — Lance l'assemblage depuis l'étape videos_ready
-	 */
-	fastify.post<{ Params: { id: string } }>("/:id/assemble", async (request, reply) => {
-		try {
-			const { userId } = guardAuthenticated(request, reply);
-			await videoService.retryAssembly(request.params.id, userId);
-			return { data: { ok: true } };
-		} catch (error: unknown) {
-			return reply.status(500).send({ error: getErrorMessage(error) });
-		}
-	});
+	fastify.post<{ Params: { id: string } }>(
+		"/:id/assemble",
+		async (request, reply) => {
+			try {
+				const { userId } = guardAuthenticated(request, reply);
+				await videoService.retryAssembly(request.params.id, userId);
+				return { data: { ok: true } };
+			} catch (error: unknown) {
+				return reply.status(500).send({ error: getErrorMessage(error) });
+			}
+		},
+	);
 
-	/**
-	 * POST /:id/retry-assembly — Relance l'assemblage de la vidéo finale
-	 */
-	fastify.post<{ Params: { id: string } }>("/:id/retry-assembly", async (request, reply) => {
-		try {
-			const { userId } = guardAuthenticated(request, reply);
-			await videoService.retryAssembly(request.params.id, userId);
-			return { data: { ok: true } };
-		} catch (error: unknown) {
-			return reply.status(500).send({ error: getErrorMessage(error) });
-		}
-	});
+	fastify.post<{ Params: { id: string } }>(
+		"/:id/retry-assembly",
+		async (request, reply) => {
+			try {
+				const { userId } = guardAuthenticated(request, reply);
+				await videoService.retryAssembly(request.params.id, userId);
+				return { data: { ok: true } };
+			} catch (error: unknown) {
+				return reply.status(500).send({ error: getErrorMessage(error) });
+			}
+		},
+	);
 
-	/**
-	 * DELETE /:id — Supprime une vidéo
-	 */
 	fastify.delete<{ Params: { id: string } }>("/:id", async (request, reply) => {
 		try {
 			const { userId } = guardAuthenticated(request, reply);
@@ -207,6 +218,32 @@ export async function videoRoutes(fastify: FastifyInstance) {
 			return reply.status(204).send();
 		} catch (error: unknown) {
 			return reply.status(500).send({ error: getErrorMessage(error) });
+		}
+	});
+
+	/**
+	 * PATCH /:id/scenes — Met à jour les scènes avant la génération des images
+	 */
+	fastify.patch<{
+		Params: { id: string };
+		Body: { scenes: DecomposedScene[] };
+	}>("/:id/scenes", async (request, reply) => {
+		try {
+			const { userId } = guardAuthenticated(request, reply);
+			const { scenes } = request.body;
+
+			if (!scenes?.length) {
+				return reply.status(400).send({ error: "Les scènes sont requises" });
+			}
+
+			await videoService.updateScenes(request.params.id, userId, scenes);
+			return { data: { ok: true } };
+		} catch (error: unknown) {
+			const message = getErrorMessage(error);
+			if (message.includes("Impossible de modifier")) {
+				return reply.status(409).send({ error: message });
+			}
+			return reply.status(500).send({ error: message });
 		}
 	});
 }

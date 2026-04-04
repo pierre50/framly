@@ -6,24 +6,24 @@ interface StepperProps {
 }
 
 export function Stepper({ steps, activeIndex }: StepperProps) {
+
 	return (
-		<div className="flex items-center gap-2 text-sm">
+		<div className="flex items-center">
 			{steps.map((label, i) => {
 				const isDone = i < activeIndex;
 				const isActive = i === activeIndex;
+
 				return (
-					<div key={label} className="flex items-center gap-2">
+					<div key={label} className="flex items-center">
 						<div
 							className={cn(
-								"flex items-center gap-1.5 font-medium",
-								isDone && "text-emerald-600",
-								isActive && "text-primary",
-								!isDone && !isActive && "text-muted-foreground",
+								"flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm",
+								isActive && "bg-muted border border-border",
 							)}
 						>
 							<span
 								className={cn(
-									"w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold",
+									"w-[22px] h-[22px] rounded-full flex items-center justify-center text-[11px] font-medium flex-shrink-0",
 									isDone && "bg-emerald-100 text-emerald-700",
 									isActive && "bg-primary/10 text-primary",
 									!isDone && !isActive && "bg-muted text-muted-foreground",
@@ -31,10 +31,29 @@ export function Stepper({ steps, activeIndex }: StepperProps) {
 							>
 								{isDone ? "✓" : i + 1}
 							</span>
-							{label}
+							<div className="flex flex-col leading-tight">
+								<span
+									className={cn(
+										"font-medium",
+										isDone && "text-emerald-600",
+										isActive && "text-foreground",
+										!isDone && !isActive && "text-muted-foreground",
+									)}
+								>
+									{label}
+								</span>
+								<span className="text-[11px] text-muted-foreground">
+									{isDone ? "Complété" : isActive ? "En cours" : "À venir"}
+								</span>
+							</div>
 						</div>
+
 						{i < steps.length - 1 && (
-							<span className="text-muted-foreground/40">→</span>
+							<div className="flex items-center gap-0.5 px-1">
+								<span className="w-1 h-1 rounded-full bg-border" />
+								<span className="w-4 h-px bg-border" />
+								<span className="w-1 h-1 rounded-full bg-border" />
+							</div>
 						)}
 					</div>
 				);

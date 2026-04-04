@@ -65,4 +65,11 @@ export const TEMPLATE_META: {
 	},
 ];
 
-export const VIDEO_STEPS = ["Scènes", "Images", "Vidéos", "Assemblage"] as const;
+export const VIDEO_STEPS = [
+	"Prompt",
+	"Scènes",
+	"Voix",
+	"Images",
+	"Vidéos",
+	"Assemblage",
+] as const;

@@ -1,6 +1,6 @@
 "use client";
 
-import type { VideoStatus } from "@framly/shared";
+import type { DecomposedScene, VideoStatus } from "@framly/shared";
 import {
 	CheckCircle2,
 	ChevronLeft,
@@ -14,11 +14,14 @@ import {
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { usePreviewAudio } from "@/components/dashboard/hooks/usePreviewAudio";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { MediaPreviewModal } from "@/components/videos/MediaPreviewModal";
 import { SceneCard } from "@/components/videos/SceneCard";
+import { SceneEditor } from "@/components/videos/SceneEditor";
 import { ScenePlaceholder } from "@/components/videos/ScenePlaceholder";
+import { VideoPhaseNotice } from "@/components/videos/VideoPhaseNotice";
 import { VideoStepHeader } from "@/components/videos/VideoStepHeader";
 import { useVideoPolling } from "@/hooks/useVideoPolling";
 import { apiClient } from "@/lib/api-client";
@@ -26,9 +29,12 @@ import { apiClient } from "@/lib/api-client";
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function stepperActiveIndex(status: VideoStatus): number {
-	if (status === "generating_images" || status === "images_ready") return 1;
-	if (status === "generating_videos" || status === "videos_ready") return 2;
-	if (status === "assembling" || status === "done") return 3;
+	if (status === "pending") return 1;
+	if (status === "generating_audio" || status === "audio_ready") return 2;
+	if (status === "generating_images" || status === "images_ready") return 3;
+	if (status === "generating_videos" || status === "videos_ready") return 4;
+	if (status === "assembling") return 5;
+	if (status === "done") return 6;
 	return 1;
 }
 
@@ -42,14 +48,39 @@ export default function VideoPage({
 	const { id } = use(params);
 	const router = useRouter();
 	const { video, error, triggerPoll } = useVideoPolling(id);
+	const { generateAudio, generatingIds } = usePreviewAudio();
 	const [isValidatingImages, setIsValidatingImages] = useState(false);
 	const [isStartingAssembly, setIsStartingAssembly] = useState(false);
+	const [isLaunchingImages, setIsLaunchingImages] = useState(false);
 	const [regeneratingCount, setRegeneratingCount] = useState(0);
+	const [pendingScenes, setPendingScenes] = useState<DecomposedScene[] | null>(
+		null,
+	);
 	const [preview, setPreview] = useState<{
 		url: string;
 		type: "image" | "video";
 		label: string;
 	} | null>(null);
+
+	// Initialise pendingScenes depuis les scènes de la vidéo dès qu'elles arrivent
+	useEffect(() => {
+		if (
+			video?.status === "pending" &&
+			video.scenes.length > 0 &&
+			!pendingScenes
+		) {
+			setPendingScenes(
+				video.scenes.map((s) => ({
+					id: s.id,
+					order: s.order,
+					narration: s.narration,
+					imagePrompt: s.imagePrompt,
+					duration: s.duration ?? 5,
+					audioUrl: s.audioUrl ?? null,
+				})),
+			);
+		}
+	}, [video, pendingScenes]);
 
 	function openPreview(url: string, type: "image" | "video", label: string) {
 		setPreview({ url, type, label });
@@ -57,6 +88,8 @@ export default function VideoPage({
 
 	useEffect(() => {
 		if (
+			video?.status === "generating_audio" ||
+			video?.status === "audio_ready" ||
 			video?.status === "generating_videos" ||
 			video?.status === "videos_ready" ||
 			video?.status === "assembling" ||
@@ -69,6 +102,12 @@ export default function VideoPage({
 	useEffect(() => {
 		if (video?.status === "assembling" || video?.status === "done") {
 			setIsStartingAssembly(false);
+		}
+	}, [video?.status]);
+
+	useEffect(() => {
+		if (video?.status === "generating_images") {
+			setIsLaunchingImages(false);
 		}
 	}, [video?.status]);
 
@@ -88,6 +127,68 @@ export default function VideoPage({
 			params.set("template", video.template);
 		}
 		router.push(`/videos/new?${params.toString()}`);
+	}
+
+	function updatePendingScene(index: number, updated: DecomposedScene) {
+		setPendingScenes(
+			(prev) => prev?.map((s, i) => (i === index ? updated : s)) ?? null,
+		);
+	}
+
+	function updatePendingScenesAudio(
+		results: { id: string; audioUrl: string }[],
+	) {
+		setPendingScenes(
+			(prev) =>
+				prev?.map((scene) => {
+					const match = results.find((result) => result.id === scene.id);
+					return match ? { ...scene, audioUrl: match.audioUrl } : scene;
+				}) ?? null,
+		);
+	}
+
+	async function handleGenerateAudio(index: number) {
+		if (!pendingScenes) return;
+		const scene = pendingScenes[index];
+		if (!scene) return;
+		const results = await generateAudio([
+			{ id: scene.id, narration: scene.narration },
+		]);
+		if (results?.[0]) {
+			updatePendingScene(index, { ...scene, audioUrl: results[0].audioUrl });
+		}
+	}
+
+	async function handleGenerateAllAudio() {
+		if (!pendingScenes) return;
+
+		const scenesWithoutAudio = pendingScenes
+			.filter((scene) => !scene.audioUrl)
+			.map((scene) => ({ id: scene.id, narration: scene.narration }));
+
+		if (scenesWithoutAudio.length === 0) return;
+
+		const results = await generateAudio(scenesWithoutAudio);
+		if (!results) return;
+
+		updatePendingScenesAudio(results);
+	}
+
+	async function handleGenerateImages() {
+		setIsLaunchingImages(true);
+		try {
+			// Sauvegarde les scènes éditées avant de lancer
+			if (pendingScenes) {
+				await apiClient.patch(`/videos/${id}/scenes`, {
+					scenes: pendingScenes,
+				});
+			}
+			await apiClient.post(`/videos/${id}/generate-images`, {});
+			triggerPoll();
+		} catch {
+			toast.error("Impossible de lancer la génération des images.");
+			setIsLaunchingImages(false);
+		}
 	}
 
 	async function handleGenerateVideos() {
@@ -148,26 +249,42 @@ export default function VideoPage({
 
 	const allScenesErrored =
 		video.scenes.length > 0 && video.scenes.every((s) => s.status === "error");
+	const allPendingAudioReady =
+		pendingScenes !== null &&
+		pendingScenes.length > 0 &&
+		pendingScenes.every((scene) => !!scene.audioUrl);
+	const missingPendingAudioCount = pendingScenes
+		? pendingScenes.filter((scene) => !scene.audioUrl).length
+		: 0;
 
 	const isGeneratingVideos = video.status === "generating_videos";
 	const isVideosReady = video.status === "videos_ready";
 	const isVideoRelatedPhase = isGeneratingVideos || isVideosReady;
 	const isAssemblyPhase = video.status === "assembling";
+	const isAudioPhase =
+		video.status === "generating_audio" || video.status === "audio_ready";
+	const isPending = video.status === "pending";
 
 	const hasAnyImage = video.scenes.some((s) => s.imageUrl);
 	const isImagePhase =
 		video.status === "generating_images" ||
 		video.status === "images_ready" ||
 		(hasAnyImage &&
+			!isAudioPhase &&
 			!isVideoRelatedPhase &&
 			!isAssemblyPhase &&
 			video.status !== "done" &&
 			video.status !== "error");
 
+	const allAudioReady =
+		video.scenes.length > 0 &&
+		video.scenes.every((s) => s.audioUrl || s.status === "error");
+
 	const allImagesReady =
 		video.scenes.length > 0 &&
 		video.scenes.every((s) => s.imageUrl || s.status === "error");
 
+	const audioReady = video.scenes.filter((s) => s.audioUrl).length;
 	const imagesReady = video.scenes.filter((s) => s.imageUrl).length;
 	const videosReady = video.scenes.filter((s) => s.status === "done").length;
 	const total = video.scenes.length || 4;
@@ -187,17 +304,104 @@ export default function VideoPage({
 					errorMessage: null,
 				}));
 
+	// ─── Layout "pending" — validation scènes + audio ─────────────────────────────
+	if (isPending) {
+		return (
+			<div className="flex flex-col items-center justify-start py-10 px-4 min-h-full">
+				<div className="w-full max-w-2xl flex flex-col gap-6">
+					<VideoStepHeader
+						activeIndex={1}
+						title="Valide tes scènes"
+						subtitle="Modifie les narrations et la durée de chaque scène, puis prépare les voix avant de générer les images."
+					/>
+
+					<div className="flex flex-col gap-3">
+						{(pendingScenes ?? []).map((scene, i) => (
+							<SceneEditor
+								key={scene.id}
+								scene={scene}
+								index={i}
+								isGeneratingAudio={generatingIds.has(scene.id)}
+								onChange={(updated) => updatePendingScene(i, updated)}
+								onGenerateAudio={() => handleGenerateAudio(i)}
+							/>
+						))}
+					</div>
+
+					{missingPendingAudioCount > 0 ? (
+						<VideoPhaseNotice
+							action={
+								<Button
+									variant="outline"
+									onClick={handleGenerateAllAudio}
+									disabled={generatingIds.size > 0}
+									loading={generatingIds.size > 0}
+								>
+									Générer les {missingPendingAudioCount} voix manquantes
+								</Button>
+							}
+						>
+							<Typography variant="sm" color="muted">
+								Les voix servent de validation côté scène. On bloque la suite
+								tant qu'elles ne sont pas toutes prêtes.
+							</Typography>
+						</VideoPhaseNotice>
+					) : null}
+
+					<div className="flex items-center justify-between pt-2 border-t">
+						<Button
+							variant="ghost"
+							onClick={handleRetry}
+							leftIcon={ChevronLeft}
+						>
+							Modifier le prompt
+						</Button>
+						{!isLaunchingImages ? (
+							<Button
+								rightIcon={Sparkles}
+								disabled={generatingIds.size > 0 || !allPendingAudioReady}
+								onClick={handleGenerateImages}
+							>
+								Générer les images →
+							</Button>
+						) : (
+							<Button disabled>
+								<Loader2 className="h-4 w-4 animate-spin mr-2" />
+								Lancement…
+							</Button>
+						)}
+					</div>
+				</div>
+			</div>
+		);
+	}
+
+	// ─── Layout "assemblage" ──────────────────────────────────────────────────────
+	if (isStartingAssembly || isAssemblyPhase) {
+		return (
+			<div className="flex flex-col gap-6 max-w-2xl mx-auto">
+				<VideoStepHeader
+					activeIndex={5}
+					title="Assemblage en cours…"
+					subtitle="On assemble tes scènes en une vidéo finale. Ça peut prendre quelques minutes."
+					trailing={<Loader2 className="h-5 w-5 animate-spin text-primary" />}
+				/>
+				<div className="flex flex-col items-center justify-center gap-4 py-24 text-center">
+					<Loader2 className="h-12 w-12 animate-spin text-primary" />
+				</div>
+			</div>
+		);
+	}
+
 	// ─── Layout "done" ───────────────────────────────────────────────────────────
 	if (video.status === "done") {
 		return (
 			<div className="flex flex-col gap-6 max-w-2xl mx-auto">
 				<VideoStepHeader
 					activeIndex={stepperActiveIndex(video.status)}
-					title="Vidéo prête !"
-					icon={<CheckCircle2 className="h-5 w-5 text-emerald-500" />}
+					title="Vidéo prête"
+					trailing={<CheckCircle2 className="h-5 w-5 text-emerald-500" />}
 				/>
-
-				{/* Player */}
 				{video.finalVideoUrl ? (
 					<div className="flex flex-col gap-3">
 						<video
@@ -242,7 +446,7 @@ export default function VideoPage({
 								leftIcon={Plus}
 								onClick={() => router.push("/videos/new")}
 							>
-								Nouvelle vidéo
+								Nouvelle vidéo;
 							</Button>
 							<Button
 								leftIcon={isRetryingAssembly ? undefined : RefreshCw}
@@ -261,8 +465,6 @@ export default function VideoPage({
 						</div>
 					</div>
 				)}
-
-				{/* Scènes — secondaires */}
 				<details className="group">
 					<summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground transition-colors list-none flex items-center gap-1.5">
 						<span className="group-open:rotate-90 inline-block transition-transform">
@@ -287,64 +489,57 @@ export default function VideoPage({
 						))}
 					</div>
 				</details>
-
 				<MediaPreviewModal preview={preview} onClose={() => setPreview(null)} />
 			</div>
 		);
 	}
 
-	// ─── Layout en cours / erreur / assemblage ───────────────────────────────────
-	const stepTitle =
-		isStartingAssembly || isAssemblyPhase
-			? "Assemblage en cours…"
-			: isGeneratingVideos
-				? "Génération des vidéos…"
-				: isVideosReady
-					? "Vidéos prêtes — lance l'assemblage"
-					: video.status === "error"
-						? "Génération échouée"
-						: isImagePhase && allImagesReady
-							? "Images prêtes — valide pour continuer"
-							: isImagePhase
-								? "Génération des images…"
-								: "Démarrage…";
-
-	const stepSubtitle =
-		isStartingAssembly || isAssemblyPhase
-			? "On assemble tes scènes en une vidéo finale."
-			: isImagePhase
-				? `${imagesReady}/${total} images générées`
-				: isGeneratingVideos
-					? `${videosReady}/${total} vidéos prêtes`
-					: isVideosReady
-						? `${videosReady}/${total} vidéos générées`
-						: undefined;
-
-	const stepIcon =
-		(isImagePhase && !allImagesReady) ||
-		isGeneratingVideos ||
-		isAssemblyPhase ||
-		isStartingAssembly ? (
-			<Loader2 className="h-5 w-5 animate-spin text-primary" />
-		) : video.status === "error" ? (
-			<XCircle className="h-5 w-5 text-destructive" />
-		) : undefined;
-
+	// ─── Layout en cours / erreur ─────────────────────────────────────────────────
 	return (
 		<div className="flex flex-col gap-6 max-w-2xl mx-auto">
-			{/* Header */}
 			<VideoStepHeader
-				activeIndex={
-					isStartingAssembly || isAssemblyPhase
-						? 3
-						: stepperActiveIndex(video.status)
+				activeIndex={isStartingAssembly ? 5 : stepperActiveIndex(video.status)}
+				title={
+					isAudioPhase && allAudioReady
+						? "Voix prêtes"
+						: isAudioPhase && !allAudioReady
+							? "Génération des voix…"
+							: isGeneratingVideos
+								? "Génération des vidéos…"
+								: isVideosReady
+									? "Vidéos prêtes — lance l'assemblage"
+									: video.status === "error"
+										? "Génération échouée"
+										: isImagePhase && allImagesReady
+											? "Images prêtes — valide pour continuer"
+											: isImagePhase && !allImagesReady
+												? "Génération des images…"
+												: "Démarrage…"
 				}
-				title={stepTitle}
-				subtitle={stepSubtitle}
-				icon={stepIcon}
+				subtitle={
+					isImagePhase
+						? `${imagesReady}/${total} images générées`
+						: isAudioPhase
+							? `${audioReady}/${total} voix prêtes`
+							: isGeneratingVideos
+								? `${videosReady}/${total} vidéos prêtes`
+								: isVideosReady
+									? `${videosReady}/${total} vidéos générées`
+									: undefined
+				}
+				trailing={
+					isAudioPhase && !allAudioReady ? (
+						<Loader2 className="h-5 w-5 animate-spin text-primary shrink-0" />
+					) : isImagePhase && !allImagesReady ? (
+						<Loader2 className="h-5 w-5 animate-spin text-primary shrink-0" />
+					) : isGeneratingVideos ? (
+						<Loader2 className="h-5 w-5 animate-spin text-primary shrink-0" />
+					) : video.status === "error" ? (
+						<XCircle className="h-5 w-5 text-destructive shrink-0" />
+					) : undefined
+				}
 			/>
 
-			{/* Scene list */}
 			<div className="flex flex-col gap-3">
 				{scenesToRender.map((scene, i) => (
 					<SceneCard
@@ -362,68 +557,85 @@ export default function VideoPage({
 				))}
 			</div>
 
-			{/* Bouton Continuer → Vidéos */}
+			{isAudioPhase && (
+				<VideoPhaseNotice centered>
+					<Loader2 className="h-4 w-4 animate-spin" />
+					<Typography variant="sm" color="muted">
+						Préparation des voix off avant la génération des images…
+					</Typography>
+				</VideoPhaseNotice>
+			)}
+
 			{isImagePhase && allImagesReady && !isValidatingImages && (
-				<div className="flex items-center justify-between p-4 rounded-xl border border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/20">
+				<VideoPhaseNotice
+					tone="success"
+					action={
+						<Button
+							rightIcon={Sparkles}
+							disabled={regeneratingCount > 0}
+							onClick={handleGenerateVideos}
+						>
+							Continuer → Générer les vidéos
+						</Button>
+					}
+				>
 					<Typography variant="sm" color="muted">
 						{regeneratingCount > 0
 							? "Régénération en cours…"
 							: "Regénère les images qui ne te conviennent pas."}
 					</Typography>
-					<Button
-						rightIcon={Sparkles}
-						disabled={regeneratingCount > 0}
-						onClick={handleGenerateVideos}
-					>
-						Continuer → Générer les vidéos
-					</Button>
-				</div>
+				</VideoPhaseNotice>
 			)}
 			{isImagePhase && allImagesReady && isValidatingImages && (
-				<div className="flex items-center justify-center gap-2 p-4 rounded-xl border border-border bg-muted/20">
+				<VideoPhaseNotice centered>
 					<Loader2 className="h-4 w-4 animate-spin" />
 					<Typography variant="sm" color="muted">
 						Lancement de la génération…
 					</Typography>
-				</div>
+				</VideoPhaseNotice>
 			)}
 
-			{/* Bouton Lancer l'assemblage */}
 			{isVideosReady && !isStartingAssembly && (
-				<div className="flex items-center justify-between p-4 rounded-xl border border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/20">
+				<VideoPhaseNotice
+					tone="success"
+					action={
+						<Button rightIcon={Sparkles} onClick={handleAssemble}>
+							Lancer l'assemblage →
+						</Button>
+					}
+				>
 					<Typography variant="sm" color="muted">
 						Clique sur une vidéo pour la prévisualiser avant d'assembler.
 					</Typography>
-					<Button rightIcon={Sparkles} onClick={handleAssemble}>
-						Lancer l'assemblage →
-					</Button>
-				</div>
+				</VideoPhaseNotice>
 			)}
-			{(isStartingAssembly || isAssemblyPhase) && (
-				<div className="flex items-center justify-center gap-2 p-4 rounded-xl border border-border bg-muted/20">
+			{isStartingAssembly && (
+				<VideoPhaseNotice centered>
 					<Loader2 className="h-4 w-4 animate-spin" />
 					<Typography variant="sm" color="muted">
-						{isStartingAssembly
-							? "Lancement de l'assemblage…"
-							: "Assemblage en cours, ça peut prendre quelques minutes…"}
+						Lancement de l'assemblage…
 					</Typography>
-				</div>
+				</VideoPhaseNotice>
 			)}
 
 			{allScenesErrored && (
-				<div className="flex items-center justify-between p-4 rounded-xl border border-destructive/30 bg-destructive/5">
+				<VideoPhaseNotice
+					tone="danger"
+					action={
+						<Button
+							variant="outline"
+							size="sm"
+							leftIcon={ChevronLeft}
+							onClick={handleRetry}
+						>
+							Modifier le prompt
+						</Button>
+					}
+				>
 					<Typography variant="sm" className="text-destructive">
 						Toutes les scènes ont échoué.
 					</Typography>
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={ChevronLeft}
-						onClick={handleRetry}
-					>
-						Modifier le prompt
-					</Button>
-				</div>
+				</VideoPhaseNotice>
 			)}
 			{!allScenesErrored && video.errorMessage && (
 				<div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">

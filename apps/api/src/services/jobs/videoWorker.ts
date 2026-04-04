@@ -3,6 +3,7 @@ import type { VideoScene } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import { generateImage } from "../../ai/video/generateImage";
 import { generateVideo } from "../../ai/video/generateVideo";
+import { generateAndStoreNarrationAudio } from "../video/audio.service";
 import { getVideoQueue } from "./videoQueue";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -29,6 +30,73 @@ async function setVideoStatus(
 
 // ─── Phase: generate images (parallel) ───────────────────────────────────────
 
+async function runAudioPhase(
+	fastify: FastifyInstance,
+	videoId: string,
+	userId: string,
+) {
+	const { data: videoData } = await fastify.supabase
+		.from("videos")
+		.select("scenes")
+		.eq("id", videoId)
+		.single();
+
+	if (!videoData?.scenes) throw new Error("Scènes introuvables");
+
+	const scenes: VideoScene[] = videoData.scenes as VideoScene[];
+	await setVideoStatus(fastify, videoId, "generating_audio");
+
+	let writeChain = Promise.resolve();
+	function scheduleWrite() {
+		writeChain = writeChain.then(() =>
+			updateSceneInDb(fastify, videoId, [...scenes]),
+		);
+	}
+
+	await Promise.all(
+		scenes.map(async (scene, i) => {
+			if (scene.audioUrl) return;
+
+			scenes[i] = {
+				...scene,
+				status: "generating_audio",
+				errorMessage: null,
+			};
+			scheduleWrite();
+
+			try {
+				const audioUrl = await generateAndStoreNarrationAudio(
+					fastify,
+					userId,
+					`${userId}/${videoId}/audio/${scene.id}.mp3`,
+					scene.narration,
+				);
+
+				scenes[i] = {
+					...scene,
+					audioUrl,
+					status: "pending",
+					errorMessage: null,
+				};
+				fastify.log.info(`🎙  Scene ${scene.id} audio ready`);
+			} catch (err) {
+				fastify.log.error(err, `Scene ${scene.id} audio generation failed`);
+				scenes[i] = {
+					...scene,
+					status: "error",
+					errorMessage:
+						err instanceof Error ? err.message : "Audio generation failed",
+				};
+			}
+
+			scheduleWrite();
+		}),
+	);
+
+	await writeChain;
+	await setVideoStatus(fastify, videoId, "audio_ready");
+}
+
 async function runImagePhase(fastify: FastifyInstance, videoId: string) {
 	const { data: videoData } = await fastify.supabase
 		.from("videos")
@@ -53,6 +121,8 @@ async function runImagePhase(fastify: FastifyInstance, videoId: string) {
 
 	await Promise.all(
 		scenes.map(async (scene, i) => {
+			if (scene.status === "error") return;
+
 			scenes[i] = { ...scene, status: "generating_image" };
 			scheduleWrite();
 
@@ -101,15 +171,18 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 			scenes[i] = { ...scene, status: "generating_video" };
 			await updateSceneInDb(fastify, videoId, scenes);
 
-			const videoUrl = await generateVideo(scene.imageUrl ?? "", scene.duration ?? 5).catch(
-				() => scene.imageUrl ?? "",
-			);
+			const videoUrl = await generateVideo(
+				scene.imageUrl ?? "",
+				scene.duration ?? 5,
+			).catch(() => scene.imageUrl ?? "");
 			scenes[i] = { ...scene, videoUrl, status: "done" };
 			await updateSceneInDb(fastify, videoId, scenes);
 		}
 
 		await setVideoStatus(fastify, videoId, "videos_ready");
-		fastify.log.info(`[MOCK] Video ${videoId} videos_ready — waiting for manual assembly`);
+		fastify.log.info(
+			`[MOCK] Video ${videoId} videos_ready — waiting for manual assembly`,
+		);
 		return;
 	}
 
@@ -163,7 +236,10 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 	if (allFailed) {
 		await fastify.supabase
 			.from("videos")
-			.update({ status: "error", error_message: "Toutes les scènes ont échoué" })
+			.update({
+				status: "error",
+				error_message: "Toutes les scènes ont échoué",
+			})
 			.eq("id", videoId);
 		return;
 	}
@@ -220,6 +296,7 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 		}
 
 		if (phase === "images") {
+			await runAudioPhase(fastify, videoId, job.data.userId);
 			await runImagePhase(fastify, videoId);
 		} else {
 			await runVideoPhase(fastify, videoId);

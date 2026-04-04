@@ -2,12 +2,14 @@
 
 import type { DecomposedScene } from "@framly/shared";
 import { SCENE_DURATION_OPTIONS } from "@framly/shared";
-import { CheckCircle2, Loader2, Mic, X } from "lucide-react";
-import { useRef } from "react";
+import { Loader2, Mic, Pause, Play, X } from "lucide-react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { ToggleButton } from "@/components/ui/ToggleButton";
 import { Typography } from "@/components/ui/Typography";
+import { SceneCardFrame } from "./SceneCardFrame";
+import { SceneStatusBadge } from "./SceneStatusBadge";
 
 interface SceneEditorProps {
 	scene: DecomposedScene;
@@ -25,11 +27,14 @@ export function SceneEditor({
 	onGenerateAudio,
 }: SceneEditorProps) {
 	const hasAudio = !!scene.audioUrl;
+	const audioRef = useRef<HTMLAudioElement | null>(null);
 	// Snapshot de la dernière version avec audio — permet d'annuler une édition
 	const savedScene = useRef<DecomposedScene | null>(hasAudio ? scene : null);
+	const [isPlaying, setIsPlaying] = useState(false);
 	if (hasAudio) savedScene.current = scene;
 
 	function handleNarrationChange(narration: string) {
+		setIsPlaying(false);
 		onChange({ ...scene, narration, audioUrl: null });
 	}
 
@@ -37,92 +42,133 @@ export function SceneEditor({
 		if (savedScene.current) onChange(savedScene.current);
 	}
 
+	function toggleAudioPreview() {
+		if (!audioRef.current || !hasAudio) return;
+
+		if (isPlaying) {
+			audioRef.current.pause();
+			audioRef.current.currentTime = 0;
+			setIsPlaying(false);
+			return;
+		}
+
+		audioRef.current
+			.play()
+			.then(() => setIsPlaying(true))
+			.catch(() => setIsPlaying(false));
+	}
+
 	return (
-		<div className="flex flex-col gap-3 p-4 rounded-xl border border-border bg-card">
-			{/* Header */}
-			<div className="flex items-center justify-between">
-				<div className="flex items-center gap-2">
+		<SceneCardFrame
+			tone={isGeneratingAudio ? "active" : hasAudio ? "done" : "default"}
+			thumbnail={
+				<div className="relative flex h-32 w-18 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-muted">
+					{hasAudio ? (
+						<>
+							{/* biome-ignore lint/a11y/useMediaCaption: narration text is shown next to the player */}
+							<audio
+								ref={audioRef}
+								key={scene.audioUrl}
+								src={scene.audioUrl ?? ""}
+								onEnded={() => setIsPlaying(false)}
+								onPause={() => setIsPlaying(false)}
+								className="hidden"
+							/>
+							<button
+								type="button"
+								onClick={toggleAudioPreview}
+								className="flex h-11 w-11 items-center justify-center rounded-full bg-background/95 text-foreground shadow-sm transition-transform hover:scale-105"
+								title={isPlaying ? "Arrêter l'écoute" : "Écouter la voix"}
+							>
+								{isPlaying ? (
+									<Pause className="h-5 w-5" />
+								) : (
+									<Play className="h-5 w-5 translate-x-[1px]" />
+								)}
+							</button>
+							<div className="absolute bottom-3 flex items-end gap-1">
+								<span className="h-2 w-1 rounded-full bg-emerald-500/70" />
+								<span className="h-4 w-1 rounded-full bg-emerald-500/85" />
+								<span className="h-3 w-1 rounded-full bg-emerald-500/70" />
+								<span className="h-5 w-1 rounded-full bg-emerald-500/85" />
+								<span className="h-2 w-1 rounded-full bg-emerald-500/70" />
+							</div>
+						</>
+					) : (
+						<button
+							type="button"
+							onClick={onGenerateAudio}
+							disabled={isGeneratingAudio}
+							className="flex h-full w-full flex-col items-center justify-center gap-2 bg-transparent px-2 text-muted-foreground transition-colors hover:bg-background/20 disabled:cursor-not-allowed"
+						>
+							{isGeneratingAudio ? (
+								<Loader2 className="h-5 w-5 animate-spin text-amber-600" />
+							) : (
+								<Mic className="h-5 w-5" />
+							)}
+							<Typography variant="xs" color="muted" className="leading-tight">
+								{isGeneratingAudio ? "Génération…" : "Générer la voix"}
+							</Typography>
+						</button>
+					)}
+				</div>
+			}
+			header={
+				<>
 					<Typography variant="sm" className="font-semibold text-foreground/80">
 						Scène {index + 1}
 					</Typography>
-					{isGeneratingAudio ? (
-						<span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600">
-							<Loader2 className="h-3 w-3 animate-spin" />
-							Voix en cours…
-						</span>
-					) : hasAudio ? (
-						<span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600">
-							<CheckCircle2 className="h-3 w-3" />
-							Voix prête
-						</span>
-					) : null}
-				</div>
-				<div className="flex gap-1">
-					{SCENE_DURATION_OPTIONS.map((d) => (
-						<ToggleButton
-							key={d}
-							selected={scene.duration === d}
-							onClick={() => onChange({ ...scene, duration: d })}
-							className="w-10 h-7 text-xs rounded"
+					<SceneStatusBadge
+						status={
+							isGeneratingAudio
+								? "generating_audio"
+								: hasAudio
+									? "done"
+									: "pending"
+						}
+					/>
+				</>
+			}
+			footer={
+				<div className="flex items-center justify-between gap-3">
+					<div className="flex gap-1">
+						{SCENE_DURATION_OPTIONS.map((d) => (
+							<ToggleButton
+								key={d}
+								selected={scene.duration === d}
+								onClick={() => onChange({ ...scene, duration: d })}
+								className="h-7 w-10 rounded text-xs"
+							>
+								{d}s
+							</ToggleButton>
+						))}
+					</div>
+					{savedScene.current && !hasAudio && (
+						<Button
+							variant="ghost"
+							size="sm"
+							onClick={handleCancel}
+							disabled={isGeneratingAudio}
+							leftIcon={X}
+							className="shrink-0"
 						>
-							{d}s
-						</ToggleButton>
-					))}
+							Annuler
+						</Button>
+					)}
 				</div>
-			</div>
-
-			{/* Narration */}
+			}
+		>
 			<Textarea
 				value={scene.narration}
 				onChange={(e) => handleNarrationChange(e.target.value)}
-				className="min-h-16 resize-none text-sm"
+				className="min-h-20 resize-none text-sm"
 				placeholder="Texte de narration…"
 			/>
-
-			{/* Audio */}
-			<div className="flex items-center gap-3">
-				{hasAudio ? (
-					// biome-ignore lint/a11y/useMediaCaption: narration is visible above
-					<audio
-						key={scene.audioUrl}
-						src={scene.audioUrl ?? ""}
-						controls
-						className="h-8 w-full rounded"
-					/>
-				) : (
-					<div className="flex items-center gap-2 w-full">
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={onGenerateAudio}
-							disabled={isGeneratingAudio}
-							leftIcon={isGeneratingAudio ? undefined : Mic}
-							className="flex-1"
-						>
-							{isGeneratingAudio ? (
-								<>
-									<Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-									Génération de la voix…
-								</>
-							) : (
-								"Générer la voix"
-							)}
-						</Button>
-						{savedScene.current && (
-							<Button
-								variant="ghost"
-								size="sm"
-								onClick={handleCancel}
-								disabled={isGeneratingAudio}
-								leftIcon={X}
-								className="shrink-0"
-							>
-								Annuler
-							</Button>
-						)}
-					</div>
-				)}
-			</div>
-		</div>
+			{hasAudio ? (
+				<Typography variant="xs" color="muted" className="mt-3">
+					Clique sur le bouton audio à gauche pour écouter la voix générée.
+				</Typography>
+			) : null}
+		</SceneCardFrame>
 	);
 }

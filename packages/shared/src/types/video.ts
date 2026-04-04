@@ -10,6 +10,8 @@ export type VideoCharacter =
 	| "knight";
 export type VideoStatus =
 	| "pending"
+	| "generating_audio"
+	| "audio_ready"
 	| "generating_images"
 	| "images_ready"
 	| "generating_videos"
@@ -20,6 +22,7 @@ export type VideoStatus =
 export type VideoLanguage = "fr" | "en";
 export type SceneStatus =
 	| "pending"
+	| "generating_audio"
 	| "generating_image"
 	| "generating_video"
 	| "done"
@@ -58,7 +61,13 @@ export interface Video {
 
 export type VideoListItem = Pick<
 	Video,
-	"id" | "status" | "template" | "prompt" | "createdAt" | "updatedAt" | "finalVideoUrl"
+	| "id"
+	| "status"
+	| "template"
+	| "prompt"
+	| "createdAt"
+	| "updatedAt"
+	| "finalVideoUrl"
 >;
 
 export type SceneCountOption = 3 | 4 | 5 | 6 | 7;

@@ -16,12 +16,22 @@ function isTerminal(video: Video): boolean {
 	)
 		return true;
 	// Keep polling while any scene is actively regenerating
-	if (video.scenes.some((s) => s.status === "generating_image")) return false;
+	if (
+		video.scenes.some(
+			(s) => s.status === "generating_audio" || s.status === "generating_image",
+		)
+	)
+		return false;
+	if (video.status === "audio_ready") {
+		return video.scenes.every((s) => s.audioUrl || s.status === "error");
+	}
 	if (video.status === "images_ready") {
 		return video.scenes.every((s) => s.imageUrl || s.status === "error");
 	}
 	if (video.status === "videos_ready") {
-		return video.scenes.every((s) => s.videoUrl || s.status === "error" || !s.imageUrl);
+		return video.scenes.every(
+			(s) => s.videoUrl || s.status === "error" || !s.imageUrl,
+		);
 	}
 	return false;
 }
@@ -45,7 +55,12 @@ export function useVideoPolling(videoId: string) {
 			setVideos((prev) =>
 				prev.map((v) =>
 					v.id === fetched.id
-						? { ...v, status: fetched.status, updatedAt: fetched.updatedAt, finalVideoUrl: fetched.finalVideoUrl }
+						? {
+								...v,
+								status: fetched.status,
+								updatedAt: fetched.updatedAt,
+								finalVideoUrl: fetched.finalVideoUrl,
+							}
 						: v,
 				),
 			);

@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 
 const STATUS_LABEL: Record<SceneStatus, string> = {
 	pending: "En attente",
+	generating_audio: "Voix en cours…",
 	generating_image: "Image en cours…",
 	generating_video: "Vidéo en cours…",
 	done: "Prête",
@@ -12,6 +13,7 @@ const STATUS_LABEL: Record<SceneStatus, string> = {
 
 const STATUS_VARIANTS: Record<SceneStatus, string> = {
 	pending: "bg-muted text-muted-foreground",
+	generating_audio: "bg-amber-500/10 text-amber-600",
 	generating_image: "bg-blue-500/10 text-blue-600",
 	generating_video: "bg-violet-500/10 text-violet-600",
 	done: "bg-emerald-500/10 text-emerald-600",
@@ -19,7 +21,11 @@ const STATUS_VARIANTS: Record<SceneStatus, string> = {
 };
 
 function StatusIcon({ status }: { status: SceneStatus }) {
-	if (status === "generating_image" || status === "generating_video")
+	if (
+		status === "generating_audio" ||
+		status === "generating_image" ||
+		status === "generating_video"
+	)
 		return <Loader2 className="h-3 w-3 animate-spin" />;
 	if (status === "done") return <CheckCircle2 className="h-3 w-3" />;
 	if (status === "error") return <XCircle className="h-3 w-3" />;
