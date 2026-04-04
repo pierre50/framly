@@ -127,7 +127,10 @@ async function runImagePhase(fastify: FastifyInstance, videoId: string) {
 			scheduleWrite();
 
 			try {
-				const imageUrl = await generateImage(scene.imagePrompt);
+				const imageUrl = await generateImage(
+					scene.imagePrompt,
+					fastify.config.FAKE_DATA,
+				);
 				scenes[i] = { ...scene, imageUrl, status: "pending" };
 				fastify.log.info(`🖼  Scene ${scene.id} image ready`);
 			} catch (err) {
@@ -174,7 +177,8 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 			const videoUrl = await generateVideo(
 				scene.imageUrl ?? "",
 				scene.duration ?? 5,
-			).catch(() => scene.imageUrl ?? "");
+				fastify.config.FAKE_DATA,
+			);
 			scenes[i] = { ...scene, videoUrl, status: "done" };
 			await updateSceneInDb(fastify, videoId, scenes);
 		}
@@ -199,7 +203,11 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 			await updateSceneInDb(fastify, videoId, scenes);
 
 			const duration = scene.duration ?? 5;
-			const videoUrl = await generateVideo(scene.imageUrl, duration);
+			const videoUrl = await generateVideo(
+				scene.imageUrl,
+				duration,
+				fastify.config.FAKE_DATA,
+			);
 			scenes[i] = { ...scene, videoUrl, status: "done" };
 			await updateSceneInDb(fastify, videoId, scenes);
 

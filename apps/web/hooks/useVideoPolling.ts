@@ -49,6 +49,7 @@ export function useVideoPolling(videoId: string) {
 			const fetched: Video = res.data;
 
 			if (cancelledRef.current) return;
+			setError(null);
 			setVideo(fetched);
 
 			// Sync status into the videos list context

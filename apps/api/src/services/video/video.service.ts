@@ -54,6 +54,7 @@ export class VideoService {
 			payload.language,
 			payload.character,
 			openai,
+			this.fastify.config.FAKE_DATA,
 		);
 		if (result.userError) throw new Error(result.userError);
 		return result.scenes;
@@ -238,7 +239,10 @@ export class VideoService {
 		await this.fastify.supabase.from("videos").update({ scenes }).eq("id", id);
 
 		try {
-			const imageUrl = await generateImage(scene.imagePrompt);
+			const imageUrl = await generateImage(
+				scene.imagePrompt,
+				this.fastify.config.FAKE_DATA,
+			);
 			scenes[sceneIndex] = { ...scene, imageUrl, status: "pending" };
 		} catch (err) {
 			scenes[sceneIndex] = {
@@ -279,7 +283,11 @@ export class VideoService {
 		await this.fastify.supabase.from("videos").update({ scenes }).eq("id", id);
 
 		try {
-			const videoUrl = await generateVideo(scene.imageUrl, scene.duration ?? 5);
+			const videoUrl = await generateVideo(
+				scene.imageUrl,
+				scene.duration ?? 5,
+				this.fastify.config.FAKE_DATA,
+			);
 			scenes[sceneIndex] = { ...scene, videoUrl, status: "done" };
 		} catch (err) {
 			scenes[sceneIndex] = {

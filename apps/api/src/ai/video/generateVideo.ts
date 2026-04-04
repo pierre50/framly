@@ -1,7 +1,10 @@
 import { fal } from "@fal-ai/client";
+import { isFakeMode } from "./fakeMode";
 
 const FAL_KLING_MODEL_HQ = "fal-ai/kling-video/v2/master/image-to-video";
 const FAL_KLING_MODEL_LQ = "fal-ai/kling-video/v1/standard/image-to-video";
+const FALLBACK_FAKE_VIDEO_URL =
+	"https://samplelib.com/lib/preview/mp4/sample-5s.mp4";
 
 interface KlingOutput {
 	video: { url: string };
@@ -15,7 +18,14 @@ async function fetchPexelsVideo(apiKey: string): Promise<string> {
 		{ headers: { Authorization: apiKey } },
 	);
 	const data = (await res.json()) as {
-		videos?: { video_files?: { quality: string; link: string; width: number; height: number }[] }[];
+		videos?: {
+			video_files?: {
+				quality: string;
+				link: string;
+				width: number;
+				height: number;
+			}[];
+		}[];
 	};
 	const videos = data.videos ?? [];
 	const video = videos[Math.floor(Math.random() * videos.length)];
@@ -30,18 +40,24 @@ async function fetchPexelsVideo(apiKey: string): Promise<string> {
 export async function generateVideo(
 	imageUrl: string,
 	duration: 5 | 7 | 10,
+	fakeData?: string,
 ): Promise<string> {
-	if (process.env.FAKE_DATA === "true") {
+	if (isFakeMode(fakeData)) {
 		await new Promise((r) => setTimeout(r, 4000 + Math.random() * 3000));
 		const apiKey = process.env.PEXELS_API_KEY;
 		if (apiKey) {
-			return await fetchPexelsVideo(apiKey).catch(() => imageUrl);
+			return await fetchPexelsVideo(apiKey).catch(
+				() => FALLBACK_FAKE_VIDEO_URL,
+			);
 		}
-		return imageUrl;
+		return FALLBACK_FAKE_VIDEO_URL;
 	}
 
 	const klingDuration: "5" | "10" = duration <= 5 ? "5" : "10";
-	const model = process.env.LOW_QUALITY === "true" ? FAL_KLING_MODEL_LQ : FAL_KLING_MODEL_HQ;
+	const model =
+		process.env.LOW_QUALITY === "true"
+			? FAL_KLING_MODEL_LQ
+			: FAL_KLING_MODEL_HQ;
 
 	const result = await fal.subscribe(model, {
 		input: {
@@ -53,6 +69,7 @@ export async function generateVideo(
 
 	const output = result.data as KlingOutput;
 	const videoUrl = output?.video?.url;
-	if (!videoUrl) throw new Error(`No video URL returned by FAL for image: ${imageUrl}`);
+	if (!videoUrl)
+		throw new Error(`No video URL returned by FAL for image: ${imageUrl}`);
 	return videoUrl;
 }

@@ -64,7 +64,7 @@ export function VideosProvider({ children }: { children: ReactNode }) {
 	}, []);
 
 	const activeVideos = useMemo(
-		() => videos.filter((v) => v.status !== "done" || v.status === "error"),
+		() => videos.filter((v) => v.status !== "done" && v.status !== "error"),
 		[videos],
 	);
 

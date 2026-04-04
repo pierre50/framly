@@ -7,6 +7,7 @@ import type {
 	VideoTemplate,
 } from "@framly/shared";
 import type OpenAI from "openai";
+import { isFakeMode } from "./fakeMode";
 
 interface DecomposeResult {
 	scenes: DecomposedScene[];
@@ -63,6 +64,7 @@ export async function decomposePrompt(
 	language: VideoLanguage,
 	character: VideoCharacter,
 	openai: OpenAI,
+	fakeData?: string,
 ): Promise<DecomposeResult> {
 	const style = TEMPLATE_STYLE[template];
 	const langInstruction = LANGUAGE_INSTRUCTION[language];
@@ -99,7 +101,7 @@ Return a JSON object with a "scenes" array. Each scene:
 
 Return ONLY valid JSON, no markdown.`;
 
-	if (process.env.FAKE_DATA === "true") {
+	if (isFakeMode(fakeData)) {
 		await new Promise((r) => setTimeout(r, 1500));
 		const scenes: DecomposedScene[] = Array.from(
 			{ length: sceneCount },

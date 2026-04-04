@@ -5,6 +5,7 @@ import path from "node:path";
 import type { FastifyInstance } from "fastify";
 import ffmpegStatic from "ffmpeg-static";
 import ffmpeg from "fluent-ffmpeg";
+import { isFakeMode } from "../../ai/video/fakeMode";
 
 if (ffmpegStatic) ffmpeg.setFfmpegPath(ffmpegStatic);
 
@@ -50,7 +51,12 @@ function mergeAudioToClip(
 		ffmpeg()
 			.input(videoInput)
 			.input(audioInput)
-			.outputOptions(["-c:v copy", "-c:a aac", "-shortest", "-movflags +faststart"])
+			.outputOptions([
+				"-c:v copy",
+				"-c:a aac",
+				"-shortest",
+				"-movflags +faststart",
+			])
 			.output(output)
 			.on("end", () => resolve())
 			.on("error", (err) => reject(err))
@@ -88,7 +94,7 @@ export async function assembleAndStore(
 	scenes: AssembleScene[],
 ): Promise<string> {
 	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), `framly-${videoId}-`));
-	const isFakeMode = process.env.FAKE_DATA === "true";
+	const fakeMode = isFakeMode(fastify.config.FAKE_DATA);
 
 	try {
 		// 1. Download video clips (parallel)
@@ -104,7 +110,7 @@ export async function assembleAndStore(
 		);
 
 		// 2. Normalize clips in fake mode
-		const normalizedClipPaths = isFakeMode
+		const normalizedClipPaths = fakeMode
 			? await Promise.all(
 					rawClipPaths.map(async (p, i) => {
 						const normalized = path.join(tmpDir, `norm_${i}.mp4`);
