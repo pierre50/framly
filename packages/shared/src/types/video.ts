@@ -27,6 +27,7 @@ export type SceneStatus =
 	| "generating_video"
 	| "done"
 	| "error";
+export type NarrationFitStatus = "ok" | "too_short" | "too_long";
 
 export interface DecomposedScene {
 	id: string;
@@ -35,6 +36,9 @@ export interface DecomposedScene {
 	imagePrompt: string;
 	duration: 5 | 7 | 10;
 	audioUrl?: string | null;
+	audioDurationSeconds?: number | null;
+	narrationFitStatus?: NarrationFitStatus | null;
+	narrationFitAttempts?: number | null;
 }
 
 export interface VideoScene extends DecomposedScene {

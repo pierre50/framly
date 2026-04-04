@@ -65,16 +65,21 @@ async function runAudioPhase(
 			scheduleWrite();
 
 			try {
-				const audioUrl = await generateAndStoreNarrationAudio(
+				const audio = await generateAndStoreNarrationAudio(
 					fastify,
 					userId,
 					`${userId}/${videoId}/audio/${scene.id}.mp3`,
 					scene.narration,
+					scene.duration ?? 5,
 				);
 
 				scenes[i] = {
 					...scene,
-					audioUrl,
+					narration: audio.narration,
+					audioUrl: audio.audioUrl,
+					audioDurationSeconds: audio.audioDurationSeconds,
+					narrationFitStatus: audio.narrationFitStatus,
+					narrationFitAttempts: audio.narrationFitAttempts,
 					status: "pending",
 					errorMessage: null,
 				};

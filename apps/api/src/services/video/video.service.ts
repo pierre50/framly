@@ -19,6 +19,28 @@ import { generateAndStoreNarrationAudio } from "./audio.service";
 export class VideoService {
 	constructor(private fastify: FastifyInstance) {}
 
+	private async cleanupPreviewAudio(
+		userId: string,
+		sceneIds: string[],
+	): Promise<void> {
+		if (sceneIds.length === 0) return;
+
+		const previewAudioPaths = sceneIds.map(
+			(sceneId) => `preview/${userId}/audio/${sceneId}.mp3`,
+		);
+
+		const { error } = await this.fastify.supabase.storage
+			.from("videos")
+			.remove(previewAudioPaths);
+
+		if (error) {
+			this.fastify.log.warn(
+				{ error, userId, sceneIds },
+				"Impossible de supprimer les audios preview",
+			);
+		}
+	}
+
 	async getAll(userId: string): Promise<VideoListItem[]> {
 		const { data, error } = await this.fastify.supabase
 			.from("videos")
@@ -62,17 +84,27 @@ export class VideoService {
 
 	async previewAudio(
 		userId: string,
-		scenes: { id: string; narration: string }[],
-	): Promise<{ id: string; audioUrl: string }[]> {
+		scenes: { id: string; narration: string; duration: 5 | 7 | 10 }[],
+	): Promise<
+		{
+			audioDurationSeconds: number;
+			audioUrl: string;
+			id: string;
+			narration: string;
+			narrationFitAttempts: number;
+			narrationFitStatus: "ok" | "too_short" | "too_long";
+		}[]
+	> {
 		const results = await Promise.all(
 			scenes.map(async (scene) => {
-				const audioUrl = await generateAndStoreNarrationAudio(
+				const audio = await generateAndStoreNarrationAudio(
 					this.fastify,
 					userId,
 					`preview/${userId}/audio/${scene.id}.mp3`,
 					scene.narration,
+					scene.duration,
 				);
-				return { id: scene.id, audioUrl };
+				return { id: scene.id, ...audio };
 			}),
 		);
 
@@ -102,6 +134,9 @@ export class VideoService {
 			imageUrl: null,
 			videoUrl: null,
 			audioUrl: s.audioUrl ?? null,
+			audioDurationSeconds: s.audioDurationSeconds ?? null,
+			narrationFitStatus: s.narrationFitStatus ?? null,
+			narrationFitAttempts: s.narrationFitAttempts ?? null,
 			status: "pending" as const,
 			errorMessage: null,
 		}));
@@ -129,6 +164,9 @@ export class VideoService {
 			imageUrl: null,
 			videoUrl: null,
 			audioUrl: s.audioUrl ?? null,
+			audioDurationSeconds: s.audioDurationSeconds ?? null,
+			narrationFitStatus: s.narrationFitStatus ?? null,
+			narrationFitAttempts: s.narrationFitAttempts ?? null,
 			status: "pending" as const,
 			errorMessage: null,
 		}));
@@ -336,6 +374,10 @@ export class VideoService {
 				id,
 				userId,
 				assembleScenes,
+			);
+			await this.cleanupPreviewAudio(
+				userId,
+				doneScenes.map((scene) => scene.id),
 			);
 			await this.fastify.supabase
 				.from("videos")

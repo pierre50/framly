@@ -21,24 +21,23 @@ export async function videoRoutes(fastify: FastifyInstance) {
 		}
 	});
 
-	fastify.post<{ Body: { scenes: { id: string; narration: string }[] } }>(
-		"/preview-audio",
-		async (request, reply) => {
-			try {
-				const { userId } = guardAuthenticated(request, reply);
-				const { scenes } = request.body;
+	fastify.post<{
+		Body: { scenes: { duration: 5 | 7 | 10; id: string; narration: string }[] };
+	}>("/preview-audio", async (request, reply) => {
+		try {
+			const { userId } = guardAuthenticated(request, reply);
+			const { scenes } = request.body;
 
-				if (!scenes?.length) {
-					return reply.status(400).send({ error: "Les scènes sont requises" });
-				}
-
-				const results = await videoService.previewAudio(userId, scenes);
-				return { data: results };
-			} catch (error: unknown) {
-				return reply.status(500).send({ error: getErrorMessage(error) });
+			if (!scenes?.length) {
+				return reply.status(400).send({ error: "Les scènes sont requises" });
 			}
-		},
-	);
+
+			const results = await videoService.previewAudio(userId, scenes);
+			return { data: results };
+		} catch (error: unknown) {
+			return reply.status(500).send({ error: getErrorMessage(error) });
+		}
+	});
 
 	fastify.post<{ Body: DecomposeVideoBody }>(
 		"/decompose",

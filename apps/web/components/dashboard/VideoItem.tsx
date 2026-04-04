@@ -3,6 +3,7 @@
 import type { VideoListItem } from "@framly/shared";
 import {
 	BookOpen,
+	CalendarDays,
 	Clapperboard,
 	Loader2,
 	MoreHorizontal,
@@ -39,6 +40,12 @@ const TEMPLATE_ICONS = {
 	cinema: Clapperboard,
 	anime: Sword,
 } as const;
+
+const TEMPLATE_LABELS: Record<VideoListItem["template"], string> = {
+	educatif: "Educatif",
+	cinema: "Cinema",
+	anime: "Anime",
+};
 
 const STATUS_BADGE: Record<
 	VideoListItem["status"],
@@ -80,19 +87,25 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 	const Icon = TEMPLATE_ICONS[project.template];
 	const badge = STATUS_BADGE[project.status];
 	const hasVideo = project.status === "done" && !!project.finalVideoUrl;
+	const createdAt = new Date(project.createdAt).toLocaleDateString("fr-FR", {
+		day: "numeric",
+		month: "short",
+		year: "numeric",
+	});
 
 	return (
 		<Callout
 			icon={!hasVideo ? Icon : undefined}
 			isClickable
 			showArrow={false}
+			className="transition-all hover:border-primary/40 hover:bg-accent/30"
 			onClick={() => router.push(`/videos/${project.id}`)}
 		>
-			<div className="flex items-center gap-3.5 min-w-0">
+			<div className="flex items-start gap-4 min-w-0">
 				{hasVideo && (
 					<button
 						type="button"
-						className="relative shrink-0 w-10 h-14 rounded-md overflow-hidden border border-border/40 bg-muted"
+						className="relative shrink-0 w-14 h-20 rounded-xl overflow-hidden border border-border/50 bg-muted shadow-sm"
 						onMouseEnter={() => {
 							if (videoRef.current) {
 								videoRef.current.play().catch(() => {});
@@ -115,10 +128,10 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 								videoRef.current.currentTime = 0;
 							}
 						}}
-					>
-						<video
-							ref={videoRef}
-							src={project.finalVideoUrl ?? undefined}
+						>
+							<video
+								ref={videoRef}
+								src={project.finalVideoUrl ?? undefined}
 							preload="none"
 							muted
 							loop
@@ -128,37 +141,55 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 						/>
 						{!videoLoaded && (
 							<div className="absolute inset-0 bg-muted flex items-center justify-center">
-								<Clapperboard className="h-3.5 w-3.5 text-muted-foreground/50" />
+								<Clapperboard className="h-4 w-4 text-muted-foreground/50" />
 							</div>
 						)}
 					</button>
 				)}
-				<div className="flex justify-between items-center flex-1 min-w-0 gap-3">
-					<div className="overflow-hidden flex-1 min-w-0 space-y-0.5">
-						<Badge variant={badge.variant} className="shrink-0">
-							{IN_PROGRESS_STATUSES.includes(project.status) && (
-								<Loader2 className="h-3 w-3 animate-spin mr-1" />
-							)}
-							{badge.label}
-						</Badge>
+				<div className="flex flex-1 min-w-0 items-start justify-between gap-4">
+					<div className="min-w-0 flex-1 space-y-2">
+						<div className="flex flex-wrap items-center gap-2">
+							<Badge variant={badge.variant} className="shrink-0">
+								{IN_PROGRESS_STATUSES.includes(project.status) && (
+									<Loader2 className="h-3 w-3 animate-spin mr-1" />
+								)}
+								{badge.label}
+							</Badge>
+							<Typography
+								variant="xs"
+								color="muted"
+								className="inline-flex items-center rounded-full border border-border/60 bg-background/70 px-2 py-1"
+							>
+								{TEMPLATE_LABELS[project.template]}
+							</Typography>
+						</div>
 						<Typography
 							variant="sm"
-							className="truncate text-foreground font-medium"
+							className="line-clamp-2 text-foreground text-[15px] leading-5 font-medium"
 						>
 							{project.prompt}
 						</Typography>
-						<Typography variant="xs" color="muted">
-							{new Date(project.createdAt).toLocaleDateString("fr-FR", {
-								day: "numeric",
-								month: "long",
-								year: "numeric",
-							})}
-						</Typography>
+						<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+							<Typography
+								variant="xs"
+								color="muted"
+								className="inline-flex items-center gap-1.5"
+							>
+								<CalendarDays className="h-3.5 w-3.5" />
+								{createdAt}
+							</Typography>
+							{hasVideo && (
+								<Typography variant="xs" color="muted">
+									Preview disponible
+								</Typography>
+							)}
+						</div>
 					</div>
 
 					{showActions && (
 						<div
 							role="none"
+							className="shrink-0 pt-0.5"
 							onClick={(e) => e.stopPropagation()}
 							onKeyDown={(e) => e.stopPropagation()}
 						>

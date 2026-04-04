@@ -77,6 +77,9 @@ export default function VideoPage({
 					imagePrompt: s.imagePrompt,
 					duration: s.duration ?? 5,
 					audioUrl: s.audioUrl ?? null,
+					audioDurationSeconds: s.audioDurationSeconds ?? null,
+					narrationFitStatus: s.narrationFitStatus ?? null,
+					narrationFitAttempts: s.narrationFitAttempts ?? null,
 				})),
 			);
 		}
@@ -136,13 +139,29 @@ export default function VideoPage({
 	}
 
 	function updatePendingScenesAudio(
-		results: { id: string; audioUrl: string }[],
+		results: {
+			audioDurationSeconds: number;
+			audioUrl: string;
+			id: string;
+			narration: string;
+			narrationFitAttempts: number;
+			narrationFitStatus: "ok" | "too_short" | "too_long";
+		}[],
 	) {
 		setPendingScenes(
 			(prev) =>
 				prev?.map((scene) => {
 					const match = results.find((result) => result.id === scene.id);
-					return match ? { ...scene, audioUrl: match.audioUrl } : scene;
+					return match
+						? {
+								...scene,
+								narration: match.narration,
+								audioUrl: match.audioUrl,
+								audioDurationSeconds: match.audioDurationSeconds,
+								narrationFitAttempts: match.narrationFitAttempts,
+								narrationFitStatus: match.narrationFitStatus,
+							}
+						: scene;
 				}) ?? null,
 		);
 	}
@@ -152,10 +171,17 @@ export default function VideoPage({
 		const scene = pendingScenes[index];
 		if (!scene) return;
 		const results = await generateAudio([
-			{ id: scene.id, narration: scene.narration },
+			{ id: scene.id, narration: scene.narration, duration: scene.duration },
 		]);
 		if (results?.[0]) {
-			updatePendingScene(index, { ...scene, audioUrl: results[0].audioUrl });
+			updatePendingScene(index, {
+				...scene,
+				narration: results[0].narration,
+				audioUrl: results[0].audioUrl,
+				audioDurationSeconds: results[0].audioDurationSeconds,
+				narrationFitAttempts: results[0].narrationFitAttempts,
+				narrationFitStatus: results[0].narrationFitStatus,
+			});
 		}
 	}
 
@@ -164,7 +190,11 @@ export default function VideoPage({
 
 		const scenesWithoutAudio = pendingScenes
 			.filter((scene) => !scene.audioUrl)
-			.map((scene) => ({ id: scene.id, narration: scene.narration }));
+			.map((scene) => ({
+				id: scene.id,
+				narration: scene.narration,
+				duration: scene.duration,
+			}));
 
 		if (scenesWithoutAudio.length === 0) return;
 

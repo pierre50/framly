@@ -95,9 +95,16 @@ IMAGE PROMPT RULES (critical — follow exactly):
 
 Return a JSON object with a "scenes" array. Each scene:
 - "order": integer starting at 1
-- "narration": 1-2 punchy sentences of spoken narration in the correct language
+- "narration": spoken narration that fits the chosen duration when read aloud naturally
 - "imagePrompt": vivid still-frame image description following the rules above
 - "duration": 5, 7, or 10 (seconds, choose based on narration length)
+
+NARRATION CALIBRATION RULES:
+- 5 seconds: one very short spoken beat, roughly 8-12 words
+- 7 seconds: one short sentence, roughly 12-18 words
+- 10 seconds: one or two compact spoken beats, roughly 18-26 words
+- Avoid filler, long clauses, and written-style phrasing
+- Optimize for TikTok, Reels, and Shorts: fast, clear, punchy, easy to say aloud
 
 Return ONLY valid JSON, no markdown.`;
 
