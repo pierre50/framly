@@ -1,15 +1,18 @@
 "use client";
 
-import type {
-	DecomposedScene,
-	SceneCountOption,
-	VideoCharacter,
+import {
+	CHARACTER_OPTIONS,
+	type DecomposedScene,
+	SCENE_COUNT_OPTIONS,
+	type SceneCountOption,
+	TEMPLATE_META,
+	VIDEO_STEPS,
+	type VideoCharacter,
 } from "@framly/shared";
 import {
 	BookOpen,
 	ChevronLeft,
 	Clapperboard,
-	Globe,
 	Loader2,
 	Sparkles,
 	Sword,
@@ -19,173 +22,26 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useCreateVideo } from "@/components/dashboard/hooks/useCreateVideo";
 import { useDecomposeScenes } from "@/components/dashboard/hooks/useDecomposeScenes";
+import { usePreviewAudio } from "@/components/dashboard/hooks/usePreviewAudio";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { FormField } from "@/components/ui/FormField";
 import { Textarea } from "@/components/ui/Textarea";
 import { ToggleButton } from "@/components/ui/ToggleButton";
 import { Typography } from "@/components/ui/Typography";
+import { SceneEditor } from "@/components/videos/SceneEditor";
+import { Stepper } from "@/components/videos/Stepper";
 import { cn } from "@/lib/utils";
 
 type Template = "educatif" | "cinema" | "anime";
 type Language = "fr" | "en";
 type Step = "form" | "scenes";
 
-const CHARACTERS: {
-	id: VideoCharacter;
-	label: string;
-	emoji: string;
-	description: string;
-}[] = [
-	{ id: "none", label: "Aucun", emoji: "🎬", description: "Visuel conceptuel" },
-	{
-		id: "everyman",
-		label: "Homme lambda",
-		emoji: "👤",
-		description: "Personnage moderne",
-	},
-	{
-		id: "skeleton",
-		label: "Squelette",
-		emoji: "💀",
-		description: "Macabre & fun",
-	},
-	{ id: "napoleon", label: "Napoléon", emoji: "👑", description: "Historique" },
-	{ id: "samurai", label: "Samouraï", emoji: "⚔️", description: "Action" },
-	{
-		id: "scientist",
-		label: "Scientifique",
-		emoji: "🔬",
-		description: "Éducatif",
-	},
-	{
-		id: "astronaut",
-		label: "Astronaute",
-		emoji: "🚀",
-		description: "Futuriste",
-	},
-	{ id: "knight", label: "Chevalier", emoji: "🛡️", description: "Médiéval" },
-];
-
-const TEMPLATES: {
-	id: Template;
-	label: string;
-	description: string;
-	icon: React.ElementType;
-	example: string;
-}[] = [
-	{
-		id: "educatif",
-		label: "Éducatif",
-		description: "Personnage 3D cartoon, décors colorés",
-		icon: BookOpen,
-		example: "What If, Histoire, Science",
-	},
-	{
-		id: "cinema",
-		label: "Cinéma",
-		description: "Photoréaliste, couleurs désaturées",
-		icon: Clapperboard,
-		example: "Storytelling, Drama",
-	},
-	{
-		id: "anime",
-		label: "Anime",
-		description: "Illustration japonaise, traits nets",
-		icon: Sword,
-		example: "Pop culture, Gaming",
-	},
-];
-
-const SCENE_OPTIONS = [3, 4, 5, 6, 7] as const;
-const DURATION_OPTIONS = [5, 7, 10] as const;
-
-// ─── Stepper ─────────────────────────────────────────────────────────────────
-
-function Stepper({ step }: { step: Step }) {
-	const steps = [
-		{ key: "form", label: "Scènes" },
-		{ key: "scenes", label: "Images" },
-		{ key: "videos", label: "Vidéos" },
-	];
-	const activeIndex = step === "form" ? 0 : 1;
-
-	return (
-		<div className="flex items-center gap-2 text-sm">
-			{steps.map((s, i) => {
-				const isDone = i < activeIndex;
-				const isActive = i === activeIndex;
-				return (
-					<div key={s.key} className="flex items-center gap-2">
-						<div
-							className={cn(
-								"flex items-center gap-1.5 font-medium",
-								isDone && "text-emerald-600",
-								isActive && "text-primary",
-								!isDone && !isActive && "text-muted-foreground",
-							)}
-						>
-							<span
-								className={cn(
-									"w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold",
-									isDone && "bg-emerald-100 text-emerald-700",
-									isActive && "bg-primary/10 text-primary",
-									!isDone && !isActive && "bg-muted text-muted-foreground",
-								)}
-							>
-								{isDone ? "✓" : i + 1}
-							</span>
-							{s.label}
-						</div>
-						{i < steps.length - 1 && (
-							<span className="text-muted-foreground/40">→</span>
-						)}
-					</div>
-				);
-			})}
-		</div>
-	);
-}
-
-// ─── Scene editor ─────────────────────────────────────────────────────────────
-
-function SceneEditor({
-	scene,
-	index,
-	onChange,
-}: {
-	scene: DecomposedScene;
-	index: number;
-	onChange: (updated: DecomposedScene) => void;
-}) {
-	return (
-		<div className="flex flex-col gap-3 p-4 rounded-xl border border-border bg-card">
-			<div className="flex items-center justify-between">
-				<Typography variant="sm" className="font-semibold text-foreground/80">
-					Scène {index + 1}
-				</Typography>
-				<div className="flex gap-1">
-					{DURATION_OPTIONS.map((d) => (
-						<ToggleButton
-							key={d}
-							selected={scene.duration === d}
-							onClick={() => onChange({ ...scene, duration: d })}
-							className="w-10 h-7 text-xs rounded"
-						>
-							{d}s
-						</ToggleButton>
-					))}
-				</div>
-			</div>
-
-			<Textarea
-				value={scene.narration}
-				onChange={(e) => onChange({ ...scene, narration: e.target.value })}
-				className="min-h-16 resize-none text-sm"
-				placeholder="Texte de narration…"
-			/>
-		</div>
-	);
-}
+const TEMPLATE_ICONS: Record<Template, React.ElementType> = {
+	educatif: BookOpen,
+	cinema: Clapperboard,
+	anime: Sword,
+};
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 
@@ -193,6 +49,7 @@ export default function NewVideoPage() {
 	const searchParams = useSearchParams();
 	const { decomposeScenes, isDecomposing } = useDecomposeScenes();
 	const { createVideo, isCreating } = useCreateVideo();
+	const { generateAudio, generatingIds } = usePreviewAudio();
 
 	const [step, setStep] = useState<Step>("form");
 	const [prompt, setPrompt] = useState(searchParams.get("prompt") ?? "");
@@ -205,7 +62,7 @@ export default function NewVideoPage() {
 	const [scenes, setScenes] = useState<DecomposedScene[]>([]);
 
 	const canSubmitForm = prompt.trim().length >= 10 && !isDecomposing;
-	const canSubmitScenes = scenes.length > 0 && !isCreating;
+	const canSubmitScenes = scenes.length > 0 && !isCreating && generatingIds.size === 0;
 
 	async function handleDecompose() {
 		if (!canSubmitForm) return;
@@ -216,9 +73,18 @@ export default function NewVideoPage() {
 			language,
 			character,
 		});
-		if (result) {
-			setScenes(result);
-			setStep("scenes");
+		if (!result) return;
+
+		setScenes(result);
+		setStep("scenes");
+
+		// Auto-génère l'audio pour toutes les scènes dès l'étape 1
+		const audioResults = await generateAudio(
+			result.map((s) => ({ id: s.id, narration: s.narration })),
+		);
+		if (audioResults) {
+			const audioMap = new Map(audioResults.map((r) => [r.id, r.audioUrl]));
+			setScenes(result.map((s) => ({ ...s, audioUrl: audioMap.get(s.id) ?? null })));
 		}
 	}
 
@@ -231,6 +97,15 @@ export default function NewVideoPage() {
 		setScenes((prev) => prev.map((s, i) => (i === index ? updated : s)));
 	}
 
+	async function handleGenerateAudio(index: number) {
+		const scene = scenes[index];
+		if (!scene) return;
+		const results = await generateAudio([{ id: scene.id, narration: scene.narration }]);
+		if (results?.[0]) {
+			updateScene(index, { ...scene, audioUrl: results[0].audioUrl });
+		}
+	}
+
 	// ── Step: form ──────────────────────────────────────────────────────────
 
 	if (step === "form") {
@@ -238,7 +113,7 @@ export default function NewVideoPage() {
 			<div className="flex flex-col items-center justify-start py-10 px-4 min-h-full">
 				<div className="w-full max-w-2xl flex flex-col gap-8">
 					<div className="flex flex-col gap-2">
-						<Stepper step="form" />
+						<Stepper steps={VIDEO_STEPS} activeIndex={0} />
 						<Typography variant="h2">Nouvelle vidéo</Typography>
 						<Typography variant="sm" color="muted">
 							Décris ta vidéo, choisis un style — on génère le reste.
@@ -246,13 +121,15 @@ export default function NewVideoPage() {
 					</div>
 
 					{/* Prompt */}
-					<section className="flex flex-col gap-2">
-						<label
-							htmlFor="prompt"
-							className="text-sm font-medium text-foreground"
-						>
-							Ton idée
-						</label>
+					<FormField
+						id="prompt"
+						label="Ton idée"
+						action={
+							<span className="text-xs text-muted-foreground">
+								{prompt.length}/500
+							</span>
+						}
+					>
 						<Textarea
 							id="prompt"
 							placeholder="Ex : Explique pourquoi la chute de Rome a changé le monde en 60 secondes..."
@@ -261,19 +138,13 @@ export default function NewVideoPage() {
 							value={prompt}
 							onChange={(e) => setPrompt(e.target.value)}
 						/>
-						<span className="text-xs text-muted-foreground text-right self-end">
-							{prompt.length}/500
-						</span>
-					</section>
+					</FormField>
 
 					{/* Template */}
-					<section className="flex flex-col gap-3">
-						<Typography variant="sm" className="font-medium">
-							Style visuel
-						</Typography>
+					<FormField id="template" label="Style visuel">
 						<div className="grid grid-cols-3 gap-3">
-							{TEMPLATES.map((t) => {
-								const Icon = t.icon;
+							{TEMPLATE_META.map((t) => {
+								const Icon = TEMPLATE_ICONS[t.id];
 								return (
 									<ToggleButton
 										key={t.id}
@@ -304,20 +175,20 @@ export default function NewVideoPage() {
 								);
 							})}
 						</div>
-					</section>
+					</FormField>
 
 					{/* Nombre de scènes */}
-					<section className="flex flex-col gap-3">
-						<div className="flex items-center gap-2">
-							<Typography variant="sm" className="font-medium">
-								Nombre de scènes
-							</Typography>
+					<FormField
+						id="scene-count"
+						label="Nombre de scènes"
+						action={
 							<Typography variant="sm" color="muted">
 								· {sceneCount * 5}–{sceneCount * 10}s environ
 							</Typography>
-						</div>
+						}
+					>
 						<div className="flex gap-2">
-							{SCENE_OPTIONS.map((n) => (
+							{SCENE_COUNT_OPTIONS.map((n) => (
 								<ToggleButton
 									key={n}
 									selected={sceneCount === n}
@@ -328,15 +199,12 @@ export default function NewVideoPage() {
 								</ToggleButton>
 							))}
 						</div>
-					</section>
+					</FormField>
 
 					{/* Personnage */}
-					<section className="flex flex-col gap-3">
-						<Typography variant="sm" className="font-medium">
-							Personnage central
-						</Typography>
+					<FormField id="character" label="Personnage central">
 						<div className="grid grid-cols-4 gap-2">
-							{CHARACTERS.map((c) => (
+							{CHARACTER_OPTIONS.map((c) => (
 								<ToggleButton
 									key={c.id}
 									selected={character === c.id}
@@ -353,16 +221,10 @@ export default function NewVideoPage() {
 								</ToggleButton>
 							))}
 						</div>
-					</section>
+					</FormField>
 
 					{/* Langue */}
-					<section className="flex flex-col gap-3">
-						<div className="flex items-center gap-2">
-							<Globe className="h-4 w-4 text-muted-foreground" />
-							<Typography variant="sm" className="font-medium">
-								Langue de la voix off
-							</Typography>
-						</div>
+					<FormField id="language" label="Langue de la voix off">
 						<div className="flex gap-2">
 							{(["fr", "en"] as Language[]).map((lang) => {
 								const isEn = lang === "en";
@@ -387,7 +249,7 @@ export default function NewVideoPage() {
 								);
 							})}
 						</div>
-					</section>
+					</FormField>
 
 					{/* Submit */}
 					<div className="flex items-center justify-between pt-2 border-t">
@@ -421,7 +283,7 @@ export default function NewVideoPage() {
 		<div className="flex flex-col items-center justify-start py-10 px-4 min-h-full">
 			<div className="w-full max-w-2xl flex flex-col gap-6">
 				<div className="flex flex-col gap-2">
-					<Stepper step="scenes" />
+					<Stepper steps={VIDEO_STEPS} activeIndex={1} />
 					<Typography variant="h2">Valide tes scènes</Typography>
 					<Typography variant="sm" color="muted">
 						Modifie les narrations et la durée de chaque scène avant de générer
@@ -435,7 +297,9 @@ export default function NewVideoPage() {
 							key={scene.id}
 							scene={scene}
 							index={i}
+							isGeneratingAudio={generatingIds.has(scene.id)}
 							onChange={(updated) => updateScene(i, updated)}
+							onGenerateAudio={() => handleGenerateAudio(i)}
 						/>
 					))}
 				</div>

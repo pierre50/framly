@@ -37,6 +37,27 @@ function normalizeClip(input: string, output: string): Promise<void> {
 	});
 }
 
+// ─── Merge audio onto video clip ──────────────────────────────────────────────
+// -shortest : coupe quand le plus court des deux se termine
+// → l'audio ne déborde jamais sur la scène suivante
+
+function mergeAudioToClip(
+	videoInput: string,
+	audioInput: string,
+	output: string,
+): Promise<void> {
+	return new Promise((resolve, reject) => {
+		ffmpeg()
+			.input(videoInput)
+			.input(audioInput)
+			.outputOptions(["-c:v copy", "-c:a aac", "-shortest", "-movflags +faststart"])
+			.output(output)
+			.on("end", () => resolve())
+			.on("error", (err) => reject(err))
+			.run();
+	});
+}
+
 // ─── FFmpeg concat ────────────────────────────────────────────────────────────
 
 function concatClips(listFile: string, output: string): Promise<void> {
@@ -54,32 +75,38 @@ function concatClips(listFile: string, output: string): Promise<void> {
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
+export interface AssembleScene {
+	videoUrl: string;
+	audioUrl: string | null;
+	order: number;
+}
+
 export async function assembleAndStore(
 	fastify: FastifyInstance,
 	videoId: string,
 	userId: string,
-	clipUrls: string[],
+	scenes: AssembleScene[],
 ): Promise<string> {
 	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), `framly-${videoId}-`));
 	const isFakeMode = process.env.FAKE_DATA === "true";
 
 	try {
-		// 1. Download each clip
-		const clipPaths = await Promise.all(
-			clipUrls.map(async (url, i) => {
-				const dest = path.join(tmpDir, `scene_${i}.mp4`);
+		// 1. Download video clips (parallel)
+		const rawClipPaths = await Promise.all(
+			scenes.map(async (scene, i) => {
+				const dest = path.join(tmpDir, `raw_${i}.mp4`);
 				fastify.log.info(`⬇️  Downloading clip ${i}...`);
 				const start = Date.now();
-				await downloadToTmp(url, dest);
+				await downloadToTmp(scene.videoUrl, dest);
 				fastify.log.info(`✅ Clip ${i} downloaded in ${Date.now() - start}ms`);
 				return dest;
 			}),
 		);
 
 		// 2. Normalize clips in fake mode
-		const finalClipPaths = isFakeMode
+		const normalizedClipPaths = isFakeMode
 			? await Promise.all(
-					clipPaths.map(async (p, i) => {
+					rawClipPaths.map(async (p, i) => {
 						const normalized = path.join(tmpDir, `norm_${i}.mp4`);
 						fastify.log.info(`🔧 Normalizing clip ${i}...`);
 						const start = Date.now();
@@ -90,23 +117,45 @@ export async function assembleAndStore(
 						return normalized;
 					}),
 				)
-			: clipPaths;
+			: rawClipPaths;
 
-		// 3. Build concat list file
+		// 3. Download audio files + merge audio onto each clip
+		const finalClipPaths = await Promise.all(
+			scenes.map(async (scene, i) => {
+				const videoPath = normalizedClipPaths[i] as string;
+
+				if (!scene.audioUrl) return videoPath;
+
+				const audioPath = path.join(tmpDir, `audio_${i}.mp3`);
+				const mergedPath = path.join(tmpDir, `scene_${i}.mp4`);
+
+				fastify.log.info(`⬇️  Downloading audio ${i}...`);
+				await downloadToTmp(scene.audioUrl, audioPath);
+
+				fastify.log.info(`🔀 Merging audio onto clip ${i}...`);
+				const start = Date.now();
+				await mergeAudioToClip(videoPath, audioPath, mergedPath);
+				fastify.log.info(`✅ Clip ${i} merged in ${Date.now() - start}ms`);
+
+				return mergedPath;
+			}),
+		);
+
+		// 4. Build concat list file
 		const listPath = path.join(tmpDir, "list.txt");
 		await fs.writeFile(
 			listPath,
 			finalClipPaths.map((p) => `file '${p}'`).join("\n"),
 		);
 
-		// 4. Concat
+		// 5. Concat
 		const outputPath = path.join(tmpDir, "final.mp4");
 		fastify.log.info("🎬 Starting FFmpeg concat...");
 		const ffmpegStart = Date.now();
 		await concatClips(listPath, outputPath);
 		fastify.log.info(`✅ FFmpeg concat done in ${Date.now() - ffmpegStart}ms`);
 
-		// 5. Upload via stream — pas de readFile, RAM quasi nulle
+		// 6. Upload via stream — pas de readFile, RAM quasi nulle
 		const storagePath = `${userId}/${videoId}/final.mp4`;
 
 		const { error: uploadError } = await fastify.supabase.storage
@@ -119,7 +168,7 @@ export async function assembleAndStore(
 
 		if (uploadError) throw uploadError;
 
-		// 6. Get public URL
+		// 7. Get public URL
 		const { data: urlData } = fastify.supabase.storage
 			.from("videos")
 			.getPublicUrl(storagePath);

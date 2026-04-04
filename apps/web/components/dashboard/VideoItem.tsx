@@ -10,6 +10,7 @@ import {
 	Trash2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import { useVideos } from "@/context/VideosContext";
 import {
 	AlertDialog,
@@ -50,6 +51,7 @@ const STATUS_BADGE: Record<
 	generating_images: { label: "Images…", variant: "primaryGlass" },
 	images_ready: { label: "Images prêtes", variant: "primaryGlass" },
 	generating_videos: { label: "Vidéos…", variant: "primaryGlass" },
+	videos_ready: { label: "Vidéos prêtes", variant: "primaryGlass" },
 	assembling: { label: "Finalisation…", variant: "primaryGlass" },
 	done: { label: "Terminée", variant: "successGlass" },
 	error: { label: "Erreur", variant: "destructiveGlass" },
@@ -69,43 +71,66 @@ interface VideoItemProps {
 export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 	const router = useRouter();
 	const { deleteVideo } = useVideos();
+	const videoRef = useRef<HTMLVideoElement>(null);
+	const [videoLoaded, setVideoLoaded] = useState(false);
 
 	const Icon = TEMPLATE_ICONS[project.template];
 	const badge = STATUS_BADGE[project.status];
-	const hasThumbnail = !!project.thumbnailUrl;
+	const hasVideo = project.status === "done" && !!project.finalVideoUrl;
 
 	return (
 		<Callout
-			icon={!hasThumbnail ? Icon : undefined}
+			icon={!hasVideo ? Icon : undefined}
 			isClickable
 			showArrow={false}
 			onClick={() => router.push(`/videos/${project.id}`)}
 		>
-			<div className="flex items-center gap-3.5">
-				{hasThumbnail && (
-					<div className="relative shrink-0 w-10 h-14 rounded-md overflow-hidden border border-border/40 bg-muted">
-						{/* biome-ignore lint/performance/noImgElement: simple thumbnail preview */}
-						<img
-							src={project.thumbnailUrl}
-							alt=""
+			<div className="flex items-center gap-3.5 min-w-0">
+				{hasVideo && (
+					<div
+						role="presentation"
+						className="relative shrink-0 w-10 h-14 rounded-md overflow-hidden border border-border/40 bg-muted"
+						onMouseEnter={() => {
+							if (videoRef.current) {
+								videoRef.current.play().catch(() => {});
+							}
+						}}
+						onMouseLeave={() => {
+							if (videoRef.current) {
+								videoRef.current.pause();
+								videoRef.current.currentTime = 0;
+							}
+						}}
+					>
+						<video
+							ref={videoRef}
+							src={project.finalVideoUrl ?? undefined}
+							preload="none"
+							muted
+							loop
+							playsInline
+							onLoadedData={() => setVideoLoaded(true)}
 							className="w-full h-full object-cover"
 						/>
+						{!videoLoaded && (
+							<div className="absolute inset-0 bg-muted flex items-center justify-center">
+								<Clapperboard className="h-3.5 w-3.5 text-muted-foreground/50" />
+							</div>
+						)}
 					</div>
 				)}
-				<div className="flex justify-between items-center flex-1 min-w-0">
-					<div className="overflow-hidden flex-1 min-w-0">
-						<div className="flex items-center gap-2 mb-0.5">
-							<Badge variant={badge.variant} className="shrink-0">
-								{IN_PROGRESS_STATUSES.includes(project.status) && (
-									<Loader2 className="h-3 w-3 animate-spin mr-1" />
-								)}
-								{badge.label}
-							</Badge>
-						</div>
-						<Typography variant="sm" className="truncate text-foreground">
+				<div className="flex justify-between items-center flex-1 min-w-0 gap-3">
+					<div className="overflow-hidden flex-1 min-w-0 space-y-0.5">
+						<Badge variant={badge.variant} className="shrink-0">
+							{IN_PROGRESS_STATUSES.includes(project.status) && (
+								<Loader2 className="h-3 w-3 animate-spin mr-1" />
+							)}
+							{badge.label}
+						</Badge>
+						<Typography variant="sm" className="truncate text-foreground font-medium">
 							{project.prompt}
 						</Typography>
-						<Typography variant="sm" color="muted">
+						<Typography variant="xs" color="muted">
 							{new Date(project.createdAt).toLocaleDateString("fr-FR", {
 								day: "numeric",
 								month: "long",

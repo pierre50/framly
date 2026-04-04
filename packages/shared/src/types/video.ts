@@ -13,6 +13,7 @@ export type VideoStatus =
 	| "generating_images"
 	| "images_ready"
 	| "generating_videos"
+	| "videos_ready"
 	| "assembling"
 	| "done"
 	| "error";
@@ -30,11 +31,13 @@ export interface DecomposedScene {
 	narration: string;
 	imagePrompt: string;
 	duration: 5 | 7 | 10;
+	audioUrl?: string | null;
 }
 
 export interface VideoScene extends DecomposedScene {
 	imageUrl: string | null;
 	videoUrl: string | null;
+	audioUrl: string | null;
 	status: SceneStatus;
 	errorMessage: string | null;
 }
@@ -55,7 +58,7 @@ export interface Video {
 
 export type VideoListItem = Pick<
 	Video,
-	"id" | "status" | "template" | "prompt" | "createdAt" | "updatedAt"
+	"id" | "status" | "template" | "prompt" | "createdAt" | "updatedAt" | "finalVideoUrl"
 >;
 
 export type SceneCountOption = 3 | 4 | 5 | 6 | 7;

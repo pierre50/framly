@@ -1,0 +1,37 @@
+"use client";
+
+import { Dialog, DialogContent } from "@/components/ui/Dialog";
+
+interface MediaPreviewModalProps {
+	preview: { url: string; type: "image" | "video"; label: string } | null;
+	onClose: () => void;
+}
+
+export function MediaPreviewModal({
+	preview,
+	onClose,
+}: MediaPreviewModalProps) {
+	return (
+		<Dialog open={preview !== null} onOpenChange={(open) => !open && onClose()}>
+			<DialogContent className="max-w-3xl p-0 overflow-hidden bg-black border-0">
+				{preview?.type === "video" ? (
+					// biome-ignore lint/a11y/useMediaCaption: preview modal
+					<video
+						src={preview.url}
+						controls
+						loop
+						autoPlay
+						className="w-full max-h-[80vh] object-contain"
+					/>
+				) : preview?.type === "image" ? (
+					// biome-ignore lint/performance/noImgElement: preview modal
+					<img
+						src={preview.url}
+						alt={preview.label}
+						className="w-full max-h-[80vh] object-contain"
+					/>
+				) : null}
+			</DialogContent>
+		</Dialog>
+	);
+}
