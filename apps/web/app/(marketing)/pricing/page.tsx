@@ -6,7 +6,7 @@ import { MarketingTypography } from "@/components/marketing/MarketingTypography"
 export const metadata: Metadata = {
 	title: "Tarifs | Framly",
 	description:
-		"Découvrez nos offres gratuites et premium pour analyser vos devis de travaux avec l'IA.",
+		"Decouvrez les offres Framly pour creer plus de videos courtes avec l'IA.",
 	alternates: {
 		canonical: "https://www.framly.fr/pricing",
 	},
@@ -14,20 +14,20 @@ export const metadata: Metadata = {
 
 const FAQ = [
 	{
-		q: "Combien d'analyses sont incluses gratuitement ?",
-		a: "3 analyses complètes, sans carte bancaire requise. Elles n'expirent pas — vous les utilisez quand vous voulez.",
+		q: "Que comprend l'offre gratuite ?",
+		a: "Vous pouvez tester Framly avec 3 generations incluses pour explorer le workflow, sans carte bancaire.",
 	},
 	{
 		q: "Puis-je annuler mon abonnement Pro ?",
-		a: "Oui, à tout moment depuis votre espace client. Aucun engagement de durée, aucune pénalité.",
+		a: "Oui, a tout moment depuis votre espace client. Aucun engagement de duree, aucune penalite.",
 	},
 	{
-		q: "Mes devis sont-ils confidentiels ?",
-		a: "Vos documents sont chiffrés et utilisés uniquement pour générer votre analyse. Ils ne sont jamais partagés ni utilisés pour entraîner des modèles.",
+		q: "Mes projets sont-ils confidentiels ?",
+		a: "Vos prompts et vos generations sont utilises pour produire votre video dans votre espace. Ils ne sont pas exposes publiquement par defaut.",
 	},
 	{
-		q: "La comparaison automatique est-elle disponible sur le plan gratuit ?",
-		a: "Oui. Dès que vous avez analysé 2 devis ou plus, la comparaison se génère automatiquement, même sur le plan Découverte.",
+		q: "Le plan Pro sert a quoi ?",
+		a: "Le plan Pro debloque un usage intensif du studio avec davantage de generations et un cadre plus adapte a une utilisation reguliere.",
 	},
 ];
 
@@ -37,12 +37,12 @@ export default function PricingPage() {
 			<div className="max-w-6xl mx-auto">
 				<div className="text-center mb-20 space-y-6">
 					<MarketingTypography variant="hero">
-						Prêt à lancer <br className="md:hidden" />
-						<span className="text-primary">vos travaux ?</span>
+						Choisissez le rythme <br className="md:hidden" />
+						<span className="text-primary">de votre studio video.</span>
 					</MarketingTypography>
 					<MarketingTypography variant="body" className="max-w-2xl mx-auto">
-						Analysez vos premiers devis gratuitement. Passez au niveau supérieur
-						pour une expertise illimitée et une sécurité totale.
+						Commencez gratuitement pour tester le pipeline complet, puis passez
+						au plan Pro pour creer sans friction.
 					</MarketingTypography>
 				</div>
 
@@ -87,7 +87,7 @@ export default function PricingPage() {
 						color="muted"
 						className="text-sm italic"
 					>
-						Pas de carte bancaire requise pour le plan gratuit.
+						Pas de carte bancaire requise pour l'offre gratuite.
 					</MarketingTypography>
 					<MarketingTypography
 						variant="body"

@@ -17,11 +17,11 @@ export function MarketingSection({
 	containerSize = "6xl",
 }: MarketingSectionProps) {
 	const backgrounds = {
-		white: "bg-white",
-		slate: "bg-background border-y border-slate-50/50",
-		dark: "bg-secondary text-white",
+		white: "bg-surface/30",
+		slate: "border-y border-border/60 bg-transparent",
+		dark: "bg-panel/80 text-foreground",
 		gradient:
-			"bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-primary/5 via-slate-50 to-white",
+			"bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-primary/12 via-surface/40 to-transparent",
 		hero: "relative",
 	};
 

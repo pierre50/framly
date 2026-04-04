@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { ToggleButton } from "@/components/ui/ToggleButton";
 import { Typography } from "@/components/ui/Typography";
+import { AudioWaveform } from "./AudioWaveform";
 import { SceneCardFrame } from "./SceneCardFrame";
-import { SceneStatusBadge } from "./SceneStatusBadge";
+import { SceneItemHeader } from "./SceneItemHeader";
+import { SceneThumbnailPanel } from "./SceneThumbnailPanel";
 
 interface SceneEditorProps {
 	scene: DecomposedScene;
@@ -60,9 +62,9 @@ export function SceneEditor({
 
 	return (
 		<SceneCardFrame
-			tone={isGeneratingAudio ? "active" : hasAudio ? "done" : "default"}
+			tone={isGeneratingAudio ? "active" : hasAudio ? "success" : "default"}
 			thumbnail={
-				<div className="relative flex h-32 w-18 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-muted">
+				<SceneThumbnailPanel>
 					{hasAudio ? (
 						<>
 							{/* biome-ignore lint/a11y/useMediaCaption: narration text is shown next to the player */}
@@ -86,13 +88,7 @@ export function SceneEditor({
 									<Play className="h-5 w-5 translate-x-[1px]" />
 								)}
 							</button>
-							<div className="absolute bottom-3 flex items-end gap-1">
-								<span className="h-2 w-1 rounded-full bg-emerald-500/70" />
-								<span className="h-4 w-1 rounded-full bg-emerald-500/85" />
-								<span className="h-3 w-1 rounded-full bg-emerald-500/70" />
-								<span className="h-5 w-1 rounded-full bg-emerald-500/85" />
-								<span className="h-2 w-1 rounded-full bg-emerald-500/70" />
-							</div>
+							<AudioWaveform />
 						</>
 					) : (
 						<button
@@ -102,7 +98,7 @@ export function SceneEditor({
 							className="flex h-full w-full flex-col items-center justify-center gap-2 bg-transparent px-2 text-muted-foreground transition-colors hover:bg-background/20 disabled:cursor-not-allowed"
 						>
 							{isGeneratingAudio ? (
-								<Loader2 className="h-5 w-5 animate-spin text-amber-600" />
+								<Loader2 className="h-5 w-5 animate-spin text-primary" />
 							) : (
 								<Mic className="h-5 w-5" />
 							)}
@@ -111,23 +107,15 @@ export function SceneEditor({
 							</Typography>
 						</button>
 					)}
-				</div>
+				</SceneThumbnailPanel>
 			}
 			header={
-				<>
-					<Typography variant="sm" className="font-semibold text-foreground/80">
-						Scène {index + 1}
-					</Typography>
-					<SceneStatusBadge
-						status={
-							isGeneratingAudio
-								? "generating_audio"
-								: hasAudio
-									? "done"
-									: "pending"
-						}
-					/>
-				</>
+				<SceneItemHeader
+					index={index}
+					status={
+						isGeneratingAudio ? "generating_audio" : hasAudio ? "done" : "pending"
+					}
+				/>
 			}
 			footer={
 				<div className="flex items-center justify-between gap-3">

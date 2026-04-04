@@ -1,54 +1,28 @@
-import Image from "next/image";
 import { MarketingSection } from "@/components/marketing/MarketingSection";
 import { MarketingTypography } from "./MarketingTypography";
 
-const TRUST_LOGOS = [
-	{
-		src: "/logos/ademe.png",
-		alt: "ADEME - Agence de la Transition Écologique",
-		label: "Certifications RGE",
-		width: 60,
-		height: 60,
-	},
-	{
-		src: "/logos/bodacc.png",
-		alt: "BODACC - Bulletin officiel des annonces civiles et commerciales",
-		label: "Santé financière",
-		width: 160,
-		height: 40,
-	},
-	{
-		src: "/logos/insee.png",
-		alt: "INSEE - Institut national de la statistique",
-		label: "Registre SIRET",
-		width: 120,
-		height: 40,
-	},
+const TRUST_ITEMS = [
+	"Prompt vers scenes structurees",
+	"Voix off par scene",
+	"Generation image + video",
+	"Assemblage final en MP4",
 ];
 
 export function MarketingTrustBar() {
 	return (
-		<MarketingSection variant="white" className="py-14">
+		<MarketingSection variant="slate" className="py-14">
 			<div className="flex flex-col items-center gap-8">
 				<MarketingTypography variant="body" color="muted" className="text-sm">
-					Analyses basées sur les registres officiels
+					Un workflow video complet, pense pour aller du concept au rendu final
 				</MarketingTypography>
 
-				<div className="flex flex-wrap justify-center items-center gap-10 md:gap-16">
-					{TRUST_LOGOS.map((logo) => (
+				<div className="flex flex-wrap justify-center gap-3 md:gap-4">
+					{TRUST_ITEMS.map((item) => (
 						<div
-							key={logo.alt}
-							className="flex flex-col items-center gap-3 group"
+							key={item}
+							className="rounded-full border border-border bg-surface/75 px-5 py-3 text-sm font-semibold text-foreground/85 shadow-[0_16px_40px_-28px_rgba(0,0,0,0.75)]"
 						>
-							<div className="h-14 flex items-center justify-center grayscale group-hover:grayscale-0 transition-all duration-300">
-								<Image
-									src={logo.src}
-									alt={logo.alt}
-									width={logo.width}
-									height={logo.height}
-									className="object-contain max-h-14"
-								/>
-							</div>
+							{item}
 						</div>
 					))}
 				</div>

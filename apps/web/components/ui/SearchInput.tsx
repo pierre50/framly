@@ -32,7 +32,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
 					value={value}
 					onChange={onChange}
 					className={cn(
-						"pl-12 pr-10 py-6rounded-(--radius) border-slate-200 transition-all",
+						"pl-12 pr-10 transition-all",
 						className,
 					)}
 				/>

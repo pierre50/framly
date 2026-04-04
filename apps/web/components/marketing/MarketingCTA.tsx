@@ -4,13 +4,13 @@ import { MarketingCTAButton } from "./MarketingCTAButton";
 
 export function MarketingCTA() {
 	return (
-		<MarketingSection variant="white" id="CTA" className="pt-0">
+		<MarketingSection variant="gradient" id="CTA" className="pt-0">
 			<div className="max-w-6xl mx-auto relative">
 				{/* La Card CTA Magnétique */}
-				<div className="relative overflow-hidden rounded-[3rem] bg-secondary px-8 py-16 md:py-24 shadow-[0_40px_80px_-15px_rgba(0,0,0,0.3)] border border-white/5">
+				<div className="relative overflow-hidden rounded-[3rem] border border-border bg-panel px-8 py-16 shadow-[0_40px_80px_-15px_rgba(0,0,0,0.55)] md:py-24">
 					{/* Effets de lumière internes */}
 					<div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/4 w-[500px] h-[500px] bg-primary/20 blur-[120px] rounded-full" />
-					<div className="absolute bottom-0 left-0 translate-y-1/2 -translate-x-1/4 w-[400px] h-[400px] bg-blue-600/10 blur-[100px] rounded-full" />
+					<div className="absolute bottom-0 left-0 translate-y-1/2 -translate-x-1/4 w-[400px] h-[400px] bg-brand-strong/14 blur-[100px] rounded-full" />
 
 					{/* Contenu */}
 					<div className="max-w-3xl mx-auto text-center space-y-10 relative z-10">
@@ -20,16 +20,16 @@ export function MarketingCTA() {
 								color="white"
 								className="leading-[1.1]"
 							>
-								Sécurisez votre budget <br />
-								<span className="text-primary">travaux avec l'IA.</span>
+								Passez de l'idee au rendu <br />
+								<span className="text-primary">sans monter un workflow a la main.</span>
 							</MarketingTypography>
 							<MarketingTypography
 								variant="body"
 								color="mutedDark"
 								className="max-w-xl mx-auto opacity-90"
 							>
-								L'expertise technique pour les propriétaires et investisseurs.
-								Analysez vos devis et estimez vos coûts en 60 secondes.
+								Framly vous aide a produire plus vite des videos courtes
+								structurees, avec un vrai suivi de progression jusqu'au MP4 final.
 							</MarketingTypography>
 						</div>
 
@@ -44,29 +44,29 @@ export function MarketingCTA() {
 									3 Offertes
 								</MarketingTypography>
 								<MarketingTypography variant="overline" color="primary">
-									Analyses Test
+									Generations Test
 								</MarketingTypography>
 							</div>
 
-							<div className="w-px h-8 bg-white/10" />
+							<div className="h-8 w-px bg-border" />
 
 							<div className="flex flex-col items-center gap-1">
 								<MarketingTypography variant="stat" color="white">
-									Moteur Pro
+									Studio Complet
 								</MarketingTypography>
 								<MarketingTypography variant="overline" color="primary">
-									IA & Métier
+									Scenes, Audio, Video
 								</MarketingTypography>
 							</div>
 
-							<div className="w-px h-8 bg-white/10" />
+							<div className="h-8 w-px bg-border" />
 
 							<div className="flex flex-col items-center gap-1">
 								<MarketingTypography variant="stat" color="white">
-									Libre
+									Sans CB
 								</MarketingTypography>
 								<MarketingTypography variant="overline" color="primary">
-									Sans Carte Bancaire
+									Pour Decouvrir
 								</MarketingTypography>
 							</div>
 						</div>

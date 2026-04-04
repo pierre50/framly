@@ -325,8 +325,7 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 			.from("videos")
 			.update({ status: "error", error_message: err.message })
 			.eq("id", videoId)
-			.then(() => {})
-			.catch(() => {});
+			.then(() => {});
 	});
 
 	fastify.log.info("Video worker started");

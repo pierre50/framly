@@ -17,9 +17,9 @@ const geistMono = localFont({
 
 export const metadata: Metadata = {
 	metadataBase: new URL("https://www.framly.fr"),
-	title: "FramlyExpertise et Comparaison de Devis Travaux",
+	title: "Framly | Studio de videos courtes generees par IA",
 	description:
-		"Analysez, comparez et estimez vos devis de travaux grâce à l'IA. Obtenez un chiffrage précis et évitez les mauvaises surprises pour vos projets de rénovation.",
+		"Creez des videos courtes a partir d'un simple prompt. Framly genere les scenes, la voix off, les images, les clips et l'assemblage final.",
 	icons: {
 		icon: "/favicon.svg",
 	},
@@ -31,7 +31,7 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang="fr" suppressHydrationWarning>
+		<html lang="fr" className="dark" suppressHydrationWarning>
 			<body
 				className={`${geistSans.variable} ${geistMono.variable}`}
 				suppressHydrationWarning

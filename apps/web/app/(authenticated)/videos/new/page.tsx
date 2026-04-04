@@ -219,7 +219,7 @@ export default function NewVideoPage() {
 				{/* Submit */}
 				<div className="flex items-center justify-between pt-2 border-t">
 					<div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-						<Zap className="h-4 w-4 text-amber-500" />
+						<Zap className="h-4 w-4 text-warning" />
 						<span>1 crédit</span>
 					</div>
 					<Button

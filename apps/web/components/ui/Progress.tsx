@@ -7,10 +7,10 @@ export const Progress = ({
 }) => {
 	return (
 		<div
-			className={`w-full bg-slate-200 rounded-full h-2.5 overflow-hidden ${className}`}
+			className={`h-2.5 w-full overflow-hidden rounded-full bg-progress-track ${className}`}
 		>
 			<div
-				className="bg-primary h-full transition-all duration-500 ease-out"
+				className="h-full bg-progress-fill transition-all duration-500 ease-out"
 				style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
 			/>
 		</div>

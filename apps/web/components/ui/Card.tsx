@@ -8,16 +8,16 @@ export const cardVariants = cva(
 	{
 		variants: {
 			variant: {
-				default: "bg-card text-foreground border-slate-200",
-				muted: "bg-slate-50 border-slate-100 shadow-none",
+				default: "bg-card text-foreground border-border",
+				muted: "bg-surface-2 border-transparent shadow-none",
 				ghost: "bg-transparent border-none shadow-none",
-				dark: "bg-secondary text-white border-slate-800 shadow-xl",
+				dark: "bg-panel text-panel-foreground border-sidebar-border shadow-xl",
 				"dark-glass":
-					"bg-white/10 backdrop-blur-md border-white/10 text-white shadow-2xl",
+					"bg-panel-foreground/10 backdrop-blur-md border-panel-foreground/10 text-panel-foreground shadow-2xl",
 				dashed:
-					"bg-slate-50 border-2 border-dashed border-slate-200 shadow-none",
+					"bg-surface-2 border-2 border-dashed border-border shadow-none",
 				error:
-					"bg-destructive/10 border-destructive/20 shadow-none [&_h3]:text-destructive",
+					"bg-danger-soft border-danger-strong/20 shadow-none [&_h3]:text-destructive",
 				minimal: "bg-transparent border-transparent shadow-none p-0",
 			},
 		},

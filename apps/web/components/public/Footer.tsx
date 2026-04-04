@@ -33,7 +33,7 @@ export function Footer({
 		FooterLink[]
 	> = {
 		marketing: [
-			{ label: "Fonctionnalités", href: "/#features" },
+			{ label: "Fonctionnalites", href: "/#features" },
 			{ label: "Tarifs", href: "/pricing" },
 			{ label: "Contact", href: "/contact" },
 		],
@@ -61,7 +61,12 @@ export function Footer({
 	const copyText = copyright || defaultCopyright;
 
 	return (
-		<footer className={cn("border-t py-16 bg-slate-50", className)}>
+		<footer
+			className={cn(
+				"border-t border-border bg-panel/70 py-16 text-foreground backdrop-blur-sm",
+				className,
+			)}
+		>
 			<div className="max-w-6xl mx-auto px-6">
 				{/* Grille principale */}
 				<div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
@@ -70,8 +75,8 @@ export function Footer({
 						<Brand />
 						<Typography variant="sm" color="muted" className="max-w-xs">
 							{variant === "marketing"
-								? "L'intelligence artificielle au service de vos devis. Ne signez plus jamais un contrat sans l'avoir analysé."
-								: "L'intelligence artificielle au service de vos devis. Analysez, comprenez, négociez en toute confiance."}
+								? "Le studio qui transforme une idee en video courte avec scenes, voix off, images et assemblage final."
+								: "Votre espace de creation pour generer, suivre et finaliser vos videos courtes par IA."}
 						</Typography>
 					</div>
 
@@ -89,7 +94,11 @@ export function Footer({
 									link.target === "_blank" ? "noopener noreferrer" : undefined
 								}
 							>
-								<Typography variant="sm" color="muted">
+								<Typography
+									variant="sm"
+									color="muted"
+									className="transition-colors hover:text-foreground"
+								>
 									{link.label}
 								</Typography>
 							</Link>
@@ -110,7 +119,11 @@ export function Footer({
 									link.target === "_blank" ? "noopener noreferrer" : undefined
 								}
 							>
-								<Typography variant="sm" color="muted">
+								<Typography
+									variant="sm"
+									color="muted"
+									className="transition-colors hover:text-foreground"
+								>
 									{link.label}
 								</Typography>
 							</Link>
@@ -119,7 +132,7 @@ export function Footer({
 				</div>
 
 				{/* Copyright */}
-				<div className="pt-8 border-t flex flex-col md:flex-row justify-between items-center gap-4">
+				<div className="flex flex-col items-center justify-between gap-4 border-t border-border pt-8 md:flex-row">
 					<Typography variant="sm" color="muted">
 						{copyText}
 					</Typography>

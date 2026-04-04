@@ -52,8 +52,8 @@ const bgColorMap: Record<Color, string> = {
 	success: "bg-success",
 	error: "bg-destructive",
 	warning: "bg-warning",
-	muted: "bg-slate-300",
-	mutedDark: "bg-slate-300",
+	muted: "bg-surface-3",
+	mutedDark: "bg-surface-3",
 };
 
 const sizeToSpaceY: Record<Size, string> = {
@@ -99,8 +99,8 @@ export const List = ({
 									color === "success" && "bg-success/10 border-success",
 									color === "error" && "bg-destructive/10 border-destructive",
 									color === "warning" && "bg-warning/10 border-warning",
-									color === "muted" && "bg-muted/50 border-slate-200",
-									`border-${color === "primary" ? "primary" : colorMap[color].split("-")[1]}-200`, // Dynamique
+									color === "muted" && "bg-muted/50 border-border",
+									color === "mutedDark" && "bg-surface-2 border-border",
 									iconClassName,
 								)}
 							>
@@ -113,7 +113,7 @@ export const List = ({
 						) : variant === "dot" ? (
 							<div
 								className={cn(
-									"rounded-full bg-slate-300",
+									"rounded-full",
 									bgColorMap[color],
 									size === "xs" ? "h-1 w-1" : "h-1.5 w-1.5",
 									iconClassName,

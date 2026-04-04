@@ -17,7 +17,7 @@ export function MarketingHeroModeSelect({
 			<button
 				type="button"
 				onClick={onSelectEstimation}
-				className="group flex flex-col items-center gap-4 rounded-2xl border border-slate-200 bg-white/90 backdrop-blur-sm p-8 text-left shadow-sm hover:border-primary/50 hover:shadow-md transition-all cursor-pointer"
+				className="group flex cursor-pointer flex-col items-center gap-4 rounded-2xl border border-border bg-surface/80 p-8 text-left shadow-[0_18px_40px_-28px_rgba(0,0,0,0.65)] backdrop-blur-sm transition-all hover:border-primary/40 hover:bg-surface"
 			>
 				<div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
 					<Calculator className="h-7 w-7 text-primary" />
@@ -33,7 +33,7 @@ export function MarketingHeroModeSelect({
 			<button
 				type="button"
 				onClick={onSelectDevis}
-				className="group flex flex-col items-center gap-4 rounded-2xl border border-slate-200 bg-white/90 backdrop-blur-sm p-8 text-left shadow-sm hover:border-primary/50 hover:shadow-md transition-all cursor-pointer"
+				className="group flex cursor-pointer flex-col items-center gap-4 rounded-2xl border border-border bg-surface/80 p-8 text-left shadow-[0_18px_40px_-28px_rgba(0,0,0,0.65)] backdrop-blur-sm transition-all hover:border-primary/40 hover:bg-surface"
 			>
 				<div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
 					<FileSearch className="h-7 w-7 text-primary" />

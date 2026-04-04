@@ -10,9 +10,9 @@ import { Typography } from "@/components/ui/Typography";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
-	{ name: "Comment ça marche", href: "/#how-it-works" },
+	{ name: "Fonctionnement", href: "/#how-it-works" },
 	{ name: "Tarifs", href: "/pricing" },
-	{ name: "Contact", href: "/contact" },
+	{ name: "FAQ", href: "/faq" },
 ];
 
 export const Navbar = () => {
@@ -45,7 +45,7 @@ export const Navbar = () => {
 				className={cn(
 					"fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-in-out px-4",
 					isScrolled || isMenuOpen
-						? "bg-white/70 backdrop-blur-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] py-3"
+						? "border-b border-border/60 bg-panel/70 backdrop-blur-xl shadow-[0_18px_48px_-24px_rgba(0,0,0,0.55)] py-3"
 						: "bg-transparent py-5",
 				)}
 			>
@@ -72,8 +72,8 @@ export const Navbar = () => {
 												isActive
 													? "text-primary"
 													: isScrolled
-														? "text-slate-600"
-														: "",
+														? "text-foreground/80"
+														: "text-foreground/80",
 											)}
 										>
 											{item.name}
@@ -92,7 +92,9 @@ export const Navbar = () => {
 									variant="ghost"
 									className={cn(
 										"transition-all",
-										!isScrolled ? "hover:bg-white/40 text-slate-900" : "",
+										!isScrolled
+											? "text-foreground hover:bg-surface/60"
+											: "text-foreground",
 									)}
 								>
 									Connexion
@@ -100,14 +102,14 @@ export const Navbar = () => {
 							</Link>
 							<Link href="/login?mode=signup">
 								<Button className="shadow-xl shadow-primary/25 hover:shadow-primary/40 transition-all duration-300">
-									Démarrer gratuitement
+									Creer une video
 								</Button>
 							</Link>
 						</div>
 
 						{/* Hamburger */}
 						<button
-							className="md:hidden p-2 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors"
+							className="md:hidden rounded-xl p-2 text-foreground transition-colors hover:bg-surface/70"
 							onClick={() => setIsMenuOpen((v) => !v)}
 							aria-label="Menu"
 						>
@@ -136,7 +138,7 @@ export const Navbar = () => {
 				{/* Panel */}
 				<div
 					className={cn(
-						"absolute top-0 left-0 right-0 bg-white/95 backdrop-blur-xl shadow-xl transition-transform duration-300 ease-in-out pt-20 pb-8 px-6",
+						"absolute top-0 left-0 right-0 border-b border-border bg-panel/95 backdrop-blur-xl shadow-2xl transition-transform duration-300 ease-in-out px-6 pt-20 pb-8",
 						isMenuOpen ? "translate-y-0" : "-translate-y-full",
 					)}
 				>
@@ -155,8 +157,8 @@ export const Navbar = () => {
 									className={cn(
 										"px-4 py-3 rounded-xl text-base font-semibold transition-colors",
 										isActive
-											? "text-primary bg-primary/5"
-											: "text-slate-700 hover:bg-slate-50 hover:text-primary",
+											? "bg-brand-soft text-primary"
+											: "text-foreground/80 hover:bg-surface hover:text-primary",
 									)}
 								>
 									{item.name}
@@ -173,7 +175,7 @@ export const Navbar = () => {
 						</Link>
 						<Link href="/login?mode=signup" className="w-full">
 							<Button className="w-full shadow-xl shadow-primary/25">
-								Démarrer gratuitement
+								Creer une video
 							</Button>
 						</Link>
 					</div>

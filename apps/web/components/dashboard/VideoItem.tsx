@@ -5,6 +5,7 @@ import {
 	BookOpen,
 	CalendarDays,
 	Clapperboard,
+	Images,
 	Loader2,
 	MoreHorizontal,
 	Sword,
@@ -42,8 +43,8 @@ const TEMPLATE_ICONS = {
 } as const;
 
 const TEMPLATE_LABELS: Record<VideoListItem["template"], string> = {
-	educatif: "Educatif",
-	cinema: "Cinema",
+	educatif: "Éducatif",
+	cinema: "Cinéma",
 	anime: "Anime",
 };
 
@@ -73,6 +74,11 @@ const IN_PROGRESS_STATUSES: VideoListItem["status"][] = [
 	"assembling",
 ];
 
+const PLACEHOLDER_ICONS: Partial<Record<VideoListItem["status"], typeof Clapperboard>> = {
+	images_ready: Images,
+	generating_videos: Images,
+};
+
 interface VideoItemProps {
 	project: VideoListItem;
 	showActions?: boolean;
@@ -85,6 +91,7 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 	const [videoLoaded, setVideoLoaded] = useState(false);
 
 	const Icon = TEMPLATE_ICONS[project.template];
+	const PlaceholderIcon = PLACEHOLDER_ICONS[project.status] ?? Icon;
 	const badge = STATUS_BADGE[project.status];
 	const hasVideo = project.status === "done" && !!project.finalVideoUrl;
 	const createdAt = new Date(project.createdAt).toLocaleDateString("fr-FR", {
@@ -95,14 +102,13 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 
 	return (
 		<Callout
-			icon={!hasVideo ? Icon : undefined}
 			isClickable
 			showArrow={false}
 			className="transition-all hover:border-primary/40 hover:bg-accent/30"
 			onClick={() => router.push(`/videos/${project.id}`)}
 		>
 			<div className="flex items-start gap-4 min-w-0">
-				{hasVideo && (
+				{hasVideo ? (
 					<button
 						type="button"
 						className="relative shrink-0 w-14 h-20 rounded-xl overflow-hidden border border-border/50 bg-muted shadow-sm"
@@ -128,10 +134,10 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 								videoRef.current.currentTime = 0;
 							}
 						}}
-						>
-							<video
-								ref={videoRef}
-								src={project.finalVideoUrl ?? undefined}
+					>
+						<video
+							ref={videoRef}
+							src={project.finalVideoUrl ?? undefined}
 							preload="none"
 							muted
 							loop
@@ -145,6 +151,10 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 							</div>
 						)}
 					</button>
+				) : (
+					<div className="relative flex shrink-0 h-20 w-14 items-center justify-center rounded-xl border border-border/50 bg-muted shadow-sm">
+						<PlaceholderIcon className="h-4 w-4 text-muted-foreground/70" />
+					</div>
 				)}
 				<div className="flex flex-1 min-w-0 items-start justify-between gap-4">
 					<div className="min-w-0 flex-1 space-y-2">

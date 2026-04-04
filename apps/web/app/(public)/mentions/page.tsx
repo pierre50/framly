@@ -112,7 +112,7 @@ export default function MentionsLegalesPage() {
 					<Typography variant="p">
 						Le site est hébergé et exploité par les prestataires suivants :
 					</Typography>
-					<div className="bg-slate-50 p-4 rounded-(--radius) space-y-3">
+					<div className="space-y-3 rounded-(--radius) border border-border bg-surface-2 p-4">
 						{providers.map((provider) => (
 							<div key={provider.label}>
 								<Typography variant="sm" bold className="uppercase">
@@ -241,7 +241,7 @@ export default function MentionsLegalesPage() {
 				</section>
 			</div>
 			{/* Footer */}
-			<div className="pt-8 border-t text-center">
+			<div className="border-t border-border pt-8 text-center">
 				<Typography variant="sm" color="muted">
 					Une question sur votre vie privée ?{" "}
 					<Link

@@ -6,9 +6,9 @@ export function MarketingCTAButton() {
 		<Link href="/login?mode=signup">
 			<Button
 				size="lg"
-				className="h-16 px-12 text-xl font-extrabold bg-white text-slate-950 hover:bg-slate-100 shadow-[0_20px_40px_-10px_rgba(255,255,255,0.2)] transition-all hover:scale-105 active:scale-95"
+				className="h-16 bg-primary px-12 text-xl font-extrabold text-primary-foreground shadow-[0_24px_48px_-16px_rgba(255,0,122,0.45)] transition-all hover:scale-105 hover:bg-primary/90 active:scale-95"
 			>
-				Démarrer gratuitement
+				Creer ma premiere video
 			</Button>
 		</Link>
 	);

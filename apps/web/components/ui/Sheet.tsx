@@ -73,7 +73,7 @@ const SheetContent = React.forwardRef<
 			<SheetPrimitive.Close
 				className={cn(
 					"absolute right-4 top-4 z-10 rounded-full p-1 cursor-pointer transition-all focus:outline-none disabled:pointer-events-none",
-					variant === "blank" && " text-white",
+					variant === "blank" && " text-panel-foreground",
 				)}
 			>
 				<X className="h-4 w-4" strokeWidth={2.5} />{" "}

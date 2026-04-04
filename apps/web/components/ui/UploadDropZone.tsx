@@ -62,12 +62,14 @@ export function UploadDropzone({
 			disabled={isDisabled}
 			className={cn(
 				"border-2 w-full border-dashed rounded-(--radius) p-6 text-center transition-all duration-200",
-				"bg-slate-50 border-slate-200",
+				"bg-surface-2 border-border",
 
 				isDisabled && "cursor-not-allowed opacity-60",
 				!isDisabled &&
-					"cursor-pointer hover:border-primary/50 hover:bg-slate-50",
-				isDragging && !isDisabled && "border-primary bg-primary/5 scale-[1.02]",
+					"cursor-pointer hover:border-primary/50 hover:bg-brand-soft/60",
+				isDragging &&
+					!isDisabled &&
+					"border-primary bg-brand-soft scale-[1.02]",
 
 				className,
 			)}

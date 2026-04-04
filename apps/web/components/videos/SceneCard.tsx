@@ -7,9 +7,11 @@ import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Typography } from "@/components/ui/Typography";
 import { apiClient } from "@/lib/api-client";
-import { cn } from "@/lib/utils";
+import { InlineAction } from "./InlineAction";
 import { SceneCardFrame } from "./SceneCardFrame";
-import { SceneStatusBadge } from "./SceneStatusBadge";
+import { SceneItemHeader } from "./SceneItemHeader";
+import { SceneThumbnailPanel } from "./SceneThumbnailPanel";
+import { getVideoToneFromSceneStatus } from "./videoStyles";
 
 interface SceneCardProps {
 	scene: VideoScene;
@@ -93,16 +95,44 @@ export function SceneCard({
 			tone={
 				isActive
 					? "active"
-					: effectiveStatus === "done"
-						? "done"
-						: effectiveStatus === "error"
-							? "error"
-							: effectiveStatus === "pending"
-								? "muted"
-								: "default"
+					: getVideoToneFromSceneStatus(effectiveStatus)
 			}
 			thumbnail={
-				<div className="relative h-32 w-18 overflow-hidden rounded-lg border border-border/60 bg-muted">
+				<SceneThumbnailPanel
+					overlay={
+						scene.videoUrl ? (
+							<button
+								type="button"
+								onClick={() =>
+									onPreview(
+										scene.videoUrl as string,
+										"video",
+										`Scène ${index + 1}`,
+									)
+								}
+								title="Voir le clip"
+								className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity hover:opacity-100"
+							>
+								<Video className="h-6 w-6 text-panel-foreground" />
+							</button>
+						) : scene.imageUrl ? (
+							<button
+								type="button"
+								onClick={() =>
+									onPreview(
+										scene.imageUrl as string,
+										"image",
+										`Scène ${index + 1}`,
+									)
+								}
+								title="Voir l'image"
+								className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity hover:opacity-100"
+							>
+								<ImageIcon className="h-6 w-6 text-panel-foreground" />
+							</button>
+						) : null
+					}
+				>
 					{scene.imageUrl ? (
 						// biome-ignore lint/performance/noImgElement: no Next image needed here
 						<img
@@ -119,48 +149,9 @@ export function SceneCard({
 							)}
 						</div>
 					)}
-
-					{scene.videoUrl ? (
-						<button
-							type="button"
-							onClick={() =>
-								onPreview(
-									scene.videoUrl as string,
-									"video",
-									`Scène ${index + 1}`,
-								)
-							}
-							title="Voir le clip"
-							className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity hover:opacity-100"
-						>
-							<Video className="h-6 w-6 text-white" />
-						</button>
-					) : scene.imageUrl ? (
-						<button
-							type="button"
-							onClick={() =>
-								onPreview(
-									scene.imageUrl as string,
-									"image",
-									`Scène ${index + 1}`,
-								)
-							}
-							title="Voir l'image"
-							className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity hover:opacity-100"
-						>
-							<ImageIcon className="h-6 w-6 text-white" />
-						</button>
-					) : null}
-				</div>
+				</SceneThumbnailPanel>
 			}
-			header={
-				<>
-					<Typography variant="sm" className="font-semibold text-foreground/80">
-						Scène {index + 1}
-					</Typography>
-					<SceneStatusBadge status={effectiveStatus} />
-				</>
-			}
+			header={<SceneItemHeader index={index} status={effectiveStatus} />}
 			footer={
 				<>
 					{scene.errorMessage && (
@@ -170,32 +161,26 @@ export function SceneCard({
 					)}
 
 					{showRegenerateImage && scene.imageUrl && (
-						<button
-							type="button"
+						<InlineAction
 							onClick={handleRegenerateImage}
 							disabled={isRegenerating || scene.status === "generating_image"}
-							className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 w-fit"
+							icon={RefreshCw}
+							spinning={isRegenerating}
 						>
-							<RefreshCw
-								className={cn("h-3 w-3", isRegenerating && "animate-spin")}
-							/>
 							Regénérer l'image
-						</button>
+						</InlineAction>
 					)}
 					{showRegenerateVideo && scene.videoUrl && (
-						<button
-							type="button"
+						<InlineAction
 							onClick={handleRegenerateVideo}
 							disabled={
 								isRegeneratingVideo || scene.status === "generating_video"
 							}
-							className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 w-fit"
+							icon={RefreshCw}
+							spinning={isRegeneratingVideo}
 						>
-							<RefreshCw
-								className={cn("h-3 w-3", isRegeneratingVideo && "animate-spin")}
-							/>
 							Regénérer la vidéo
-						</button>
+						</InlineAction>
 					)}
 				</>
 			}

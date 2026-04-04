@@ -63,11 +63,11 @@ export function ContactForm({ defaultValues }: ContactFormProps) {
 	if (isSent) {
 		return (
 			<div className="flex flex-col items-center justify-center py-12 text-center space-y-4 animate-in fade-in zoom-in duration-500">
-				<div className="h-16 w-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center">
+				<div className="flex h-16 w-16 items-center justify-center rounded-full border border-success/20 bg-reward-soft text-success">
 					<CheckCircle2 size={32} />
 				</div>
 				<Typography variant="h2">C'est envoyé !</Typography>
-				<Typography variant="p" className="text-muted-foreground">
+				<Typography variant="p" color="muted">
 					Merci pour votre message. Nous reviendrons vers vous très rapidement.
 				</Typography>
 				<Button

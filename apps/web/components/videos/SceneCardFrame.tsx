@@ -2,22 +2,18 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import {
+	type VideoSurfaceTone,
+	videoSurfaceToneClasses,
+} from "./videoStyles";
 
 interface SceneCardFrameProps {
 	thumbnail: ReactNode;
 	header: ReactNode;
 	children: ReactNode;
 	footer?: ReactNode;
-	tone?: "default" | "active" | "done" | "error" | "muted";
+	tone?: VideoSurfaceTone;
 }
-
-const toneClasses: Record<NonNullable<SceneCardFrameProps["tone"]>, string> = {
-	default: "border-border bg-card",
-	active: "border-primary/30 bg-primary/5 shadow-sm",
-	done: "border-emerald-200 bg-emerald-50/40 dark:border-emerald-900 dark:bg-emerald-950/20",
-	error: "border-destructive/30 bg-destructive/5",
-	muted: "border-border bg-muted/20 opacity-60",
-};
 
 export function SceneCardFrame({
 	thumbnail,
@@ -30,7 +26,7 @@ export function SceneCardFrame({
 		<div
 			className={cn(
 				"flex gap-4 rounded-xl border p-4 transition-all duration-300",
-				toneClasses[tone],
+				videoSurfaceToneClasses[tone],
 			)}
 		>
 			<div className="shrink-0">{thumbnail}</div>

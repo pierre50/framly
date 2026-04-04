@@ -10,11 +10,11 @@ const inputVariants = cva(
 		variants: {
 			variant: {
 				default:
-					"border-slate-200 bg-white text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.05)] focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary", // Le style pour tes champs "Email" readOnly ou grisés
+					"border-border bg-surface text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary",
 				muted:
-					"bg-slate-50 border-slate-200 text-muted-foreground cursor-not-allowed",
+					"bg-surface-2 border-border text-muted-foreground cursor-not-allowed",
 				error:
-					"border-red-500 text-red-900 placeholder:text-red-300 focus-visible:ring-red-500/20 focus-visible:border-red-500",
+					"border-destructive bg-danger-soft text-foreground placeholder:text-destructive/55 focus-visible:ring-destructive/20 focus-visible:border-destructive",
 			},
 			size: {
 				default: "h-10",

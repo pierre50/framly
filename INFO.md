@@ -1,211 +1,246 @@
-# MVP — AI Short Video Generator (nom de code : Framly)
+# Framly — AI Short Video Studio
 
 ## TL;DR
-Un prompt en français → une vidéo courte multi-scènes 9:16, prête à poster sur TikTok/Shorts.  
-Pas de compétences requises. Pas de workflow manuel. Juste un prompt.
+Framly est un studio de generation de videos courtes par IA.
+
+L'utilisateur decrit une idee, choisit un style visuel, un nombre de scenes et un personnage central, puis l'app genere:
+- un decoupage en scenes
+- une voix off par scene
+- une image par scene
+- une video animee par scene
+- un assemblage final en MP4
+
+Le repo est en transition: une partie du code et du wording provient encore d'un ancien projet "analyse de devis travaux". Le produit vivant dans l'app aujourd'hui est bien le generateur de videos.
 
 ---
 
-## Périmètre MVP (ce qu'on build, rien de plus)
+## Produit actuel
 
-### Ce qui est IN
-- [ ] Auth simple (email/password) — pas d'OAuth pour commencer
-- [ ] Une page : textarea prompt + sélecteur de style visuel (3 templates max)
-- [ ] Pipeline de génération complet (LLM → T2I → I2V → TTS → FFmpeg)
-- [ ] Affichage des scènes en temps réel (status par scène)
-- [ ] Bouton "Régénérer cette scène" sur chaque scène
-- [ ] Téléchargement vidéo finale 9:16 MP4
-- [ ] Système de crédits simple (5 crédits offerts à l'inscription)
-- [ ] Paiement Stripe (pack de crédits uniquement — pas d'abonnement au MVP)
+### Parcours utilisateur principal
+1. L'utilisateur ouvre `/videos/new`
+2. Il saisit un prompt
+3. Il choisit:
+   - un template visuel: `educatif`, `cinema`, `anime`
+   - un nombre de scenes: `3` a `7`
+   - une langue de voix off: `fr` aujourd'hui, `en` affiche "Bientot"
+   - un personnage central optionnel
+4. L'app decompose le sujet en scenes
+5. L'utilisateur peut revoir et ajuster les scenes
+6. L'app genere l'audio
+7. L'app genere les images
+8. L'app genere les clips video
+9. L'app assemble le rendu final
 
-### Ce qui est OUT (post-MVP)
-- Édition manuelle des scènes
-- Choix de voix multiples
-- Historique des vidéos générées
-- Partage direct vers TikTok/Shorts
-- Abonnement mensuel
-- Dashboard analytics
-- Templates communautaires
+### Proposition de valeur
+- Transformer un prompt en video courte prete a partager
+- Accelerer la creation de contenu vertical
+- Offrir un pipeline semi-guide plutot qu'un monolithe opaque
 
----
+### Etat du scope
+Le coeur du studio video est deja present:
+- dashboard video
+- creation d'un projet video
+- decomposition en scenes
+- generation audio
+- generation image
+- generation video
+- assemblage final
+- polling d'avancement
 
-## Pipeline technique détaillé
-
-```
-[1] Input utilisateur
-    └─ Prompt texte libre (FR)
-    └─ Style visuel choisi (template)
-
-[2] Décomposition scénario — LLM (Claude claude-sonnet-4-6)
-    └─ Découpe en 4–5 scènes
-    └─ Pour chaque scène : prompt visuel FLUX + texte voix off
-    └─ Output : JSON structuré
-
-[3] Génération parallèle par scène
-    ├─ T2I : FLUX.1-schnell via Fal.ai
-    │   └─ Image de référence du template injectée pour cohérence visuelle
-    └─ TTS : ElevenLabs API (voix FR, générée depuis le texte voix off)
-
-[4] Animation I2V — Kling 2.0 via Fal.ai
-    └─ Chaque image → clip 4–6s
-    └─ Webhook Fal.ai → update statut en DB
-
-[5] Assemblage — FFmpeg (job Node.js)
-    └─ Concaténation des clips dans l'ordre
-    └─ Audio voix off synchronisé
-    └─ Sous-titres auto générés (SRT → burn-in)
-    └─ Export 9:16 1080×1920 MP4
-
-[6] Stockage & livraison
-    └─ Upload S3/Supabase Storage
-    └─ URL signée → téléchargement utilisateur
-```
+Le marketing public et certaines constantes metier ne sont pas encore reelignes avec ce produit.
 
 ---
 
-## Stack technique
+## Architecture produit
 
-| Couche | Choix | Pourquoi |
-|---|---|---|
-| Frontend | Next.js 14 (App Router) | T'as déjà ça sur Deviscope |
-| Backend | Fastify | Idem |
-| Queue | BullMQ + Redis | Idem — tu connais déjà |
-| DB | Supabase | Idem |
-| T2I | FLUX.1-schnell — Fal.ai | Pas de Replicate, API directe |
-| I2V | Kling 2.0 — Fal.ai | Meilleur sur objets/personnages rigides |
-| TTS | ElevenLabs API | Qualité FR imbattable |
-| Assemblage | FFmpeg (ffmpeg-static npm) | Gratuit, puissant, pas de dépendance externe |
-| Paiement | Stripe | T'as déjà ça |
-| Stockage | Supabase Storage | Déjà en place |
+### Frontend
+- `apps/web`
+- Next.js App Router
+- dashboard authentifie pour creer, suivre et relancer les generations
 
-**Avantage majeur** : 80% du stack est identique à Deviscope. Pas de nouvelle infra à apprendre.
+Pages importantes:
+- `apps/web/app/(authenticated)/dashboard/page.tsx`
+- `apps/web/app/(authenticated)/videos/new/page.tsx`
+- `apps/web/app/(authenticated)/videos/[id]/page.tsx`
 
----
+### Backend
+- `apps/api`
+- Fastify
+- orchestration des generations, billing, contact, auth et jobs
 
-## Modèle de crédits MVP
+### Shared package
+- `packages/shared`
+- types, constantes, meta templates et statuts des videos/scenes
 
-| Action | Coût crédits |
-|---|---|
-| Inscription | +5 crédits offerts |
-| Générer une vidéo (4–5 scènes) | 1 crédit |
-| Régénérer une scène | 0 crédit (inclus) |
-
-### Packs Stripe (MVP uniquement, pas d'abonnement)
-| Pack | Prix | Crédits | Prix/vidéo |
-|---|---|---|---|
-| Starter | 5€ | 7 crédits | ~0,71€ |
-| Standard | 10€ | 17 crédits | ~0,59€ |
-| Pro | 20€ | 40 crédits | ~0,50€ |
-
-### Coût de revient estimé par vidéo
-| Service | Coût estimé |
-|---|---|
-| FLUX.1-schnell × 5 scènes | ~0,02€ |
-| Kling 2.0 × 5 clips | ~0,15€ |
-| ElevenLabs TTS | ~0,03€ |
-| LLM décomposition | ~0,01€ |
-| **Total** | **~0,21€** |
-
-Marge brute : ~0,29€ sur le pack le moins cher → viable.
+Fichiers utiles:
+- `packages/shared/src/types/video.ts`
+- `packages/shared/src/constants/video.ts`
 
 ---
 
-## Architecture des jobs BullMQ
+## Pipeline reel dans le code
 
-```
-video:generate
-  ├─ job:decompose        — LLM → JSON scènes
-  ├─ job:generate-image-N — FLUX × N scènes (parallèle)
-  ├─ job:generate-tts-N   — ElevenLabs × N scènes (parallèle)
-  ├─ job:animate-N        — Kling × N scènes (séquentiel après image)
-  └─ job:assemble         — FFmpeg (après tous les clips)
-```
+### 1. Decomposition
+Le prompt utilisateur est transforme en scenes structurees.
 
-Chaque job update le statut en DB → le front poll toutes les 2s et affiche l'avancement scène par scène.
+Chaque scene contient notamment:
+- `id`
+- `order`
+- `narration`
+- `imagePrompt`
+- `duration`
 
----
+### 2. Generation audio
+Chaque scene passe par une phase de narration audio.
 
-## Gestion des webhooks Fal.ai
+Le pipeline stocke aussi:
+- la duree audio
+- un statut d'ajustement de narration
+- le nombre de tentatives d'ajustement
 
-Kling prend 30–90s par clip. Pas de timeout possible en HTTP.
+Indices dans le code:
+- `apps/api/src/services/jobs/videoWorker.ts`
+- `apps/api/src/services/video/narrationCalibration.service.ts`
 
-```
-Stratégie retenue : webhook + polling court
+### 3. Generation image
+Les images sont generees scene par scene via Fal.
 
-1. POST /fal/kling → lance la génération, récupère un job_id Fal
-2. Fal.ai appelle POST /webhooks/fal quand le clip est prêt
-3. Le webhook update le statut du job BullMQ en DB
-4. Le front poll /api/videos/:id/status toutes les 2s
-5. Quand tous les clips sont "ready" → job:assemble se lance
-```
+Implementation reperee:
+- `apps/api/src/ai/video/generateImage.ts`
+- modele: `fal-ai/flux/schnell`
 
-Pas de websocket au MVP — polling 2s c'est largement suffisant.
+### 4. Generation video
+Les clips sont generes a partir des images.
 
----
+Implementation reperee:
+- `apps/api/src/ai/video/generateVideo.ts`
+- modeles Kling via Fal
+- mode HQ/LQ selon configuration
 
-## Templates visuels MVP (3 max)
+### 5. Assemblage final
+Les clips sont concatenees puis stockes.
 
-Chaque template = une image de référence + un system prompt FLUX spécifique.
+Implementation reperee:
+- `apps/api/src/services/video/assemble.service.ts`
+- FFmpeg utilise pour le rendu final
 
-| Template | Style | Cas d'usage |
-|---|---|---|
-| **Éducatif** | Personnage 3D cartoon neutre, décors historiques colorés | "What If", Histoire, Science |
-| **Cinéma** | Rendu photoréaliste, couleurs désaturées, style film FR | Storytelling, Drama |
-| **Anime** | Illustration japonaise, traits nets, couleurs vives | Pop culture, Gaming |
+### 6. Suivi de progression
+Le front suit les phases via polling et expose des etapes visibles:
+- Prompt
+- Scenes
+- Voix
+- Images
+- Videos
+- Assemblage
 
-Ajouter un template = ajouter une ligne en DB + une image de référence. Zéro code.
-
----
-
-## Séquence de build (4 semaines)
-
-### Semaine 1 — Pipeline core
-- [ ] Setup projet Next.js + Fastify + Supabase + BullMQ (copie de Deviscope)
-- [ ] Intégration Fal.ai (FLUX + Kling)
-- [ ] Intégration ElevenLabs
-- [ ] Job de décomposition LLM → JSON scènes
-- [ ] FFmpeg assemblage basique (sans sous-titres)
-
-### Semaine 2 — UI & UX
-- [ ] Page de génération (prompt + template picker)
-- [ ] Affichage statut scènes en temps réel (polling)
-- [ ] Page de résultat + téléchargement
-- [ ] Auth (copie de Deviscope)
-
-### Semaine 3 — Crédits & Paiement
-- [ ] Système de crédits (table profiles, décrémentation)
-- [ ] Stripe checkout (3 packs)
-- [ ] Webhook Stripe
-- [ ] 5 crédits offerts à l'inscription
-
-### Semaine 4 — Polish & Lancement
-- [ ] Sous-titres burn-in FFmpeg
-- [ ] Bouton "Régénérer scène"
-- [ ] Gestion des erreurs (scène ratée → retry auto)
-- [ ] Landing page simple
-- [ ] Générer 5–10 vidéos de démo manuellement
-- [ ] Poster sur TikTok + lien dans bio
+Source:
+- `packages/shared/src/constants/video.ts`
 
 ---
 
-## Risques & mitigation
+## Modeles et options exposees
 
-| Risque | Probabilité | Mitigation |
-|---|---|---|
-| Kling trop lent (>90s/clip) | Moyenne | Affichage progression + email quand prêt |
-| Cohérence visuelle entre scènes | Haute | Image de référence template injectée dans chaque prompt |
-| Vidéo finale décevante | Haute | Bouton régénérer scène + limiter à 4 scènes pour le MVP |
-| Fal.ai webhook non reçu | Faible | Polling fallback toutes les 30s si pas de webhook en 2min |
-| Coût API explose | Faible | Rate limit par user (3 générations simultanées max) |
+### Templates visuels
+- `educatif`
+- `cinema`
+- `anime`
+
+### Personnages
+- `none`
+- `everyman`
+- `skeleton`
+- `napoleon`
+- `samurai`
+- `scientist`
+- `astronaut`
+- `knight`
+
+### Langues
+- `fr`: active
+- `en`: prefiguree cote UI, pas encore active dans l'experience
 
 ---
 
-## Définition du succès MVP
+## Etat de la monetisation
 
-- 50 inscrits en 2 semaines sans pub payante
-- 10 vidéos générées et postées par des utilisateurs réels
-- Au moins 1 vidéo qui dépasse 10k vues → preuve de distribution organique
-- 5 packs achetés → preuve que les gens payent
+Le repo contient encore un systeme de plans et de wording herites de l'ancien produit:
+- `FREE_PLAN`
+- `SUBSCRIPTION_PLANS`
+- compteurs d'"analyses"
 
-Si ces 4 métriques sont atteintes en 30 jours → on scale.  
-Si pas → on pivote le positionnement avant d'ajouter des features.
+Exemple:
+- `packages/shared/src/constants/pricing.ts`
+- `apps/web/app/(authenticated)/settings/pricing/page.tsx`
+
+Conclusion:
+- le produit video est la vraie direction
+- la monetisation et le wording pricing ne sont pas encore re-alignes
+- il faut migrer la notion "analyses" vers une notion video/credits/plans adaptee
+
+---
+
+## Points de dette / incoherences actuelles
+
+### 1. Branding et metadata encore faux
+Le layout principal parle encore d'"expertise et comparaison de devis travaux".
+
+Exemple:
+- `apps/web/app/layout.tsx`
+
+### 2. Landing marketing obsolete
+Le dossier `apps/web/components/marketing` reste centre sur l'ancien use case travaux/devis.
+
+### 3. Package shared hybride
+`packages/shared/src/types.ts` exporte encore a la fois:
+- des types d'analyses travaux
+- des types videos
+
+### 4. Pricing non migre
+La structure de pricing parle encore d'analyses restantes et d'offre Pro liee a l'ancien produit.
+
+---
+
+## Definition pratique du projet
+
+Si quelqu'un reprend ce repo aujourd'hui, il faut le comprendre comme ceci:
+
+"Framly est un outil SaaS de creation de videos courtes par IA. Le coeur fonctionnel du studio video existe deja. Le travail prioritaire n'est pas de reinventer le pipeline, mais de finir la migration produit: wording, marketing, pricing, metadata, et suppression du legacy 'devis travaux'."
+
+---
+
+## Priorites recommandees
+
+### P0
+- mettre a jour le branding global
+- remplacer la landing marketing par une landing video
+- corriger metadata, titres SEO et pages publiques
+
+### P1
+- re-aligner le pricing avec le produit video
+- renommer les concepts "analyse", "plan", "remaining" quand ils ne correspondent plus
+- verifier les flows auth/signup pour qu'ils pointent vers le studio video
+
+### P2
+- nettoyer `packages/shared` pour separer ou supprimer le legacy non utilise
+- unifier les textes UI autour du vocabulaire video
+
+---
+
+## Fichiers d'entree utiles
+
+Pour comprendre vite le projet:
+- `apps/web/app/(authenticated)/dashboard/page.tsx`
+- `apps/web/app/(authenticated)/videos/new/page.tsx`
+- `apps/web/app/(authenticated)/videos/[id]/page.tsx`
+- `apps/api/src/services/jobs/videoWorker.ts`
+- `apps/api/src/services/video/video.service.ts`
+- `apps/api/src/services/video/assemble.service.ts`
+- `packages/shared/src/types/video.ts`
+- `packages/shared/src/constants/video.ts`
+
+Pour reperer le legacy a migrer:
+- `apps/web/app/layout.tsx`
+- `apps/web/app/(marketing)/page.tsx`
+- `apps/web/components/marketing/*`
+- `packages/shared/src/constants/pricing.ts`
+- `apps/web/app/(authenticated)/settings/pricing/page.tsx`

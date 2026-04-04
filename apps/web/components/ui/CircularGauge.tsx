@@ -50,7 +50,7 @@ export function CircularGauge({
 			: value < 40
 				? "text-destructive"
 				: dark
-					? "text-muted-dark"
+					? "text-ink-muted"
 					: "text-muted-foreground";
 
 	return (
@@ -67,7 +67,7 @@ export function CircularGauge({
 					stroke="currentColor"
 					strokeWidth={c.stroke}
 					fill="none"
-					className="text-slate-200/30"
+					className="text-progress-track"
 				/>
 				<circle
 					cx={c.center}

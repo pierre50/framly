@@ -14,20 +14,21 @@ const buttonVariants = cva(
 					"bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 hover:border-primary/30",
 
 				destructive:
-					"bg-destructive text-white shadow-lg shadow-red-200 hover:bg-red-600",
+					"bg-destructive text-destructive-foreground shadow-lg shadow-destructive/20 hover:bg-destructive/90",
 				destructiveGlass:
-					"bg-destructive/10 text-destructive border border-destructive/20 hover:bg-red-100",
+					"bg-danger-soft text-destructive border border-destructive/20 hover:bg-danger-soft/80",
 
 				success:
-					"bg-success text-white shadow-lg shadow-emerald-200 hover:bg-emerald-600",
+					"bg-success text-success-foreground shadow-lg shadow-success/20 hover:bg-success/90",
 				successGlass:
-					"bg-success/10 text-success border border-success/20 hover:bg-emerald-100",
+					"bg-reward-soft text-success border border-success/20 hover:bg-reward-soft/80",
 
 				outline:
-					"border-2 border-slate-200 bg-transparent hover:border-primary hover:bg-primary/5 hover:text-primary",
-				secondary: "bg-muted/50 text-foreground hover:bg-slate-200",
+					"border-2 border-border bg-transparent hover:border-primary hover:bg-brand-soft hover:text-primary",
+				secondary: "bg-surface-2 text-foreground hover:bg-surface-3",
 				ghost: "hover:bg-muted/50 hover:text-foreground",
-				ghostDark: "hover:bg-muted/10 text-muted-dark hover:text-white",
+				ghostDark:
+					"text-muted-dark hover:bg-panel-foreground/10 hover:text-panel-foreground",
 				link: "text-primary",
 			},
 			shape: {

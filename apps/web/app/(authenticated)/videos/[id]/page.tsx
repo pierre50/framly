@@ -322,12 +322,13 @@ export default function VideoPage({
 	const scenesToRender =
 		video.scenes.length > 0
 			? video.scenes
-			: Array.from({ length: 4 }, (_, i) => ({
+				: Array.from({ length: 4 }, (_, i) => ({
 					id: `placeholder_${i}`,
 					order: i + 1,
 					narration: "",
 					imagePrompt: "",
 					duration: 5 as const,
+					audioUrl: null,
 					imageUrl: null,
 					videoUrl: null,
 					status: "pending" as const,
@@ -414,7 +415,6 @@ export default function VideoPage({
 					activeIndex={5}
 					title="Assemblage en cours…"
 					subtitle="On assemble tes scènes en une vidéo finale. Ça peut prendre quelques minutes."
-					trailing={<Loader2 className="h-5 w-5 animate-spin text-primary" />}
 				/>
 				<div className="flex flex-col items-center justify-center gap-4 py-24 text-center">
 					<Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -430,7 +430,6 @@ export default function VideoPage({
 				<VideoStepHeader
 					activeIndex={stepperActiveIndex(video.status)}
 					title="Vidéo prête"
-					trailing={<CheckCircle2 className="h-5 w-5 text-emerald-500" />}
 				/>
 				{video.finalVideoUrl ? (
 					<div className="flex flex-col gap-3">
@@ -556,17 +555,6 @@ export default function VideoPage({
 								: isVideosReady
 									? `${videosReady}/${total} vidéos générées`
 									: undefined
-				}
-				trailing={
-					isAudioPhase && !allAudioReady ? (
-						<Loader2 className="h-5 w-5 animate-spin text-primary shrink-0" />
-					) : isImagePhase && !allImagesReady ? (
-						<Loader2 className="h-5 w-5 animate-spin text-primary shrink-0" />
-					) : isGeneratingVideos ? (
-						<Loader2 className="h-5 w-5 animate-spin text-primary shrink-0" />
-					) : video.status === "error" ? (
-						<XCircle className="h-5 w-5 text-destructive shrink-0" />
-					) : undefined
 				}
 			/>
 

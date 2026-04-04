@@ -22,7 +22,7 @@ export function Table<TRow extends object>({ columns, data, horizontalScroll = t
 		<div className={horizontalScroll ? "overflow-x-auto -mx-6" : ""}>
 			<table className="w-full border-collapse">
 				<thead>
-					<tr className="bg-slate-50 border-y border-slate-100">
+					<tr className="border-y border-border bg-surface-2">
 						{columns.map((col, i) => (
 							<th
 								key={col.key}
@@ -40,11 +40,11 @@ export function Table<TRow extends object>({ columns, data, horizontalScroll = t
 						))}
 					</tr>
 				</thead>
-				<tbody className="divide-y divide-slate-100">
+				<tbody className="divide-y divide-border">
 					{data.map((row, i) => (
 						<tr
 							key={i}
-							className="group hover:bg-slate-50/30 transition-colors"
+							className="group transition-colors hover:bg-surface-2/70"
 						>
 							{columns.map((col) => (
 								<td

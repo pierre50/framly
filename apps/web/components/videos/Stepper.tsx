@@ -1,3 +1,4 @@
+import { Typography } from "@/components/ui/Typography";
 import { cn } from "@/lib/utils";
 
 interface StepperProps {
@@ -6,58 +7,82 @@ interface StepperProps {
 }
 
 export function Stepper({ steps, activeIndex }: StepperProps) {
+	const lastCompletedIndex = Math.min(activeIndex - 1, steps.length - 1);
+	const currentIndex = Math.min(activeIndex, steps.length - 1);
+	const allStepsCompleted = activeIndex >= steps.length;
 
 	return (
-		<div className="flex items-center">
-			{steps.map((label, i) => {
-				const isDone = i < activeIndex;
-				const isActive = i === activeIndex;
+		<div className="w-full overflow-x-auto pb-1">
+			<div className="flex min-w-max items-start gap-3">
+				{steps.map((label, i) => {
+					const isDone = allStepsCompleted || i <= lastCompletedIndex;
+					const isActive = !allStepsCompleted && i === currentIndex;
+					const isUpcoming = !isDone && !isActive;
+					const status = isDone
+						? "Complété"
+						: isActive
+							? "En cours"
+							: "À venir";
 
-				return (
-					<div key={label} className="flex items-center">
+					return (
 						<div
-							className={cn(
-								"flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm",
-								isActive && "bg-muted border border-border",
-							)}
+							key={label}
+							className="flex min-w-[112px] flex-1 flex-col gap-2.5"
 						>
-							<span
-								className={cn(
-									"w-[22px] h-[22px] rounded-full flex items-center justify-center text-[11px] font-medium flex-shrink-0",
-									isDone && "bg-emerald-100 text-emerald-700",
-									isActive && "bg-primary/10 text-primary",
-									!isDone && !isActive && "bg-muted text-muted-foreground",
-								)}
-							>
-								{isDone ? "✓" : i + 1}
-							</span>
-							<div className="flex flex-col leading-tight">
+							<div className="flex items-center gap-2">
 								<span
 									className={cn(
-										"font-medium",
-										isDone && "text-emerald-600",
-										isActive && "text-foreground",
-										!isDone && !isActive && "text-muted-foreground",
+										"flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-colors",
+										isDone &&
+											"border-success/25 bg-reward-soft text-success",
+										isActive &&
+											"border-primary/25 bg-primary text-primary-foreground shadow-sm shadow-primary/15",
+										isUpcoming &&
+											"border-border bg-surface text-ink-muted",
 									)}
+									aria-current={isActive ? "step" : undefined}
 								>
-									{label}
+									{isDone ? "✓" : i + 1}
 								</span>
-								<span className="text-[11px] text-muted-foreground">
-									{isDone ? "Complété" : isActive ? "En cours" : "À venir"}
-								</span>
+								{i < steps.length - 1 ? (
+									<span
+										className={cn(
+											"h-1 flex-1 rounded-full transition-colors",
+											i < activeIndex
+												? "bg-progress-fill/70"
+												: "bg-progress-track",
+										)}
+									/>
+								) : null}
 							</div>
-						</div>
 
-						{i < steps.length - 1 && (
-							<div className="flex items-center gap-0.5 px-1">
-								<span className="w-1 h-1 rounded-full bg-border" />
-								<span className="w-4 h-px bg-border" />
-								<span className="w-1 h-1 rounded-full bg-border" />
-							</div>
-						)}
-					</div>
-				);
-			})}
+							<Typography
+								variant="sm"
+								bold
+								className={cn(
+									"leading-tight",
+									isDone && "text-success",
+									isActive && "text-foreground",
+									isUpcoming && "text-ink-muted",
+								)}
+							>
+								{label}
+							</Typography>
+							<Typography
+								variant="xs"
+								className={cn(
+									"uppercase tracking-[0.12em]",
+									isDone && "text-success/80",
+									isActive && "text-primary/80",
+									isUpcoming && "text-muted-foreground/80",
+								)}
+							>
+								{status}
+							</Typography>
+						</div>
+					);
+				})}
+			</div>
 		</div>
 	);
 }

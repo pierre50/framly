@@ -7,7 +7,7 @@ import { apiClient } from "@/lib/api-client";
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 const PdfGhost = () => (
-	<div className="w-full aspect-[1/1.41] p-8 space-y-6 animate-pulse bg-white rounded-(--radius)">
+	<div className="w-full aspect-[1/1.41] space-y-6 rounded-(--radius) bg-surface p-8 animate-pulse">
 		<div className="flex justify-between items-start">
 			<div className="h-12 w-12 bg-muted/50 rounded" />
 			<div className="space-y-2">
@@ -16,9 +16,9 @@ const PdfGhost = () => (
 			</div>
 		</div>
 		<div className="space-y-4 pt-8">
-			<div className="h-4 w-3/4 bg-slate-50 rounded" />
-			<div className="h-4 w-full bg-slate-50 rounded" />
-			<div className="h-4 w-5/6 bg-slate-50 rounded" />
+			<div className="h-4 w-3/4 rounded bg-surface-2" />
+			<div className="h-4 w-full rounded bg-surface-2" />
+			<div className="h-4 w-5/6 rounded bg-surface-2" />
 		</div>
 	</div>
 );
@@ -90,7 +90,7 @@ const PdfPage = ({
 	}, [pdf, pageNumber]);
 
 	return (
-		<div className="relative border shadow-md overflow-hidden bg-white w-full max-w-[800px] rounded-(--radius)">
+		<div className="relative w-full max-w-[800px] overflow-hidden rounded-(--radius) border border-border bg-surface shadow-md">
 			{!rendered && <PdfGhost />}
 			<canvas
 				ref={canvasRef}
@@ -137,7 +137,7 @@ export const PdfPreview = ({
 	}, [url]);
 
 	return (
-		<div className={`flex flex-col items-center gap-4 ${className}`}>
+		<div className={`flex flex-col items-center gap-4 ${className || ""}`}>
 			{loading ? (
 				<div className="w-full max-w-[800px]">
 					<PdfGhost />

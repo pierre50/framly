@@ -20,12 +20,12 @@ const typoVariants = cva("", {
 		color: {
 			default: "text-foreground",
 			muted: "text-muted-foreground",
-			mutedDark: "text-muted-dark",
+			mutedDark: "text-ink-muted",
 			primary: "text-primary",
 			success: "text-success",
 			error: "text-destructive",
 			warning: "text-warning",
-			white: "text-white",
+			white: "text-panel-foreground",
 		},
 		italic: {
 			true: "italic",

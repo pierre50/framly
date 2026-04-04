@@ -74,16 +74,15 @@ export default function PricingSettings() {
 
 	return (
 		<div className="space-y-10">
-			{/* 1. RÉCAPITULATIF DU PLAN */}
 			<Card>
 				<CardHeader>
 					<div className="flex justify-between items-start">
-						<CardTitle>Votre abonnement</CardTitle>
+						<CardTitle>Votre plan</CardTitle>
 
 						{isPro && <Badge variant="primaryGlass">Membre Pro</Badge>}
 					</div>
 					<CardDescription>
-						Vous utilisez actuellement le plan{" "}
+						Vous utilisez actuellement l'offre{" "}
 						<Typography variant="sm" bold color="primary" className="uppercase">
 							{currentPlan.title}
 						</Typography>
@@ -103,8 +102,8 @@ export default function PricingSettings() {
 									)}
 									<Typography bold>
 										{isUnlimited
-											? "Analyses illimitées"
-											: `analyse(s) restante(s) sur ${maxAnalyses}`}
+											? "Generations illimitees"
+											: `generation(s) restante(s) sur ${maxAnalyses}`}
 									</Typography>
 								</div>
 								{!isUnlimited && (
@@ -124,9 +123,9 @@ export default function PricingSettings() {
 				<CardFooter>
 					<Typography variant="sm" color="muted" italic>
 						{isPro ? (
-							<>Vous profitez d'analyses illimitées.</>
+							<>Vous profitez de generations illimitees.</>
 						) : (
-							<>Passez au plan Pro pour des analyses illimitées.</>
+							<>Passez au plan Pro pour creer sans limite.</>
 						)}
 					</Typography>
 				</CardFooter>
@@ -134,13 +133,13 @@ export default function PricingSettings() {
 
 			{!isPro && (
 				<div className="space-y-6">
-					<Typography variant="h3">Améliorer votre compte</Typography>
+					<Typography variant="h3">Passer a la vitesse superieure</Typography>
 					<div className="grid grid-cols-1 gap-6">
 						{SUBSCRIPTION_PLANS.map((plan) => (
 							<SubscriptionPlanCard
 								key={plan.id}
 								{...plan}
-								buttonText={`Passer à l'offre ${plan.title}`}
+								buttonText={`Passer a l'offre ${plan.title}`}
 								isLoading={loadingId === plan.stripePriceId}
 								onAction={() => handleCheckout(plan.stripePriceId)}
 							/>
@@ -159,8 +158,7 @@ export default function PricingSettings() {
 								<div>
 									<CardTitle>Facturation & Portail</CardTitle>
 									<Typography variant="sm" color="muted">
-										Téléchargez vos factures et modifiez votre moyen de
-										paiement.
+										Retrouvez vos factures et gerez votre moyen de paiement.
 									</Typography>
 								</div>
 							</div>

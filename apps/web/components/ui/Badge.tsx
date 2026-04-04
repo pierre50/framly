@@ -11,18 +11,19 @@ const badgeVariants = cva(
 				primary:
 					"border-transparent bg-primary text-primary-foreground shadow-sm",
 				secondary: "border-transparent bg-muted/50 text-muted-foreground",
-				destructive: "border-transparent bg-destructive text-white",
-				success: "border-transparent bg-success text-white",
-				outline: "border-slate-200 text-foreground bg-transparent",
+				destructive:
+					"border-transparent bg-destructive text-destructive-foreground",
+				success: "border-transparent bg-success text-success-foreground",
+				outline: "border-border text-foreground bg-transparent",
 
-				primaryGlass: "bg-primary/10 border-primary/20 text-blue-700",
-				successGlass: "bg-success/10 border-success/20 text-emerald-700",
-				warningGlass: "bg-warning/10 border-warning/20 text-amber-900",
+				primaryGlass: "bg-brand-soft border-primary/20 text-primary",
+				successGlass: "bg-reward-soft border-success/20 text-success",
+				warningGlass: "bg-caution-soft border-warning/20 text-warning",
 				destructiveGlass:
-					"bg-destructive/10 border-destructive/20 text-red-700",
+					"bg-danger-soft border-destructive/20 text-destructive",
 
 				glass:
-					"bg-white/10 border-white/20 text-muted-foreground backdrop-blur-md",
+					"bg-panel-foreground/10 border-panel-foreground/20 text-panel-foreground backdrop-blur-md",
 			},
 			shape: {
 				default: "rounded-(--radius)",

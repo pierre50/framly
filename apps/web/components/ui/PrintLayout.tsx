@@ -29,7 +29,7 @@ export const PrintLayout = ({
 	return (
 		<div>
 			<div ref={printRef} className="w-full bg-transparent">
-				<div className="ds-print-header print-only hidden w-full flex items-center justify-between border-b border-slate-200 pb-4">
+				<div className="ds-print-header print-only hidden w-full flex items-center justify-between border-b border-border pb-4">
 					<Brand />
 					<div className="text-right">
 						<Typography color="muted" bold>
@@ -43,7 +43,7 @@ export const PrintLayout = ({
 
 				<div className={cn("w-full", className)}>{children}</div>
 
-				<div className="ds-print-footer print-only hidden w-full mt-12 pt-4 border-t border-slate-100">
+				<div className="ds-print-footer print-only hidden w-full mt-12 border-t border-border pt-4">
 					<Typography variant="sm" color="muted" className="text-center block">
 						Framly © 2026 — Analyse de données certifiée. Ce document est une
 						estimation basée sur une analyse IA.

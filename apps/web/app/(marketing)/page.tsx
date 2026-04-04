@@ -5,26 +5,26 @@ import { MarketingHowItWorks } from "@/components/marketing/MarketingHowItWorks"
 import { MarketingTrustBar } from "@/components/marketing/MarketingTrustBar";
 
 export const metadata = {
-	title: "Framly | Analysez et comparez vos devis travaux avec l'IA",
+	title: "Framly | Transformez un prompt en video courte",
 	description:
-		"Analysez vos devis de rénovation, vérifiez la fiabilité de vos artisans (SIREN, RGE, assurance décennale) et estimez le coût de vos travaux grâce à l'IA. Gratuit, sans carte bancaire.",
+		"Decrivez une idee, choisissez un style, et Framly genere vos scenes, votre voix off, vos images et votre video finale en quelques minutes.",
 	keywords: [
-		"analyser devis travaux",
-		"estimation rénovation",
-		"comparer devis artisan",
-		"vérifier artisan SIREN",
-		"estimation coût travaux",
-		"devis rénovation maison",
-		"vérification RGE",
-		"assurance décennale artisan",
+		"generateur video ia",
+		"video courte ia",
+		"tiktok shorts ia",
+		"prompt vers video",
+		"voix off ia",
+		"scenes automatiques",
+		"studio video ia",
+		"generation video verticale",
 	],
 	alternates: {
 		canonical: "https://www.framly.fr",
 	},
 	openGraph: {
-		title: "Framly | Analysez vos devis travaux avec l'IA",
+		title: "Framly | Transformez un prompt en video courte",
 		description:
-			"Vérifiez la fiabilité de vos artisans et estimez le coût de vos travaux en quelques secondes.",
+			"Un prompt, un style, quelques clics: Framly genere les scenes, l'audio, les images, les clips et l'assemblage final.",
 		url: "https://www.framly.fr",
 		siteName: "Framly",
 		locale: "fr_FR",

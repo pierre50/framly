@@ -18,7 +18,7 @@ export function AnalysisPreviewCard({
 				</div>
 			</div>
 
-			<div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-white via-white/80 to-transparent flex items-end justify-center pb-8 pointer-events-none" />
+			<div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-40 items-end justify-center bg-gradient-to-t from-background via-background/80 to-transparent pb-8" />
 		</div>
 	);
 }

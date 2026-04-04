@@ -15,7 +15,7 @@ export function MarketingHeroEstimationView({
 }: Props) {
 	return (
 		<div className="w-full max-w-4xl animate-in fade-in zoom-in-95 duration-300 space-y-3">
-			<div className="relative bg-white/90 backdrop-blur-sm rounded-4xl shadow-[0_20px_50px_rgba(0,0,0,0.1),0_10px_15px_rgba(0,0,0,0.05)] border border-white/50 overflow-hidden">
+			<div className="relative overflow-hidden rounded-4xl border border-border bg-surface/85 shadow-[0_20px_50px_rgba(0,0,0,0.45),0_10px_15px_rgba(0,0,0,0.2)] backdrop-blur-sm">
 			</div>
 			<div className="flex justify-center">
 				<Button

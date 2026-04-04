@@ -92,7 +92,7 @@ export const Callout = React.forwardRef<HTMLDivElement, CalloutProps>(
 							className={cn(
 								"transition-colors",
 								variant === "dark-glass"
-									? "text-white"
+									? "text-panel-foreground"
 									: "text-muted-foreground",
 								"group-hover:text-primary",
 							)}

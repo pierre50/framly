@@ -107,7 +107,7 @@ export default function PrivacyPage() {
 
 				<section className="space-y-4">
 					<Typography variant="h2">3. Traitement des documents</Typography>
-					<div className="bg-slate-50 p-4 rounded-(--radius) space-y-4">
+					<div className="space-y-4 rounded-(--radius) border border-border bg-surface-2 p-4">
 						<div>
 							<Typography variant="h3">Analyse de devis (OCR)</Typography>
 							<Typography variant="p" className="mt-2">
@@ -126,7 +126,7 @@ export default function PrivacyPage() {
 								devis.
 							</Typography>
 						</div>
-						<div className="border-t border-slate-200 pt-4">
+						<div className="border-t border-border pt-4">
 							<Typography variant="h3">Simulations de budget</Typography>
 							<Typography variant="p" className="mt-2">
 								Pour les simulations basées sur des photos ou des estimations
@@ -274,7 +274,7 @@ export default function PrivacyPage() {
 				</section>
 			</div>
 
-			<div className="pt-8 border-t text-center">
+			<div className="border-t border-border pt-8 text-center">
 				<Typography variant="sm" color="muted">
 					Une question sur votre vie privée ?{" "}
 					<Link

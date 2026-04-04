@@ -15,7 +15,7 @@ interface PublicLayoutProps {
 	showFooter?: boolean;
 	footerText?: string;
 	className?: string;
-	background?: "default" | "gradient" | "white";
+	background?: "default" | "gradient" | "surface";
 }
 
 export function PublicLayout({
@@ -28,12 +28,13 @@ export function PublicLayout({
 	showFooter = true,
 	footerText = "© 2026 Framly — Sécurisez vos projets.",
 	className,
-	background = "default",
+	background = "gradient",
 }: PublicLayoutProps) {
 	const backgroundClass = {
 		default: "bg-background",
-		gradient: "bg-gradient-to-br from-slate-50 to-blue-50",
-		white: "bg-white",
+		gradient:
+			"bg-[radial-gradient(circle_at_top_left,hsl(var(--primary)/0.14),transparent_22%),radial-gradient(circle_at_top_right,hsl(var(--brand-strong)/0.12),transparent_20%),linear-gradient(180deg,hsl(var(--background)),hsl(var(--panel)))]",
+		surface: "bg-surface",
 	}[background];
 
 	const paddingClass = {
@@ -45,7 +46,7 @@ export function PublicLayout({
 
 	return (
 		<div
-			className={cn("min-h-screen flex flex-col", backgroundClass, className)}
+			className={cn("min-h-screen flex flex-col text-foreground", backgroundClass, className)}
 		>
 			{/* Header */}
 			{showBackButton && (

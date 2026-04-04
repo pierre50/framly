@@ -20,10 +20,10 @@ export function MarketingPricing() {
 					price={FREE_PLAN.price}
 					unit={FREE_PLAN.unit}
 					features={FREE_PLAN.features}
-					buttonText="Commencer"
+					buttonText="Essayer gratuitement"
 					buttonVariant="ghost"
-					className="bg-white/50 border-slate-200 rounded-[2rem] hover:bg-white transition-all shadow-sm"
-					onAction={() => router.push("/")}
+					className="rounded-[2rem] border-border bg-surface/70 shadow-[0_20px_48px_-30px_rgba(0,0,0,0.7)] transition-all hover:bg-surface"
+					onAction={() => router.push("/login?mode=signup")}
 				/>
 			</div>
 
@@ -31,15 +31,15 @@ export function MarketingPricing() {
 			{SUBSCRIPTION_PLANS.length > 0 &&
 				SUBSCRIPTION_PLANS.map((plan) => (
 					<div key={plan.id} className="relative order-1 md:order-2 group">
-						<div className="absolute -top-4 left-1/2 -translate-x-1/2 z-10 bg-primary text-white text-[10px] font-extrabold uppercase tracking-widest px-4 py-1.5 rounded-full shadow-lg shadow-primary/30">
+						<div className="absolute -top-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-primary px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-widest text-primary-foreground shadow-lg shadow-primary/30">
 							Recommandé
 						</div>
 
 						<SubscriptionPlanCard
 							{...plan}
-							buttonText={`Passer à ${plan.title}`}
+							buttonText={`Passer a ${plan.title}`}
 							buttonVariant="primary"
-							className="border-2 border-primary bg-white rounded-[2.5rem] shadow-[0_32px_64px_-16px_rgba(59,130,246,0.2)] scale-105"
+							className="scale-105 rounded-[2.5rem] border-2 border-primary bg-panel shadow-[0_32px_64px_-20px_rgba(255,0,122,0.28)]"
 							onAction={() => setIsAuthModalOpen(true)}
 						/>
 					</div>

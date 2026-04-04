@@ -92,7 +92,7 @@ export function MarketingHeroDevisView({ onBack, onSuccess }: Props) {
 			/>
 
 			{devisFiles.length > 0 && (
-				<div className="space-y-2 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 p-4">
+				<div className="space-y-2 rounded-2xl border border-border bg-surface/85 p-4 backdrop-blur-sm">
 					{devisFiles.map((file, index) => (
 						<div
 							key={`${file.name}-${file.size}`}

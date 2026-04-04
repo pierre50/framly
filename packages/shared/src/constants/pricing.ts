@@ -6,8 +6,8 @@ export interface PlanLimits {
 
 export const FREE_PLAN = {
 	id: "free",
-	title: "Découverte",
-	subtitle: "Testez la puissance de l'IA gratuitement",
+	title: "Starter",
+	subtitle: "Decouvrez le studio video sans payer",
 	price: "0",
 	unit: "/toujours",
 	limits: {
@@ -16,11 +16,11 @@ export const FREE_PLAN = {
 		canExportPdf: true,
 	},
 	features: [
-		"3 analyses offertes",
-		"Analyse de devis",
-		"Estimation de travaux",
-		"Comparaison automatique gratuite",
-		"Export PDF",
+		"3 generations offertes",
+		"Creation de videos a partir d'un prompt",
+		"Templates educatif, cinema et anime",
+		"Suivi des etapes de generation",
+		"Assemblage video final",
 	],
 };
 
@@ -28,7 +28,7 @@ export const SUBSCRIPTION_PLANS = [
 	{
 		id: "pro",
 		title: "Pro",
-		subtitle: "Pour aller plus loin sans limites",
+		subtitle: "Pour creer regulierement sans friction",
 		stripePriceId: "price_1SyNPBBEqMb6zoEN3lgerGZG",
 		price: "29",
 		unit: "/mois",
@@ -38,10 +38,10 @@ export const SUBSCRIPTION_PLANS = [
 			canExportPdf: true,
 		},
 		features: [
-			"Analyses illimitées",
-			"Comparaison automatique gratuite",
+			"Generations illimitees",
+			"Workflow complet de creation video",
 			"Support prioritaire",
-			"Export PDF",
+			"Acces continu au studio",
 		],
 	},
 ];
