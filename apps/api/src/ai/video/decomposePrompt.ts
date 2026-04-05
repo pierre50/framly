@@ -9,10 +9,23 @@ import type {
 } from "@framly/shared";
 import type OpenAI from "openai";
 import { isFakeMode } from "./fakeMode";
+import { resolveImagePrompt, resolveVideoPrompt } from "../../services/video/scenePrompts";
 
 interface DecomposeResult {
 	scenes: DecomposedScene[];
 	userError?: string;
+}
+
+interface ParsedScene {
+	order?: number;
+	narration?: string;
+	imagePrompt?: string;
+	videoPrompt?: string;
+	duration?: number;
+}
+
+interface ParsedDecomposeResponse {
+	scenes?: ParsedScene[];
 }
 
 const TONE_INSTRUCTION: Record<VideoTone, string> = {
@@ -103,12 +116,68 @@ const CHARACTER_DESCRIPTION: Record<VideoCharacter, string | null> = {
 		"a medieval knight in full polished plate armor, surcoat over chainmail, battle-worn but noble bearing",
 };
 
+const MODERN_CHARACTERS = new Set<VideoCharacter>(["everyman", "scientist", "astronaut"]);
+
 const CAMERA_ANGLES = [
 	"extreme close-up on face, eyes sharp",
 	"low-angle shot looking up, dramatic sky behind",
 	"Dutch tilt angle, sense of unease",
 	"over-the-shoulder shot, depth in background",
 ];
+
+function isHistoricalTopic(prompt: string): boolean {
+	const normalized = prompt.toLowerCase();
+
+	return (
+		/\b\d{3,4}\b/.test(normalized) ||
+		[
+			"empire",
+			"rome",
+			"romain",
+			"romaine",
+			"histor",
+			"antiqu",
+			"moyen age",
+			"médiév",
+			"medieval",
+			"roi",
+			"reine",
+			"empereur",
+			"révolution",
+			"revolution",
+			"guerre",
+			"napoleon",
+			"samurai",
+			"barbares",
+			"après j.-c",
+			"avant j.-c",
+			"after christ",
+			"bc",
+			"ad",
+		].some((keyword) => normalized.includes(keyword))
+	);
+}
+
+function buildCharacterInstruction(
+	prompt: string,
+	character: VideoCharacter,
+	characterDesc: string | null,
+	tone: VideoTone,
+): string {
+	if (!characterDesc) {
+		return "Each scene must have a strong visual subject.";
+	}
+
+	const historicalTopic = isHistoricalTopic(prompt);
+	const modernCharacter = MODERN_CHARACTERS.has(character);
+	const groundedTone = tone === "serious" || tone === "dramatic";
+
+	if (historicalTopic && groundedTone && modernCharacter) {
+		return `CENTRAL CHARACTER: "${characterDesc}" must stay visually consistent in every scene, but must NOT appear as a literal person inside the historical event. Use them as a present-day narrator or observer in the foreground, while the historical world appears through maps, visions, murals, reflections, miniatures, projections, or reconstructed tableaux behind them.`;
+	}
+
+	return `CENTRAL CHARACTER: "${characterDesc}" must be active in every scene and remain visually consistent from scene to scene. Keep the same identity, outfit, and silhouette unless the script explicitly requires a change.`;
+}
 
 const NARRATION_FEW_SHOT = `
 EXAMPLES OF GOOD NARRATIONS — study the structure, not just the tone:
@@ -142,8 +211,6 @@ Punchline:
 - "Slow zoom out revealing absurd context"
 `;
 
-const VALID_DURATIONS = new Set([5, 7, 10]);
-
 export async function decomposePrompt(
 	prompt: string,
 	template: VideoTemplate,
@@ -158,10 +225,12 @@ export async function decomposePrompt(
 	const langInstruction = LANGUAGE_INSTRUCTION[language];
 	const characterDesc = CHARACTER_DESCRIPTION[character];
 	const toneInstruction = TONE_INSTRUCTION[tone];
-
-	const characterInstruction = characterDesc
-		? `CENTRAL CHARACTER: "${characterDesc}" must be active in every scene.`
-		: "Each scene must have a strong visual subject.";
+	const characterInstruction = buildCharacterInstruction(
+		prompt,
+		character,
+		characterDesc,
+		tone,
+	);
 
 	const cameraExamples = CAMERA_ANGLES.join(" / ");
 
@@ -177,9 +246,9 @@ ${characterInstruction}
 ---
 
 STEP 1 — NARRATIVE ARC:
-- Scene 1: Hook
-- Middle: Escalation
-- Last: Conclusion or punchline
+- If there is 1 scene: make it a strong hook with an immediate payoff
+- If there are 2 scenes: Scene 1 = hook, Scene 2 = payoff
+- If there are 3 or more scenes: Scene 1 = hook, middle = escalation, last = conclusion or punchline
 
 ---
 
@@ -208,12 +277,20 @@ If tone is serious or dramatic:
 ---
 
 STEP 3 — IMAGE PROMPTS:
-- 2 sentences max
+- Write 1 rich prompt of 45 to 80 words
 - Start with camera angle (${cameraExamples})
-- Strong action verb
+- Describe:
+  1. the main subject
+  2. the visible action
+  3. the environment / era / architecture
+  4. 2 or 3 concrete background details
+  5. lighting and emotional atmosphere
+- Use strong visual nouns and verbs, not generic summaries
+- If a central character exists, make them clearly visible and identifiable in the frame
+- For historical topics with a modern character, keep the modern character outside the historical action itself
 - End EXACTLY with: "${style}"
 - Vertical 9:16
-- No motion
+- This is a still image prompt, so describe a frozen instant, not camera motion
 
 ---
 
@@ -221,9 +298,17 @@ STEP 4 — VIDEO PROMPTS:
 ${VIDEO_PROMPT_FEW_SHOT}
 
 - Match scene energy
-- Max 20 words
+- Describe a specific camera move tied to the scene action
+- Mention what the subject does during the shot
+- Max 24 words
 
 ---
+
+OUTPUT RULES:
+- Return valid JSON only
+- Each scene must include: order, narration, imagePrompt, videoPrompt, duration
+- imagePrompt must be substantially more detailed than the narration
+- Avoid repeating the same wording across scenes
 
 Return JSON with ${sceneCount} scenes.`;
 
@@ -257,21 +342,38 @@ Return JSON with ${sceneCount} scenes.`;
 	const raw = response.choices[0]?.message?.content;
 	if (!raw) return { scenes: [], userError: "No response" };
 
-	let parsed;
+	let parsed: ParsedDecomposeResponse;
 	try {
-		parsed = JSON.parse(raw);
+		parsed = JSON.parse(raw) as ParsedDecomposeResponse;
 	} catch {
 		return { scenes: [], userError: "Invalid JSON" };
 	}
 
-	const scenes: DecomposedScene[] = (parsed.scenes || []).map((s: any) => ({
-		id: randomUUID(),
-		order: s.order,
-		narration: s.narration?.trim(),
-		imagePrompt: s.imagePrompt?.trim(),
-		videoPrompt: s.videoPrompt?.trim(),
-		duration: VALID_DURATIONS.has(s.duration) ? s.duration : 7,
-	}));
+	const scenes: DecomposedScene[] = (parsed.scenes || []).map((s, index) => {
+		const narration = s.narration?.trim() || "";
+		const order = typeof s.order === "number" ? s.order : index + 1;
+		const duration: 5 | 7 | 10 =
+			s.duration === 5 || s.duration === 7 || s.duration === 10
+				? s.duration
+				: 7;
+
+		return {
+			id: randomUUID(),
+			order,
+			narration,
+			imagePrompt: resolveImagePrompt(
+				{
+					narration,
+					imagePrompt: s.imagePrompt,
+				},
+				{ style, character },
+			),
+			videoPrompt: resolveVideoPrompt({
+				videoPrompt: s.videoPrompt,
+			}),
+			duration,
+		};
+	});
 
 	return { scenes };
 }

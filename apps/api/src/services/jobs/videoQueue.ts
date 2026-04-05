@@ -40,3 +40,25 @@ export function getVideoFastify(): FastifyInstance {
 	if (!fastifyInstance) throw new Error("Fastify not initialized");
 	return fastifyInstance;
 }
+
+export async function removeQueuedVideoJobs(videoId: string): Promise<number> {
+	if (!videoQueue) throw new Error("Video queue not initialized");
+
+	const jobs = await videoQueue.getJobs(["waiting", "delayed", "paused"]);
+	let removed = 0;
+
+	for (const job of jobs) {
+		if (job.data.videoId !== videoId) continue;
+		await job.remove();
+		removed += 1;
+	}
+
+	return removed;
+}
+
+export async function hasActiveVideoJob(videoId: string): Promise<boolean> {
+	if (!videoQueue) throw new Error("Video queue not initialized");
+
+	const jobs = await videoQueue.getJobs(["active"]);
+	return jobs.some((job) => job.data.videoId === videoId);
+}

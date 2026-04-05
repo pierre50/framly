@@ -15,9 +15,11 @@ interface VideosStepProps {
 	isReady: boolean;
 	missingVideosCount: number;
 	isGeneratingMissingVideos: boolean;
+	isCancellingGeneration?: boolean;
 	isReviewMode: boolean;
 	onBack: () => void;
 	onContinue: () => void;
+	onCancelGeneration?: () => void;
 	onGenerateMissingVideos: () => void;
 	onResumeCurrentStep: () => void;
 	onVideoPromptChange: (index: number, value: string) => void;
@@ -34,9 +36,11 @@ export function VideosStep({
 	isReady,
 	missingVideosCount,
 	isGeneratingMissingVideos,
+	isCancellingGeneration = false,
 	isReviewMode,
 	onBack,
 	onContinue,
+	onCancelGeneration,
 	onGenerateMissingVideos,
 	onResumeCurrentStep,
 	onVideoPromptChange,
@@ -98,6 +102,14 @@ export function VideosStep({
 					isReviewMode ? (
 						<Button onClick={onResumeCurrentStep}>
 							Revenir a l'etape en cours
+						</Button>
+					) : onCancelGeneration ? (
+						<Button
+							variant="destructiveGlass"
+							onClick={onCancelGeneration}
+							loading={isCancellingGeneration}
+						>
+							Annuler
 						</Button>
 					) : undefined
 				}

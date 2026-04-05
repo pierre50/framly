@@ -3,7 +3,6 @@
 import type { SceneCountOption, VideoCharacter, VideoTone } from "@framly/shared";
 import { useSearchParams } from "next/navigation";
 import { useCreateVideo } from "@/components/dashboard/hooks/useCreateVideo";
-import { useDecomposeScenes } from "@/components/dashboard/hooks/useDecomposeScenes";
 import {
 	type VideoSetupValues,
 	VideoSetupForm,
@@ -11,10 +10,9 @@ import {
 
 export default function NewVideoPage() {
 	const searchParams = useSearchParams();
-	const { decomposeScenes, isDecomposing } = useDecomposeScenes();
 	const { createVideo, isCreating } = useCreateVideo();
 
-	const isLoading = isDecomposing || isCreating;
+	const isLoading = isCreating;
 	const initialValues: VideoSetupValues = {
 		prompt: searchParams.get("prompt") ?? "",
 		template: (searchParams.get("template") as VideoSetupValues["template"]) ?? "educatif",
@@ -25,22 +23,12 @@ export default function NewVideoPage() {
 	};
 
 	async function handleCreateVideo(values: VideoSetupValues) {
-		const result = await decomposeScenes({
+		await createVideo({
 			prompt: values.prompt,
 			template: values.template,
 			sceneCount: values.sceneCount,
 			language: values.language,
 			character: values.character,
-			tone: values.tone,
-		});
-		if (!result) return;
-
-		await createVideo({
-			prompt: values.prompt,
-			template: values.template,
-			language: values.language,
-			character: values.character,
-			scenes: result,
 			tone: values.tone,
 		});
 	}

@@ -13,10 +13,12 @@ interface VoicesStepProps {
 	isEditable: boolean;
 	isReviewMode: boolean;
 	isGeneratingAllAudio: boolean;
+	isCancellingGeneration?: boolean;
 	missingAudioCount: number;
 	allAudioReady: boolean;
 	onBack: () => void;
 	onContinue: () => void;
+	onCancelGeneration?: () => void;
 	onGenerateAllAudio: () => void;
 	onResumeCurrentStep: () => void;
 	onChangeScene: (index: number, scene: DecomposedScene) => void;
@@ -29,10 +31,12 @@ export function VoicesStep({
 	isEditable,
 	isReviewMode,
 	isGeneratingAllAudio,
+	isCancellingGeneration = false,
 	missingAudioCount,
 	allAudioReady,
 	onBack,
 	onContinue,
+	onCancelGeneration,
 	onGenerateAllAudio,
 	onResumeCurrentStep,
 	onChangeScene,
@@ -92,6 +96,14 @@ export function VoicesStep({
 					isReviewMode ? (
 						<Button onClick={onResumeCurrentStep}>
 							Revenir a l'etape en cours
+						</Button>
+					) : onCancelGeneration ? (
+						<Button
+							variant="destructiveGlass"
+							onClick={onCancelGeneration}
+							loading={isCancellingGeneration}
+						>
+							Annuler
 						</Button>
 					) : undefined
 				}

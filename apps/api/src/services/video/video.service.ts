@@ -7,15 +7,26 @@ import type {
 	VideoListItem,
 	VideoScene,
 } from "@framly/shared";
+import { VIDEO_GENERATION_CANCEL_REQUESTED } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import OpenAI from "openai";
 import { decomposePrompt } from "../../ai/video/decomposePrompt";
 import { generateImage } from "../../ai/video/generateImage";
 import { generateVideo } from "../../ai/video/generateVideo";
 import { mapToCamel } from "../../utils/mapping";
-import { enqueueVideoGeneration } from "../jobs/videoQueue";
+import {
+	enqueueVideoGeneration,
+	hasActiveVideoJob,
+	removeQueuedVideoJobs,
+} from "../jobs/videoQueue";
 import { type AssembleScene, assembleAndStore } from "./assemble.service";
 import { generateAndStoreNarrationAudio } from "./audio.service";
+import {
+	buildCancelledGenerationState,
+	getGenerationPhaseFromStatus,
+} from "./generationCancellation";
+import { resolveImagePrompt, resolveVideoPrompt } from "./scenePrompts";
+import { normalizeScenes } from "./sceneNormalization";
 
 export class VideoService {
 	constructor(private fastify: FastifyInstance) {}
@@ -109,7 +120,11 @@ export class VideoService {
 			.single();
 
 		if (error) return null;
-		return mapToCamel<Video>(data);
+		const video = mapToCamel<Video>(data);
+		return {
+			...video,
+			scenes: normalizeScenes(video.scenes),
+		};
 	}
 
 	async decompose(payload: DecomposeVideoBody): Promise<DecomposedScene[]> {
@@ -189,6 +204,8 @@ export class VideoService {
 
 		const updatedScenes: VideoScene[] = scenes.map((s) => ({
 			...s,
+			imagePrompt: resolveImagePrompt(s),
+			videoPrompt: resolveVideoPrompt(s),
 			imageUrl: null,
 			videoUrl: null,
 			audioUrl: s.audioUrl ?? null,
@@ -219,6 +236,11 @@ export class VideoService {
 
 		const scenes: VideoScene[] = payload.scenes.map((s) => ({
 			...s,
+			imagePrompt: resolveImagePrompt(s, {
+				template: payload.template,
+				character: payload.character,
+			}),
+			videoPrompt: resolveVideoPrompt(s),
 			imageUrl: null,
 			videoUrl: null,
 			audioUrl: s.audioUrl ?? null,
@@ -269,6 +291,11 @@ export class VideoService {
 
 		const scenes: VideoScene[] = payload.scenes.map((scene) => ({
 			...scene,
+			imagePrompt: resolveImagePrompt(scene, {
+				template: payload.template,
+				character: payload.character,
+			}),
+			videoPrompt: resolveVideoPrompt(scene),
 			imageUrl: null,
 			videoUrl: null,
 			audioUrl: scene.audioUrl ?? null,
@@ -340,7 +367,7 @@ export class VideoService {
 			throw new Error("Statut invalide");
 		}
 
-		const scenes = (video.scenes ?? []) as VideoScene[];
+		const scenes = normalizeScenes(video.scenes);
 		const validSceneIds =
 			sceneIds?.filter((sceneId) =>
 				scenes.some((scene) => scene.id === sceneId),
@@ -373,7 +400,7 @@ export class VideoService {
 
 		if (!video) throw new Error("Vidéo introuvable");
 
-		const scenes = (video.scenes ?? []) as VideoScene[];
+		const scenes = normalizeScenes(video.scenes);
 		const allScenesHaveImages =
 			scenes.length > 0 &&
 			scenes.every((s) => s.imageUrl || s.status === "error");
@@ -409,10 +436,13 @@ export class VideoService {
 
 		if (!videoData) throw new Error("Vidéo introuvable");
 
-		const scenes: VideoScene[] = videoData.scenes as VideoScene[];
+		const scenes = normalizeScenes(videoData.scenes);
 		const scene = scenes[sceneIndex];
 		if (!scene) throw new Error("Scène introuvable");
-		const nextImagePrompt = imagePrompt?.trim() || scene.imagePrompt;
+		const nextImagePrompt = resolveImagePrompt({
+			narration: scene.narration,
+			imagePrompt: imagePrompt ?? scene.imagePrompt,
+		});
 		const character =
 			(videoData.character as VideoCharacter | null | undefined) ?? "none";
 
@@ -470,11 +500,13 @@ export class VideoService {
 
 		if (!videoData) throw new Error("Vidéo introuvable");
 
-		const scenes: VideoScene[] = videoData.scenes as VideoScene[];
+		const scenes = normalizeScenes(videoData.scenes);
 		const scene = scenes[sceneIndex];
 		if (!scene) throw new Error("Scène introuvable");
 		if (!scene.imageUrl) throw new Error("Image requise pour générer la vidéo");
-		const nextVideoPrompt = videoPrompt?.trim() || scene.videoPrompt;
+		const nextVideoPrompt = resolveVideoPrompt({
+			videoPrompt: videoPrompt ?? scene.videoPrompt,
+		});
 
 		scenes[sceneIndex] = {
 			...scene,
@@ -526,7 +558,7 @@ export class VideoService {
 
 		if (!videoData) throw new Error("Vidéo introuvable");
 
-		const scenes = (videoData.scenes ?? []) as VideoScene[];
+		const scenes = normalizeScenes(videoData.scenes);
 		const doneScenes = scenes
 			.filter((s) => s.status === "done" && s.videoUrl)
 			.sort((a, b) => a.order - b.order);
@@ -567,6 +599,43 @@ export class VideoService {
 				.eq("id", id);
 			throw err;
 		}
+	}
+
+	async cancelGeneration(id: string, userId: string): Promise<void> {
+		const { data: videoData } = await this.fastify.supabase
+			.from("videos")
+			.select("status, scenes")
+			.eq("id", id)
+			.eq("user_id", userId)
+			.single();
+
+		if (!videoData) throw new Error("Vidéo introuvable");
+
+		const phase = getGenerationPhaseFromStatus(videoData.status);
+		if (!phase) return;
+
+		await this.fastify.supabase
+			.from("videos")
+			.update({ error_message: VIDEO_GENERATION_CANCEL_REQUESTED })
+			.eq("id", id);
+
+		await removeQueuedVideoJobs(id);
+
+		if (await hasActiveVideoJob(id)) {
+			return;
+		}
+
+		const scenes = normalizeScenes(videoData.scenes);
+		const cancelled = buildCancelledGenerationState(phase, scenes);
+
+		await this.fastify.supabase
+			.from("videos")
+			.update({
+				error_message: cancelled.errorMessage,
+				scenes: cancelled.scenes,
+				status: cancelled.status,
+			})
+			.eq("id", id);
 	}
 
 	async delete(id: string, userId: string): Promise<void> {

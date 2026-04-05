@@ -16,10 +16,12 @@ interface ImagesStepProps {
 	allImagesReady: boolean;
 	missingImagesCount: number;
 	isGeneratingMissingImages: boolean;
+	isCancellingGeneration?: boolean;
 	isReviewMode: boolean;
 	regeneratingCount: number;
 	onBack: () => void;
 	onContinue: () => void;
+	onCancelGeneration?: () => void;
 	onGenerateMissingImages: () => void;
 	onResumeCurrentStep: () => void;
 	onImagePromptChange: (index: number, value: string) => void;
@@ -37,10 +39,12 @@ export function ImagesStep({
 	allImagesReady,
 	missingImagesCount,
 	isGeneratingMissingImages,
+	isCancellingGeneration = false,
 	isReviewMode,
 	regeneratingCount,
 	onBack,
 	onContinue,
+	onCancelGeneration,
 	onGenerateMissingImages,
 	onResumeCurrentStep,
 	onImagePromptChange,
@@ -111,6 +115,14 @@ export function ImagesStep({
 					isReviewMode ? (
 						<Button onClick={onResumeCurrentStep}>
 							Revenir a l'etape en cours
+						</Button>
+					) : onCancelGeneration ? (
+						<Button
+							variant="destructiveGlass"
+							onClick={onCancelGeneration}
+							loading={isCancellingGeneration}
+						>
+							Annuler
 						</Button>
 					) : undefined
 				}

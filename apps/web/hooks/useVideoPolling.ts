@@ -41,39 +41,56 @@ export function useVideoPolling(videoId: string) {
 	const cancelledRef = useRef(false);
 	const { setVideos } = useVideos();
 
-	const poll = useCallback(async () => {
-		try {
-			const res = await apiClient.get(`/videos/${videoId}`);
-			const fetched: Video = res.data;
+	const fetchVideo = useCallback(
+		async (shouldContinuePolling: boolean) => {
+			try {
+				const res = await apiClient.get(`/videos/${videoId}`);
+				const fetched: Video = res.data;
 
-			if (cancelledRef.current) return;
-			setError(null);
-			setVideo(fetched);
+				if (cancelledRef.current) return;
+				setError(null);
+				setVideo(fetched);
 
-			// Sync status into the videos list context
-			setVideos((prev) =>
-				prev.map((v) =>
-					v.id === fetched.id
-						? {
-								...v,
-								status: fetched.status,
-								updatedAt: fetched.updatedAt,
-								finalVideoUrl: fetched.finalVideoUrl,
-							}
-						: v,
-				),
-			);
+				// Sync status into the videos list context
+				setVideos((prev) =>
+					prev.map((v) =>
+						v.id === fetched.id
+							? {
+									...v,
+									status: fetched.status,
+									updatedAt: fetched.updatedAt,
+									finalVideoUrl: fetched.finalVideoUrl,
+								}
+							: v,
+					),
+				);
 
-			if (!isTerminal(fetched)) {
-				timeoutRef.current = setTimeout(poll, POLL_INTERVAL);
+				if (shouldContinuePolling && !isTerminal(fetched)) {
+					timeoutRef.current = setTimeout(() => {
+						void fetchVideo(true);
+					}, POLL_INTERVAL);
+				}
+			} catch (err) {
+				if (cancelledRef.current) return;
+				setError(err instanceof Error ? err.message : "Erreur réseau");
+				if (shouldContinuePolling) {
+					timeoutRef.current = setTimeout(() => {
+						void fetchVideo(true);
+					}, POLL_INTERVAL * 2);
+				}
 			}
-		} catch (err) {
-			if (cancelledRef.current) return;
-			setError(err instanceof Error ? err.message : "Erreur réseau");
-			// retry even on error
-			timeoutRef.current = setTimeout(poll, POLL_INTERVAL * 2);
-		}
-	}, [videoId, setVideos]);
+		},
+		[videoId, setVideos],
+	);
+
+	const poll = useCallback(async () => {
+		await fetchVideo(true);
+	}, [fetchVideo]);
+
+	const refresh = useCallback(async () => {
+		if (timeoutRef.current) clearTimeout(timeoutRef.current);
+		await fetchVideo(false);
+	}, [fetchVideo]);
 
 	useEffect(() => {
 		cancelledRef.current = false;
@@ -91,5 +108,5 @@ export function useVideoPolling(videoId: string) {
 		poll();
 	}, [poll]);
 
-	return { video, error, triggerPoll };
+	return { video, error, triggerPoll, refresh };
 }

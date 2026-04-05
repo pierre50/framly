@@ -4,7 +4,7 @@ import type {
 	VideoTone,
 } from "../types/video.js";
 
-export const SCENE_COUNT_OPTIONS = [3, 4, 5, 6, 7] as const;
+export const SCENE_COUNT_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 export const SCENE_DURATION_OPTIONS = [5, 7, 10] as const;
 
 export const CHARACTER_OPTIONS: {
@@ -76,6 +76,9 @@ export const VIDEO_STEPS = [
 	"Videos",
 	"Assemblage",
 ] as const;
+
+export const VIDEO_GENERATION_CANCEL_REQUESTED =
+	"__video_generation_cancel_requested__";
 
 export const TONE_OPTIONS: {
 	id: VideoTone;

@@ -130,6 +130,19 @@ export async function videoRoutes(fastify: FastifyInstance) {
 	 * POST /:id/generate-images — Lance la génération des images depuis l'étape pending
 	 */
 	fastify.post<{ Params: { id: string } }>(
+		"/:id/cancel-generation",
+		async (request, reply) => {
+			try {
+				const { userId } = guardAuthenticated(request, reply);
+				await videoService.cancelGeneration(request.params.id, userId);
+				return { data: { ok: true } };
+			} catch (error: unknown) {
+				return reply.status(500).send({ error: getErrorMessage(error) });
+			}
+		},
+	);
+
+	fastify.post<{ Params: { id: string } }>(
 		"/:id/generate-images",
 		async (request, reply) => {
 			try {

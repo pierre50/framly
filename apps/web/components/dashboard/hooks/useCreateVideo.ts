@@ -1,6 +1,6 @@
 "use client";
 
-import type { CreateVideoBody, VideoListItem } from "@framly/shared";
+import type { CreateVideoBody, DecomposeVideoBody, DecomposedScene, VideoListItem } from "@framly/shared";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -14,12 +14,28 @@ export const useCreateVideo = () => {
 	const [isCreating, setIsCreating] = useState(false);
 
 	const createVideo = async (
-		payload: CreateVideoBody,
+		payload: DecomposeVideoBody,
 		options?: { redirectSuffix?: string },
 	) => {
 		setIsCreating(true);
 		try {
-			const response = await apiClient.post("/videos", payload as unknown as Record<string, unknown>);
+			const decompositionResponse = await apiClient.post(
+				"/videos/decompose",
+				payload as unknown as Record<string, unknown>,
+			);
+			const scenes = decompositionResponse.data.scenes as DecomposedScene[];
+			const createPayload: CreateVideoBody = {
+				prompt: payload.prompt,
+				template: payload.template,
+				language: payload.language,
+				character: payload.character,
+				tone: payload.tone,
+				scenes,
+			};
+			const response = await apiClient.post(
+				"/videos",
+				createPayload as unknown as Record<string, unknown>,
+			);
 			const newVideo: VideoListItem = response.data;
 
 			setVideos((prev: VideoListItem[]) => [newVideo, ...prev]);

@@ -1,11 +1,16 @@
 "use client";
 
-import type { DecomposedScene, Video, VideoStatus } from "@framly/shared";
+import {
+	VIDEO_GENERATION_CANCEL_REQUESTED,
+	type DecomposedScene,
+	type Video,
+	type VideoStatus,
+} from "@framly/shared";
 import {
 	XCircle,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDecomposeScenes } from "@/components/dashboard/hooks/useDecomposeScenes";
 import { Button } from "@/components/ui/Button";
@@ -150,7 +155,7 @@ export default function VideoPage({
 }) {
 	const { id } = use(params);
 	const router = useRouter();
-	const { video, error, triggerPoll } = useVideoPolling(id);
+	const { video, error, triggerPoll, refresh } = useVideoPolling(id);
 	const { decomposeScenes, isDecomposing } = useDecomposeScenes();
 	const [isGeneratingAllAudio, setIsGeneratingAllAudio] = useState(false);
 	const [optimisticAudioGeneratingIds, setOptimisticAudioGeneratingIds] =
@@ -165,6 +170,7 @@ export default function VideoPage({
 		useState(false);
 	const [isGeneratingMissingVideos, setIsGeneratingMissingVideos] =
 		useState(false);
+	const [isCancellingGeneration, setIsCancellingGeneration] = useState(false);
 	const [optimisticImageGeneratingIndexes, setOptimisticImageGeneratingIndexes] =
 		useState<Set<number>>(new Set());
 	const [optimisticVideoGeneratingIndexes, setOptimisticVideoGeneratingIndexes] =
@@ -181,6 +187,8 @@ export default function VideoPage({
 		type: "image" | "video";
 		label: string;
 	} | null>(null);
+	const imageBatchCancelRequestedRef = useRef(false);
+	const videoBatchCancelRequestedRef = useRef(false);
 
 	useEffect(() => {
 		if (
@@ -235,6 +243,10 @@ export default function VideoPage({
 		if (!video) return;
 
 		setOptimisticAudioGeneratingIds((current) => {
+			if (video.status !== "generating_audio") {
+				return current.size === 0 ? current : new Set<string>();
+			}
+
 			const next = new Set<string>();
 			for (const id of current) {
 				const scene = video.scenes.find((item) => item.id === id);
@@ -249,6 +261,12 @@ export default function VideoPage({
 				: next;
 		});
 	}, [video]);
+
+	useEffect(() => {
+		if (!globalAudioTargetIds || video?.status === "generating_audio") return;
+		setIsGeneratingAllAudio(false);
+		setGlobalAudioTargetIds(null);
+	}, [globalAudioTargetIds, video?.status]);
 
 	useEffect(() => {
 		if (!video || !globalAudioTargetIds) return;
@@ -381,13 +399,14 @@ export default function VideoPage({
 		if (missingScenes.length === 0) return;
 
 		setIsGeneratingMissingImages(true);
+		imageBatchCancelRequestedRef.current = false;
 		setOptimisticImageGeneratingIndexes(
 			new Set(missingScenes.map(({ index }) => index)),
 		);
-		triggerPoll();
 
 		try {
 			for (const { index } of missingScenes) {
+				if (imageBatchCancelRequestedRef.current) break;
 				await apiClient.post(`/videos/${id}/scenes/${index}/regenerate-image`, {
 					imagePrompt: imagePrompts[index],
 				});
@@ -395,9 +414,16 @@ export default function VideoPage({
 		} catch {
 			toast.error("Impossible de generer toutes les images manquantes.");
 		} finally {
+			const wasCancelled = imageBatchCancelRequestedRef.current;
+			imageBatchCancelRequestedRef.current = false;
 			setIsGeneratingMissingImages(false);
 			setOptimisticImageGeneratingIndexes(new Set());
-			triggerPoll();
+			await refresh();
+			if (wasCancelled) {
+				toast.success(
+					"Generation des images annulee apres la scene en cours.",
+				);
+			}
 		}
 	}
 
@@ -411,13 +437,14 @@ export default function VideoPage({
 		if (missingScenes.length === 0) return;
 
 		setIsGeneratingMissingVideos(true);
+		videoBatchCancelRequestedRef.current = false;
 		setOptimisticVideoGeneratingIndexes(
 			new Set(missingScenes.map(({ index }) => index)),
 		);
-		triggerPoll();
 
 		try {
 			for (const { index } of missingScenes) {
+				if (videoBatchCancelRequestedRef.current) break;
 				await apiClient.post(`/videos/${id}/scenes/${index}/regenerate-video`, {
 					videoPrompt: videoPrompts[index],
 				});
@@ -425,9 +452,29 @@ export default function VideoPage({
 		} catch {
 			toast.error("Impossible de generer toutes les videos manquantes.");
 		} finally {
+			const wasCancelled = videoBatchCancelRequestedRef.current;
+			videoBatchCancelRequestedRef.current = false;
 			setIsGeneratingMissingVideos(false);
 			setOptimisticVideoGeneratingIndexes(new Set());
+			await refresh();
+			if (wasCancelled) {
+				toast.success(
+					"Generation des videos annulee apres la scene en cours.",
+				);
+			}
+		}
+	}
+
+	async function handleCancelQueuedGeneration() {
+		setIsCancellingGeneration(true);
+		try {
+			await apiClient.post(`/videos/${id}/cancel-generation`, {});
+			toast.success("Annulation demandee. On stoppe la generation proprement.");
 			triggerPoll();
+		} catch {
+			toast.error("Impossible d'annuler la generation.");
+		} finally {
+			setIsCancellingGeneration(false);
 		}
 	}
 
@@ -455,12 +502,11 @@ export default function VideoPage({
 
 	function handleRegenerationStart() {
 		setRegeneratingCount((current) => current + 1);
-		triggerPoll();
 	}
 
-	function handleRegenerationEnd() {
+	async function handleRegenerationEnd() {
 		setRegeneratingCount((current) => Math.max(0, current - 1));
-		triggerPoll();
+		await refresh();
 	}
 
 	function handleBack() {
@@ -577,6 +623,19 @@ export default function VideoPage({
 	}
 
 	let body = null;
+	const isCancellationPending =
+		video.errorMessage === VIDEO_GENERATION_CANCEL_REQUESTED;
+	const videoStatusMessage = isCancellationPending
+		? "Annulation en cours. On termine proprement ce qui est deja parti."
+		: video.errorMessage;
+	const hasQueuedAudioGeneration =
+		video.status === "generating_audio" || audioGeneratingIds.size > 0;
+	const hasQueuedImageGeneration =
+		video.status === "generating_images" ||
+		video.scenes.some((scene) => scene.status === "generating_image");
+	const hasQueuedVideoGeneration =
+		video.status === "generating_videos" ||
+		video.scenes.some((scene) => scene.status === "generating_video");
 
 	switch (displayStep) {
 		case 0:
@@ -620,10 +679,16 @@ export default function VideoPage({
 					isEditable={video.status === "pending"}
 					isReviewMode={false}
 					isGeneratingAllAudio={isGeneratingAllAudio}
+					isCancellingGeneration={isCancellingGeneration}
 					missingAudioCount={missingPendingAudioCount}
 					allAudioReady={allPendingAudioReady}
 					onBack={handleBack}
 					onContinue={() => setDisplayStep(2)}
+					onCancelGeneration={
+						!isReviewMode && hasQueuedAudioGeneration
+							? handleCancelQueuedGeneration
+							: undefined
+					}
 					onGenerateAllAudio={handleGenerateAllAudio}
 					onResumeCurrentStep={() => setDisplayStep(unlockedStep)}
 					onChangeScene={updatePendingScene}
@@ -642,10 +707,20 @@ export default function VideoPage({
 					allImagesReady={allImagesReady}
 					missingImagesCount={missingImagesCount}
 					isGeneratingMissingImages={isGeneratingMissingImages}
+					isCancellingGeneration={isCancellingGeneration}
 					isReviewMode={isReviewMode}
 					regeneratingCount={regeneratingCount}
 					onBack={handleBack}
 					onContinue={() => setDisplayStep(3)}
+					onCancelGeneration={
+						!isReviewMode && isGeneratingMissingImages
+							? () => {
+									imageBatchCancelRequestedRef.current = true;
+								}
+							: !isReviewMode && hasQueuedImageGeneration
+								? handleCancelQueuedGeneration
+								: undefined
+					}
 					onGenerateMissingImages={handleGenerateMissingImages}
 					onResumeCurrentStep={() => setDisplayStep(unlockedStep)}
 					onImagePromptChange={handleImagePromptChange}
@@ -665,12 +740,22 @@ export default function VideoPage({
 					isReady={video.status === "videos_ready"}
 					missingVideosCount={missingVideosCount}
 					isGeneratingMissingVideos={isGeneratingMissingVideos}
+					isCancellingGeneration={isCancellingGeneration}
 					isReviewMode={isReviewMode}
 					onBack={handleBack}
 					onContinue={async () => {
 						setDisplayStep(4);
 						await handleAssemble();
 					}}
+					onCancelGeneration={
+						!isReviewMode && isGeneratingMissingVideos
+							? () => {
+									videoBatchCancelRequestedRef.current = true;
+								}
+							: !isReviewMode && hasQueuedVideoGeneration
+								? handleCancelQueuedGeneration
+								: undefined
+					}
 					onGenerateMissingVideos={handleGenerateMissingVideos}
 					onResumeCurrentStep={() => setDisplayStep(unlockedStep)}
 					onVideoPromptChange={handleVideoPromptChange}
@@ -717,10 +802,10 @@ export default function VideoPage({
 				/>
 			)}
 
-			{!allScenesErrored && video.errorMessage ? (
+			{!allScenesErrored && videoStatusMessage ? (
 				<div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
 					<Typography variant="sm" className="text-destructive">
-						{video.errorMessage}
+						{videoStatusMessage}
 					</Typography>
 				</div>
 			) : null}
