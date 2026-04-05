@@ -16,6 +16,7 @@ interface ImagesStepProps {
 	allImagesReady: boolean;
 	missingImagesCount: number;
 	isGeneratingMissingImages: boolean;
+	isGenerationBusy: boolean;
 	isCancellingGeneration?: boolean;
 	isReviewMode: boolean;
 	regeneratingCount: number;
@@ -39,6 +40,7 @@ export function ImagesStep({
 	allImagesReady,
 	missingImagesCount,
 	isGeneratingMissingImages,
+	isGenerationBusy,
 	isCancellingGeneration = false,
 	isReviewMode,
 	regeneratingCount,
@@ -64,7 +66,7 @@ export function ImagesStep({
 						phase="image"
 						promptValue={imagePrompts[index] ?? scene.imagePrompt}
 						isReadOnly={isReviewMode}
-						disableGeneration={isGeneratingMissingImages}
+						disableGeneration={isGenerationBusy}
 						isGeneratingOverride={optimisticGeneratingIndexes.has(index)}
 						onPromptChange={(value) => onImagePromptChange(index, value)}
 						onRegenerationStart={onRegenerationStart}
@@ -81,7 +83,7 @@ export function ImagesStep({
 							variant="outline"
 							onClick={onGenerateMissingImages}
 							loading={isGeneratingMissingImages}
-							disabled={isGeneratingMissingImages}
+							disabled={isGenerationBusy}
 						>
 							Generer les {missingImagesCount} images manquantes
 						</Button>
@@ -131,7 +133,7 @@ export function ImagesStep({
 					!allImagesReady ||
 					allScenesErrored ||
 					regeneratingCount > 0 ||
-					isGeneratingMissingImages
+					isGenerationBusy
 				}
 				onContinue={onContinue}
 			/>

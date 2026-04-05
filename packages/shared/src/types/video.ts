@@ -22,6 +22,8 @@ export type VideoStatus =
 	| "done"
 	| "error";
 export type VideoLanguage = "fr" | "en";
+export type TargetDurationOption = 15 | 30 | 45 | 60;
+export type VideoLastVisitedStep = 1 | 2 | 3 | 4 | 5;
 export type SceneStatus =
 	| "pending"
 	| "generating_audio"
@@ -55,12 +57,14 @@ export interface VideoScene extends DecomposedScene {
 export interface Video {
 	id: string;
 	userId: string;
+	lastVisitedStep: VideoLastVisitedStep;
 	status: VideoStatus;
 	template: VideoTemplate;
 	language: VideoLanguage;
 	character: VideoCharacter;
 	tone: VideoTone;
 	sceneCount: SceneCountOption;
+	targetDurationSeconds?: TargetDurationOption;
 	prompt: string;
 	scenes: VideoScene[];
 	finalVideoUrl: string | null;
@@ -86,7 +90,8 @@ export type SceneCountOption = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export interface DecomposeVideoBody {
 	prompt: string;
 	template: VideoTemplate;
-	sceneCount: SceneCountOption;
+	sceneCount?: SceneCountOption;
+	targetDurationSeconds?: TargetDurationOption;
 	language: VideoLanguage;
 	character: VideoCharacter;
 	tone: VideoTone;
@@ -99,4 +104,9 @@ export interface CreateVideoBody {
 	character: VideoCharacter;
 	scenes: DecomposedScene[];
 	tone: VideoTone;
+	targetDurationSeconds?: TargetDurationOption;
+}
+
+export interface UpdateVideoLastVisitedStepBody {
+	lastVisitedStep: VideoLastVisitedStep;
 }

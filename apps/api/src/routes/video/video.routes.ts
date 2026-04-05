@@ -2,6 +2,7 @@ import type {
 	CreateVideoBody,
 	DecomposedScene,
 	DecomposeVideoBody,
+	UpdateVideoLastVisitedStepBody,
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import { guardAuthenticated } from "@/routes/guards/video.guards";
@@ -147,7 +148,14 @@ export async function videoRoutes(fastify: FastifyInstance) {
 		async (request, reply) => {
 			try {
 				const { userId } = guardAuthenticated(request, reply);
-				await videoService.generateImages(request.params.id, userId);
+				const body =
+					(request.body as { imageProvider?: "fal" | "openai" } | undefined) ??
+					{};
+				await videoService.generateImages(
+					request.params.id,
+					userId,
+					body.imageProvider,
+				);
 				return { data: { ok: true } };
 			} catch (error: unknown) {
 				const message = getErrorMessage(error);
@@ -200,7 +208,7 @@ export async function videoRoutes(fastify: FastifyInstance) {
 
 	fastify.post<{
 		Params: { id: string; index: string };
-		Body: { imagePrompt?: string };
+		Body: { imagePrompt?: string; imageProvider?: "fal" | "openai" };
 	}>(
 		"/:id/scenes/:index/regenerate-image",
 		async (request, reply) => {
@@ -217,6 +225,7 @@ export async function videoRoutes(fastify: FastifyInstance) {
 					userId,
 					sceneIndex,
 					request.body?.imagePrompt,
+					request.body?.imageProvider,
 				);
 				return { data: { ok: true } };
 			} catch (error: unknown) {
@@ -277,6 +286,33 @@ export async function videoRoutes(fastify: FastifyInstance) {
 			}
 		},
 	);
+
+	fastify.patch<{
+		Params: { id: string };
+		Body: UpdateVideoLastVisitedStepBody;
+	}>("/:id/last-visited-step", async (request, reply) => {
+		try {
+			const { userId } = guardAuthenticated(request, reply);
+			const { lastVisitedStep } = request.body;
+
+			if (
+				typeof lastVisitedStep !== "number" ||
+				lastVisitedStep < 1 ||
+				lastVisitedStep > 5
+			) {
+				return reply.status(400).send({ error: "Étape invalide" });
+			}
+
+			await videoService.updateLastVisitedStep(
+				request.params.id,
+				userId,
+				lastVisitedStep,
+			);
+			return { data: { ok: true } };
+		} catch (error: unknown) {
+			return reply.status(500).send({ error: getErrorMessage(error) });
+		}
+	});
 
 	fastify.delete<{ Params: { id: string } }>("/:id", async (request, reply) => {
 		try {

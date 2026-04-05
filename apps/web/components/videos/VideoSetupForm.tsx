@@ -1,15 +1,15 @@
 "use client";
 
 import type {
-	SceneCountOption,
+	TargetDurationOption,
 	VideoCharacter,
 	VideoTemplate,
 	VideoTone,
 } from "@framly/shared";
 import {
 	CHARACTER_OPTIONS,
-	SCENE_COUNT_OPTIONS,
 	TEMPLATE_META,
+	TARGET_DURATION_OPTIONS,
 	TONE_OPTIONS,
 	VIDEO_STEPS,
 } from "@framly/shared";
@@ -43,7 +43,7 @@ const TEMPLATE_ICONS: Record<VideoTemplate, React.ElementType> = {
 export interface VideoSetupValues {
 	prompt: string;
 	template: VideoTemplate;
-	sceneCount: SceneCountOption;
+	targetDurationSeconds: TargetDurationOption;
 	language: Language;
 	character: VideoCharacter;
 	tone: VideoTone;
@@ -76,9 +76,10 @@ export function VideoSetupForm({
 }: VideoSetupFormProps) {
 	const [prompt, setPrompt] = useState(initialValues.prompt);
 	const [template, setTemplate] = useState<VideoTemplate>(initialValues.template);
-	const [sceneCount, setSceneCount] = useState<SceneCountOption>(
-		initialValues.sceneCount,
-	);
+	const [targetDurationSeconds, setTargetDurationSeconds] =
+		useState<TargetDurationOption>(
+			initialValues.targetDurationSeconds,
+		);
 	const [language, setLanguage] = useState<Language>(initialValues.language);
 	const [character, setCharacter] = useState<VideoCharacter>(
 		initialValues.character,
@@ -88,7 +89,7 @@ export function VideoSetupForm({
 	useEffect(() => {
 		setPrompt(initialValues.prompt);
 		setTemplate(initialValues.template);
-		setSceneCount(initialValues.sceneCount);
+		setTargetDurationSeconds(initialValues.targetDurationSeconds);
 		setLanguage(initialValues.language);
 		setCharacter(initialValues.character);
 		setTone(initialValues.tone);
@@ -162,24 +163,24 @@ export function VideoSetupForm({
 			</FormField>
 
 			<FormField
-				id="scene-count"
-				label="Nombre de scenes"
+				id="target-duration"
+				label="Duree cible"
 				action={
 					<Typography variant="sm" color="muted">
-						· {sceneCount * 5}-{sceneCount * 10}s environ
+						· pense TikTok/Reels: 15 a 60 secondes
 					</Typography>
 				}
 			>
 				<div className="flex gap-2">
-					{SCENE_COUNT_OPTIONS.map((count) => (
+					{TARGET_DURATION_OPTIONS.map((duration) => (
 						<ToggleButton
-							key={count}
-							selected={sceneCount === count}
+							key={duration}
+							selected={targetDurationSeconds === duration}
 							disabled={isReadOnly}
-							onClick={() => setSceneCount(count)}
-							className="h-10 w-12 text-sm"
+							onClick={() => setTargetDurationSeconds(duration)}
+							className="h-10 min-w-16 px-3 text-sm"
 						>
-							{count}
+							{duration}s
 						</ToggleButton>
 					))}
 				</div>
@@ -266,7 +267,7 @@ export function VideoSetupForm({
 								onSubmit({
 									prompt,
 									template,
-									sceneCount,
+									targetDurationSeconds,
 									language,
 									character,
 									tone,

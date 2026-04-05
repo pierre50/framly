@@ -1,6 +1,6 @@
 "use client";
 
-import type { SceneCountOption, VideoCharacter, VideoTone } from "@framly/shared";
+import type { TargetDurationOption, VideoCharacter, VideoTone } from "@framly/shared";
 import { useSearchParams } from "next/navigation";
 import { useCreateVideo } from "@/components/dashboard/hooks/useCreateVideo";
 import {
@@ -16,7 +16,7 @@ export default function NewVideoPage() {
 	const initialValues: VideoSetupValues = {
 		prompt: searchParams.get("prompt") ?? "",
 		template: (searchParams.get("template") as VideoSetupValues["template"]) ?? "educatif",
-		sceneCount: 4 as SceneCountOption,
+		targetDurationSeconds: 30 as TargetDurationOption,
 		language: "fr",
 		character: "none" as VideoCharacter,
 		tone: "humor" as VideoTone,
@@ -26,7 +26,7 @@ export default function NewVideoPage() {
 		await createVideo({
 			prompt: values.prompt,
 			template: values.template,
-			sceneCount: values.sceneCount,
+			targetDurationSeconds: values.targetDurationSeconds,
 			language: values.language,
 			character: values.character,
 			tone: values.tone,

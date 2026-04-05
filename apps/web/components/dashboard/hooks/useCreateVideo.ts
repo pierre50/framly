@@ -30,6 +30,7 @@ export const useCreateVideo = () => {
 				language: payload.language,
 				character: payload.character,
 				tone: payload.tone,
+				targetDurationSeconds: payload.targetDurationSeconds,
 				scenes,
 			};
 			const response = await apiClient.post(

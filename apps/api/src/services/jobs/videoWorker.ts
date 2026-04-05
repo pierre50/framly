@@ -2,7 +2,10 @@ import { VIDEO_GENERATION_CANCEL_REQUESTED } from "@framly/shared";
 import { fal } from "@fal-ai/client";
 import type { VideoCharacter, VideoScene } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
-import { generateImage } from "../../ai/video/generateImage";
+import {
+	generateImage,
+	type ImageGenerationProvider,
+} from "../../ai/video/generateImage";
 import { generateVideo } from "../../ai/video/generateVideo";
 import { generateAndStoreNarrationAudio } from "../video/audio.service";
 import {
@@ -22,6 +25,50 @@ async function updateSceneInDb(
 	scenes: VideoScene[],
 ) {
 	await fastify.supabase.from("videos").update({ scenes }).eq("id", videoId);
+}
+
+async function uploadGeneratedImage(
+	fastify: FastifyInstance,
+	storagePath: string,
+	buffer: Buffer,
+	contentType: string,
+): Promise<string> {
+	const { error } = await fastify.supabase.storage
+		.from("videos")
+		.upload(storagePath, buffer, {
+			contentType,
+			upsert: true,
+		});
+
+	if (error) throw error;
+
+	const { data } = fastify.supabase.storage
+		.from("videos")
+		.getPublicUrl(storagePath);
+
+	return data.publicUrl;
+}
+
+async function uploadGeneratedVideo(
+	fastify: FastifyInstance,
+	storagePath: string,
+	buffer: Buffer,
+	contentType: string,
+): Promise<string> {
+	const { error } = await fastify.supabase.storage
+		.from("videos")
+		.upload(storagePath, buffer, {
+			contentType,
+			upsert: true,
+		});
+
+	if (error) throw error;
+
+	const { data } = fastify.supabase.storage
+		.from("videos")
+		.getPublicUrl(storagePath);
+
+	return data.publicUrl;
 }
 
 async function setVideoStatus(
@@ -112,7 +159,6 @@ async function runAudioPhase(
 				scene.narration,
 				scene.duration ?? 7,
 				{
-					originalPrompt: videoData.prompt,
 					tone: videoData.tone,
 				},
 			);
@@ -160,10 +206,14 @@ async function runAudioPhase(
 
 // ─── Phase: images ────────────────────────────────────────────────────────────
 
-async function runImagePhase(fastify: FastifyInstance, videoId: string) {
+async function runImagePhase(
+	fastify: FastifyInstance,
+	videoId: string,
+	imageProvider?: ImageGenerationProvider,
+) {
 	const { data: videoData } = await fastify.supabase
 		.from("videos")
-		.select("scenes, character")
+		.select("scenes, character, user_id")
 		.eq("id", videoId)
 		.single();
 
@@ -191,11 +241,23 @@ async function runImagePhase(fastify: FastifyInstance, videoId: string) {
 		await updateSceneInDb(fastify, videoId, scenes);
 
 		try {
-			const imageUrl = await generateImage(
-				scene.imagePrompt,
-				fastify.config.FAKE_DATA,
+			const imageAsset = await generateImage({
+				imagePrompt: scene.imagePrompt,
+				fakeData: fastify.config.FAKE_DATA,
 				character,
-			);
+				provider: imageProvider ?? fastify.config.IMAGE_PROVIDER,
+				openaiApiKey: fastify.config.OPENAI_API_KEY,
+				lowQuality: fastify.config.LOW_QUALITY === "true",
+			});
+			const imageUrl = imageAsset.buffer
+				? await uploadGeneratedImage(
+						fastify,
+						`${videoData.user_id}/${videoId}/images/${scene.id}.png`,
+						imageAsset.buffer,
+						imageAsset.contentType ?? "image/png",
+					)
+				: imageAsset.url;
+			if (!imageUrl) throw new Error("Aucune image générée");
 			scenes[i] = { ...scene, imageUrl, status: "pending" };
 			fastify.log.info(`🖼  Scene ${scene.id} image ready`);
 		} catch (err) {
@@ -224,7 +286,7 @@ async function runImagePhase(fastify: FastifyInstance, videoId: string) {
 async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 	const { data: videoData } = await fastify.supabase
 		.from("videos")
-		.select("scenes")
+		.select("scenes, user_id")
 		.eq("id", videoId)
 		.single();
 
@@ -241,12 +303,24 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 			scenes[i] = { ...scene, status: "generating_video" };
 			await updateSceneInDb(fastify, videoId, scenes);
 
-			const videoUrl = await generateVideo(
-				scene.imageUrl ?? "",
-				scene.duration ?? 7,
-				fastify.config.FAKE_DATA,
-				scene.videoPrompt,
-			);
+			const videoAsset = await generateVideo({
+				imageUrl: scene.imageUrl ?? "",
+				duration: scene.duration ?? 7,
+				fakeData: fastify.config.FAKE_DATA,
+				videoPrompt: scene.videoPrompt,
+				provider: fastify.config.IMAGE_PROVIDER,
+				openaiApiKey: fastify.config.OPENAI_API_KEY,
+				lowQuality: fastify.config.LOW_QUALITY === "true",
+			});
+			const videoUrl = videoAsset.buffer
+				? await uploadGeneratedVideo(
+						fastify,
+						`${videoData.user_id}/${videoId}/videos/${scene.id}.mp4`,
+						videoAsset.buffer,
+						videoAsset.contentType ?? "video/mp4",
+					)
+				: videoAsset.url;
+			if (!videoUrl) throw new Error("Aucune vidéo générée");
 			scenes[i] = { ...scene, videoUrl, status: "done" };
 			await updateSceneInDb(fastify, videoId, scenes);
 		}
@@ -271,12 +345,24 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 			scenes[i] = { ...scene, status: "generating_video" };
 			await updateSceneInDb(fastify, videoId, scenes);
 
-			const videoUrl = await generateVideo(
-				scene.imageUrl,
-				scene.duration ?? 7,
-				fastify.config.FAKE_DATA,
-				scene.videoPrompt, // prompt spécifique à la scène, généré par GPT
-			);
+			const videoAsset = await generateVideo({
+				imageUrl: scene.imageUrl,
+				duration: scene.duration ?? 7,
+				fakeData: fastify.config.FAKE_DATA,
+				videoPrompt: scene.videoPrompt,
+				provider: fastify.config.IMAGE_PROVIDER,
+				openaiApiKey: fastify.config.OPENAI_API_KEY,
+				lowQuality: fastify.config.LOW_QUALITY === "true",
+			});
+			const videoUrl = videoAsset.buffer
+				? await uploadGeneratedVideo(
+						fastify,
+						`${videoData.user_id}/${videoId}/videos/${scene.id}.mp4`,
+						videoAsset.buffer,
+						videoAsset.contentType ?? "video/mp4",
+					)
+				: videoAsset.url;
+			if (!videoUrl) throw new Error("Aucune vidéo générée");
 			scenes[i] = { ...scene, videoUrl, status: "done" };
 			await updateSceneInDb(fastify, videoId, scenes);
 
@@ -412,7 +498,7 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 			);
 		} else if (phase === "images") {
 			await runAudioPhase(fastify, videoId, job.data.userId);
-			await runImagePhase(fastify, videoId);
+			await runImagePhase(fastify, videoId, job.data.imageProvider);
 		} else {
 			await runVideoPhase(fastify, videoId);
 		}

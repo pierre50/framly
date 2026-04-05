@@ -6,6 +6,7 @@ import type {
 
 export const SCENE_COUNT_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 export const SCENE_DURATION_OPTIONS = [5, 7, 10] as const;
+export const TARGET_DURATION_OPTIONS = [15, 30, 45, 60] as const;
 
 export const CHARACTER_OPTIONS: {
 	id: VideoCharacter;
@@ -52,22 +53,31 @@ export const TEMPLATE_META: {
 	{
 		id: "educatif",
 		label: "Éducatif",
-		description: "Personnage 3D cartoon, décors colorés",
-		example: "What If, Histoire, Science",
+		description: "3D stylisee, personnage expressif, couleurs vives",
+		example: "Vulgarisation, histoire expliquee, science visuelle",
 	},
 	{
 		id: "cinema",
 		label: "Cinéma",
-		description: "Photoréaliste, couleurs désaturées",
-		example: "Storytelling, Drama",
+		description: "Realiste, lumiere dramatique, rendu film",
+		example: "Recit dramatique, tension, narration immersive",
 	},
 	{
 		id: "anime",
 		label: "Anime",
-		description: "Illustration japonaise, traits nets",
-		example: "Pop culture, Gaming",
+		description: "Illustration anime dynamique, encrage net",
+		example: "Pop culture, action, univers gaming",
 	},
 ];
+
+export const VIDEO_TEMPLATE_STYLES: Record<VideoTemplate, string> = {
+	educatif:
+		"stylized 3D animation, bold readable shapes, expressive character acting, bright controlled color palette, clean materials, high subject clarity",
+	cinema:
+		"photorealistic cinematic frame, dramatic natural lighting, grounded textures, strong foreground subject, restrained color grading, realistic depth",
+	anime:
+		"dynamic anime illustration, crisp linework, cel shading, graphic contrast, expressive poses, clear focal subject, energetic composition",
+};
 
 export const VIDEO_STEPS = [
 	"Prompt",

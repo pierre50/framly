@@ -25,6 +25,7 @@ interface EnvConfig {
 	COOKIE_SECRET: string;
 	FAKE_DATA: string;
 	LOW_QUALITY: string;
+	IMAGE_PROVIDER: "fal" | "openai";
 	PEXELS_API_KEY: string;
 	GOOGLE_CLIENT_ID: string;
 	GOOGLE_CLIENT_SECRET: string;

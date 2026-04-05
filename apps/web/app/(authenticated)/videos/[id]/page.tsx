@@ -3,6 +3,8 @@
 import {
 	VIDEO_GENERATION_CANCEL_REQUESTED,
 	type DecomposedScene,
+	type TargetDurationOption,
+	type VideoLastVisitedStep,
 	type Video,
 	type VideoStatus,
 } from "@framly/shared";
@@ -31,6 +33,25 @@ import { useVideoPolling } from "@/hooks/useVideoPolling";
 import { apiClient } from "@/lib/api-client";
 
 type VideoStep = 0 | 1 | 2 | 3 | 4 | 5;
+const TARGET_DURATION_PRESETS: TargetDurationOption[] = [15, 30, 45, 60];
+
+function inferTargetDurationSeconds(video: Video): TargetDurationOption {
+	const explicitDuration = video.targetDurationSeconds;
+	if (explicitDuration && TARGET_DURATION_PRESETS.includes(explicitDuration)) {
+		return explicitDuration;
+	}
+
+	const totalDuration = video.scenes.reduce(
+		(sum, scene) => sum + (scene.duration ?? 5),
+		0,
+	);
+
+	return TARGET_DURATION_PRESETS.reduce((closest, current) =>
+		Math.abs(current - totalDuration) < Math.abs(closest - totalDuration)
+			? current
+			: closest,
+	);
+}
 
 function toDecomposedScene(
 	scene: Video["scenes"][number],
@@ -68,10 +89,16 @@ function getUnlockedStep(
 		return 3;
 	}
 	if (
+		video.status === "images_ready" ||
+		(video.scenes.length > 0 &&
+			video.scenes.every((scene) => !!scene.imageUrl || scene.status === "error"))
+	) {
+		return 3;
+	}
+	if (
 		video.status === "generating_audio" ||
 		video.status === "audio_ready" ||
 		video.status === "generating_images" ||
-		video.status === "images_ready" ||
 		video.scenes.some(
 			(scene) =>
 				scene.status === "generating_audio" ||
@@ -189,6 +216,9 @@ export default function VideoPage({
 	} | null>(null);
 	const imageBatchCancelRequestedRef = useRef(false);
 	const videoBatchCancelRequestedRef = useRef(false);
+	const hydratedStepVideoIdRef = useRef<string | null>(null);
+	const persistedLastVisitedStepRef = useRef<VideoLastVisitedStep | null>(null);
+	const skipNextStepPersistRef = useRef(false);
 
 	useEffect(() => {
 		if (
@@ -366,7 +396,7 @@ export default function VideoPage({
 		const result = await decomposeScenes({
 			prompt: values.prompt,
 			template: values.template,
-			sceneCount: values.sceneCount,
+			targetDurationSeconds: values.targetDurationSeconds,
 			language: values.language,
 			character: values.character,
 			tone: values.tone,
@@ -378,6 +408,7 @@ export default function VideoPage({
 			template: values.template,
 			language: values.language,
 			character: values.character,
+			targetDurationSeconds: values.targetDurationSeconds,
 			scenes: result,
 			tone: values.tone,
 		});
@@ -534,12 +565,49 @@ export default function VideoPage({
 	const unlockedStep = video ? getUnlockedStep(video, allPendingAudioReady) : 1;
 
 	useEffect(() => {
+		if (!video || hydratedStepVideoIdRef.current === video.id) return;
+		hydratedStepVideoIdRef.current = video.id;
+		persistedLastVisitedStepRef.current = video.lastVisitedStep;
+		skipNextStepPersistRef.current = true;
+		setDisplayStep(
+			Math.min(video.lastVisitedStep, unlockedStep) as Exclude<VideoStep, 0>,
+		);
+	}, [unlockedStep, video]);
+
+	useEffect(() => {
 		setDisplayStep((currentStep) => {
 			if (currentStep === 0) return currentStep;
 			if (currentStep === 4 && isStartingAssembly) return currentStep;
 			return Math.min(currentStep, unlockedStep) as VideoStep;
 		});
 	}, [isStartingAssembly, unlockedStep]);
+
+	useEffect(() => {
+		if (
+			!video ||
+			hydratedStepVideoIdRef.current !== video.id
+		) {
+			return;
+		}
+
+		if (skipNextStepPersistRef.current) {
+			skipNextStepPersistRef.current = false;
+			return;
+		}
+
+		if (lastVisitedStep === persistedLastVisitedStepRef.current) return;
+
+		const nextLastVisitedStep = lastVisitedStep;
+		persistedLastVisitedStepRef.current = nextLastVisitedStep;
+
+		void apiClient
+			.patch(`/videos/${video.id}/last-visited-step`, {
+				lastVisitedStep: nextLastVisitedStep,
+			})
+			.catch(() => {
+				persistedLastVisitedStepRef.current = video.lastVisitedStep;
+			});
+	}, [lastVisitedStep, video]);
 
 	if (error) {
 		return (
@@ -636,6 +704,10 @@ export default function VideoPage({
 	const hasQueuedVideoGeneration =
 		video.status === "generating_videos" ||
 		video.scenes.some((scene) => scene.status === "generating_video");
+	const isImageGenerationBusy =
+		isGeneratingMissingImages || hasQueuedImageGeneration || isCancellingGeneration;
+	const isVideoGenerationBusy =
+		isGeneratingMissingVideos || hasQueuedVideoGeneration || isCancellingGeneration;
 
 	switch (displayStep) {
 		case 0:
@@ -644,7 +716,7 @@ export default function VideoPage({
 					initialValues={{
 						prompt: video.prompt,
 						template: video.template,
-						sceneCount: (video.sceneCount || video.scenes.length || 4) as VideoSetupValues["sceneCount"],
+						targetDurationSeconds: inferTargetDurationSeconds(video),
 						language: video.language || "fr",
 						character: video.character || "none",
 						tone: video.tone || "humor",
@@ -707,6 +779,7 @@ export default function VideoPage({
 					allImagesReady={allImagesReady}
 					missingImagesCount={missingImagesCount}
 					isGeneratingMissingImages={isGeneratingMissingImages}
+					isGenerationBusy={isImageGenerationBusy}
 					isCancellingGeneration={isCancellingGeneration}
 					isReviewMode={isReviewMode}
 					regeneratingCount={regeneratingCount}
@@ -740,6 +813,7 @@ export default function VideoPage({
 					isReady={video.status === "videos_ready"}
 					missingVideosCount={missingVideosCount}
 					isGeneratingMissingVideos={isGeneratingMissingVideos}
+					isGenerationBusy={isVideoGenerationBusy}
 					isCancellingGeneration={isCancellingGeneration}
 					isReviewMode={isReviewMode}
 					onBack={handleBack}

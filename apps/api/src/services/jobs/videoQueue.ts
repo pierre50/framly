@@ -1,3 +1,4 @@
+import type { ImageGenerationProvider } from "../../ai/video/generateImage";
 import Bull from "bull";
 import type { FastifyInstance } from "fastify";
 
@@ -6,6 +7,7 @@ export interface VideoJobData {
 	userId: string;
 	phase: "audio" | "images" | "videos";
 	sceneIds?: string[];
+	imageProvider?: ImageGenerationProvider;
 }
 
 let fastifyInstance: FastifyInstance;

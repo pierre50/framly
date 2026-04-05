@@ -38,7 +38,27 @@ function normalizeClip(input: string, output: string): Promise<void> {
 	});
 }
 
-// ─── Merge audio onto video clip ──────────────────────────────────────────────
+// ─── Strip source audio ───────────────────────────────────────────────────────
+
+function stripAudioTrack(input: string, output: string): Promise<void> {
+	return new Promise((resolve, reject) => {
+		ffmpeg()
+			.input(input)
+			.outputOptions([
+				"-map 0:v:0",
+				"-c:v copy",
+				"-an",
+				"-movflags +faststart",
+			])
+			.output(output)
+			.on("end", () => resolve())
+			.on("error", (err) => reject(err))
+			.run();
+	});
+}
+
+// ─── Merge narration onto muted video clip ───────────────────────────────────
+// -map : force la piste video du clip et la piste audio de narration
 // -shortest : coupe quand le plus court des deux se termine
 // → l'audio ne déborde jamais sur la scène suivante
 
@@ -52,6 +72,8 @@ function mergeAudioToClip(
 			.input(videoInput)
 			.input(audioInput)
 			.outputOptions([
+				"-map 0:v:0",
+				"-map 1:a:0",
 				"-c:v copy",
 				"-c:a aac",
 				"-shortest",
@@ -125,10 +147,24 @@ export async function assembleAndStore(
 				)
 			: rawClipPaths;
 
-		// 3. Download audio files + merge audio onto each clip
+		// 3. Strip source audio from every clip so only narration remains later
+		const mutedClipPaths = await Promise.all(
+			normalizedClipPaths.map(async (clipPath, i) => {
+				const mutedPath = path.join(tmpDir, `muted_${i}.mp4`);
+				fastify.log.info(`🔇 Removing source audio from clip ${i}...`);
+				const start = Date.now();
+				await stripAudioTrack(clipPath, mutedPath);
+				fastify.log.info(
+					`✅ Source audio removed from clip ${i} in ${Date.now() - start}ms`,
+				);
+				return mutedPath;
+			}),
+		);
+
+		// 4. Download narration files + merge narration onto each muted clip
 		const finalClipPaths = await Promise.all(
 			scenes.map(async (scene, i) => {
-				const videoPath = normalizedClipPaths[i] as string;
+				const videoPath = mutedClipPaths[i] as string;
 
 				if (!scene.audioUrl) return videoPath;
 
@@ -147,21 +183,21 @@ export async function assembleAndStore(
 			}),
 		);
 
-		// 4. Build concat list file
+		// 5. Build concat list file
 		const listPath = path.join(tmpDir, "list.txt");
 		await fs.writeFile(
 			listPath,
 			finalClipPaths.map((p) => `file '${p}'`).join("\n"),
 		);
 
-		// 5. Concat
+		// 6. Concat
 		const outputPath = path.join(tmpDir, "final.mp4");
 		fastify.log.info("🎬 Starting FFmpeg concat...");
 		const ffmpegStart = Date.now();
 		await concatClips(listPath, outputPath);
 		fastify.log.info(`✅ FFmpeg concat done in ${Date.now() - ffmpegStart}ms`);
 
-		// 6. Upload via stream — pas de readFile, RAM quasi nulle
+		// 7. Upload via stream — pas de readFile, RAM quasi nulle
 		const storagePath = `${userId}/${videoId}/final.mp4`;
 
 		const { error: uploadError } = await fastify.supabase.storage
@@ -174,7 +210,7 @@ export async function assembleAndStore(
 
 		if (uploadError) throw uploadError;
 
-		// 7. Get public URL
+		// 8. Get public URL
 		const { data: urlData } = fastify.supabase.storage
 			.from("videos")
 			.getPublicUrl(storagePath);

@@ -70,9 +70,14 @@ export function SceneGenerationCard({
 			: scene.videoUrl
 				? "Regenerer la video"
 				: "Generer la video";
+	const isActionDisabled =
+		isReadOnly ||
+		disableGeneration ||
+		isActive ||
+		(phase === "video" && !canGenerateVideo);
 
 	async function handleRegenerate() {
-		if (isReadOnly || disableGeneration) return;
+		if (isActionDisabled) return;
 		if (phase === "video" && !canGenerateVideo) {
 			toast.error("Genere d'abord l'image de cette scene.");
 			return;
@@ -168,11 +173,7 @@ export function SceneGenerationCard({
 						size="sm"
 						leftIcon={isSubmitting ? undefined : RefreshCw}
 						loading={isSubmitting}
-						disabled={
-							isReadOnly ||
-							disableGeneration ||
-							(phase === "video" && !canGenerateVideo)
-						}
+						disabled={isActionDisabled}
 						onClick={handleRegenerate}
 						className="w-fit"
 					>
@@ -189,7 +190,7 @@ export function SceneGenerationCard({
 					<Textarea
 						value={promptValue}
 						onChange={(event) => onPromptChange(event.target.value)}
-						disabled={isReadOnly || isSubmitting || disableGeneration}
+						disabled={isReadOnly || disableGeneration || isActive}
 						className="min-h-24 resize-none text-sm"
 						placeholder={
 							phase === "image"

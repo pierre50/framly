@@ -7,11 +7,10 @@ import { generateNarrationAudio } from "../../ai/video/generateNarrationAudio";
 import {
 	getNarrationFitStatus,
 	measureAudioDuration,
-	rewriteNarrationToFit,
 } from "./narrationCalibration.service";
 
 export interface StoredNarrationAudio {
-	audioDurationSeconds: 5 | 7 | 10;
+	audioDurationSeconds: number;
 	audioUrl: string;
 	narration: string;
 	narrationFitAttempts: number;
@@ -66,11 +65,7 @@ export async function generateAndStoreNarrationAudio(
 	storagePath: string,
 	narration: string,
 	targetDuration: 5 | 7 | 10,
-	// Contexte optionnel pour préserver le style si réécriture nécessaire
 	context?: {
-		originalPrompt?: string;
-		videoStyle?: string;
-		template?: string;
 		tone: VideoTone;
 	},
 ): Promise<StoredNarrationAudio> {
@@ -95,7 +90,7 @@ export async function generateAndStoreNarrationAudio(
 
 	let currentNarration = narration;
 	let currentAudioBuffer: Buffer | null = null;
-	let audioDurationSeconds = targetDuration;
+	let audioDurationSeconds: number = targetDuration;
 	let narrationFitStatus: NarrationFitStatus = "ok";
 
 	// Première génération
@@ -109,35 +104,6 @@ export async function generateAndStoreNarrationAudio(
 		audioDurationSeconds,
 		targetDuration,
 	);
-
-	// Maximum 1 tentative de réécriture.
-	// Réécrire plus d'une fois dégrade le style sans améliorer significativement la durée.
-	// Si la première réécriture ne suffit pas, on garde ce qu'on a — une narration
-	// légèrement hors durée vaut mieux qu'une narration neutre parfaitement calibrée.
-	if (narrationFitStatus !== "ok") {
-		const rewrittenNarration = await rewriteNarrationToFit({
-			apiKey: fastify.config.OPENAI_API_KEY,
-			currentDuration: audioDurationSeconds,
-			narration: currentNarration,
-			targetDuration,
-			originalPrompt: context?.originalPrompt,
-			videoStyle: context?.videoStyle,
-		});
-
-		if (rewrittenNarration !== currentNarration) {
-			currentNarration = rewrittenNarration;
-			currentAudioBuffer = await generateNarrationAudio(
-				currentNarration,
-				fastify.config.OPENAI_API_KEY,
-				context?.template,
-			);
-			audioDurationSeconds = await measureAudioDuration(currentAudioBuffer);
-			narrationFitStatus = getNarrationFitStatus(
-				audioDurationSeconds,
-				targetDuration,
-			);
-		}
-	}
 
 	if (!currentAudioBuffer) {
 		throw new Error("Impossible de générer l'audio de narration");
@@ -154,7 +120,7 @@ export async function generateAndStoreNarrationAudio(
 		audioDurationSeconds,
 		audioUrl,
 		narration: currentNarration,
-		narrationFitAttempts: narrationFitStatus !== "ok" ? 2 : 1,
+		narrationFitAttempts: 1,
 		narrationFitStatus,
 	};
 }

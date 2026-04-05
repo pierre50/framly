@@ -15,6 +15,7 @@ interface VideosStepProps {
 	isReady: boolean;
 	missingVideosCount: number;
 	isGeneratingMissingVideos: boolean;
+	isGenerationBusy: boolean;
 	isCancellingGeneration?: boolean;
 	isReviewMode: boolean;
 	onBack: () => void;
@@ -36,6 +37,7 @@ export function VideosStep({
 	isReady,
 	missingVideosCount,
 	isGeneratingMissingVideos,
+	isGenerationBusy,
 	isCancellingGeneration = false,
 	isReviewMode,
 	onBack,
@@ -60,7 +62,7 @@ export function VideosStep({
 						phase="video"
 						promptValue={videoPrompts[index] ?? scene.videoPrompt}
 						isReadOnly={isReviewMode}
-						disableGeneration={isGeneratingMissingVideos}
+						disableGeneration={isGenerationBusy}
 						isGeneratingOverride={optimisticGeneratingIndexes.has(index)}
 						onPromptChange={(value) => onVideoPromptChange(index, value)}
 						onRegenerationStart={onRegenerationStart}
@@ -77,7 +79,7 @@ export function VideosStep({
 							variant="outline"
 							onClick={onGenerateMissingVideos}
 							loading={isGeneratingMissingVideos}
-							disabled={isGeneratingMissingVideos}
+							disabled={isGenerationBusy}
 						>
 							Generer les {missingVideosCount} videos manquantes
 						</Button>
@@ -114,7 +116,7 @@ export function VideosStep({
 					) : undefined
 				}
 				continueLabel="Continuer"
-				continueDisabled={!isReady || isGeneratingMissingVideos}
+				continueDisabled={!isReady || isGenerationBusy}
 				onContinue={onContinue}
 			/>
 		</>

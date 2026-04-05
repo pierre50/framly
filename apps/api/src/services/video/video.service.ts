@@ -2,6 +2,7 @@ import type {
 	CreateVideoBody,
 	DecomposedScene,
 	DecomposeVideoBody,
+	UpdateVideoLastVisitedStepBody,
 	Video,
 	VideoCharacter,
 	VideoListItem,
@@ -10,6 +11,7 @@ import type {
 import { VIDEO_GENERATION_CANCEL_REQUESTED } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import OpenAI from "openai";
+import type { ImageGenerationProvider } from "../../ai/video/generateImage";
 import { decomposePrompt } from "../../ai/video/decomposePrompt";
 import { generateImage } from "../../ai/video/generateImage";
 import { generateVideo } from "../../ai/video/generateVideo";
@@ -31,6 +33,48 @@ import { normalizeScenes } from "./sceneNormalization";
 export class VideoService {
 	constructor(private fastify: FastifyInstance) {}
 
+	private async uploadGeneratedImage(
+		storagePath: string,
+		buffer: Buffer,
+		contentType: string,
+	): Promise<string> {
+		const { error } = await this.fastify.supabase.storage
+			.from("videos")
+			.upload(storagePath, buffer, {
+				contentType,
+				upsert: true,
+			});
+
+		if (error) throw error;
+
+		const { data } = this.fastify.supabase.storage
+			.from("videos")
+			.getPublicUrl(storagePath);
+
+		return data.publicUrl;
+	}
+
+	private async uploadGeneratedVideo(
+		storagePath: string,
+		buffer: Buffer,
+		contentType: string,
+	): Promise<string> {
+		const { error } = await this.fastify.supabase.storage
+			.from("videos")
+			.upload(storagePath, buffer, {
+				contentType,
+				upsert: true,
+			});
+
+		if (error) throw error;
+
+		const { data } = this.fastify.supabase.storage
+			.from("videos")
+			.getPublicUrl(storagePath);
+
+		return data.publicUrl;
+	}
+
 	private async updateVideoStatusFromScenes(
 		id: string,
 		scenes: VideoScene[],
@@ -38,13 +82,20 @@ export class VideoService {
 	): Promise<void> {
 		if (phase === "images") {
 			const hasReadyImages = scenes.some((scene) => !!scene.imageUrl);
+			const allImagesReady =
+				scenes.length > 0 &&
+				scenes.every((scene) => !!scene.imageUrl || scene.status === "error");
 			const allScenesErrored =
 				scenes.length > 0 && scenes.every((scene) => scene.status === "error");
 
 			await this.fastify.supabase
 				.from("videos")
 				.update({
-					status: allScenesErrored && !hasReadyImages ? "error" : "images_ready",
+					status: allScenesErrored && !hasReadyImages
+						? "error"
+						: allImagesReady
+							? "images_ready"
+							: "audio_ready",
 					error_message:
 						allScenesErrored && !hasReadyImages
 							? "Toutes les scènes ont échoué"
@@ -57,6 +108,11 @@ export class VideoService {
 		const hasReadyVideos = scenes.some(
 			(scene) => scene.status === "done" && !!scene.videoUrl,
 		);
+		const allVideosReady =
+			scenes.filter((scene) => scene.imageUrl).length > 0 &&
+			scenes
+				.filter((scene) => scene.imageUrl)
+				.every((scene) => scene.status === "done" && !!scene.videoUrl);
 		const allScenesErrored =
 			scenes.filter((scene) => scene.imageUrl).length > 0 &&
 			scenes
@@ -66,7 +122,11 @@ export class VideoService {
 		await this.fastify.supabase
 			.from("videos")
 			.update({
-				status: allScenesErrored && !hasReadyVideos ? "error" : "videos_ready",
+				status: allScenesErrored && !hasReadyVideos
+					? "error"
+					: allVideosReady
+						? "videos_ready"
+						: "images_ready",
 				error_message:
 					allScenesErrored && !hasReadyVideos
 						? "Toutes les scènes ont échoué"
@@ -133,6 +193,7 @@ export class VideoService {
 			payload.prompt,
 			payload.template,
 			payload.sceneCount,
+			payload.targetDurationSeconds,
 			payload.language,
 			payload.character,
 			payload.tone,
@@ -191,7 +252,7 @@ export class VideoService {
 	): Promise<void> {
 		const { data: video } = await this.fastify.supabase
 			.from("videos")
-			.select("status, user_id")
+			.select("status, user_id, prompt, template, character")
 			.eq("id", id)
 			.eq("user_id", userId)
 			.single();
@@ -204,7 +265,11 @@ export class VideoService {
 
 		const updatedScenes: VideoScene[] = scenes.map((s) => ({
 			...s,
-			imagePrompt: resolveImagePrompt(s),
+			imagePrompt: resolveImagePrompt(s, {
+				template: video.template,
+				character: video.character,
+				sourcePrompt: video.prompt,
+			}),
 			videoPrompt: resolveVideoPrompt(s),
 			imageUrl: null,
 			videoUrl: null,
@@ -239,6 +304,7 @@ export class VideoService {
 			imagePrompt: resolveImagePrompt(s, {
 				template: payload.template,
 				character: payload.character,
+				sourcePrompt: payload.prompt,
 			}),
 			videoPrompt: resolveVideoPrompt(s),
 			imageUrl: null,
@@ -259,7 +325,9 @@ export class VideoService {
 				template: payload.template,
 				character: payload.character,
 				language: payload.language,
+				last_visited_step: 1,
 				scene_count: payload.scenes.length,
+				target_duration_seconds: payload.targetDurationSeconds ?? null,
 				tone: payload.tone,
 				status: "pending",
 				scenes,
@@ -294,6 +362,7 @@ export class VideoService {
 			imagePrompt: resolveImagePrompt(scene, {
 				template: payload.template,
 				character: payload.character,
+				sourcePrompt: payload.prompt,
 			}),
 			videoPrompt: resolveVideoPrompt(scene),
 			imageUrl: null,
@@ -313,7 +382,9 @@ export class VideoService {
 				template: payload.template,
 				language: payload.language,
 				character: payload.character,
+				last_visited_step: 1,
 				scene_count: payload.scenes.length,
+				target_duration_seconds: payload.targetDurationSeconds ?? null,
 				tone: payload.tone,
 				scenes,
 				status: "pending",
@@ -326,7 +397,34 @@ export class VideoService {
 		if (error) throw new Error(error.message);
 	}
 
-	async generateImages(id: string, userId: string): Promise<void> {
+	async updateLastVisitedStep(
+		id: string,
+		userId: string,
+		lastVisitedStep: UpdateVideoLastVisitedStepBody["lastVisitedStep"],
+	): Promise<void> {
+		const { data: video } = await this.fastify.supabase
+			.from("videos")
+			.select("id")
+			.eq("id", id)
+			.eq("user_id", userId)
+			.single();
+
+		if (!video) throw new Error("Vidéo introuvable");
+
+		const { error } = await this.fastify.supabase
+			.from("videos")
+			.update({ last_visited_step: lastVisitedStep })
+			.eq("id", id)
+			.eq("user_id", userId);
+
+		if (error) throw new Error(error.message);
+	}
+
+	async generateImages(
+		id: string,
+		userId: string,
+		imageProvider?: ImageGenerationProvider,
+	): Promise<void> {
 		const { data: video } = await this.fastify.supabase
 			.from("videos")
 			.select("status, user_id")
@@ -347,6 +445,7 @@ export class VideoService {
 			videoId: id,
 			userId,
 			phase: "images",
+			imageProvider: imageProvider ?? this.fastify.config.IMAGE_PROVIDER,
 		});
 	}
 
@@ -426,10 +525,11 @@ export class VideoService {
 		userId: string,
 		sceneIndex: number,
 		imagePrompt?: string,
+		imageProvider?: ImageGenerationProvider,
 	): Promise<void> {
 		const { data: videoData } = await this.fastify.supabase
 			.from("videos")
-			.select("scenes, user_id, character")
+			.select("scenes, user_id, character, prompt")
 			.eq("id", id)
 			.eq("user_id", userId)
 			.single();
@@ -439,10 +539,18 @@ export class VideoService {
 		const scenes = normalizeScenes(videoData.scenes);
 		const scene = scenes[sceneIndex];
 		if (!scene) throw new Error("Scène introuvable");
-		const nextImagePrompt = resolveImagePrompt({
-			narration: scene.narration,
-			imagePrompt: imagePrompt ?? scene.imagePrompt,
-		});
+		const nextImagePrompt = resolveImagePrompt(
+			{
+				narration: scene.narration,
+				imagePrompt: imagePrompt ?? scene.imagePrompt,
+			},
+			{
+				character:
+					(videoData.character as VideoCharacter | null | undefined) ?? "none",
+				sourcePrompt:
+					(videoData.prompt as string | null | undefined) ?? scene.narration,
+			},
+		);
 		const character =
 			(videoData.character as VideoCharacter | null | undefined) ?? "none";
 
@@ -459,11 +567,22 @@ export class VideoService {
 			.eq("id", id);
 
 		try {
-			const imageUrl = await generateImage(
-				nextImagePrompt,
-				this.fastify.config.FAKE_DATA,
+			const imageAsset = await generateImage({
+				imagePrompt: nextImagePrompt,
+				fakeData: this.fastify.config.FAKE_DATA,
 				character,
-			);
+				provider: imageProvider ?? this.fastify.config.IMAGE_PROVIDER,
+				openaiApiKey: this.fastify.config.OPENAI_API_KEY,
+				lowQuality: this.fastify.config.LOW_QUALITY === "true",
+			});
+			const imageUrl = imageAsset.buffer
+				? await this.uploadGeneratedImage(
+						`${userId}/${id}/images/${scene.id}.png`,
+						imageAsset.buffer,
+						imageAsset.contentType ?? "image/png",
+					)
+				: imageAsset.url;
+			if (!imageUrl) throw new Error("Aucune image générée");
 			scenes[sceneIndex] = {
 				...scene,
 				imagePrompt: nextImagePrompt,
@@ -521,12 +640,23 @@ export class VideoService {
 			.eq("id", id);
 
 		try {
-			const videoUrl = await generateVideo(
-				scene.imageUrl,
-				scene.duration ?? 5,
-				this.fastify.config.FAKE_DATA,
-				nextVideoPrompt,
-			);
+			const videoAsset = await generateVideo({
+				imageUrl: scene.imageUrl,
+				duration: scene.duration ?? 5,
+				fakeData: this.fastify.config.FAKE_DATA,
+				videoPrompt: nextVideoPrompt,
+				provider: this.fastify.config.IMAGE_PROVIDER,
+				openaiApiKey: this.fastify.config.OPENAI_API_KEY,
+				lowQuality: this.fastify.config.LOW_QUALITY === "true",
+			});
+			const videoUrl = videoAsset.buffer
+				? await this.uploadGeneratedVideo(
+						`${videoData.user_id}/${id}/videos/${scene.id}.mp4`,
+						videoAsset.buffer,
+						videoAsset.contentType ?? "video/mp4",
+					)
+				: videoAsset.url;
+			if (!videoUrl) throw new Error("Aucune vidéo générée");
 			scenes[sceneIndex] = {
 				...scene,
 				videoPrompt: nextVideoPrompt,
