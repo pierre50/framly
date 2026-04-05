@@ -11,6 +11,7 @@ interface EnvConfig {
 	BACKEND_URL: string;
 	FRONTEND_URL: string;
 	SUPABASE_URL: string;
+	SUPABASE_ANON_KEY: string;
 	SUPABASE_SERVICE_ROLE_KEY: string;
 	NODE_ENV: string;
 	PORT: string;
@@ -57,6 +58,7 @@ declare module "@fastify/jwt" {
 declare module "fastify" {
 	interface FastifyInstance {
 		config: EnvConfig;
+		supabaseAuth: import("@supabase/supabase-js").SupabaseClient;
 		authenticate: (
 			request: import("fastify").FastifyRequest,
 			reply: import("fastify").FastifyReply,

@@ -2,6 +2,7 @@ export const envSchema = {
 	type: "object",
 	required: [
 		"SUPABASE_URL",
+		"SUPABASE_ANON_KEY",
 		"SUPABASE_SERVICE_ROLE_KEY",
 		"BACKEND_URL",
 		"FRONTEND_URL",
@@ -21,6 +22,7 @@ export const envSchema = {
 		BACKEND_URL: { type: "string", default: "http://localhost:3002" },
 		FRONTEND_URL: { type: "string", default: "http://localhost:3000" },
 		SUPABASE_URL: { type: "string" },
+		SUPABASE_ANON_KEY: { type: "string" },
 		SUPABASE_SERVICE_ROLE_KEY: { type: "string" },
 		NODE_ENV: {
 			type: "string",

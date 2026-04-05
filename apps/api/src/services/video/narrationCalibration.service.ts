@@ -11,13 +11,19 @@ interface RewriteNarrationParams {
 	currentDuration: number;
 	narration: string;
 	targetDuration: 5 | 7 | 10;
+	// Contexte passé pour préserver le style lors de la réécriture
+	originalPrompt?: string;
+	videoStyle?: string;
 }
 
 export function getNarrationFitStatus(
 	audioDurationSeconds: number,
 	targetDuration: 5 | 7 | 10,
 ): NarrationFitStatus {
-	const tolerance = targetDuration === 10 ? 1.0 : 0.75;
+	// Tolérance augmentée : le TTS varie naturellement de ~1s selon les mots.
+	// Une narration à 8.5s pour une cible de 7s n'est pas un problème réel.
+	// On ne déclenche la réécriture que si c'est vraiment hors cible.
+	const tolerance = targetDuration === 5 ? 1.5 : 2.0;
 	const delta = audioDurationSeconds - targetDuration;
 
 	if (Math.abs(delta) <= tolerance) return "ok";
@@ -58,33 +64,54 @@ export async function rewriteNarrationToFit({
 	currentDuration,
 	narration,
 	targetDuration,
+	originalPrompt,
+	videoStyle,
 }: RewriteNarrationParams): Promise<string> {
+	// Ne pas réécrire si le delta est inférieur à 1.5s — c'est du bruit TTS,
+	// pas un vrai problème. Réécrire pour 1s de delta détruit plus qu'il ne corrige.
+	const delta = Math.abs(currentDuration - targetDuration);
+	if (delta < 1.5) return narration;
+
 	const openai = new OpenAI({ apiKey });
 
+	const contextBlock = originalPrompt
+		? `\nVIDEO CONTEXT: "${originalPrompt}"\nSTYLE: ${videoStyle ?? "TikTok vertical short-form, absurdist humor"}`
+		: "";
+
 	const response = await openai.chat.completions.create({
-		model: "gpt-4o-mini",
-		temperature: 0.4,
+		// Même modèle que la décomposition — ne pas dégrader avec mini ici.
+		// C'est exactement là où la qualité stylistique doit être préservée.
+		model: "gpt-4o",
+		temperature: 0.9,
 		messages: [
 			{
 				role: "system",
-				content:
-					"You rewrite short-form spoken narration for vertical social video. Keep the same language, meaning, tone, and hook. Output only the rewritten narration with no quotes or markdown.",
+				content: `You rewrite short spoken narrations for viral TikTok/Reels videos.
+Your goal is to match the target duration while PRESERVING the tone, humor, and punchline structure exactly.
+${contextBlock}
+
+CRITICAL RULES:
+- Keep the same joke, the same punchline, the same rhythm — just adjust the word count
+- If too long: cut filler words, compress clauses, never cut the punchline
+- If too short: add a beat BEFORE the punchline (setup), never pad with empty phrases
+- Never neutralize the humor to make it fit — a slightly off-duration funny line beats an on-duration bland one
+- Output ONLY the rewritten narration, no quotes, no explanation`,
 			},
 			{
 				role: "user",
-				content: `Target spoken duration: about ${targetDuration} seconds.
-Current measured duration: ${currentDuration.toFixed(2)} seconds.
+				content: `Target duration: ${targetDuration} seconds.
+Current duration: ${currentDuration.toFixed(1)} seconds (${currentDuration > targetDuration ? "too long by" : "too short by"} ${delta.toFixed(1)}s).
 
-If the narration is too long, compress it aggressively while keeping the core message.
-If it is too short, expand it slightly without adding filler.
-Keep it natural to say out loud for TikTok, Reels, and Shorts.
-Prefer short spoken phrases and simple rhythm.
-
-Narration:
+Narration to rewrite:
 ${narration}`,
 			},
 		],
 	});
 
-	return response.choices[0]?.message?.content?.trim() || narration;
+	const rewritten = response.choices[0]?.message?.content?.trim();
+
+	// Garder l'original si la réécriture est vide ou identique
+	if (!rewritten || rewritten === narration) return narration;
+
+	return rewritten;
 }

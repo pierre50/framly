@@ -13,7 +13,7 @@ interface PreviewAudioResult {
 	narrationFitStatus: "ok" | "too_short" | "too_long";
 }
 
-export function usePreviewAudio() {
+export function usePreviewAudio(videoId: string) {
 	const [generatingIds, setGeneratingIds] = useState<Set<string>>(new Set());
 
 	async function generateAudio(
@@ -25,6 +25,7 @@ export function usePreviewAudio() {
 		try {
 			const response = await apiClient.post("/videos/preview-audio", {
 				scenes,
+				videoId,
 			});
 			return response.data as PreviewAudioResult[];
 		} catch {

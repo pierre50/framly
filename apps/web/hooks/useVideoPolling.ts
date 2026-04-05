@@ -9,31 +9,29 @@ const POLL_INTERVAL = 2000;
 
 function isTerminal(video: Video): boolean {
 	if (video.status === "done" || video.status === "error") return true;
-	// All scenes errored out — nothing left to wait for
+
 	if (
 		video.scenes.length > 0 &&
 		video.scenes.every((s) => s.status === "error")
-	)
+	) {
 		return true;
-	// Keep polling while any scene is actively regenerating
-	if (
-		video.scenes.some(
-			(s) => s.status === "generating_audio" || s.status === "generating_image",
-		)
-	)
-		return false;
-	if (video.status === "audio_ready") {
-		return video.scenes.every((s) => s.audioUrl || s.status === "error");
 	}
-	if (video.status === "images_ready") {
-		return video.scenes.every((s) => s.imageUrl || s.status === "error");
-	}
-	if (video.status === "videos_ready") {
-		return video.scenes.every(
-			(s) => s.videoUrl || s.status === "error" || !s.imageUrl,
-		);
-	}
-	return false;
+
+	const hasActiveSceneGeneration = video.scenes.some(
+		(s) =>
+			s.status === "generating_audio" ||
+			s.status === "generating_image" ||
+			s.status === "generating_video",
+	);
+
+	if (hasActiveSceneGeneration) return false;
+
+	return ![
+		"generating_audio",
+		"generating_images",
+		"generating_videos",
+		"assembling",
+	].includes(video.status);
 }
 
 export function useVideoPolling(videoId: string) {

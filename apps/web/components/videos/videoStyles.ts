@@ -27,7 +27,7 @@ export const sceneStatusLabel: Record<SceneStatus, string> = {
 };
 
 export const sceneStatusBadgeClasses: Record<SceneStatus, string> = {
-	pending: "bg-surface-2 text-muted-foreground",
+	pending: "bg-surface-2 text-foreground/75",
 	generating_audio: "bg-brand-soft text-primary",
 	generating_image: "bg-brand-soft text-primary",
 	generating_video: "bg-brand-soft text-primary",
@@ -44,7 +44,7 @@ export function getVideoToneFromSceneStatus(
 		case "error":
 			return "danger";
 		case "pending":
-			return "muted";
+			return "default";
 		case "generating_audio":
 		case "generating_image":
 		case "generating_video":

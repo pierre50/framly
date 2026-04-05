@@ -4,7 +4,8 @@ import type { FastifyInstance } from "fastify";
 export interface VideoJobData {
 	videoId: string;
 	userId: string;
-	phase: "images" | "videos";
+	phase: "audio" | "images" | "videos";
+	sceneIds?: string[];
 }
 
 let fastifyInstance: FastifyInstance;

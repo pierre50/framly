@@ -116,8 +116,8 @@ export default function AuthenticatedLayout({
 				<SidebarAutoClose />
 				<div className="flex min-h-screen w-full">
 					<AppSidebar />
-					<div className="flex flex-col w-full min-h-screen">
-						<main className="flex-1 w-full px-0">{children}</main>
+					<div className="flex min-w-0 flex-col w-full min-h-screen">
+						<main className="flex-1 min-w-0 w-full px-0">{children}</main>
 						{!isProjectPage && <Footer variant="dashboard" />}
 					</div>
 				</div>

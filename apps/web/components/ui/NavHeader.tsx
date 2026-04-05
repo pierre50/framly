@@ -39,12 +39,12 @@ export function NavHeader({
 			)}
 		>
 			<div className="max-w-7xl mx-auto flex items-center justify-between gap-2 only:mb-4">
-				<div className="flex items-center gap-2 sm:gap-4 min-w-0">
+				<div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
 					<div className="md:hidden">
 						<SidebarTrigger />
 					</div>
 
-					<div className="min-w-0 flex-1">
+					<div className="min-w-0 flex-1 overflow-hidden">
 						{loading ? (
 							<div className="flex flex-col gap-1.75">
 								<div className="h-5 my-1 w-48 bg-surface-3 animate-pulse rounded" />
@@ -54,11 +54,15 @@ export function NavHeader({
 							</div>
 						) : (
 							<>
-								<Typography variant="h3" truncate>
+								<Typography variant="h3" truncate className="block w-full overflow-hidden">
 									{title}
 								</Typography>
 								{subtitle && (
-									<Typography variant="sm" color="muted">
+									<Typography
+										variant="sm"
+										color="muted"
+										className="block w-full truncate"
+									>
 										{subtitle}
 									</Typography>
 								)}

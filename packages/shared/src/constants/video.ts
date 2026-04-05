@@ -1,4 +1,8 @@
-import type { VideoCharacter, VideoTemplate } from "../types/video.js";
+import type {
+	VideoCharacter,
+	VideoTemplate,
+	VideoTone,
+} from "../types/video.js";
 
 export const SCENE_COUNT_OPTIONS = [3, 4, 5, 6, 7] as const;
 export const SCENE_DURATION_OPTIONS = [5, 7, 10] as const;
@@ -67,9 +71,34 @@ export const TEMPLATE_META: {
 
 export const VIDEO_STEPS = [
 	"Prompt",
-	"Scènes",
-	"Voix",
+	"Scenes & voix",
 	"Images",
-	"Vidéos",
+	"Videos",
 	"Assemblage",
 ] as const;
+
+export const TONE_OPTIONS: {
+	id: VideoTone;
+	label: string;
+	emoji: string;
+	description: string;
+}[] = [
+	{
+		id: "humor",
+		label: "Humour",
+		emoji: "😂",
+		description: "Absurde, moderne, décalé",
+	},
+	{
+		id: "serious",
+		label: "Sérieux",
+		emoji: "📚",
+		description: "Factuel, historique, sans blague",
+	},
+	{
+		id: "dramatic",
+		label: "Dramatique",
+		emoji: "🔥",
+		description: "Intense, narratif, cinématographique",
+	},
+];

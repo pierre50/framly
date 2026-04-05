@@ -1,12 +1,5 @@
-import {
-	FREE_PLAN,
-	type Project,
-	SUBSCRIPTION_PLANS,
-	validateProjectFile,
-} from "@framly/shared";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { ProfileService } from "@/services/profile.service";
-import type { ProjectService } from "@/services/project";
 
 /**
  * Identifiants de l'utilisateur/session actuelle
@@ -28,7 +21,7 @@ export function getIdentifiers(request: FastifyRequest): RequestIdentifiers {
 
 /**
  * Vérifie si un utilisateur/session possède un projet
- */
+
 export function isProjectOwner(
 	project: Project,
 	identifiers: RequestIdentifiers,
@@ -38,10 +31,10 @@ export function isProjectOwner(
 		(project.sessionId === identifiers.sessionId && !project.userId)
 	);
 }
-
+ */
 /**
  * Guard pour vérifier la propriété d'un projet dans les routes
- */
+ 
 export async function guardProjectOwnership(
 	request: FastifyRequest,
 	reply: FastifyReply,
@@ -62,10 +55,10 @@ export async function guardProjectOwnership(
 
 	return { project, ...identifiers };
 }
-
+*/
 /**
  * Guard pour les opérations sur les fichiers
- */
+
 export async function guardFileOwnership(
 	request: FastifyRequest,
 	reply: FastifyReply,
@@ -93,7 +86,7 @@ export async function guardFileOwnership(
 
 	return { project, file, ...identifiers };
 }
-
+ */
 /**
  * Guard pour les routes protégées (authentifiées seulement)
  */
@@ -112,7 +105,7 @@ export function guardAuthenticated(
 
 /**
  * Guard pour vérifier si l'utilisateur a atteint sa limite de projets
- */
+
 export async function guardProjectLimit(
 	request: FastifyRequest,
 	reply: FastifyReply,
@@ -135,11 +128,11 @@ export async function guardProjectLimit(
 	}
 
 	return identifiers;
-}
+} */
 
 /**
  * Guard pour vérifier si l'utilisateur a atteint sa limite d'analyses sur un projet
- */
+
 export async function guardAnalysisLimit(
 	request: FastifyRequest,
 	reply: FastifyReply,
@@ -201,3 +194,4 @@ export async function guardProjectFileQuota(
 
 	return { plan, existingFiles };
 }
+ */

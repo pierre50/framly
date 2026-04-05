@@ -92,11 +92,7 @@ export function SceneCard({
 
 	return (
 		<SceneCardFrame
-			tone={
-				isActive
-					? "active"
-					: getVideoToneFromSceneStatus(effectiveStatus)
-			}
+			tone={isActive ? "active" : getVideoToneFromSceneStatus(effectiveStatus)}
 			thumbnail={
 				<SceneThumbnailPanel
 					overlay={

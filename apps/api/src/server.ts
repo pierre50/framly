@@ -1,6 +1,5 @@
 import "@/types/fastify";
 
-import { MAX_FILES, MAX_SIZE_BYTES } from "@framly/shared";
 import fastifyCookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import fastifyEnv from "@fastify/env";
@@ -9,6 +8,7 @@ import fastifyJwt from "@fastify/jwt";
 import type { MultipartFile } from "@fastify/multipart";
 import multipart from "@fastify/multipart";
 import rateLimit from "@fastify/rate-limit";
+import { MAX_FILES, MAX_SIZE_BYTES } from "@framly/shared";
 import Fastify, {
 	type FastifyError,
 	type FastifyInstance,
@@ -18,7 +18,6 @@ import Fastify, {
 import Redis from "ioredis";
 import supabasePlugin from "@/plugins/supabase";
 import { apiRoutes } from "@/routes/api";
-import { cleanupOldJobs, initializeQueue } from "@/services/jobs/jobQueue";
 import { initializeVideoQueue } from "@/services/jobs/videoQueue";
 import { setupVideoWorker } from "@/services/jobs/videoWorker";
 import { DEFAULT_COOKIE_OPTIONS } from "./config/cookies";
@@ -153,7 +152,6 @@ const start = async (): Promise<void> => {
 		// ===== JOBS & WORKERS =====
 
 		// Initialiser les files d'attente
-		initializeQueue(fastify);
 		initializeVideoQueue(fastify);
 
 		// Démarrer le worker de génération vidéo
@@ -166,16 +164,6 @@ const start = async (): Promise<void> => {
 				"⚠️ Video worker failed to start (Redis unavailable?)",
 			);
 		}
-
-		// Nettoyer les anciens jobs (toutes les heures)
-		setInterval(
-			() => {
-				cleanupOldJobs(7).catch((err) =>
-					fastify.log.warn("Cleanup jobs failed:", err),
-				);
-			},
-			60 * 60 * 1000,
-		);
 
 		// ===== DÉMARRAGE =====
 

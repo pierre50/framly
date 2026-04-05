@@ -17,6 +17,9 @@ interface SceneEditorProps {
 	scene: DecomposedScene;
 	index: number;
 	isGeneratingAudio: boolean;
+	readOnly?: boolean;
+	showAudioControls?: boolean;
+	disableAudioGeneration?: boolean;
 	onChange: (updated: DecomposedScene) => void;
 	onGenerateAudio: () => void;
 }
@@ -25,6 +28,9 @@ export function SceneEditor({
 	scene,
 	index,
 	isGeneratingAudio,
+	readOnly = false,
+	showAudioControls = true,
+	disableAudioGeneration = false,
 	onChange,
 	onGenerateAudio,
 }: SceneEditorProps) {
@@ -36,6 +42,7 @@ export function SceneEditor({
 	if (hasAudio) savedScene.current = scene;
 
 	function handleNarrationChange(narration: string) {
+		if (readOnly) return;
 		setIsPlaying(false);
 		onChange({ ...scene, narration, audioUrl: null });
 	}
@@ -65,7 +72,7 @@ export function SceneEditor({
 			tone={isGeneratingAudio ? "active" : hasAudio ? "success" : "default"}
 			thumbnail={
 				<SceneThumbnailPanel>
-					{hasAudio ? (
+					{showAudioControls && hasAudio ? (
 						<>
 							{/* biome-ignore lint/a11y/useMediaCaption: narration text is shown next to the player */}
 							<audio
@@ -90,11 +97,11 @@ export function SceneEditor({
 							</button>
 							<AudioWaveform />
 						</>
-					) : (
+					) : showAudioControls ? (
 						<button
 							type="button"
 							onClick={onGenerateAudio}
-							disabled={isGeneratingAudio}
+							disabled={isGeneratingAudio || readOnly || disableAudioGeneration}
 							className="flex h-full w-full flex-col items-center justify-center gap-2 bg-transparent px-2 text-muted-foreground transition-colors hover:bg-background/20 disabled:cursor-not-allowed"
 						>
 							{isGeneratingAudio ? (
@@ -106,6 +113,13 @@ export function SceneEditor({
 								{isGeneratingAudio ? "Génération…" : "Générer la voix"}
 							</Typography>
 						</button>
+					) : (
+						<div className="flex h-full w-full flex-col items-center justify-center gap-2 px-2 text-center text-muted-foreground">
+							<Mic className="h-5 w-5" />
+							<Typography variant="xs" color="muted" className="leading-tight">
+								Validation du script
+							</Typography>
+						</div>
 					)}
 				</SceneThumbnailPanel>
 			}
@@ -124,6 +138,7 @@ export function SceneEditor({
 							<ToggleButton
 								key={d}
 								selected={scene.duration === d}
+								disabled={readOnly}
 								onClick={() => onChange({ ...scene, duration: d })}
 								className="h-7 w-10 rounded text-xs"
 							>
@@ -131,7 +146,7 @@ export function SceneEditor({
 							</ToggleButton>
 						))}
 					</div>
-					{savedScene.current && !hasAudio && (
+					{savedScene.current && !hasAudio && !readOnly && (
 						<Button
 							variant="ghost"
 							size="sm"
@@ -149,6 +164,7 @@ export function SceneEditor({
 			<Textarea
 				value={scene.narration}
 				onChange={(e) => handleNarrationChange(e.target.value)}
+				disabled={readOnly}
 				className="min-h-20 resize-none text-sm"
 				placeholder="Texte de narration…"
 			/>

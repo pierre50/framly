@@ -4,7 +4,7 @@ import type {
 	DecomposeVideoBody,
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
-import { guardAuthenticated } from "@/routes/guards/project.guards";
+import { guardAuthenticated } from "@/routes/guards/video.guards";
 import { VideoService } from "@/services/video/video.service";
 import { getErrorMessage } from "@/utils/utils";
 
@@ -22,17 +22,20 @@ export async function videoRoutes(fastify: FastifyInstance) {
 	});
 
 	fastify.post<{
-		Body: { scenes: { duration: 5 | 7 | 10; id: string; narration: string }[] };
+		Body: {
+			scenes: { duration: 5 | 7 | 10; id: string; narration: string }[];
+			videoId: string;
+		};
 	}>("/preview-audio", async (request, reply) => {
 		try {
 			const { userId } = guardAuthenticated(request, reply);
-			const { scenes } = request.body;
+			const { scenes, videoId } = request.body;
 
 			if (!scenes?.length) {
 				return reply.status(400).send({ error: "Les scènes sont requises" });
 			}
 
-			const results = await videoService.previewAudio(userId, scenes);
+			const results = await videoService.previewAudio(userId, scenes, videoId);
 			return { data: results };
 		} catch (error: unknown) {
 			return reply.status(500).send({ error: getErrorMessage(error) });
@@ -86,6 +89,28 @@ export async function videoRoutes(fastify: FastifyInstance) {
 		}
 	});
 
+	fastify.post<{
+		Params: { id: string };
+		Body: CreateVideoBody;
+	}>("/:id/rebuild", async (request, reply) => {
+		try {
+			const { userId } = guardAuthenticated(request, reply);
+			const body = request.body;
+
+			if (!body.prompt?.trim()) {
+				return reply.status(400).send({ error: "Le prompt est requis" });
+			}
+			if (!body.scenes?.length) {
+				return reply.status(400).send({ error: "Les scènes sont requises" });
+			}
+
+			await videoService.rebuild(request.params.id, userId, body);
+			return { data: { ok: true } };
+		} catch (error: unknown) {
+			return reply.status(500).send({ error: getErrorMessage(error) });
+		}
+	});
+
 	fastify.get<{ Params: { id: string } }>("/:id", async (request, reply) => {
 		try {
 			const { userId } = guardAuthenticated(request, reply);
@@ -122,6 +147,28 @@ export async function videoRoutes(fastify: FastifyInstance) {
 	);
 
 	fastify.post<{ Params: { id: string } }>(
+		"/:id/generate-audio",
+		async (request, reply) => {
+			try {
+				const { userId } = guardAuthenticated(request, reply);
+				const body = (request.body as { sceneIds?: string[] } | undefined) ?? {};
+				await videoService.generateAudio(
+					request.params.id,
+					userId,
+					body.sceneIds,
+				);
+				return { data: { ok: true } };
+			} catch (error: unknown) {
+				const message = getErrorMessage(error);
+				if (message.includes("Statut invalide")) {
+					return reply.status(409).send({ error: message });
+				}
+				return reply.status(500).send({ error: message });
+			}
+		},
+	);
+
+	fastify.post<{ Params: { id: string } }>(
 		"/:id/generate-videos",
 		async (request, reply) => {
 			try {
@@ -138,7 +185,10 @@ export async function videoRoutes(fastify: FastifyInstance) {
 		},
 	);
 
-	fastify.post<{ Params: { id: string; index: string } }>(
+	fastify.post<{
+		Params: { id: string; index: string };
+		Body: { imagePrompt?: string };
+	}>(
 		"/:id/scenes/:index/regenerate-image",
 		async (request, reply) => {
 			try {
@@ -153,6 +203,7 @@ export async function videoRoutes(fastify: FastifyInstance) {
 					request.params.id,
 					userId,
 					sceneIndex,
+					request.body?.imagePrompt,
 				);
 				return { data: { ok: true } };
 			} catch (error: unknown) {
@@ -161,7 +212,10 @@ export async function videoRoutes(fastify: FastifyInstance) {
 		},
 	);
 
-	fastify.post<{ Params: { id: string; index: string } }>(
+	fastify.post<{
+		Params: { id: string; index: string };
+		Body: { videoPrompt?: string };
+	}>(
 		"/:id/scenes/:index/regenerate-video",
 		async (request, reply) => {
 			try {
@@ -176,6 +230,7 @@ export async function videoRoutes(fastify: FastifyInstance) {
 					request.params.id,
 					userId,
 					sceneIndex,
+					request.body?.videoPrompt,
 				);
 				return { data: { ok: true } };
 			} catch (error: unknown) {

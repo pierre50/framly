@@ -6,6 +6,11 @@ const FAL_KLING_MODEL_LQ = "fal-ai/kling-video/v1/standard/image-to-video";
 const FALLBACK_FAKE_VIDEO_URL =
 	"https://samplelib.com/lib/preview/mp4/sample-5s.mp4";
 
+// Prompt de fallback utilisé uniquement si aucun videoPrompt n'est fourni.
+// Vaut mieux un mouvement générique correct qu'un placeholder qui casse l'énergie.
+const DEFAULT_VIDEO_PROMPT =
+	"Slow dramatic push in toward subject, smooth motion, subject reacts subtly";
+
 interface KlingOutput {
 	video: { url: string };
 }
@@ -41,6 +46,7 @@ export async function generateVideo(
 	imageUrl: string,
 	duration: 5 | 7 | 10,
 	fakeData?: string,
+	videoPrompt?: string,
 ): Promise<string> {
 	if (isFakeMode(fakeData)) {
 		await new Promise((r) => setTimeout(r, 4000 + Math.random() * 3000));
@@ -53,16 +59,21 @@ export async function generateVideo(
 		return FALLBACK_FAKE_VIDEO_URL;
 	}
 
+	// Kling supporte "5" ou "10" uniquement.
+	// Les scènes de 7s sont rendues en 10s — l'assemblage FFmpeg trim ensuite.
 	const klingDuration: "5" | "10" = duration <= 5 ? "5" : "10";
+
 	const model =
 		process.env.LOW_QUALITY === "true"
 			? FAL_KLING_MODEL_LQ
 			: FAL_KLING_MODEL_HQ;
 
+	const finalPrompt = videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT;
+
 	const result = await fal.subscribe(model, {
 		input: {
 			image_url: imageUrl,
-			prompt: "Cinematic slow camera movement, smooth motion, high quality",
+			prompt: finalPrompt,
 			duration: klingDuration,
 		},
 	});

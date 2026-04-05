@@ -1,9 +1,3 @@
-import type { PlanLimits } from "../constants/pricing.js";
-import { MAX_SIZE_BYTES, MAX_SIZE_MB } from "../constants/storage.js";
-import type { ComparisonAnalysis } from "../types/analysis/comparison";
-import type { QuoteAnalysis } from "../types/analysis/quote";
-import type { SimulationAnalysis } from "../types/analysis/simulation";
-import type { ProjectAnalysis, ProjectFile } from "../types/project";
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 export const ALLOWED_MIME_TYPES = [
 	"application/pdf",
@@ -18,66 +12,6 @@ export const safe = <T>(v: T | undefined | null, fallback: T): T =>
 export interface ValidationResult {
 	isValid: boolean;
 	error?: string;
-}
-
-interface MinimalFile {
-	name: string;
-	size: number;
-	type: string;
-}
-
-export function validateProjectFile(
-	file: MinimalFile,
-	existingFiles: ProjectFile[],
-	constraints: {
-		allowedMode?: "images" | "pdfs" | "all";
-		activeGroupId?: string | null;
-		planLimits: PlanLimits;
-	},
-): ValidationResult {
-	if (constraints.activeGroupId) {
-		const filesInGroup = existingFiles.filter(
-			(f) => f.groupId === constraints.activeGroupId,
-		);
-		const maxFiles = constraints.planLimits.maxFilesPerAnalysis;
-		if (maxFiles !== -1 && filesInGroup.length >= maxFiles) {
-			return {
-				isValid: false,
-				error: `Limite de ${maxFiles} fichiers atteinte pour cette analyse.`,
-			};
-		}
-	}
-
-	const isDuplicate = existingFiles.some(
-		(f) => f.name === file.name && f.size === file.size,
-	);
-
-	if (isDuplicate) {
-		return { isValid: false, error: "Ce document est déjà présent." };
-	}
-
-	if (file.size > MAX_FILE_SIZE) {
-		return { isValid: false, error: "Fichier trop lourd (max 10 Mo)." };
-	}
-
-	if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-		return { isValid: false, error: "Format non supporté." };
-	}
-
-	if (constraints.allowedMode === "images" && !file.type.startsWith("image/")) {
-		return {
-			isValid: false,
-			error: "Désolé, je n'accepte que des images pour cette étape.",
-		};
-	}
-	if (constraints.allowedMode === "pdfs" && file.type !== "application/pdf") {
-		return {
-			isValid: false,
-			error: "Veuillez envoyer un document au format PDF.",
-		};
-	}
-
-	return { isValid: true };
 }
 
 /**
@@ -181,47 +115,9 @@ export const validatePasswordFrontend = (
 	};
 };
 
-export function validateDevisFile(file: {
-	name: string;
-	size: number;
-	type: string;
-}): ValidationResult {
-	if (file.type !== "application/pdf") {
-		return {
-			isValid: false,
-			error: `"${file.name}" ignoré : seuls les PDFs sont acceptés`,
-		};
-	}
-	if (file.size > MAX_SIZE_BYTES) {
-		return {
-			isValid: false,
-			error: `"${file.name}" ignoré : taille maximale ${MAX_SIZE_MB} Mo`,
-		};
-	}
-	return { isValid: true };
-}
-
 export function isQuotaExhausted(
 	planLimits: { maxAnalyses: number },
 	analysesRemaining: number,
 ): boolean {
 	return planLimits.maxAnalyses !== -1 && analysesRemaining <= 0;
-}
-
-export function isSimulation(
-	analysis: ProjectAnalysis,
-): analysis is ProjectAnalysis<SimulationAnalysis.Data> {
-	return analysis.type === "simulation";
-}
-
-export function isQuoteAnalysis(
-	analysis: ProjectAnalysis,
-): analysis is ProjectAnalysis<QuoteAnalysis.Data> {
-	return analysis.type === "quote_analysis";
-}
-
-export function isComparison(
-	analysis: ProjectAnalysis,
-): analysis is ProjectAnalysis<ComparisonAnalysis.Data> {
-	return analysis.type === "comparison";
 }

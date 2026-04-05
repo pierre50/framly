@@ -30,10 +30,13 @@ export class AuthService {
 			});
 
 			this.googleClient.setCredentials(tokens);
+			if (!tokens.id_token) {
+				throw new Error("Google n'a pas renvoyé d'ID token");
+			}
 
 			// 2. Récupérer et vérifier l'ID Token
 			const ticket = await this.googleClient.verifyIdToken({
-				idToken: tokens.id_token!,
+				idToken: tokens.id_token,
 				audience: this.fastify.config.GOOGLE_CLIENT_ID,
 			});
 
@@ -87,7 +90,7 @@ export class AuthService {
 			if (!tokenHash) throw new Error("Hash de session manquant");
 
 			const { data: sessionData, error: sessionError } =
-				await this.fastify.supabase.auth.verifyOtp({
+				await this.fastify.supabaseAuth.auth.verifyOtp({
 					token_hash: tokenHash,
 					type: "magiclink",
 				});
@@ -138,7 +141,7 @@ export class AuthService {
 			payload;
 
 		const { data: authData, error: authError } =
-			await this.fastify.supabase.auth.signUp({
+			await this.fastify.supabaseAuth.auth.signUp({
 				email,
 				password,
 				options: {
@@ -148,7 +151,7 @@ export class AuthService {
 
 		if (authError?.message?.toLowerCase().includes("already registered")) {
 			const { data: signInData, error: signInError } =
-				await this.fastify.supabase.auth.signInWithPassword({
+				await this.fastify.supabaseAuth.auth.signInWithPassword({
 					email,
 					password,
 				});
@@ -229,7 +232,7 @@ export class AuthService {
 		const { email, password } = payload;
 
 		const { data: authData, error: authError } =
-			await this.fastify.supabase.auth.signInWithPassword({
+			await this.fastify.supabaseAuth.auth.signInWithPassword({
 				email,
 				password,
 			});
@@ -268,17 +271,17 @@ export class AuthService {
 	}
 
 	async sendResetPasswordEmail(email: string, origin: string) {
-		const { error } = await this.fastify.supabase.auth.resetPasswordForEmail(
-			email,
-			{ redirectTo: `${origin}/auth/session?type=recovery` },
-		);
+		const { error } =
+			await this.fastify.supabaseAuth.auth.resetPasswordForEmail(email, {
+				redirectTo: `${origin}/auth/session?type=recovery`,
+			});
 
 		if (error) throw error;
 		return { success: true };
 	}
 
 	async sendVerificationEmail(email: string, origin: string) {
-		const { error } = await this.fastify.supabase.auth.signInWithOtp({
+		const { error } = await this.fastify.supabaseAuth.auth.signInWithOtp({
 			email,
 			options: {
 				emailRedirectTo: `${origin}/auth/session?type=signup`,
@@ -302,7 +305,7 @@ export class AuthService {
 
 	async exchangeCodeForSession(code: string) {
 		const { data, error } =
-			await this.fastify.supabase.auth.exchangeCodeForSession(code);
+			await this.fastify.supabaseAuth.auth.exchangeCodeForSession(code);
 
 		if (error) throw error;
 		if (!data.session) throw new Error("Aucune session créée");

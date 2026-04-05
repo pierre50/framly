@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { NarrationFitStatus } from "@framly/shared";
+import type { NarrationFitStatus, VideoTone } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import { isFakeMode } from "../../ai/video/fakeMode";
 import { generateNarrationAudio } from "../../ai/video/generateNarrationAudio";
@@ -11,7 +11,7 @@ import {
 } from "./narrationCalibration.service";
 
 export interface StoredNarrationAudio {
-	audioDurationSeconds: number;
+	audioDurationSeconds: 5 | 7 | 10;
 	audioUrl: string;
 	narration: string;
 	narrationFitAttempts: number;
@@ -66,6 +66,13 @@ export async function generateAndStoreNarrationAudio(
 	storagePath: string,
 	narration: string,
 	targetDuration: 5 | 7 | 10,
+	// Contexte optionnel pour préserver le style si réécriture nécessaire
+	context?: {
+		originalPrompt?: string;
+		videoStyle?: string;
+		template?: string;
+		tone: VideoTone;
+	},
 ): Promise<StoredNarrationAudio> {
 	if (isFakeMode(fastify.config.FAKE_DATA)) {
 		const fakeAudioPath = await resolveFakeAudioPath();
@@ -87,34 +94,49 @@ export async function generateAndStoreNarrationAudio(
 	}
 
 	let currentNarration = narration;
-	let attempts = 0;
 	let currentAudioBuffer: Buffer | null = null;
 	let audioDurationSeconds = targetDuration;
 	let narrationFitStatus: NarrationFitStatus = "ok";
 
-	while (attempts < 3) {
-		attempts += 1;
-		currentAudioBuffer = await generateNarrationAudio(
-			currentNarration,
-			fastify.config.OPENAI_API_KEY,
-		);
-		audioDurationSeconds = await measureAudioDuration(currentAudioBuffer);
-		narrationFitStatus = getNarrationFitStatus(
-			audioDurationSeconds,
-			targetDuration,
-		);
+	// Première génération
+	currentAudioBuffer = await generateNarrationAudio(
+		currentNarration,
+		fastify.config.OPENAI_API_KEY,
+		context?.tone,
+	);
+	audioDurationSeconds = await measureAudioDuration(currentAudioBuffer);
+	narrationFitStatus = getNarrationFitStatus(
+		audioDurationSeconds,
+		targetDuration,
+	);
 
-		if (narrationFitStatus === "ok" || attempts === 3) break;
-
+	// Maximum 1 tentative de réécriture.
+	// Réécrire plus d'une fois dégrade le style sans améliorer significativement la durée.
+	// Si la première réécriture ne suffit pas, on garde ce qu'on a — une narration
+	// légèrement hors durée vaut mieux qu'une narration neutre parfaitement calibrée.
+	if (narrationFitStatus !== "ok") {
 		const rewrittenNarration = await rewriteNarrationToFit({
 			apiKey: fastify.config.OPENAI_API_KEY,
 			currentDuration: audioDurationSeconds,
 			narration: currentNarration,
 			targetDuration,
+			originalPrompt: context?.originalPrompt,
+			videoStyle: context?.videoStyle,
 		});
 
-		if (!rewrittenNarration || rewrittenNarration === currentNarration) break;
-		currentNarration = rewrittenNarration;
+		if (rewrittenNarration !== currentNarration) {
+			currentNarration = rewrittenNarration;
+			currentAudioBuffer = await generateNarrationAudio(
+				currentNarration,
+				fastify.config.OPENAI_API_KEY,
+				context?.template,
+			);
+			audioDurationSeconds = await measureAudioDuration(currentAudioBuffer);
+			narrationFitStatus = getNarrationFitStatus(
+				audioDurationSeconds,
+				targetDuration,
+			);
+		}
 	}
 
 	if (!currentAudioBuffer) {
@@ -132,7 +154,7 @@ export async function generateAndStoreNarrationAudio(
 		audioDurationSeconds,
 		audioUrl,
 		narration: currentNarration,
-		narrationFitAttempts: attempts,
+		narrationFitAttempts: narrationFitStatus !== "ok" ? 2 : 1,
 		narrationFitStatus,
 	};
 }

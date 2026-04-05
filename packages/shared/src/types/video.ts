@@ -1,4 +1,6 @@
 export type VideoTemplate = "educatif" | "cinema" | "anime";
+export type VideoTone = "humor" | "serious" | "dramatic";
+
 export type VideoCharacter =
 	| "none"
 	| "everyman"
@@ -34,6 +36,7 @@ export interface DecomposedScene {
 	order: number;
 	narration: string;
 	imagePrompt: string;
+	videoPrompt: string;
 	duration: 5 | 7 | 10;
 	audioUrl?: string | null;
 	audioDurationSeconds?: number | null;
@@ -54,6 +57,10 @@ export interface Video {
 	userId: string;
 	status: VideoStatus;
 	template: VideoTemplate;
+	language: VideoLanguage;
+	character: VideoCharacter;
+	tone: VideoTone;
+	sceneCount: SceneCountOption;
 	prompt: string;
 	scenes: VideoScene[];
 	finalVideoUrl: string | null;
@@ -82,6 +89,7 @@ export interface DecomposeVideoBody {
 	sceneCount: SceneCountOption;
 	language: VideoLanguage;
 	character: VideoCharacter;
+	tone: VideoTone;
 }
 
 export interface CreateVideoBody {
@@ -90,4 +98,5 @@ export interface CreateVideoBody {
 	language: VideoLanguage;
 	character: VideoCharacter;
 	scenes: DecomposedScene[];
+	tone: VideoTone;
 }

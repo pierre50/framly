@@ -66,7 +66,7 @@ export class ProfileService {
 		}
 
 		const { error: signInError } =
-			await this.fastify.supabase.auth.signInWithPassword({
+			await this.fastify.supabaseAuth.auth.signInWithPassword({
 				email: user.email,
 				password: currentPassword,
 			});

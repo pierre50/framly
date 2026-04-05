@@ -1,5 +1,5 @@
 import { fal } from "@fal-ai/client";
-import type { VideoScene } from "@framly/shared";
+import type { VideoCharacter, VideoScene } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import { generateImage } from "../../ai/video/generateImage";
 import { generateVideo } from "../../ai/video/generateVideo";
@@ -28,22 +28,24 @@ async function setVideoStatus(
 		.eq("id", videoId);
 }
 
-// ─── Phase: generate images (parallel) ───────────────────────────────────────
+// ─── Phase: audio ─────────────────────────────────────────────────────────────
 
 async function runAudioPhase(
 	fastify: FastifyInstance,
 	videoId: string,
 	userId: string,
+	sceneIds?: string[],
 ) {
 	const { data: videoData } = await fastify.supabase
 		.from("videos")
-		.select("scenes")
+		.select("scenes, prompt, template, tone")
 		.eq("id", videoId)
 		.single();
 
 	if (!videoData?.scenes) throw new Error("Scènes introuvables");
 
 	const scenes: VideoScene[] = videoData.scenes as VideoScene[];
+	const targetedSceneIds = sceneIds?.length ? new Set(sceneIds) : null;
 	await setVideoStatus(fastify, videoId, "generating_audio");
 
 	let writeChain = Promise.resolve();
@@ -55,6 +57,7 @@ async function runAudioPhase(
 
 	await Promise.all(
 		scenes.map(async (scene, i) => {
+			if (targetedSceneIds && !targetedSceneIds.has(scene.id)) return;
 			if (scene.audioUrl) return;
 
 			scenes[i] = {
@@ -70,7 +73,12 @@ async function runAudioPhase(
 					userId,
 					`${userId}/${videoId}/audio/${scene.id}.mp3`,
 					scene.narration,
-					scene.duration ?? 5,
+					scene.duration ?? 7,
+					// Contexte pour préserver le style lors d'une éventuelle réécriture
+					{
+						originalPrompt: videoData.prompt,
+						tone: videoData.tone,
+					},
 				);
 
 				scenes[i] = {
@@ -99,13 +107,24 @@ async function runAudioPhase(
 	);
 
 	await writeChain;
-	await setVideoStatus(fastify, videoId, "audio_ready");
+	const allAudioReady =
+		scenes.length > 0 &&
+		scenes.every((scene) => scene.audioUrl || scene.status === "error");
+
+	await setVideoStatus(
+		fastify,
+		videoId,
+		allAudioReady ? "audio_ready" : "pending",
+		{ error_message: undefined },
+	);
 }
+
+// ─── Phase: images ────────────────────────────────────────────────────────────
 
 async function runImagePhase(fastify: FastifyInstance, videoId: string) {
 	const { data: videoData } = await fastify.supabase
 		.from("videos")
-		.select("scenes")
+		.select("scenes, character")
 		.eq("id", videoId)
 		.single();
 
@@ -114,9 +133,12 @@ async function runImagePhase(fastify: FastifyInstance, videoId: string) {
 	const scenes: VideoScene[] = videoData.scenes as VideoScene[];
 	await setVideoStatus(fastify, videoId, "generating_images");
 
-	// Les écritures DB sont sérialisées pour éviter la race condition :
-	// plusieurs Promise.all écrivant le tableau complet en même temps
-	// → la dernière à arriver en DB écraserait les résultats des autres.
+	const character =
+		(videoData.character as VideoCharacter | null | undefined) ?? "none";
+	if (character !== "none") {
+		fastify.log.info(`👤 Using character LoRA: ${character}`);
+	}
+
 	let writeChain = Promise.resolve();
 	function scheduleWrite() {
 		writeChain = writeChain.then(() =>
@@ -135,6 +157,7 @@ async function runImagePhase(fastify: FastifyInstance, videoId: string) {
 				const imageUrl = await generateImage(
 					scene.imagePrompt,
 					fastify.config.FAKE_DATA,
+					character,
 				);
 				scenes[i] = { ...scene, imageUrl, status: "pending" };
 				fastify.log.info(`🖼  Scene ${scene.id} image ready`);
@@ -151,12 +174,11 @@ async function runImagePhase(fastify: FastifyInstance, videoId: string) {
 		}),
 	);
 
-	// Attendre que toutes les écritures soient terminées avant de passer à images_ready
 	await writeChain;
 	await setVideoStatus(fastify, videoId, "images_ready");
 }
 
-// ─── Phase: generate videos (sequential) ─────────────────────────────────────
+// ─── Phase: videos ────────────────────────────────────────────────────────────
 
 async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 	const { data: videoData } = await fastify.supabase
@@ -169,7 +191,6 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 
 	const scenes: VideoScene[] = videoData.scenes as VideoScene[];
 
-	// Mode mock : skip Kling, utilise generateVideo (qui gère FAKE_DATA)
 	if (fastify.config.FAKE_DATA === "true") {
 		await setVideoStatus(fastify, videoId, "generating_videos");
 
@@ -181,17 +202,15 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 
 			const videoUrl = await generateVideo(
 				scene.imageUrl ?? "",
-				scene.duration ?? 5,
+				scene.duration ?? 7,
 				fastify.config.FAKE_DATA,
+				scene.videoPrompt,
 			);
 			scenes[i] = { ...scene, videoUrl, status: "done" };
 			await updateSceneInDb(fastify, videoId, scenes);
 		}
 
 		await setVideoStatus(fastify, videoId, "videos_ready");
-		fastify.log.info(
-			`[MOCK] Video ${videoId} videos_ready — waiting for manual assembly`,
-		);
 		return;
 	}
 
@@ -201,17 +220,17 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 		// biome-ignore lint/style/noNonNullAssertion: array bounded by length
 		const scene = scenes[i]!;
 		if (!scene.imageUrl) continue;
-		if (scene.status === "done" && scene.videoUrl) continue; // déjà traitée
+		if (scene.status === "done" && scene.videoUrl) continue;
 
 		try {
 			scenes[i] = { ...scene, status: "generating_video" };
 			await updateSceneInDb(fastify, videoId, scenes);
 
-			const duration = scene.duration ?? 5;
 			const videoUrl = await generateVideo(
 				scene.imageUrl,
-				duration,
+				scene.duration ?? 7,
 				fastify.config.FAKE_DATA,
+				scene.videoPrompt, // prompt spécifique à la scène, généré par GPT
 			);
 			scenes[i] = { ...scene, videoUrl, status: "done" };
 			await updateSceneInDb(fastify, videoId, scenes);
@@ -225,7 +244,6 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 			scenes[i] = { ...scene, status: "error", errorMessage: message };
 			await updateSceneInDb(fastify, videoId, scenes);
 
-			// Erreur fatale (auth, plan) — inutile de continuer sur les autres scènes
 			const isFatal = /forbidden|unauthorized|403|401/i.test(message);
 			if (isFatal) {
 				fastify.log.error(
@@ -244,9 +262,8 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 	}
 
 	const doneScenes = scenes.filter((s) => s.status === "done" && s.videoUrl);
-	const allFailed = doneScenes.length === 0;
 
-	if (allFailed) {
+	if (doneScenes.length === 0) {
 		await fastify.supabase
 			.from("videos")
 			.update({
@@ -259,7 +276,7 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 
 	await setVideoStatus(fastify, videoId, "videos_ready");
 	fastify.log.info(
-		`✅ Video phase finished — ${doneScenes.length}/${scenes.length} scenes OK — waiting for manual assembly`,
+		`✅ Video phase finished — ${doneScenes.length}/${scenes.length} scenes OK`,
 	);
 }
 
@@ -277,7 +294,6 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 			`🎬 Video job ${job.id} started — videoId=${videoId} phase=${phase}`,
 		);
 
-		// Guard: skip if already completed (stalled job replay)
 		const { data: existing } = await fastify.supabase
 			.from("videos")
 			.select("status")
@@ -293,6 +309,22 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 			"done",
 			"error",
 		];
+		const audioDoneStatuses = [
+			"generating_images",
+			"images_ready",
+			"generating_videos",
+			"videos_ready",
+			"assembling",
+			"done",
+			"error",
+		];
+
+		if (phase === "audio" && audioDoneStatuses.includes(existing?.status)) {
+			fastify.log.warn(
+				`Video ${videoId} audio already done or beyond (status=${existing?.status}), skipping replay`,
+			);
+			return { skipped: true };
+		}
 
 		if (phase === "images" && imagesDoneStatuses.includes(existing?.status)) {
 			fastify.log.warn(
@@ -308,7 +340,14 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 			return { skipped: true };
 		}
 
-		if (phase === "images") {
+		if (phase === "audio") {
+			await runAudioPhase(
+				fastify,
+				videoId,
+				job.data.userId,
+				job.data.sceneIds,
+			);
+		} else if (phase === "images") {
 			await runAudioPhase(fastify, videoId, job.data.userId);
 			await runImagePhase(fastify, videoId);
 		} else {
