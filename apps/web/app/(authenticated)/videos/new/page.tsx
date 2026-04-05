@@ -53,10 +53,11 @@ export default function NewVideoPage() {
 				<VideoSetupForm
 					initialValues={initialValues}
 					title="Nouvelle video"
-					subtitle="Decris ta video, choisis un style d'image et une vibe si tu veux aller plus vite."
+					subtitle="Choisis une vibe, decris ton idee, puis ajuste le rendu si besoin."
 					submitLabel="Generer les scenes"
 					submitLoadingLabel="Generation des scenes..."
 					isLoading={isLoading}
+					requireVibeSelection
 					onSubmit={handleCreateVideo}
 				/>
 			</div>

@@ -15,6 +15,7 @@ import type {
 } from "@framly/shared";
 import {
 	getAmbienceTrackById,
+	normalizeVideoVisualStyle,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
@@ -63,6 +64,12 @@ export class VideoService {
 				job.updated_at ??
 				job.created_at,
 		).getTime();
+	}
+
+	private getNormalizedVisualStyle(
+		visualStyle: VideoVisualStyle | null | undefined,
+	): VideoVisualStyle {
+		return normalizeVideoVisualStyle(visualStyle);
 	}
 
 	private async recoverOrphanedGeneration(video: Video): Promise<boolean> {
@@ -306,6 +313,7 @@ export class VideoService {
 	}
 
 	async decompose(payload: DecomposeVideoBody): Promise<DecomposedScene[]> {
+		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
 		const result = await decomposePrompt({
 			prompt: payload.prompt,
 			template: payload.template as VideoTemplate,
@@ -314,7 +322,7 @@ export class VideoService {
 			language: payload.language as VideoLanguage,
 			character: payload.character as VideoCharacter,
 			tone: payload.tone as VideoTone,
-			visualStyle: (payload.visualStyle ?? "none") as VideoVisualStyle,
+			visualStyle,
 			audioMode: (payload.audioMode ?? "narration") as VideoAudioMode,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
 				this.fastify.config.DECOMPOSE_PROVIDER ||
@@ -418,6 +426,7 @@ export class VideoService {
 	}
 
 	async create(userId: string, payload: CreateVideoBody): Promise<Video> {
+		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
 		const { data: profile, error: profileError } = await this.fastify.supabase
 			.from("profiles")
 			.select("credits")
@@ -432,11 +441,11 @@ export class VideoService {
 			imagePrompt: resolveImagePrompt(s, {
 				template: payload.template,
 				character: payload.character,
-				visualStyle: payload.visualStyle ?? "none",
+				visualStyle,
 				sourcePrompt: payload.prompt,
 			}),
 			videoPrompt: resolveVideoPrompt(s, {
-				visualStyle: payload.visualStyle ?? "none",
+				visualStyle,
 			}),
 			imageUrl: null,
 			videoUrl: null,
@@ -459,7 +468,7 @@ export class VideoService {
 				last_visited_step: 1,
 				scene_count: payload.scenes.length,
 				target_duration_seconds: payload.targetDurationSeconds ?? null,
-				visual_style: payload.visualStyle ?? "none",
+				visual_style: visualStyle,
 				audio_mode: payload.audioMode ?? "narration",
 				subtitle_enabled: payload.subtitleEnabled ?? false,
 				ambience_track_id: this.resolveAmbienceTrackId(payload.ambienceTrackId),
@@ -487,6 +496,7 @@ export class VideoService {
 		userId: string,
 		payload: CreateVideoBody,
 	): Promise<void> {
+		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
 		const { data: video } = await this.fastify.supabase
 			.from("videos")
 			.select("id")
@@ -501,11 +511,11 @@ export class VideoService {
 			imagePrompt: resolveImagePrompt(scene, {
 				template: payload.template,
 				character: payload.character,
-				visualStyle: payload.visualStyle ?? "none",
+				visualStyle,
 				sourcePrompt: payload.prompt,
 			}),
 			videoPrompt: resolveVideoPrompt(scene, {
-				visualStyle: payload.visualStyle ?? "none",
+				visualStyle,
 			}),
 			imageUrl: null,
 			videoUrl: null,
@@ -527,7 +537,7 @@ export class VideoService {
 				last_visited_step: 1,
 				scene_count: payload.scenes.length,
 				target_duration_seconds: payload.targetDurationSeconds ?? null,
-				visual_style: payload.visualStyle ?? "none",
+				visual_style: visualStyle,
 				audio_mode: payload.audioMode ?? "narration",
 				subtitle_enabled: payload.subtitleEnabled ?? false,
 				ambience_track_id: this.resolveAmbienceTrackId(payload.ambienceTrackId),

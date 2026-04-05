@@ -161,6 +161,28 @@ function cleanFragment(fragment: string): string {
 		.replace(/\s{2,}/g, " ");
 }
 
+function dedupeClauses(fragments: (string | null | undefined)[]): string[] {
+	const seen = new Set<string>();
+	const deduped: string[] = [];
+
+	for (const fragment of fragments) {
+		const cleaned = cleanFragment(fragment ?? "");
+		if (!cleaned) continue;
+
+		const key = cleaned
+			.toLowerCase()
+			.replace(/[^\w\s]/g, "")
+			.replace(/\s+/g, " ")
+			.trim();
+
+		if (!key || seen.has(key)) continue;
+		seen.add(key);
+		deduped.push(cleaned);
+	}
+
+	return deduped;
+}
+
 function extractVisualFragments(
 	subject: string,
 	options?: {
@@ -319,7 +341,7 @@ function buildNaturalImagePrompt(
 	const baseSubject = character
 		? `the recurring central character in a decisive frozen moment tied to ${cleanedSubject}`
 		: cleanedSubject;
-	const fragments = [
+	const fragments = dedupeClauses([
 		`${cameraAngle} of ${baseSubject}`,
 		...extractVisualFragments(cleanedSubject, {
 			sourcePrompt: options?.sourcePrompt,
@@ -330,7 +352,7 @@ function buildNaturalImagePrompt(
 			.filter((clause) => !isMetaPromptClause(clause))
 			.map(cleanFragment),
 		style,
-	].filter(Boolean);
+	]);
 
 	return fragments.join(", ");
 }
@@ -505,6 +527,10 @@ function sanitizeNoCharacterPrompt(prompt: string): string {
 		.replace(/\s+([,.])/g, "$1")
 		.trim();
 
+	if (normalizeConceptText(sanitized).includes("no people")) {
+		return sanitized;
+	}
+
 	return `${sanitized} ${NO_CHARACTER_NEGATIVE_PROMPT}`.trim();
 }
 
@@ -552,7 +578,6 @@ function buildNoCharacterImagePrompt(
 	const extraContext = [
 		preservedContext && preservedContext !== subject ? preservedContext : null,
 		historicalAnchor,
-		NO_CHARACTER_NEGATIVE_PROMPT,
 	]
 		.filter(Boolean)
 		.join(" ");

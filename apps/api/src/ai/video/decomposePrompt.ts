@@ -43,6 +43,11 @@ interface PlannedScene {
 	goal: string;
 }
 
+type CanonicalVisualStyle = Exclude<
+	VideoVisualStyle,
+	"readable" | "cinematic" | "dream" | "surreal"
+>;
+
 interface ParsedPlanScene {
 	order?: number;
 	duration?: number;
@@ -340,7 +345,20 @@ Punchline:
 
 const FAL_TEXT_MODEL = "anthropic/claude-3.5-sonnet";
 
+function usesNarrativeArc(visualStyle: CanonicalVisualStyle): boolean {
+	return (
+		visualStyle === "what_if" ||
+		visualStyle === "analog_horror" ||
+		visualStyle === "archive_vhs"
+	);
+}
+
+function usesAtmosphericArc(visualStyle: CanonicalVisualStyle): boolean {
+	return !usesNarrativeArc(visualStyle);
+}
+
 function resolveScenePlan(
+	visualStyle: CanonicalVisualStyle,
 	targetDurationSeconds?: TargetDurationOption,
 	sceneCount?: SceneCountOption,
 ): PlannedScene[] {
@@ -351,7 +369,7 @@ function resolveScenePlan(
 		60: [5, 7, 10, 10, 10, 10, 7],
 	};
 
-	const goalSets: Record<number, string[]> = {
+	const narrativeGoalSets: Record<number, string[]> = {
 		1: ["Single decisive beat"],
 		2: ["Hook", "Conclusion"],
 		3: ["Hook", "Cause", "Conclusion"],
@@ -368,6 +386,30 @@ function resolveScenePlan(
 			"Conclusion",
 		],
 	};
+	const atmosphericGoalSets: Record<number, string[]> = {
+		1: ["Single striking atmosphere"],
+		2: ["Entrance", "Afterglow"],
+		3: ["Threshold", "Drift", "Release"],
+		4: ["Entrance", "Exploration", "Distortion", "Release"],
+		5: ["Entrance", "Exploration", "Deepening", "Distortion", "Release"],
+		6: [
+			"Entrance",
+			"Exploration",
+			"Deepening 1",
+			"Deepening 2",
+			"Distortion",
+			"Release",
+		],
+		7: [
+			"Entrance",
+			"Exploration",
+			"Deepening 1",
+			"Deepening 2",
+			"Deepening 3",
+			"Distortion",
+			"Release",
+		],
+	};
 
 	const fallbackCount = sceneCount ?? 4;
 	const durations =
@@ -376,7 +418,10 @@ function resolveScenePlan(
 			(index === 0 || index === fallbackCount - 1 ? 5 : 7) as 5 | 7 | 10,
 		);
 
-	const goals = goalSets[durations.length] ?? goalSets[4]!;
+	const goalsByStyle = usesNarrativeArc(visualStyle)
+		? narrativeGoalSets
+		: atmosphericGoalSets;
+	const goals = goalsByStyle[durations.length] ?? goalsByStyle[4]!;
 
 	return durations.map((duration, index) => ({
 		order: index + 1,
@@ -535,19 +580,27 @@ function buildGenericFakeScene(
 	};
 }
 
+function buildFallbackSceneContent(
+	prompt: string,
+	scene: PlannedScene,
+	style: string,
+): FakeSceneContent {
+	const topicKey = inferTopicKey(prompt);
+
+	return topicKey === "rome"
+		? buildFakeRomeScene(scene, style)
+		: buildGenericFakeScene(prompt, scene, style);
+}
+
 function buildFakeDecomposition(params: {
 	prompt: string;
 	style: string;
 	plannedScenes: PlannedScene[];
 }): DecomposedScene[] {
 	const { prompt, style, plannedScenes } = params;
-	const topicKey = inferTopicKey(prompt);
 
 	return plannedScenes.map((scene) => {
-		const content =
-			topicKey === "rome"
-				? buildFakeRomeScene(scene, style)
-				: buildGenericFakeScene(prompt, scene, style);
+		const content = buildFallbackSceneContent(prompt, scene, style);
 
 		return {
 			id: randomUUID(),
@@ -564,6 +617,7 @@ async function planScenesWithAI(params: {
 	prompt: string;
 	languageInstruction: string;
 	toneInstruction: string;
+	visualStyle: CanonicalVisualStyle;
 	targetDurationSeconds?: TargetDurationOption;
 	sceneCount?: SceneCountOption;
 	provider: TextGenerationProvider;
@@ -574,12 +628,14 @@ async function planScenesWithAI(params: {
 		prompt,
 		languageInstruction,
 		toneInstruction,
+		visualStyle,
 		targetDurationSeconds,
 		sceneCount,
 		provider,
 		openaiApiKey,
 		falApiKey,
 	} = params;
+	const narrativeArc = usesNarrativeArc(visualStyle);
 
 	const durationInstruction = targetDurationSeconds
 		? `Target total duration: ${targetDurationSeconds} seconds.`
@@ -599,7 +655,11 @@ PLANNING RULES:
 - Give more time to the densest explanatory beat
 - Make the last scene land with a clear conclusion or payoff
 - Prefer fewer scenes for simple topics, more scenes for broad topics
-- For historical/explanatory topics, organize around cause -> escalation -> consequence
+- ${
+		narrativeArc
+			? "Use a clear story arc with hook -> development -> payoff. For explanatory or historical topics, organize around cause -> escalation -> consequence."
+			: "Favor an atmospheric progression over a didactic story arc. Move through spaces, moods, or reveals instead of forcing cause -> consequence narration."
+	}
 
 OUTPUT:
 - Return valid JSON only
@@ -650,6 +710,16 @@ function extractJsonBlock(raw: string): string {
 
 function parseJson<T>(raw: string): T {
 	return JSON.parse(extractJsonBlock(raw)) as T;
+}
+
+function tryParseJson<T>(raw: string | null | undefined): T | null {
+	if (!raw) return null;
+
+	try {
+		return parseJson<T>(raw);
+	} catch {
+		return null;
+	}
 }
 
 async function generateJsonText(params: {
@@ -748,7 +818,11 @@ export async function decomposePrompt({
 	const toneInstruction = TONE_INSTRUCTION[tone];
 	const audioModeInstruction = AUDIO_MODE_INSTRUCTION[audioMode];
 	const presetInstruction = PRESET_INSTRUCTION[normalizedVisualStyle];
-	const fallbackPlan = resolveScenePlan(targetDurationSeconds, sceneCount);
+	const fallbackPlan = resolveScenePlan(
+		normalizedVisualStyle,
+		targetDurationSeconds,
+		sceneCount,
+	);
 	const characterInstruction = buildCharacterInstruction(
 		prompt,
 		character,
@@ -771,6 +845,7 @@ export async function decomposePrompt({
 		prompt,
 		languageInstruction: langInstruction,
 		toneInstruction,
+		visualStyle: normalizedVisualStyle,
 		targetDurationSeconds,
 		sceneCount,
 		provider,
@@ -790,6 +865,23 @@ export async function decomposePrompt({
 				`- Scene ${scene.order}: ${scene.goal}, target duration ${scene.duration}s`,
 		)
 		.join("\n");
+	const narrativeStructureInstruction = usesNarrativeArc(normalizedVisualStyle)
+		? `STRUCTURE:
+CAUSE -> MECHANISM -> CONSEQUENCE`
+		: `STRUCTURE:
+ATMOSPHERE -> SPATIAL DETAIL -> EMOTIONAL SHIFT`;
+	const toneSpecificNarrationRules =
+		tone === "serious" || tone === "dramatic"
+			? usesNarrativeArc(normalizedVisualStyle)
+				? `If tone is serious or dramatic:
+- No modern references
+- Stay grounded
+- For historical topics, avoid vague abstract decline language; use specific actors, places, institutions, and mechanisms`
+				: `If tone is serious or dramatic:
+- No modern references unless the user's prompt explicitly asks for them
+- Stay grounded in concrete sensory detail
+- For atmospheric presets, prefer visual precision and emotional coherence over explanation`
+			: "";
 
 	const systemPrompt = `You are a French short-form video scriptwriter and director specialized in viral TikTok/Reels content.
 
@@ -824,18 +916,14 @@ Additional rules:
 - Each scene adds new information
 - Keep it concrete and understandable
 
-STRUCTURE:
-CAUSE → MECHANISM → CONSEQUENCE
+${narrativeStructureInstruction}
 
 NARRATION LENGTH:
 - 5s ≈ 22–28 words
 - 7s ≈ 35–45 words
 - 10s ≈ 45–60 words
 
-If tone is serious or dramatic:
-- No modern references
-- Stay grounded
-- For historical topics, avoid vague abstract decline language; use specific actors, places, institutions, and mechanisms
+${toneSpecificNarrationRules}
 
 ---
 
@@ -897,16 +985,35 @@ Return JSON with ${resolvedSceneCount} scenes.`;
 	});
 	if (!raw) return { scenes: [], userError: "No response" };
 
-	let parsed: ParsedDecomposeResponse;
-	try {
-		parsed = parseJson<ParsedDecomposeResponse>(raw);
-	} catch {
-		return { scenes: [], userError: "Invalid JSON" };
+	let parsed = tryParseJson<ParsedDecomposeResponse>(raw);
+	if (!parsed) {
+		const retryRaw = await generateJsonText({
+			systemPrompt,
+			userPrompt: `Prompt: ${prompt}
+
+Return strictly valid JSON. Do not add markdown fences, commentary, or any text before or after the JSON object.`,
+			provider,
+			openaiApiKey,
+			falApiKey,
+			temperature: 0.3,
+		});
+		parsed = tryParseJson<ParsedDecomposeResponse>(retryRaw);
+	}
+
+	if (!parsed) {
+		return {
+			scenes: buildFakeDecomposition({
+				prompt,
+				style,
+				plannedScenes,
+			}),
+		};
 	}
 
 	const scenes: DecomposedScene[] = plannedScenes.map((plannedScene, index) => {
 		const s = parsed.scenes?.[index];
-		const narration = s?.narration?.trim() || "";
+		const fallbackScene = buildFallbackSceneContent(prompt, plannedScene, style);
+		const narration = s?.narration?.trim() || fallbackScene.narration;
 		const order = typeof s?.order === "number" ? s.order : plannedScene.order;
 		const duration: 5 | 7 | 10 =
 			s?.duration === 5 || s?.duration === 7 || s?.duration === 10
@@ -920,13 +1027,16 @@ Return JSON with ${resolvedSceneCount} scenes.`;
 			imagePrompt: resolveImagePrompt(
 				{
 					narration,
-					imagePrompt: s?.imagePrompt,
+					imagePrompt: s?.imagePrompt ?? fallbackScene.imagePrompt,
 				},
 				{ style, character, visualStyle, sourcePrompt: prompt },
 			),
-			videoPrompt: resolveVideoPrompt({
-				videoPrompt: s?.videoPrompt,
-			}, { visualStyle: normalizedVisualStyle }),
+			videoPrompt: resolveVideoPrompt(
+				{
+					videoPrompt: s?.videoPrompt ?? fallbackScene.videoPrompt,
+				},
+				{ visualStyle: normalizedVisualStyle },
+			),
 			duration,
 		};
 	});

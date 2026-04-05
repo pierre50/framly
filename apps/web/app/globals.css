@@ -146,6 +146,12 @@
 		--input: 223 18% 22%;
 		--progress-track: 225 20% 20%;
 		--progress-fill: var(--brand-strong);
+		--linked-fields-bg: 226 24% 14% / 0.76;
+		--linked-fields-border: 336 100% 64% / 0.16;
+		--linked-fields-pill-bg: 336 100% 64% / 0.12;
+		--linked-fields-pill-border: 336 100% 64% / 0.22;
+		--linked-fields-pill-text: 210 40% 98%;
+		--linked-fields-text: 219 18% 68%;
 
 		--chart-1: 336 100% 64%;
 		--chart-2: 188 96% 58%;

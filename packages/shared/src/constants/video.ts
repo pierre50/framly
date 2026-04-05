@@ -1,7 +1,7 @@
 import type {
+	LegacyVideoVisualStyle,
 	VideoAudioMode,
 	VideoCharacter,
-	LegacyVideoVisualStyle,
 	VideoTemplate,
 	VideoTone,
 	VideoVisualStyle,
@@ -93,8 +93,7 @@ export const LEGACY_VISUAL_STYLE_OPTIONS: {
 ] as const;
 
 export const VIDEO_VISUAL_STYLE_STYLES: Record<VideoVisualStyle, string> = {
-	none:
-		"instantly readable short-form composition, clean focal hierarchy, grounded visual logic, mobile-first clarity",
+	none: "instantly readable short-form composition, clean focal hierarchy, grounded visual logic, mobile-first clarity",
 	what_if:
 		"clear alternate-history hook, high-contrast visual premise, immediate divergence from reality, thumbnail-friendly readability",
 	dreamcore:
@@ -107,8 +106,7 @@ export const VIDEO_VISUAL_STYLE_STYLES: Record<VideoVisualStyle, string> = {
 		"analog horror tension, degraded media texture, VHS noise, surveillance dread, ominous archival realism",
 	archive_vhs:
 		"archival document aesthetic, VHS or broadcast degradation, found-footage realism, dated media texture, recovered evidence mood",
-	ps2:
-		"PS2-era game nostalgia, low-poly geometry, foggy digital space, retro 3D textures, uncanny playable emptiness",
+	ps2: "PS2-era game nostalgia, low-poly geometry, foggy digital space, retro 3D textures, uncanny playable emptiness",
 	disposable_film:
 		"disposable camera realism, direct flash, imperfect candid framing, grain, overexposed highlights, lived-in memory",
 	editorial:
@@ -168,7 +166,7 @@ export const VISUAL_STYLE_OPTIONS: {
 }[] = [
 	{
 		id: "none",
-		label: "Aucun",
+		label: "Aucune",
 		emoji: "✨",
 		description: "Pas de vibe imposee, on suit surtout ton brief",
 	},
@@ -227,6 +225,65 @@ export const VISUAL_STYLE_OPTIONS: {
 		description: "Mode, lumiere sculptee, image premium tres composee",
 	},
 ];
+
+export function getVibeDefaults(
+	visualStyle: VideoVisualStyle | null | undefined,
+): Partial<{
+	audioMode: VideoAudioMode;
+	character: VideoCharacter;
+	tone: VideoTone;
+}> {
+	const normalizedStyle = normalizeVideoVisualStyle(visualStyle);
+
+	switch (normalizedStyle) {
+		case "what_if":
+			return {
+				audioMode: "narration",
+				character: "everyman",
+				tone: "serious",
+			};
+		case "dreamcore":
+		case "liminal":
+		case "weirdcore":
+			return {
+				audioMode: "none",
+				character: "none",
+				tone: "serious",
+			};
+		case "analog_horror":
+			return {
+				audioMode: "none",
+				character: "none",
+				tone: "dramatic",
+			};
+		case "archive_vhs":
+			return {
+				audioMode: "none",
+				character: "none",
+				tone: "serious",
+			};
+		case "ps2":
+			return {
+				audioMode: "narration",
+				character: "none",
+				tone: "serious",
+			};
+		case "disposable_film":
+			return {
+				audioMode: "narration",
+				character: "everyman",
+				tone: "serious",
+			};
+		case "editorial":
+			return {
+				audioMode: "narration",
+				character: "everyman",
+				tone: "serious",
+			};
+		default:
+			return {};
+	}
+}
 
 export const AUDIO_MODE_OPTIONS: {
 	id: VideoAudioMode;
@@ -417,8 +474,8 @@ export function getSuggestedAmbienceTrackIds(params: {
 	}
 
 	if (
-		["piscine", "pool", "water", "eau", "aquatic", "underwater"].some((keyword) =>
-			context.includes(keyword),
+		["piscine", "pool", "water", "eau", "aquatic", "underwater"].some(
+			(keyword) => context.includes(keyword),
 		)
 	) {
 		preferredTags.add("water");
