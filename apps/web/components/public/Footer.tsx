@@ -33,7 +33,7 @@ export function Footer({
 		FooterLink[]
 	> = {
 		marketing: [
-			{ label: "Fonctionnalites", href: "/#features" },
+			{ label: "Fonctionnalités", href: "/#features" },
 			{ label: "Tarifs", href: "/pricing" },
 			{ label: "Contact", href: "/contact" },
 		],
@@ -75,8 +75,8 @@ export function Footer({
 						<Brand />
 						<Typography variant="sm" color="muted" className="max-w-xs">
 							{variant === "marketing"
-								? "Le studio qui transforme une idee en video courte avec scenes, voix off, images et assemblage final."
-								: "Votre espace de creation pour generer, suivre et finaliser vos videos courtes par IA."}
+								? "Le studio qui transforme une idée en vidéo courte avec scènes, voix off, images et assemblage final."
+								: "Votre espace de création pour générer, suivre et finaliser vos vidéos courtes par IA."}
 						</Typography>
 					</div>
 
@@ -139,7 +139,7 @@ export function Footer({
 
 					{variant === "dashboard" && (
 						<Typography variant="sm" color="muted">
-							Connecté à votre espace professionnel
+							Connecté à votre studio vidéo
 						</Typography>
 					)}
 				</div>

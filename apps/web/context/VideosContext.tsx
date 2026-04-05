@@ -19,19 +19,23 @@ import { useUser } from "./UserContext";
 interface VideosContextType {
 	videos: VideoListItem[];
 	activeVideos: VideoListItem[];
+	favoriteVideos: VideoListItem[];
 	setVideos: Dispatch<SetStateAction<VideoListItem[]>>;
 	loading: boolean;
 	refreshVideos: () => Promise<void>;
 	deleteVideo: (id: string) => Promise<void>;
+	toggleFavorite: (id: string, isFavorite: boolean) => Promise<void>;
 }
 
 export const fallbackVideosContext: VideosContextType = {
 	videos: [],
 	activeVideos: [],
+	favoriteVideos: [],
 	setVideos: () => {},
 	loading: false,
 	refreshVideos: async () => {},
 	deleteVideo: async () => {},
+	toggleFavorite: async () => {},
 };
 
 const VideosContext = createContext<VideosContextType | undefined>(undefined);
@@ -68,6 +72,40 @@ export function VideosProvider({ children }: { children: ReactNode }) {
 		[videos],
 	);
 
+	const favoriteVideos = useMemo(
+		() => videos.filter((video) => video.isFavorite),
+		[videos],
+	);
+
+	const toggleFavorite = useCallback(
+		async (id: string, isFavorite: boolean) => {
+			setVideos((prev) =>
+				prev.map((video) =>
+					video.id === id
+						? {
+								...video,
+								isFavorite,
+								updatedAt: new Date().toISOString(),
+							}
+						: video,
+				),
+			);
+
+			try {
+				await apiClient.patch(`/videos/${id}/favorite`, { isFavorite });
+			} catch (error) {
+				setVideos((prev) =>
+					prev.map((video) =>
+						video.id === id ? { ...video, isFavorite: !isFavorite } : video,
+					),
+				);
+				toast.error("Impossible de mettre à jour le favori");
+				throw error;
+			}
+		},
+		[],
+	);
+
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-fetch when user changes
 	useEffect(() => {
 		refreshVideos();
@@ -78,10 +116,12 @@ export function VideosProvider({ children }: { children: ReactNode }) {
 			value={{
 				videos,
 				activeVideos,
+				favoriteVideos,
 				setVideos,
 				loading,
 				refreshVideos,
 				deleteVideo,
+				toggleFavorite,
 			}}
 		>
 			{children}

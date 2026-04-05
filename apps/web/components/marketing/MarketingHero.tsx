@@ -8,14 +8,14 @@ export function MarketingHero() {
 			<div className="flex flex-col items-center text-center gap-12">
 				<div className="max-w-3xl space-y-6 animate-in fade-in slide-in-from-top-4 duration-700">
 					<MarketingTypography variant="hero">
-						Transformez une idee
+						Transformez une idée
 						<br />
-						<span className="text-primary">en video courte.</span>
+						<span className="text-primary">en vidéo courte.</span>
 					</MarketingTypography>
 
 					<MarketingTypography variant="body" className="md:text-xl">
-						Prompt, scenes, voix off, images, clips et assemblage final: Framly
-						genere le pipeline video de bout en bout.
+						Prompt, scènes, voix off, images, clips et assemblage final: Framly
+						génère le pipeline vidéo de bout en bout.
 					</MarketingTypography>
 				</div>
 

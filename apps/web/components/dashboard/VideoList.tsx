@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Loader2 } from "lucide-react";
+import { ChevronRight, Loader2, Star } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -11,12 +11,17 @@ import {
 import { useVideos } from "@/context/VideosContext";
 import { Typography } from "../ui/Typography";
 
-export function VideoList() {
+interface VideoListProps {
+	variant?: "recent" | "favorites";
+}
+
+export function VideoList({ variant = "recent" }: VideoListProps) {
 	const pathname = usePathname();
 
-	const { videos, loading } = useVideos();
+	const { videos, favoriteVideos, loading } = useVideos();
 
-	const recentProjects = videos.slice(0, 5);
+	const items =
+		variant === "favorites" ? favoriteVideos.slice(0, 5) : videos.slice(0, 5);
 
 	if (loading) {
 		return (
@@ -26,7 +31,7 @@ export function VideoList() {
 		);
 	}
 
-	if (videos.length === 0) {
+	if (items.length === 0) {
 		return (
 			<div className="px-4 py-2 group-data-[collapsible=icon]:hidden">
 				<Typography
@@ -35,7 +40,9 @@ export function VideoList() {
 					variant="sm"
 					className="whitespace-nowrap"
 				>
-					Aucun projet récent
+					{variant === "favorites"
+						? "Aucune vidéo favorite"
+						: "Aucun projet récent"}
 				</Typography>
 			</div>
 		);
@@ -43,7 +50,7 @@ export function VideoList() {
 
 	return (
 		<SidebarMenu className="px-2">
-			{recentProjects.map((project) => {
+			{items.map((project) => {
 				const isActive = pathname.includes(project.id);
 				return (
 					<SidebarMenuItem key={project.id}>
@@ -53,9 +60,13 @@ export function VideoList() {
 								className="flex items-center justify-between group-data-[collapsible=icon]:justify-center"
 							>
 								<div className="flex items-center gap-2 overflow-hidden group-data-[collapsible=icon]:hidden">
-									<div
-										className={`h-1.5 w-1.5 rounded-full shrink-0 ${isActive ? "bg-primary" : "bg-slate-300"}`}
-									/>
+									{variant === "favorites" ? (
+										<Star className="h-3.5 w-3.5 shrink-0 fill-current text-primary" />
+									) : (
+										<div
+											className={`h-1.5 w-1.5 rounded-full shrink-0 ${isActive ? "bg-primary" : "bg-slate-300"}`}
+										/>
+									)}
 									<Typography truncate color="white">
 										{project.prompt}
 									</Typography>
@@ -68,7 +79,7 @@ export function VideoList() {
 					</SidebarMenuItem>
 				);
 			})}
-			{videos.length > 5 && (
+			{variant === "recent" && videos.length > 5 && (
 				<SidebarMenuItem>
 					<SidebarMenuButton asChild>
 						<Link

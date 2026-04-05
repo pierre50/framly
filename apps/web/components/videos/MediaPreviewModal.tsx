@@ -1,6 +1,6 @@
 "use client";
 
-import { Dialog, DialogContent } from "@/components/ui/Dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/Dialog";
 
 interface MediaPreviewModalProps {
 	preview: { url: string; type: "image" | "video"; label: string } | null;
@@ -14,6 +14,9 @@ export function MediaPreviewModal({
 	return (
 		<Dialog open={preview !== null} onOpenChange={(open) => !open && onClose()}>
 			<DialogContent className="max-w-3xl p-0 overflow-hidden bg-black border-0">
+				<DialogTitle className="sr-only">
+					{preview ? `Preview: ${preview.label}` : "Media preview"}
+				</DialogTitle>
 				{preview?.type === "video" ? (
 					// biome-ignore lint/a11y/useMediaCaption: preview modal
 					<video

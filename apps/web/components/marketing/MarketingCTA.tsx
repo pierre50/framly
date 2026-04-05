@@ -20,16 +20,16 @@ export function MarketingCTA() {
 								color="white"
 								className="leading-[1.1]"
 							>
-								Passez de l'idee au rendu <br />
-								<span className="text-primary">sans monter un workflow a la main.</span>
+								Passez de l'idée au rendu <br />
+								<span className="text-primary">sans monter un workflow à la main.</span>
 							</MarketingTypography>
 							<MarketingTypography
 								variant="body"
 								color="mutedDark"
 								className="max-w-xl mx-auto opacity-90"
 							>
-								Framly vous aide a produire plus vite des videos courtes
-								structurees, avec un vrai suivi de progression jusqu'au MP4 final.
+								Framly vous aide à produire plus vite des vidéos courtes
+								structurées, avec un vrai suivi de progression jusqu'au MP4 final.
 							</MarketingTypography>
 						</div>
 
@@ -44,7 +44,7 @@ export function MarketingCTA() {
 									3 Offertes
 								</MarketingTypography>
 								<MarketingTypography variant="overline" color="primary">
-									Generations Test
+									Générations Test
 								</MarketingTypography>
 							</div>
 
@@ -55,7 +55,7 @@ export function MarketingCTA() {
 									Studio Complet
 								</MarketingTypography>
 								<MarketingTypography variant="overline" color="primary">
-									Scenes, Audio, Video
+									Scènes, Audio, Vidéo
 								</MarketingTypography>
 							</div>
 
@@ -66,7 +66,7 @@ export function MarketingCTA() {
 									Sans CB
 								</MarketingTypography>
 								<MarketingTypography variant="overline" color="primary">
-									Pour Decouvrir
+									Pour Découvrir
 								</MarketingTypography>
 							</div>
 						</div>

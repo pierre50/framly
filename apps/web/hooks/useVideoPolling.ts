@@ -58,6 +58,7 @@ export function useVideoPolling(videoId: string) {
 							? {
 									...v,
 									status: fetched.status,
+									isFavorite: fetched.isFavorite,
 									updatedAt: fetched.updatedAt,
 									finalVideoUrl: fetched.finalVideoUrl,
 								}

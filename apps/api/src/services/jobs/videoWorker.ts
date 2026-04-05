@@ -1,26 +1,34 @@
-import { VIDEO_GENERATION_CANCEL_REQUESTED } from "@framly/shared";
 import { fal } from "@fal-ai/client";
-import type { VideoCharacter, VideoScene } from "@framly/shared";
+import {
+	getAmbienceTrackById,
+	VIDEO_GENERATION_CANCEL_REQUESTED,
+	type VideoCharacter,
+	type VideoScene,
+} from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import {
 	generateImage,
 	type ImageGenerationProvider,
 } from "../../ai/video/generateImage";
 import { generateVideo } from "../../ai/video/generateVideo";
+import {
+	type AssembleScene,
+	assembleAndStore,
+} from "../video/assemble.service";
 import { generateAndStoreNarrationAudio } from "../video/audio.service";
 import {
 	buildCancelledGenerationState,
+	type GenerationPhase,
 	inferGenerationPhase,
 	isVideoGenerationCancelRequested,
-	type GenerationPhase,
 } from "../video/generationCancellation";
 import { normalizeScenes } from "../video/sceneNormalization";
-import { getVideoQueue } from "./videoQueue";
 import {
 	finalizeVideoJob,
 	heartbeatVideoJob,
 	markVideoJobProcessing,
 } from "./videoJobStore";
+import { getVideoQueue } from "./videoQueue";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -76,15 +84,110 @@ async function uploadGeneratedVideo(
 	return data.publicUrl;
 }
 
+async function cleanupPreviewAudio(
+	fastify: FastifyInstance,
+	userId: string,
+	sceneIds: string[],
+): Promise<void> {
+	if (sceneIds.length === 0) return;
+
+	const previewAudioPaths = sceneIds.map(
+		(sceneId) => `preview/${userId}/audio/${sceneId}.mp3`,
+	);
+
+	const { error } = await fastify.supabase.storage
+		.from("videos")
+		.remove(previewAudioPaths);
+
+	if (error) {
+		fastify.log.warn(
+			{ error, userId, sceneIds },
+			"Impossible de supprimer les audios preview",
+		);
+	}
+}
+
 async function setVideoStatus(
 	fastify: FastifyInstance,
 	videoId: string,
 	status: string,
-	extra?: { error_message?: string },
+	extra?: { error_message?: string | null },
 ) {
 	await fastify.supabase
 		.from("videos")
 		.update({ status, ...extra })
+		.eq("id", videoId);
+}
+
+async function syncImagePhaseStatus(
+	fastify: FastifyInstance,
+	videoId: string,
+	scenes: VideoScene[],
+) {
+	const { data: videoMeta } = await fastify.supabase
+		.from("videos")
+		.select("audio_mode")
+		.eq("id", videoId)
+		.single();
+
+	const fallbackStatus =
+		(videoMeta?.audio_mode ?? "narration") === "none"
+			? "pending"
+			: "audio_ready";
+	const hasReadyImages = scenes.some((scene) => !!scene.imageUrl);
+	const allImagesReady =
+		scenes.length > 0 &&
+		scenes.every((scene) => !!scene.imageUrl || scene.status === "error");
+	const allScenesErrored =
+		scenes.length > 0 && scenes.every((scene) => scene.status === "error");
+
+	await fastify.supabase
+		.from("videos")
+		.update({
+			status:
+				allScenesErrored && !hasReadyImages
+					? "error"
+					: allImagesReady
+						? "images_ready"
+						: fallbackStatus,
+			error_message:
+				allScenesErrored && !hasReadyImages
+					? "Toutes les scènes ont échoué"
+					: null,
+		})
+		.eq("id", videoId);
+}
+
+async function syncVideoPhaseStatus(
+	fastify: FastifyInstance,
+	videoId: string,
+	scenes: VideoScene[],
+) {
+	const imageScenes = scenes.filter((scene) => scene.imageUrl);
+	const hasReadyVideos = imageScenes.some(
+		(scene) => scene.status === "done" && !!scene.videoUrl,
+	);
+	const allVideosReady =
+		imageScenes.length > 0 &&
+		imageScenes.every((scene) => scene.status === "done" && !!scene.videoUrl);
+	const allScenesErrored =
+		imageScenes.length > 0 &&
+		imageScenes.every((scene) => scene.status === "error");
+
+	await fastify.supabase
+		.from("videos")
+		.update({
+			status:
+				allScenesErrored && !hasReadyVideos
+					? "error"
+					: allVideosReady
+						? "videos_ready"
+						: "images_ready",
+			error_message:
+				allScenesErrored && !hasReadyVideos
+					? "Toutes les scènes ont échoué"
+					: null,
+		})
 		.eq("id", videoId);
 }
 
@@ -221,6 +324,7 @@ async function runAudioPhase(
 async function runImagePhase(
 	fastify: FastifyInstance,
 	videoId: string,
+	sceneIds?: string[],
 	imageProvider?: ImageGenerationProvider,
 ) {
 	const { data: videoData } = await fastify.supabase
@@ -232,6 +336,7 @@ async function runImagePhase(
 	if (!videoData?.scenes) throw new Error("Scènes introuvables");
 
 	const scenes = normalizeScenes(videoData.scenes);
+	const targetedSceneIds = sceneIds?.length ? new Set(sceneIds) : null;
 	await setVideoStatus(fastify, videoId, "generating_images");
 
 	const character =
@@ -243,7 +348,9 @@ async function runImagePhase(
 	for (let i = 0; i < scenes.length; i++) {
 		// biome-ignore lint/style/noNonNullAssertion: array bounded by length
 		const scene = scenes[i]!;
+		if (targetedSceneIds && !targetedSceneIds.has(scene.id)) continue;
 		if (scene.status === "error") continue;
+		if (!targetedSceneIds && scene.imageUrl) continue;
 		if (await isCancellationRequested(fastify, videoId)) {
 			await finalizeCancellation(fastify, videoId, "images", scenes);
 			return;
@@ -290,12 +397,16 @@ async function runImagePhase(
 		return;
 	}
 
-	await setVideoStatus(fastify, videoId, "images_ready");
+	await syncImagePhaseStatus(fastify, videoId, scenes);
 }
 
 // ─── Phase: videos ────────────────────────────────────────────────────────────
 
-async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
+async function runVideoPhase(
+	fastify: FastifyInstance,
+	videoId: string,
+	sceneIds?: string[],
+) {
 	const { data: videoData } = await fastify.supabase
 		.from("videos")
 		.select("scenes, user_id")
@@ -305,6 +416,7 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 	if (!videoData?.scenes) throw new Error("Scènes introuvables");
 
 	const scenes = normalizeScenes(videoData.scenes);
+	const targetedSceneIdSet = sceneIds?.length ? new Set(sceneIds) : null;
 
 	if (fastify.config.FAKE_DATA === "true") {
 		await setVideoStatus(fastify, videoId, "generating_videos");
@@ -312,6 +424,10 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 		for (let i = 0; i < scenes.length; i++) {
 			// biome-ignore lint/style/noNonNullAssertion: array bounded by length
 			const scene = scenes[i]!;
+			if (targetedSceneIdSet && !targetedSceneIdSet.has(scene.id)) continue;
+			if (!scene.imageUrl) continue;
+			if (!targetedSceneIdSet && scene.status === "done" && scene.videoUrl)
+				continue;
 			scenes[i] = { ...scene, status: "generating_video" };
 			await updateSceneInDb(fastify, videoId, scenes);
 
@@ -337,7 +453,7 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 			await updateSceneInDb(fastify, videoId, scenes);
 		}
 
-		await setVideoStatus(fastify, videoId, "videos_ready");
+		await syncVideoPhaseStatus(fastify, videoId, scenes);
 		return;
 	}
 
@@ -346,6 +462,7 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 	for (let i = 0; i < scenes.length; i++) {
 		// biome-ignore lint/style/noNonNullAssertion: array bounded by length
 		const scene = scenes[i]!;
+		if (targetedSceneIdSet && !targetedSceneIdSet.has(scene.id)) continue;
 		if (!scene.imageUrl) continue;
 		if (scene.status === "done" && scene.videoUrl) continue;
 		if (await isCancellationRequested(fastify, videoId)) {
@@ -422,10 +539,61 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 		return;
 	}
 
-	await setVideoStatus(fastify, videoId, "videos_ready");
+	await syncVideoPhaseStatus(fastify, videoId, scenes);
 	fastify.log.info(
 		`✅ Video phase finished — ${doneScenes.length}/${scenes.length} scenes OK`,
 	);
+}
+
+async function runAssemblePhase(
+	fastify: FastifyInstance,
+	videoId: string,
+	userId: string,
+) {
+	const { data: videoData } = await fastify.supabase
+		.from("videos")
+		.select("scenes, ambience_track_id")
+		.eq("id", videoId)
+		.single();
+
+	if (!videoData) throw new Error("Vidéo introuvable");
+
+	const scenes = normalizeScenes(videoData.scenes);
+	const doneScenes = scenes
+		.filter((scene) => scene.status === "done" && scene.videoUrl)
+		.sort((a, b) => a.order - b.order);
+
+	if (doneScenes.length === 0) {
+		throw new Error("Aucune scène disponible pour l'assemblage");
+	}
+
+	await setVideoStatus(fastify, videoId, "assembling", {
+		error_message: null,
+	});
+
+	const assembleScenes: AssembleScene[] = doneScenes.map((scene) => ({
+		videoUrl: scene.videoUrl as string,
+		audioUrl: scene.audioUrl ?? null,
+		order: scene.order,
+	}));
+	const ambienceTrack = getAmbienceTrackById(videoData.ambience_track_id);
+	const finalVideoUrl = await assembleAndStore(
+		fastify,
+		videoId,
+		userId,
+		assembleScenes,
+		ambienceTrack?.url ?? null,
+	);
+	await cleanupPreviewAudio(
+		fastify,
+		userId,
+		doneScenes.map((scene) => scene.id),
+	);
+
+	await fastify.supabase
+		.from("videos")
+		.update({ status: "done", final_video_url: finalVideoUrl })
+		.eq("id", videoId);
 }
 
 // ─── Worker setup ─────────────────────────────────────────────────────────────
@@ -451,9 +619,21 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 			.single();
 
 		if (isVideoGenerationCancelRequested(existing?.error_message)) {
-			const cancelPhase =
-				inferGenerationPhase(existing?.status, normalizeScenes(existing?.scenes)) ??
-				phase;
+			const cancelPhase = inferGenerationPhase(
+				existing?.status,
+				normalizeScenes(existing?.scenes),
+			);
+			if (!cancelPhase) {
+				await finalizeVideoJob(fastify, {
+					bullJobId,
+					status: "cancelled",
+					errorMessage: "Job ignored because generation was already cancelled",
+				});
+				fastify.log.warn(
+					`Video ${videoId} cancel-requested without active generation phase, skipping job`,
+				);
+				return { skipped: true };
+			}
 			await finalizeCancellation(
 				fastify,
 				videoId,
@@ -465,7 +645,9 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 				status: "cancelled",
 				errorMessage: "Job ignored because generation was already cancelled",
 			});
-			fastify.log.warn(`Video ${videoId} already cancel-requested, skipping job`);
+			fastify.log.warn(
+				`Video ${videoId} already cancel-requested, skipping job`,
+			);
 			return { skipped: true };
 		}
 
@@ -478,6 +660,7 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 			"done",
 			"error",
 		];
+		const assembleDoneStatuses = ["done"];
 		const audioDoneStatuses = [
 			"generating_images",
 			"images_ready",
@@ -488,7 +671,11 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 			"error",
 		];
 
-		if (phase === "audio" && audioDoneStatuses.includes(existing?.status)) {
+		if (
+			phase === "audio" &&
+			!job.data.sceneIds?.length &&
+			audioDoneStatuses.includes(existing?.status)
+		) {
 			await finalizeVideoJob(fastify, {
 				bullJobId,
 				status: "done",
@@ -500,7 +687,11 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 			return { skipped: true };
 		}
 
-		if (phase === "images" && imagesDoneStatuses.includes(existing?.status)) {
+		if (
+			phase === "images" &&
+			!job.data.sceneIds?.length &&
+			imagesDoneStatuses.includes(existing?.status)
+		) {
 			await finalizeVideoJob(fastify, {
 				bullJobId,
 				status: "done",
@@ -512,7 +703,11 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 			return { skipped: true };
 		}
 
-		if (phase === "videos" && terminalStatuses.includes(existing?.status)) {
+		if (
+			phase === "videos" &&
+			!job.data.sceneIds?.length &&
+			terminalStatuses.includes(existing?.status)
+		) {
 			await finalizeVideoJob(fastify, {
 				bullJobId,
 				status: "done",
@@ -524,22 +719,42 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 			return { skipped: true };
 		}
 
+		if (
+			phase === "assemble" &&
+			assembleDoneStatuses.includes(existing?.status)
+		) {
+			await finalizeVideoJob(fastify, {
+				bullJobId,
+				status: "done",
+				errorMessage: null,
+			});
+			fastify.log.warn(
+				`Video ${videoId} assembly already done (status=${existing?.status}), skipping replay`,
+			);
+			return { skipped: true };
+		}
+
 		if (phase === "audio") {
 			await heartbeatVideoJob(fastify, bullJobId);
-			await runAudioPhase(
-				fastify,
-				videoId,
-				job.data.userId,
-				job.data.sceneIds,
-			);
+			await runAudioPhase(fastify, videoId, job.data.userId, job.data.sceneIds);
 		} else if (phase === "images") {
 			await heartbeatVideoJob(fastify, bullJobId);
-			await runAudioPhase(fastify, videoId, job.data.userId);
+			if (!job.data.sceneIds?.length) {
+				await runAudioPhase(fastify, videoId, job.data.userId);
+				await heartbeatVideoJob(fastify, bullJobId);
+			}
+			await runImagePhase(
+				fastify,
+				videoId,
+				job.data.sceneIds,
+				job.data.imageProvider,
+			);
+		} else if (phase === "videos") {
 			await heartbeatVideoJob(fastify, bullJobId);
-			await runImagePhase(fastify, videoId, job.data.imageProvider);
+			await runVideoPhase(fastify, videoId, job.data.sceneIds);
 		} else {
 			await heartbeatVideoJob(fastify, bullJobId);
-			await runVideoPhase(fastify, videoId);
+			await runAssemblePhase(fastify, videoId, job.data.userId);
 		}
 
 		await finalizeVideoJob(fastify, {

@@ -5,9 +5,9 @@ import { MarketingHowItWorks } from "@/components/marketing/MarketingHowItWorks"
 import { MarketingTrustBar } from "@/components/marketing/MarketingTrustBar";
 
 export const metadata = {
-	title: "Framly | Transformez un prompt en video courte",
+	title: "Framly | Transformez un prompt en vidéo courte",
 	description:
-		"Decrivez une idee, choisissez un style, et Framly genere vos scenes, votre voix off, vos images et votre video finale en quelques minutes.",
+		"Décrivez une idée, choisissez un style, et Framly génère vos scènes, votre voix off, vos images et votre vidéo finale en quelques minutes.",
 	keywords: [
 		"generateur video ia",
 		"video courte ia",
@@ -22,9 +22,9 @@ export const metadata = {
 		canonical: "https://www.framly.fr",
 	},
 	openGraph: {
-		title: "Framly | Transformez un prompt en video courte",
+		title: "Framly | Transformez un prompt en vidéo courte",
 		description:
-			"Un prompt, un style, quelques clics: Framly genere les scenes, l'audio, les images, les clips et l'assemblage final.",
+			"Un prompt, un style, quelques clics: Framly génère les scènes, l'audio, les images, les clips et l'assemblage final.",
 		url: "https://www.framly.fr",
 		siteName: "Framly",
 		locale: "fr_FR",

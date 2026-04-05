@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
 	title: "FAQ | Framly",
 	description:
-		"Questions frequentes sur Framly, le studio video IA pour creer des videos courtes a partir d'un prompt.",
+		"Questions fréquentes sur Framly, le studio vidéo IA pour créer des vidéos courtes à partir d'un prompt.",
 	alternates: {
 		canonical: "https://www.framly.fr/faq",
 	},

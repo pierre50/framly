@@ -22,61 +22,61 @@ const proPlan = SUBSCRIPTION_PLANS[0];
 const faqCategories = [
 	{
 		id: "getting-started",
-		title: "Demarrage",
+		title: "Démarrage",
 		questions: [
 			{
 				id: "what-is-framly",
 				question: "Que fait Framly exactement ?",
 				answer:
-					"Framly transforme une idee en video courte. Vous decrivez le concept, choisissez un style, puis le studio prepare les scenes, la voix off, les prompts visuels, les clips et l'assemblage final.",
+					"Framly transforme une idée en vidéo courte. Vous décrivez le concept, choisissez un style, puis le studio prépare les scènes, la voix off, les prompts visuels, les clips et l'assemblage final.",
 			},
 			{
 				id: "first-video",
-				question: "Comment creer ma premiere video ?",
+				question: "Comment créer ma première vidéo ?",
 				answer:
-					"Depuis le studio, saisissez votre prompt, choisissez un template et le nombre de scenes, puis lancez la preparation. Vous pouvez ensuite relire les scenes, ajuster certains elements et demarrer la generation multimedia avant l'assemblage final.",
+					"Depuis le studio, saisissez votre prompt, choisissez un template et le nombre de scènes, puis lancez la préparation. Vous pouvez ensuite relire les scènes, ajuster certains éléments et démarrer la génération multimédia avant l'assemblage final.",
 			},
 			{
 				id: "scene-count",
-				question: "Combien de scenes peut contenir une video ?",
+				question: "Combien de scènes peut contenir une vidéo ?",
 				answer:
-					"Le workflow marketing actuel de Framly est pense pour des videos courtes composees d'environ 3 a 7 scenes, afin de garder un rythme adapte aux formats verticaux et aux contenus reels ou shorts.",
+					"Le workflow marketing actuel de Framly est pensé pour des vidéos courtes composées d'environ 3 à 7 scènes, afin de garder un rythme adapté aux formats verticaux et aux contenus reels ou shorts.",
 			},
 			{
 				id: "need-skills",
-				question: "Faut-il savoir monter une video pour utiliser Framly ?",
+				question: "Faut-il savoir monter une vidéo pour utiliser Framly ?",
 				answer:
-					"Non. Framly est justement concu pour prendre en charge la structure, la voix, les visuels et l'assemblage. Vous gardez la main sur le brief et la validation des scenes, sans devoir repartir de zero dans un logiciel de montage.",
+					"Non. Framly est justement conçu pour prendre en charge la structure, la voix, les visuels et l'assemblage. Vous gardez la main sur le brief et la validation des scènes, sans devoir repartir de zéro dans un logiciel de montage.",
 			},
 		],
 	},
 	{
 		id: "workflow",
-		title: "Workflow video",
+		title: "Workflow vidéo",
 		questions: [
 			{
 				id: "workflow-steps",
-				question: "Quelles sont les etapes de generation ?",
+				question: "Quelles sont les étapes de génération ?",
 				answer:
-					"Le studio suit un pipeline simple: prompt, preparation des scenes, generation de la voix off, generation des images, creation des clips video, puis assemblage final. Vous pouvez suivre l'avancement scene par scene.",
+					"Le studio suit un pipeline simple: prompt, préparation des scènes, génération de la voix off, génération des images, création des clips vidéo, puis assemblage final. Vous pouvez suivre l'avancement scène par scène.",
 			},
 			{
 				id: "edit-scenes",
-				question: "Puis-je relire ou ajuster les scenes avant la production ?",
+				question: "Puis-je relire ou ajuster les scènes avant la production ?",
 				answer:
-					"Oui. Framly est pense pour laisser une etape de revue avant la generation complete. Vous pouvez verifier la structure, les intentions de scenes et les textes avant de lancer toute la chaine multimedia.",
+					"Oui. Framly est pensé pour laisser une étape de revue avant la génération complète. Vous pouvez vérifier la structure, les intentions de scènes et les textes avant de lancer toute la chaîne multimédia.",
 			},
 			{
 				id: "voiceover",
-				question: "La voix off est-elle generee automatiquement ?",
+				question: "La voix off est-elle générée automatiquement ?",
 				answer:
-					"Oui. La voix off fait partie du workflow natif du studio. Elle est preparee scene par scene pour rester coherente avec le rythme, la structure et le message de votre video.",
+					"Oui. La voix off fait partie du workflow natif du studio. Elle est préparée scène par scène pour rester cohérente avec le rythme, la structure et le message de votre vidéo.",
 			},
 			{
 				id: "final-render",
-				question: "Framly produit-il la video finale ou seulement des assets ?",
+				question: "Framly produit-il la vidéo finale ou seulement des assets ?",
 				answer:
-					"Framly va jusqu'au rendu final. Le studio ne s'arrete pas aux scripts ou aux images: il enchaine audio, images, clips et assemblage pour livrer une video courte exploitable.",
+					"Framly va jusqu'au rendu final. Le studio ne s'arrête pas aux scripts ou aux images: il enchaîne audio, images, clips et assemblage pour livrer une vidéo courte exploitable.",
 			},
 		],
 	},
@@ -88,19 +88,19 @@ const faqCategories = [
 				id: "templates",
 				question: "Quels styles ou templates sont disponibles ?",
 				answer:
-					"Les offres actuelles mettent en avant plusieurs directions comme educatif, cinema et anime. Le choix du template sert a guider le ton visuel et narratif de la video des la preparation des scenes.",
+					"Les offres actuelles mettent en avant plusieurs directions comme éducatif, cinéma et anime. Le choix du template sert à guider le ton visuel et narratif de la vidéo dès la préparation des scènes.",
 			},
 			{
 				id: "character",
-				question: "Puis-je partir d'un personnage ou d'un univers precis ?",
+				question: "Puis-je partir d'un personnage ou d'un univers précis ?",
 				answer:
 					"Oui, le brief peut inclure un personnage, une ambiance ou un angle narratif. Plus votre prompt est clair sur le ton, le sujet et le rendu attendu, plus la structure initiale sera exploitable.",
 			},
 			{
 				id: "platforms",
-				question: "Le produit est-il pense pour les formats verticaux ?",
+				question: "Le produit est-il pensé pour les formats verticaux ?",
 				answer:
-					"Oui. La promesse marketing actuelle de Framly est centree sur la video courte et la generation de contenus adaptes aux usages reels, shorts et formats mobiles.",
+					"Oui. La promesse marketing actuelle de Framly est centrée sur la vidéo courte et la génération de contenus adaptés aux usages reels, shorts et formats mobiles.",
 			},
 		],
 	},
@@ -111,24 +111,24 @@ const faqCategories = [
 			{
 				id: "free-plan",
 				question: "Que comprend l'offre gratuite ?",
-				answer: `${FREE_PLAN.title} vous permet de decouvrir le studio avec ${FREE_PLAN.features[0]?.toLowerCase() || "3 generations offertes"}, sans carte bancaire. Vous pouvez tester la creation de videos a partir d'un prompt et parcourir le workflow complet.`,
+				answer: `${FREE_PLAN.title} vous permet de découvrir le studio avec ${FREE_PLAN.features[0]?.toLowerCase() || "3 générations offertes"}, sans carte bancaire. Vous pouvez tester la création de vidéos à partir d'un prompt et parcourir le workflow complet.`,
 			},
 			{
 				id: "pro-plan",
-				question: "A quoi sert l'offre Pro ?",
-				answer: `${proPlan?.title || "Pro"} (${proPlan?.price}EUR${proPlan?.unit || ""}) est pense pour un usage regulier du studio, avec des generations illimitees, un workflow video complet et un acces continu a l'outil.`,
+				question: "À quoi sert l'offre Pro ?",
+				answer: `${proPlan?.title || "Pro"} (${proPlan?.price}EUR${proPlan?.unit || ""}) est pensé pour un usage régulier du studio, avec des générations illimitées, un workflow vidéo complet et un accès continu à l'outil.`,
 			},
 			{
 				id: "upgrade",
 				question: "Puis-je changer d'offre plus tard ?",
 				answer:
-					"Oui. Vous pouvez commencer avec l'offre gratuite pour tester le produit, puis passer sur l'offre Pro quand vous voulez produire plus regulierement et sans limite de generations.",
+					"Oui. Vous pouvez commencer avec l'offre gratuite pour tester le produit, puis passer sur l'offre Pro quand vous voulez produire plus régulièrement et sans limite de générations.",
 			},
 			{
 				id: "cancel",
-				question: "Puis-je arreter mon abonnement Pro a tout moment ?",
+				question: "Puis-je arrêter mon abonnement Pro à tout moment ?",
 				answer:
-					"Oui. La communication actuelle de Framly indique une offre sans engagement de duree, gerable depuis votre espace client.",
+					"Oui. La communication actuelle de Framly indique une offre sans engagement de durée, gérable depuis votre espace client.",
 			},
 		],
 	},
@@ -138,20 +138,20 @@ const faqCategories = [
 		questions: [
 			{
 				id: "project-privacy",
-				question: "Mes prompts et mes generations sont-ils confidentiels ?",
+				question: "Mes prompts et mes générations sont-ils confidentiels ?",
 				answer:
-					"Oui. Les generations sont utilisees pour produire vos videos dans votre espace et ne sont pas exposees publiquement par defaut. Si vous avez une exigence particuliere de confidentialite, vous pouvez nous ecrire directement.",
+					"Oui. Les générations sont utilisées pour produire vos vidéos dans votre espace et ne sont pas exposées publiquement par défaut. Si vous avez une exigence particulière de confidentialité, vous pouvez nous écrire directement.",
 			},
 			{
 				id: "email-change",
-				question: "Comment contacter l'equipe Framly ?",
-				answer: `Vous pouvez ecrire a ${APP_CONFIG.SUPPORT_EMAIL}. La page contact du site est aussi la bonne entree si vous avez une question produit, compte, facturation ou workflow.`,
+				question: "Comment contacter l'équipe Framly ?",
+				answer: `Vous pouvez écrire à ${APP_CONFIG.SUPPORT_EMAIL}. La page contact du site est aussi la bonne entrée si vous avez une question produit, compte, facturation ou workflow.`,
 			},
 			{
 				id: "billing-help",
 				question: "Je rencontre un souci d'abonnement ou de paiement, que faire ?",
 				answer:
-					"Le plus simple est de passer par la page contact ou par le support pour toute question sur l'acces Stripe, votre offre ou vos generations. L'equipe peut vous reorienter rapidement selon le type de probleme.",
+					"Le plus simple est de passer par la page contact ou par le support pour toute question sur l'accès Stripe, votre offre ou vos générations. L'équipe peut vous réorienter rapidement selon le type de problème.",
 			},
 		],
 	},
@@ -176,10 +176,10 @@ export default function FAQPage() {
 	return (
 		<div className="space-y-12">
 			<div className="text-center space-y-4">
-				<Typography variant="h1">Questions frequentes</Typography>
+				<Typography variant="h1">Questions fréquentes</Typography>
 				<Typography variant="p" color="muted" className="max-w-2xl mx-auto">
-					Tout ce qu'il faut savoir sur le studio video IA Framly, de la
-					preparation des scenes jusqu'au rendu final.
+					Tout ce qu'il faut savoir sur le studio vidéo IA Framly, de la
+					préparation des scènes jusqu'au rendu final.
 				</Typography>
 			</div>
 

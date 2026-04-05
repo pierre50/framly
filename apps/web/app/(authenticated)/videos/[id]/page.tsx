@@ -1,8 +1,8 @@
 "use client";
 
 import {
-	normalizeVideoVisualStyle,
 	type DecomposedScene,
+	normalizeVideoVisualStyle,
 	type TargetDurationOption,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
 	type Video,
@@ -183,7 +183,7 @@ export default function VideoPage({
 }) {
 	const { id } = use(params);
 	const router = useRouter();
-	const { video, error, triggerPoll, refresh } = useVideoPolling(id);
+	const { video, error, triggerPoll } = useVideoPolling(id);
 	const { decomposeScenes, isDecomposing } = useDecomposeScenes();
 	const [isGeneratingAllAudio, setIsGeneratingAllAudio] = useState(false);
 	const [optimisticAudioGeneratingIds, setOptimisticAudioGeneratingIds] =
@@ -286,6 +286,58 @@ export default function VideoPage({
 			}
 			return next.size === current.size &&
 				Array.from(next).every((id) => current.has(id))
+				? current
+				: next;
+		});
+	}, [video]);
+
+	useEffect(() => {
+		if (!video) return;
+
+		setOptimisticImageGeneratingIndexes((current) => {
+			if (current.size === 0) return current;
+
+			const next = new Set<number>();
+			for (const index of current) {
+				const scene = video.scenes[index];
+				if (!scene) continue;
+				if (
+					scene.status !== "generating_image" &&
+					scene.status !== "pending" &&
+					scene.status !== "error"
+				) {
+					next.add(index);
+				}
+			}
+
+			return next.size === current.size &&
+				Array.from(next).every((index) => current.has(index))
+				? current
+				: next;
+		});
+	}, [video]);
+
+	useEffect(() => {
+		if (!video) return;
+
+		setOptimisticVideoGeneratingIndexes((current) => {
+			if (current.size === 0) return current;
+
+			const next = new Set<number>();
+			for (const index of current) {
+				const scene = video.scenes[index];
+				if (!scene) continue;
+				if (
+					scene.status !== "generating_video" &&
+					scene.status !== "done" &&
+					scene.status !== "error"
+				) {
+					next.add(index);
+				}
+			}
+
+			return next.size === current.size &&
+				Array.from(next).every((index) => current.has(index))
 				? current
 				: next;
 		});
@@ -449,11 +501,16 @@ export default function VideoPage({
 		);
 
 		try {
+			let startedPolling = false;
 			for (const { index } of missingScenes) {
 				if (imageBatchCancelRequestedRef.current) break;
 				await apiClient.post(`/videos/${id}/scenes/${index}/regenerate-image`, {
 					imagePrompt: imagePrompts[index],
 				});
+				if (!startedPolling) {
+					triggerPoll();
+					startedPolling = true;
+				}
 			}
 		} catch {
 			toast.error("Impossible de generer toutes les images manquantes.");
@@ -461,9 +518,8 @@ export default function VideoPage({
 			const wasCancelled = imageBatchCancelRequestedRef.current;
 			imageBatchCancelRequestedRef.current = false;
 			setIsGeneratingMissingImages(false);
-			setOptimisticImageGeneratingIndexes(new Set());
-			await refresh();
 			if (wasCancelled) {
+				setOptimisticImageGeneratingIndexes(new Set());
 				toast.success("Generation des images annulee apres la scene en cours.");
 			}
 		}
@@ -485,11 +541,16 @@ export default function VideoPage({
 		);
 
 		try {
+			let startedPolling = false;
 			for (const { index } of missingScenes) {
 				if (videoBatchCancelRequestedRef.current) break;
 				await apiClient.post(`/videos/${id}/scenes/${index}/regenerate-video`, {
 					videoPrompt: videoPrompts[index],
 				});
+				if (!startedPolling) {
+					triggerPoll();
+					startedPolling = true;
+				}
 			}
 		} catch {
 			toast.error("Impossible de generer toutes les videos manquantes.");
@@ -497,9 +558,8 @@ export default function VideoPage({
 			const wasCancelled = videoBatchCancelRequestedRef.current;
 			videoBatchCancelRequestedRef.current = false;
 			setIsGeneratingMissingVideos(false);
-			setOptimisticVideoGeneratingIndexes(new Set());
-			await refresh();
 			if (wasCancelled) {
+				setOptimisticVideoGeneratingIndexes(new Set());
 				toast.success("Generation des videos annulee apres la scene en cours.");
 			}
 		}
@@ -546,7 +606,7 @@ export default function VideoPage({
 
 	async function handleRegenerationEnd() {
 		setRegeneratingCount((current) => Math.max(0, current - 1));
-		await refresh();
+		triggerPoll();
 	}
 
 	function handleBack() {

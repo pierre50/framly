@@ -1,6 +1,6 @@
-import type { ImageGenerationProvider } from "../../ai/video/generateImage";
 import Bull from "bull";
 import type { FastifyInstance } from "fastify";
+import type { ImageGenerationProvider } from "../../ai/video/generateImage";
 import {
 	createQueuedVideoJob,
 	type PersistedVideoJobPhase,
@@ -9,7 +9,7 @@ import {
 export interface VideoJobData {
 	videoId: string;
 	userId: string;
-	phase: "audio" | "images" | "videos";
+	phase: "audio" | "images" | "videos" | "assemble";
 	sceneIds?: string[];
 	imageProvider?: ImageGenerationProvider;
 }
@@ -19,7 +19,10 @@ let videoQueue: Bull.Queue<VideoJobData>;
 
 export function initializeVideoQueue(fastify: FastifyInstance) {
 	fastifyInstance = fastify;
-	videoQueue = new Bull<VideoJobData>("video-generate", fastify.config.REDIS_URL);
+	videoQueue = new Bull<VideoJobData>(
+		"video-generate",
+		fastify.config.REDIS_URL,
+	);
 	fastify.log.info("Video queue initialized");
 }
 
@@ -91,7 +94,12 @@ export async function hasQueuedOrActiveVideoJob(
 ): Promise<boolean> {
 	if (!videoQueue) throw new Error("Video queue not initialized");
 
-	const jobs = await videoQueue.getJobs(["waiting", "delayed", "paused", "active"]);
+	const jobs = await videoQueue.getJobs([
+		"waiting",
+		"delayed",
+		"paused",
+		"active",
+	]);
 	return jobs.some((job) => job.data.videoId === videoId);
 }
 
@@ -101,7 +109,12 @@ export async function getVideoQueueState(videoId: string): Promise<{
 }> {
 	if (!videoQueue) throw new Error("Video queue not initialized");
 
-	const jobs = await videoQueue.getJobs(["waiting", "delayed", "paused", "active"]);
+	const jobs = await videoQueue.getJobs([
+		"waiting",
+		"delayed",
+		"paused",
+		"active",
+	]);
 	let hasActiveJob = false;
 	let hasQueuedJob = false;
 

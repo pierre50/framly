@@ -35,6 +35,7 @@ import {
 	DropdownMenuTrigger,
 } from "../ui/DropdownMenu";
 import { Typography } from "../ui/Typography";
+import { VideoFavoriteButton } from "../videos/VideoFavoriteButton";
 
 const TEMPLATE_ICONS = {
 	educatif: BookOpen,
@@ -74,7 +75,9 @@ const IN_PROGRESS_STATUSES: VideoListItem["status"][] = [
 	"assembling",
 ];
 
-const PLACEHOLDER_ICONS: Partial<Record<VideoListItem["status"], typeof Clapperboard>> = {
+const PLACEHOLDER_ICONS: Partial<
+	Record<VideoListItem["status"], typeof Clapperboard>
+> = {
 	images_ready: Images,
 	generating_videos: Images,
 };
@@ -196,13 +199,18 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 						</div>
 					</div>
 
-					{showActions && (
-						<div
-							role="none"
-							className="shrink-0 pt-0.5"
-							onClick={(e) => e.stopPropagation()}
-							onKeyDown={(e) => e.stopPropagation()}
-						>
+					<div
+						role="none"
+						className="shrink-0 flex items-center gap-1 pt-0.5"
+						onClick={(e) => e.stopPropagation()}
+						onKeyDown={(e) => e.stopPropagation()}
+					>
+						<VideoFavoriteButton
+							videoId={project.id}
+							isFavorite={project.isFavorite}
+						/>
+
+						{showActions && (
 							<AlertDialog>
 								<DropdownMenu>
 									<DropdownMenuTrigger asChild>
@@ -250,8 +258,8 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 									</AlertDialogFooter>
 								</AlertDialogContent>
 							</AlertDialog>
-						</div>
-					)}
+						)}
+					</div>
 				</div>
 			</div>
 		</Callout>

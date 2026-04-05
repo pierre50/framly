@@ -1,7 +1,7 @@
 "use client";
 
 import { APP_CONFIG } from "@framly/shared";
-import { FolderOpen, LayoutDashboard, Loader2 } from "lucide-react";
+import { FolderOpen, LayoutDashboard, Loader2, Star } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NavUser } from "@/components/dashboard/NavUser";
@@ -28,7 +28,7 @@ import { VideosProvider, useVideos } from "@/context/VideosContext";
 import { useUser } from "@/context/UserContext";
 
 function AppSidebar() {
-	const { videos } = useVideos();
+	const { videos, favoriteVideos } = useVideos();
 
 	return (
 		<Sidebar collapsible="icon" className="shrink-0 border-r">
@@ -61,6 +61,16 @@ function AppSidebar() {
 				<SidebarGroup className="p-0">
 					<NewVideoButton variant="sidebar" />
 					<SidebarSeparator className="my-2" />
+					{favoriteVideos.length > 0 && (
+						<>
+							<SidebarGroupLabel className="px-4 flex items-center gap-2">
+								<Star className="h-3.5 w-3.5" />
+								Favoris
+							</SidebarGroupLabel>
+							<VideoList variant="favorites" />
+							<SidebarSeparator className="my-2" />
+						</>
+					)}
 					<SidebarGroupLabel className="px-4">
 						Vidéos récentes
 					</SidebarGroupLabel>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Video } from "lucide-react";
+import { Search, Star, Video } from "lucide-react";
 import { useState } from "react";
 import { VideoItem } from "@/components/dashboard/VideoItem";
 import { VideoListArchived } from "@/components/dashboard/VideoListArchived";
@@ -11,12 +11,19 @@ import { Typography } from "@/components/ui/Typography";
 import { useVideos } from "@/context/VideosContext";
 
 export default function VideosPage() {
-	const { videos, loading } = useVideos();
+	const { videos, loading, favoriteVideos } = useVideos();
 	const [searchTerm, setSearchTerm] = useState("");
 
 	const filtered = videos.filter((v) =>
 		v.prompt.toLowerCase().includes(searchTerm.toLowerCase()),
 	);
+	const filteredFavorites = filtered.filter((video) => video.isFavorite);
+	const sortedFiltered = [...filtered].sort((a, b) => {
+		if (a.isFavorite === b.isFavorite) {
+			return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+		}
+		return a.isFavorite ? -1 : 1;
+	});
 
 	return (
 		<div className="space-y-6">
@@ -24,6 +31,10 @@ export default function VideosPage() {
 				<div className="flex gap-4 items-center justify-between sm:flex-row flex-col">
 					<TabsList>
 						<TabsTrigger value="all">Toutes</TabsTrigger>
+						<TabsTrigger value="favorites">
+							Favoris
+							{favoriteVideos.length > 0 ? ` (${favoriteVideos.length})` : ""}
+						</TabsTrigger>
 						<TabsTrigger value="errors">Erreurs</TabsTrigger>
 					</TabsList>
 					<div className="w-full max-w-none md:max-w-80">
@@ -55,9 +66,9 @@ export default function VideosPage() {
 										{videos.length} vidéo{videos.length > 1 ? "s" : ""}
 									</Typography>
 								</div>
-								{filtered.length > 0 ? (
+								{sortedFiltered.length > 0 ? (
 									<div className="space-y-4">
-										{filtered.map((video) => (
+										{sortedFiltered.map((video) => (
 											<VideoItem key={video.id} project={video} showActions />
 										))}
 									</div>
@@ -71,6 +82,33 @@ export default function VideosPage() {
 							</>
 						)}
 					</div>
+				</TabsContent>
+
+				<TabsContent
+					value="favorites"
+					className="mt-0 border-none outline-none"
+				>
+					{loading ? (
+						<Typography color="muted" className="p-8 text-center">
+							Chargement...
+						</Typography>
+					) : filteredFavorites.length > 0 ? (
+						<div className="space-y-4">
+							{filteredFavorites.map((video) => (
+								<VideoItem key={video.id} project={video} showActions />
+							))}
+						</div>
+					) : (
+						<EmptyState
+							title="Aucun favori"
+							description={
+								searchTerm
+									? `Aucun favori ne correspond à "${searchTerm}".`
+									: "Ajoute des vidéos en favori pour les retrouver ici."
+							}
+							icon={Star}
+						/>
+					)}
 				</TabsContent>
 
 				<TabsContent value="errors">

@@ -17,9 +17,9 @@ const geistMono = localFont({
 
 export const metadata: Metadata = {
 	metadataBase: new URL("https://www.framly.fr"),
-	title: "Framly | Studio de videos courtes generees par IA",
+	title: "Framly | Studio de vidéos courtes générées par IA",
 	description:
-		"Creez des videos courtes a partir d'un simple prompt. Framly genere les scenes, la voix off, les images, les clips et l'assemblage final.",
+		"Créez des vidéos courtes à partir d'un simple prompt. Framly génère les scènes, la voix off, les images, les clips et l'assemblage final.",
 	icons: {
 		icon: "/favicon.svg",
 	},

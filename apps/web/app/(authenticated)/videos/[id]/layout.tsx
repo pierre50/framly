@@ -3,6 +3,7 @@
 import type React from "react";
 import { use, useEffect, useState } from "react";
 import { NavHeader } from "@/components/ui/NavHeader";
+import { VideoFavoriteButton } from "@/components/videos/VideoFavoriteButton";
 import { apiClient } from "@/lib/api-client";
 
 export default function VideoLayout({
@@ -14,12 +15,18 @@ export default function VideoLayout({
 }) {
 	const { id } = use(params);
 	const [title, setTitle] = useState<string | null>(null);
+	const [isFavorite, setIsFavorite] = useState(false);
 
 	useEffect(() => {
-		apiClient.get(`/videos/${id}`).then((res) => {
-			const prompt: string = res?.data?.prompt;
-			if (prompt) setTitle(prompt);
-		}).catch(() => {});
+		apiClient
+			.get(`/videos/${id}`)
+			.then((res) => {
+				const prompt: string = res?.data?.prompt;
+				const favorite = Boolean(res?.data?.isFavorite);
+				if (prompt) setTitle(prompt);
+				setIsFavorite(favorite);
+			})
+			.catch(() => {});
 	}, [id]);
 
 	return (
@@ -27,10 +34,15 @@ export default function VideoLayout({
 			<NavHeader
 				title={title ?? "Génération en cours"}
 				subtitle={`ID: ${id.slice(0, 8)}`}
+				actions={
+					<VideoFavoriteButton
+						videoId={id}
+						isFavorite={isFavorite}
+						onChange={setIsFavorite}
+					/>
+				}
 			/>
-			<main className="flex-1 max-w-5xl w-full mx-auto p-6">
-				{children}
-			</main>
+			<main className="flex-1 max-w-5xl w-full mx-auto p-6">{children}</main>
 		</div>
 	);
 }

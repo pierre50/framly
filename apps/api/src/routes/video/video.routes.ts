@@ -2,6 +2,7 @@ import type {
 	CreateVideoBody,
 	DecomposedScene,
 	DecomposeVideoBody,
+	UpdateVideoFavoriteBody,
 	UpdateVideoLastVisitedStepBody,
 } from "@framly/shared";
 import type { FastifyInstance, FastifyReply } from "fastify";
@@ -181,9 +182,17 @@ const updateLastVisitedStepBodySchema = z.object({
 	]),
 });
 
+const updateFavoriteBodySchema = z.object({
+	isFavorite: z.boolean(),
+});
+
 const generateImagesBodySchema = z
 	.object({
 		imageProvider: imageProviderSchema.optional(),
+		sceneIds: z
+			.array(z.string().uuid("Identifiant de scene invalide"))
+			.max(7)
+			.optional(),
 	})
 	.optional()
 	.default({});
@@ -206,6 +215,16 @@ const regenerateImageBodySchema = z.object({
 const regenerateVideoBodySchema = z.object({
 	videoPrompt: z.string().trim().min(1).max(5000).optional(),
 });
+
+const generateVideosBodySchema = z
+	.object({
+		sceneIds: z
+			.array(z.string().uuid("Identifiant de scene invalide"))
+			.max(7)
+			.optional(),
+	})
+	.optional()
+	.default({});
 
 function sendValidationError(reply: FastifyReply, error: z.ZodError) {
 	return reply.status(400).send({
@@ -404,6 +423,7 @@ export async function videoRoutes(fastify: FastifyInstance) {
 				await videoService.generateImages(
 					params.id,
 					userId,
+					body.sceneIds,
 					body.imageProvider,
 				);
 				return { data: { ok: true } };
@@ -436,10 +456,12 @@ export async function videoRoutes(fastify: FastifyInstance) {
 		async (request, reply) => {
 			const params = parseOrReply(reply, videoIdParamSchema, request.params);
 			if (!params) return;
+			const body = parseOrReply(reply, generateVideosBodySchema, request.body);
+			if (!body) return;
 
 			try {
 				const { userId } = guardAuthenticated(request, reply);
-				await videoService.generateVideos(params.id, userId);
+				await videoService.generateVideos(params.id, userId, body.sceneIds);
 				return { data: { ok: true } };
 			} catch (error: unknown) {
 				return sendRouteError(fastify, reply, error);
@@ -554,6 +576,24 @@ export async function videoRoutes(fastify: FastifyInstance) {
 				userId,
 				body.lastVisitedStep,
 			);
+			return { data: { ok: true } };
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
+
+	fastify.patch<{
+		Params: { id: string };
+		Body: UpdateVideoFavoriteBody;
+	}>("/:id/favorite", async (request, reply) => {
+		const params = parseOrReply(reply, videoIdParamSchema, request.params);
+		if (!params) return;
+		const body = parseOrReply(reply, updateFavoriteBodySchema, request.body);
+		if (!body) return;
+
+		try {
+			const { userId } = guardAuthenticated(request, reply);
+			await videoService.updateFavorite(params.id, userId, body.isFavorite);
 			return { data: { ok: true } };
 		} catch (error: unknown) {
 			return sendRouteError(fastify, reply, error);

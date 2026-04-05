@@ -22,22 +22,19 @@ import type { FastifyInstance } from "fastify";
 import type { TextGenerationProvider } from "../../ai/video/decomposePrompt";
 import { decomposePrompt } from "../../ai/video/decomposePrompt";
 import type { ImageGenerationProvider } from "../../ai/video/generateImage";
-import { generateImage } from "../../ai/video/generateImage";
-import { generateVideo } from "../../ai/video/generateVideo";
 import { mapToCamel } from "../../utils/mapping";
-import {
-	enqueueVideoGeneration,
-	getVideoQueueState,
-	hasActiveVideoJob,
-	removeQueuedVideoJobs,
-} from "../jobs/videoQueue";
 import {
 	cancelOpenVideoJobs,
 	failOpenVideoJobs,
 	listOpenVideoJobs,
 	type PersistedVideoJobPhase,
 } from "../jobs/videoJobStore";
-import { type AssembleScene, assembleAndStore } from "./assemble.service";
+import {
+	enqueueVideoGeneration,
+	getVideoQueueState,
+	hasActiveVideoJob,
+	removeQueuedVideoJobs,
+} from "../jobs/videoQueue";
 import { generateAndStoreNarrationAudio } from "./audio.service";
 import {
 	buildCancelledGenerationState,
@@ -137,146 +134,11 @@ export class VideoService {
 		return track.id;
 	}
 
-	private async uploadGeneratedImage(
-		storagePath: string,
-		buffer: Buffer,
-		contentType: string,
-	): Promise<string> {
-		const { error } = await this.fastify.supabase.storage
-			.from("videos")
-			.upload(storagePath, buffer, {
-				contentType,
-				upsert: true,
-			});
-
-		if (error) throw error;
-
-		const { data } = this.fastify.supabase.storage
-			.from("videos")
-			.getPublicUrl(storagePath);
-
-		return data.publicUrl;
-	}
-
-	private async uploadGeneratedVideo(
-		storagePath: string,
-		buffer: Buffer,
-		contentType: string,
-	): Promise<string> {
-		const { error } = await this.fastify.supabase.storage
-			.from("videos")
-			.upload(storagePath, buffer, {
-				contentType,
-				upsert: true,
-			});
-
-		if (error) throw error;
-
-		const { data } = this.fastify.supabase.storage
-			.from("videos")
-			.getPublicUrl(storagePath);
-
-		return data.publicUrl;
-	}
-
-	private async updateVideoStatusFromScenes(
-		id: string,
-		scenes: VideoScene[],
-		phase: "images" | "videos",
-	): Promise<void> {
-		if (phase === "images") {
-			const { data: videoMeta } = await this.fastify.supabase
-				.from("videos")
-				.select("audio_mode")
-				.eq("id", id)
-				.single();
-			const fallbackStatus =
-				(videoMeta?.audio_mode ?? "narration") === "none"
-					? "pending"
-					: "audio_ready";
-			const hasReadyImages = scenes.some((scene) => !!scene.imageUrl);
-			const allImagesReady =
-				scenes.length > 0 &&
-				scenes.every((scene) => !!scene.imageUrl || scene.status === "error");
-			const allScenesErrored =
-				scenes.length > 0 && scenes.every((scene) => scene.status === "error");
-
-			await this.fastify.supabase
-				.from("videos")
-				.update({
-					status:
-						allScenesErrored && !hasReadyImages
-							? "error"
-							: allImagesReady
-								? "images_ready"
-								: fallbackStatus,
-					error_message:
-						allScenesErrored && !hasReadyImages
-							? "Toutes les scènes ont échoué"
-							: null,
-				})
-				.eq("id", id);
-			return;
-		}
-
-		const hasReadyVideos = scenes.some(
-			(scene) => scene.status === "done" && !!scene.videoUrl,
-		);
-		const allVideosReady =
-			scenes.filter((scene) => scene.imageUrl).length > 0 &&
-			scenes
-				.filter((scene) => scene.imageUrl)
-				.every((scene) => scene.status === "done" && !!scene.videoUrl);
-		const allScenesErrored =
-			scenes.filter((scene) => scene.imageUrl).length > 0 &&
-			scenes
-				.filter((scene) => scene.imageUrl)
-				.every((scene) => scene.status === "error");
-
-		await this.fastify.supabase
-			.from("videos")
-			.update({
-				status:
-					allScenesErrored && !hasReadyVideos
-						? "error"
-						: allVideosReady
-							? "videos_ready"
-							: "images_ready",
-				error_message:
-					allScenesErrored && !hasReadyVideos
-						? "Toutes les scènes ont échoué"
-						: null,
-			})
-			.eq("id", id);
-	}
-
-	private async cleanupPreviewAudio(
-		userId: string,
-		sceneIds: string[],
-	): Promise<void> {
-		if (sceneIds.length === 0) return;
-
-		const previewAudioPaths = sceneIds.map(
-			(sceneId) => `preview/${userId}/audio/${sceneId}.mp3`,
-		);
-
-		const { error } = await this.fastify.supabase.storage
-			.from("videos")
-			.remove(previewAudioPaths);
-
-		if (error) {
-			this.fastify.log.warn(
-				{ error, userId, sceneIds },
-				"Impossible de supprimer les audios preview",
-			);
-		}
-	}
-
 	async getAll(userId: string): Promise<VideoListItem[]> {
 		const { data, error } = await this.fastify.supabase
 			.from("videos")
 			.select(
-				"id, status, template, prompt, created_at, updated_at, final_video_url",
+				"id, status, template, prompt, created_at, updated_at, final_video_url, is_favorite",
 			)
 			.eq("user_id", userId)
 			.order("created_at", { ascending: false })
@@ -576,14 +438,41 @@ export class VideoService {
 		if (error) throw new Error(error.message);
 	}
 
+	async updateFavorite(
+		id: string,
+		userId: string,
+		isFavorite: boolean,
+	): Promise<void> {
+		const { data: video } = await this.fastify.supabase
+			.from("videos")
+			.select("id")
+			.eq("id", id)
+			.eq("user_id", userId)
+			.single();
+
+		if (!video) throw new Error("Vidéo introuvable");
+
+		const { error } = await this.fastify.supabase
+			.from("videos")
+			.update({
+				is_favorite: isFavorite,
+				updated_at: new Date().toISOString(),
+			})
+			.eq("id", id)
+			.eq("user_id", userId);
+
+		if (error) throw new Error(error.message);
+	}
+
 	async generateImages(
 		id: string,
 		userId: string,
+		sceneIds?: string[],
 		imageProvider?: ImageGenerationProvider,
 	): Promise<void> {
 		const { data: video } = await this.fastify.supabase
 			.from("videos")
-			.select("status, user_id, audio_mode")
+			.select("status, user_id, audio_mode, scenes")
 			.eq("id", id)
 			.eq("user_id", userId)
 			.single();
@@ -592,11 +481,23 @@ export class VideoService {
 		if (!["pending", "images_ready"].includes(video.status))
 			throw new Error("Statut invalide");
 		const audioMode = video.audio_mode ?? "narration";
+		const scenes = normalizeScenes(video.scenes);
+		const validSceneIds =
+			sceneIds?.filter((sceneId) =>
+				scenes.some((scene) => scene.id === sceneId),
+			) ?? [];
+
+		if (sceneIds && validSceneIds.length === 0) {
+			throw new Error("Aucune scène valide à générer");
+		}
 
 		await this.fastify.supabase
 			.from("videos")
 			.update({
-				status: audioMode === "none" ? "generating_images" : "generating_audio",
+				status:
+					audioMode === "none" || validSceneIds.length > 0
+						? "generating_images"
+						: "generating_audio",
 				error_message: null,
 			})
 			.eq("id", id);
@@ -605,6 +506,7 @@ export class VideoService {
 			videoId: id,
 			userId,
 			phase: "images",
+			sceneIds: validSceneIds.length > 0 ? validSceneIds : undefined,
 			imageProvider: imageProvider ?? this.fastify.config.IMAGE_PROVIDER,
 		});
 	}
@@ -652,7 +554,11 @@ export class VideoService {
 		});
 	}
 
-	async generateVideos(id: string, userId: string): Promise<void> {
+	async generateVideos(
+		id: string,
+		userId: string,
+		sceneIds?: string[],
+	): Promise<void> {
 		const { data: video } = await this.fastify.supabase
 			.from("videos")
 			.select("status, user_id, scenes")
@@ -663,23 +569,41 @@ export class VideoService {
 		if (!video) throw new Error("Vidéo introuvable");
 
 		const scenes = normalizeScenes(video.scenes);
+		const validSceneIds =
+			sceneIds?.filter((sceneId) =>
+				scenes.some((scene) => scene.id === sceneId),
+			) ?? [];
 		const allScenesHaveImages =
 			scenes.length > 0 &&
 			scenes.every((s) => s.imageUrl || s.status === "error");
+		const allTargetScenesHaveImages =
+			validSceneIds.length > 0 &&
+			validSceneIds.every((sceneId) =>
+				scenes.some((scene) => scene.id === sceneId && !!scene.imageUrl),
+			);
 
-		if (video.status !== "images_ready" && !allScenesHaveImages) {
+		if (sceneIds && validSceneIds.length === 0) {
+			throw new Error("Aucune scène valide à générer");
+		}
+
+		if (
+			validSceneIds.length > 0
+				? !allTargetScenesHaveImages
+				: video.status !== "images_ready" && !allScenesHaveImages
+		) {
 			throw new Error("Les images ne sont pas encore prêtes");
 		}
 
 		await this.fastify.supabase
 			.from("videos")
-			.update({ status: "generating_videos" })
+			.update({ status: "generating_videos", error_message: null })
 			.eq("id", id);
 
 		await enqueueVideoGeneration({
 			videoId: id,
 			userId,
 			phase: "videos",
+			sceneIds: validSceneIds.length > 0 ? validSceneIds : undefined,
 		});
 	}
 
@@ -715,9 +639,6 @@ export class VideoService {
 					(videoData.prompt as string | null | undefined) ?? scene.narration,
 			},
 		);
-		const character =
-			(videoData.character as VideoCharacter | null | undefined) ?? "none";
-
 		scenes[sceneIndex] = {
 			...scene,
 			imagePrompt: nextImagePrompt,
@@ -727,46 +648,20 @@ export class VideoService {
 		};
 		await this.fastify.supabase
 			.from("videos")
-			.update({ scenes, error_message: null })
+			.update({ scenes, error_message: null, final_video_url: null })
 			.eq("id", id);
-		await this.updateVideoStatusFromScenes(id, scenes, "images");
+		await this.fastify.supabase
+			.from("videos")
+			.update({ status: "generating_images" })
+			.eq("id", id);
 
-		try {
-			const imageAsset = await generateImage({
-				imagePrompt: nextImagePrompt,
-				fakeData: this.fastify.config.FAKE_DATA,
-				character,
-				provider: imageProvider ?? this.fastify.config.IMAGE_PROVIDER,
-				openaiApiKey: this.fastify.config.OPENAI_API_KEY,
-				lowQuality: this.fastify.config.LOW_QUALITY === "true",
-			});
-			const imageUrl = imageAsset.buffer
-				? await this.uploadGeneratedImage(
-						`${userId}/${id}/images/${scene.id}.png`,
-						imageAsset.buffer,
-						imageAsset.contentType ?? "image/png",
-					)
-				: imageAsset.url;
-			if (!imageUrl) throw new Error("Aucune image générée");
-			scenes[sceneIndex] = {
-				...scene,
-				imagePrompt: nextImagePrompt,
-				imageUrl,
-				status: "pending",
-				errorMessage: null,
-			};
-		} catch (err) {
-			scenes[sceneIndex] = {
-				...scene,
-				imagePrompt: nextImagePrompt,
-				status: "error",
-				errorMessage:
-					err instanceof Error ? err.message : "Image generation failed",
-			};
-		}
-
-		await this.fastify.supabase.from("videos").update({ scenes }).eq("id", id);
-		await this.updateVideoStatusFromScenes(id, scenes, "images");
+		await enqueueVideoGeneration({
+			videoId: id,
+			userId,
+			phase: "images",
+			sceneIds: [scene.id],
+			imageProvider: imageProvider ?? this.fastify.config.IMAGE_PROVIDER,
+		});
 	}
 
 	async regenerateVideo(
@@ -804,47 +699,19 @@ export class VideoService {
 		};
 		await this.fastify.supabase
 			.from("videos")
-			.update({ scenes, error_message: null })
+			.update({ scenes, error_message: null, final_video_url: null })
 			.eq("id", id);
-		await this.updateVideoStatusFromScenes(id, scenes, "videos");
+		await this.fastify.supabase
+			.from("videos")
+			.update({ status: "generating_videos" })
+			.eq("id", id);
 
-		try {
-			const videoAsset = await generateVideo({
-				imageUrl: scene.imageUrl,
-				duration: scene.duration ?? 5,
-				fakeData: this.fastify.config.FAKE_DATA,
-				videoPrompt: nextVideoPrompt,
-				provider: this.fastify.config.VIDEO_PROVIDER,
-				openaiApiKey: this.fastify.config.OPENAI_API_KEY,
-				lowQuality: this.fastify.config.LOW_QUALITY === "true",
-			});
-			const videoUrl = videoAsset.buffer
-				? await this.uploadGeneratedVideo(
-						`${videoData.user_id}/${id}/videos/${scene.id}.mp4`,
-						videoAsset.buffer,
-						videoAsset.contentType ?? "video/mp4",
-					)
-				: videoAsset.url;
-			if (!videoUrl) throw new Error("Aucune vidéo générée");
-			scenes[sceneIndex] = {
-				...scene,
-				videoPrompt: nextVideoPrompt,
-				videoUrl,
-				status: "done",
-				errorMessage: null,
-			};
-		} catch (err) {
-			scenes[sceneIndex] = {
-				...scene,
-				videoPrompt: nextVideoPrompt,
-				status: "error",
-				errorMessage:
-					err instanceof Error ? err.message : "Video generation failed",
-			};
-		}
-
-		await this.fastify.supabase.from("videos").update({ scenes }).eq("id", id);
-		await this.updateVideoStatusFromScenes(id, scenes, "videos");
+		await enqueueVideoGeneration({
+			videoId: id,
+			userId,
+			phase: "videos",
+			sceneIds: [scene.id],
+		});
 	}
 
 	async retryAssembly(id: string, userId: string): Promise<void> {
@@ -858,48 +725,28 @@ export class VideoService {
 		if (!videoData) throw new Error("Vidéo introuvable");
 
 		const scenes = normalizeScenes(videoData.scenes);
-		const doneScenes = scenes
-			.filter((s) => s.status === "done" && s.videoUrl)
-			.sort((a, b) => a.order - b.order);
+		const doneScenes = scenes.filter(
+			(scene) => scene.status === "done" && scene.videoUrl,
+		);
 
-		if (doneScenes.length === 0)
+		if (doneScenes.length === 0) {
 			throw new Error("Aucune scène disponible pour l'assemblage");
+		}
 
 		await this.fastify.supabase
 			.from("videos")
-			.update({ status: "assembling", error_message: null })
+			.update({
+				status: "assembling",
+				error_message: null,
+				final_video_url: null,
+			})
 			.eq("id", id);
 
-		const assembleScenes: AssembleScene[] = doneScenes.map((s) => ({
-			videoUrl: s.videoUrl as string,
-			audioUrl: s.audioUrl ?? null,
-			order: s.order,
-		}));
-		const ambienceTrack = getAmbienceTrackById(videoData.ambience_track_id);
-
-		try {
-			const finalVideoUrl = await assembleAndStore(
-				this.fastify,
-				id,
-				userId,
-				assembleScenes,
-				ambienceTrack?.url ?? null,
-			);
-			await this.cleanupPreviewAudio(
-				userId,
-				doneScenes.map((scene) => scene.id),
-			);
-			await this.fastify.supabase
-				.from("videos")
-				.update({ status: "done", final_video_url: finalVideoUrl })
-				.eq("id", id);
-		} catch (err) {
-			await this.fastify.supabase
-				.from("videos")
-				.update({ status: "done", final_video_url: null })
-				.eq("id", id);
-			throw err;
-		}
+		await enqueueVideoGeneration({
+			videoId: id,
+			userId,
+			phase: "assemble",
+		});
 	}
 
 	async cancelGeneration(id: string, userId: string): Promise<void> {
@@ -912,7 +759,10 @@ export class VideoService {
 
 		if (!videoData) throw new Error("Vidéo introuvable");
 
-		const phase = inferGenerationPhase(videoData.status, normalizeScenes(videoData.scenes));
+		const phase = inferGenerationPhase(
+			videoData.status,
+			normalizeScenes(videoData.scenes),
+		);
 		if (!phase) return;
 
 		await this.fastify.supabase
@@ -921,7 +771,11 @@ export class VideoService {
 			.eq("id", id);
 
 		await removeQueuedVideoJobs(id);
-		await cancelOpenVideoJobs(this.fastify, id, phase as PersistedVideoJobPhase);
+		await cancelOpenVideoJobs(
+			this.fastify,
+			id,
+			phase as PersistedVideoJobPhase,
+		);
 
 		if (await hasActiveVideoJob(id)) {
 			return;

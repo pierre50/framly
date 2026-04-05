@@ -6,7 +6,7 @@ import { MarketingTypography } from "@/components/marketing/MarketingTypography"
 export const metadata: Metadata = {
 	title: "Tarifs | Framly",
 	description:
-		"Decouvrez les offres Framly pour creer plus de videos courtes avec l'IA.",
+		"Découvrez les offres Framly pour créer plus de vidéos courtes avec l'IA.",
 	alternates: {
 		canonical: "https://www.framly.fr/pricing",
 	},
@@ -38,11 +38,11 @@ export default function PricingPage() {
 				<div className="text-center mb-20 space-y-6">
 					<MarketingTypography variant="hero">
 						Choisissez le rythme <br className="md:hidden" />
-						<span className="text-primary">de votre studio video.</span>
+						<span className="text-primary">de votre studio vidéo.</span>
 					</MarketingTypography>
 					<MarketingTypography variant="body" className="max-w-2xl mx-auto">
 						Commencez gratuitement pour tester le pipeline complet, puis passez
-						au plan Pro pour creer sans friction.
+						au plan Pro pour créer sans friction.
 					</MarketingTypography>
 				</div>
 

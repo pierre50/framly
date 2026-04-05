@@ -6,7 +6,7 @@ import { MarketingTypography } from "@/components/marketing/MarketingTypography"
 export const metadata: Metadata = {
 	title: "Contact | Framly",
 	description:
-		"Contactez l'equipe Framly pour toute question sur le studio video, le produit ou votre compte.",
+		"Contactez l'équipe Framly pour toute question sur le studio vidéo, le produit ou votre compte.",
 	alternates: {
 		canonical: "https://www.framly.fr/contact",
 	},
@@ -18,11 +18,11 @@ export default function ContactPage() {
 			<div className="text-center mb-20 space-y-6">
 				<MarketingTypography variant="hero">
 					Une question sur <br />
-					<span className="text-primary">votre studio video ?</span>
+					<span className="text-primary">votre studio vidéo ?</span>
 				</MarketingTypography>
 				<MarketingTypography variant="body" className="max-w-2xl mx-auto">
-					Produit, pricing, feedback, support ou partenariat: ecrivez-nous et
-					on vous repond avec le bon contexte.
+					Produit, pricing, feedback, support ou partenariat: écrivez-nous et
+					on vous répond avec le bon contexte.
 				</MarketingTypography>
 			</div>
 

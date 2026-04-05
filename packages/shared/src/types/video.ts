@@ -75,6 +75,7 @@ export interface VideoScene extends DecomposedScene {
 export interface Video {
 	id: string;
 	userId: string;
+	isFavorite: boolean;
 	lastVisitedStep: VideoLastVisitedStep;
 	status: VideoStatus;
 	template: VideoTemplate;
@@ -99,6 +100,7 @@ export interface Video {
 export type VideoListItem = Pick<
 	Video,
 	| "id"
+	| "isFavorite"
 	| "status"
 	| "template"
 	| "prompt"
@@ -139,4 +141,8 @@ export interface CreateVideoBody {
 
 export interface UpdateVideoLastVisitedStepBody {
 	lastVisitedStep: VideoLastVisitedStep;
+}
+
+export interface UpdateVideoFavoriteBody {
+	isFavorite: boolean;
 }

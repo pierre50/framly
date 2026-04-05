@@ -8,7 +8,7 @@ export function MarketingCTAButton() {
 				size="lg"
 				className="h-16 bg-primary px-12 text-xl font-extrabold text-primary-foreground shadow-[0_24px_48px_-16px_rgba(255,0,122,0.45)] transition-all hover:scale-105 hover:bg-primary/90 active:scale-95"
 			>
-				Creer ma premiere video
+				Créer ma première vidéo
 			</Button>
 		</Link>
 	);

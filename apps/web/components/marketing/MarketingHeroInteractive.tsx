@@ -25,9 +25,9 @@ const TEMPLATE_CARDS = [
 ];
 
 const WORKFLOW_STEPS = [
-	"Vous decrivez l'idee",
-	"Framly construit les scenes",
-	"Le studio genere la video finale",
+	"Vous décrivez l'idée",
+	"Framly construit les scènes",
+	"Le studio génère la vidéo finale",
 ];
 
 export function MarketingHeroInteractive() {
@@ -53,7 +53,7 @@ export function MarketingHeroInteractive() {
 						</Typography>
 						<Typography color="muted" className="max-w-2xl">
 							Choisissez un style, un personnage central et une langue, puis
-							laissez Framly produire les scenes, l'audio, les images, les clips
+							laissez Framly produire les scènes, l'audio, les images, les clips
 							et l'assemblage.
 						</Typography>
 					</div>
@@ -86,7 +86,7 @@ export function MarketingHeroInteractive() {
 					<div className="mt-8 flex flex-col gap-3 sm:flex-row">
 						<Link href="/login?mode=signup">
 							<Button size="lg" rightIcon={Sparkles}>
-								Creer ma premiere video
+								Créer ma première vidéo
 							</Button>
 						</Link>
 						<Link href="/pricing">
@@ -100,10 +100,10 @@ export function MarketingHeroInteractive() {
 				<div className="rounded-[2rem] border border-border bg-panel p-6 text-white shadow-[0_28px_80px_-24px_rgba(0,0,0,0.82)] sm:p-8">
 					<div className="flex items-center justify-between">
 						<Typography variant="p" className="font-semibold text-white">
-							Apercu de generation
+							Aperçu de génération
 						</Typography>
 						<div className="rounded-full border border-border bg-surface/40 px-3 py-1 text-xs text-foreground/75">
-							En quelques etapes
+							En quelques étapes
 						</div>
 					</div>
 
@@ -124,9 +124,9 @@ export function MarketingHeroInteractive() {
 										{index === 0 &&
 											"Exemple: histoire, science, storytelling, pop culture ou narration dramatique."}
 										{index === 1 &&
-											"Le studio prepare le script, les durees, les prompts d'image et la structure de chaque scene."}
+											"Le studio prépare le script, les durées, les prompts d'image et la structure de chaque scène."}
 										{index === 2 &&
-											"Vous suivez l'avancement et finalisez l'assemblage dans votre espace de creation."}
+											"Vous suivez l'avancement et finalisez l'assemblage dans votre espace de création."}
 									</Typography>
 								</div>
 							</div>
@@ -134,8 +134,8 @@ export function MarketingHeroInteractive() {
 					</div>
 
 					<div className="mt-6 rounded-[1.5rem] border border-primary/20 bg-brand-soft p-4 text-sm text-foreground/90">
-						3 generations pour tester le studio, puis un plan Pro pour
-						continuer a creer sans limite.
+						3 générations pour tester le studio, puis un plan Pro pour
+						continuer à créer sans limite.
 					</div>
 				</div>
 			</div>
