@@ -1,6 +1,11 @@
 "use client";
 
-import type { CreateVideoBody, DecomposeVideoBody, DecomposedScene, VideoListItem } from "@framly/shared";
+import type {
+	CreateVideoBody,
+	DecomposedScene,
+	DecomposeVideoBody,
+	VideoListItem,
+} from "@framly/shared";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -30,7 +35,11 @@ export const useCreateVideo = () => {
 				language: payload.language,
 				character: payload.character,
 				tone: payload.tone,
+				visualStyle: payload.visualStyle,
+				audioMode: payload.audioMode,
 				targetDurationSeconds: payload.targetDurationSeconds,
+				subtitleEnabled: payload.subtitleEnabled,
+				ambienceTrackId: payload.ambienceTrackId,
 				scenes,
 			};
 			const response = await apiClient.post(

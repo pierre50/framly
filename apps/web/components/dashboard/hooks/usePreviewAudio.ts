@@ -23,9 +23,8 @@ export function usePreviewAudio(videoId: string) {
 		setGeneratingIds((prev) => new Set([...prev, ...ids]));
 
 		try {
-			const response = await apiClient.post("/videos/preview-audio", {
+			const response = await apiClient.post(`/videos/${videoId}/preview-audio`, {
 				scenes,
-				videoId,
 			});
 			return response.data as PreviewAudioResult[];
 		} catch {

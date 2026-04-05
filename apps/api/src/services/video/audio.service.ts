@@ -1,9 +1,16 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { NarrationFitStatus, VideoTone } from "@framly/shared";
+import type {
+	NarrationFitStatus,
+	VideoLanguage,
+	VideoTone,
+} from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import { isFakeMode } from "../../ai/video/fakeMode";
-import { generateNarrationAudio } from "../../ai/video/generateNarrationAudio";
+import {
+	generateNarrationAudio,
+	type AudioGenerationProvider,
+} from "../../ai/video/generateNarrationAudio";
 import {
 	getNarrationFitStatus,
 	measureAudioDuration,
@@ -66,6 +73,7 @@ export async function generateAndStoreNarrationAudio(
 	narration: string,
 	targetDuration: 5 | 7 | 10,
 	context?: {
+		language: VideoLanguage;
 		tone: VideoTone;
 	},
 ): Promise<StoredNarrationAudio> {
@@ -96,8 +104,12 @@ export async function generateAndStoreNarrationAudio(
 	// Première génération
 	currentAudioBuffer = await generateNarrationAudio(
 		currentNarration,
-		fastify.config.OPENAI_API_KEY,
+		fastify.config.AUDIO_PROVIDER === "fal"
+			? fastify.config.FAL_KEY
+			: fastify.config.OPENAI_API_KEY,
 		context?.tone,
+		fastify.config.AUDIO_PROVIDER as AudioGenerationProvider,
+		context?.language ?? "fr",
 	);
 	audioDurationSeconds = await measureAudioDuration(currentAudioBuffer);
 	narrationFitStatus = getNarrationFitStatus(

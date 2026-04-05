@@ -9,6 +9,7 @@ import { VideoStepFooter } from "./VideoStepFooter";
 
 interface VoicesStepProps {
 	scenes: DecomposedScene[];
+	hasNarration: boolean;
 	generatingIds: Set<string>;
 	isEditable: boolean;
 	isReviewMode: boolean;
@@ -27,6 +28,7 @@ interface VoicesStepProps {
 
 export function VoicesStep({
 	scenes,
+	hasNarration,
 	generatingIds,
 	isEditable,
 	isReviewMode,
@@ -53,14 +55,34 @@ export function VoicesStep({
 						isGeneratingAudio={generatingIds.has(scene.id)}
 						readOnly={!isEditable}
 						disableAudioGeneration={isGeneratingAllAudio}
-						showAudioControls
+						showAudioControls={hasNarration}
+						emptyStateLabel={
+							hasNarration ? "Validation du script" : "Relecture de la scene"
+						}
+						textPlaceholder={
+							hasNarration
+								? "Texte de narration…"
+								: "Description de la scene…"
+						}
+						helperText={
+							hasNarration
+								? undefined
+								: "Cette scene n'aura pas de voix off. Tu peux ajuster le texte et la duree avant de lancer les images."
+						}
 						onChange={(updated) => onChangeScene(index, updated)}
 						onGenerateAudio={() => onGenerateAudio(index)}
 					/>
 				))}
 			</div>
 
-			{missingAudioCount > 0 ? (
+			{!hasNarration ? (
+				<VideoPhaseNotice tone="success">
+					<Typography variant="sm" color="muted">
+						Ce projet est en mode sans narration. Verifie les scenes, puis
+						passe directement aux images.
+					</Typography>
+				</VideoPhaseNotice>
+			) : missingAudioCount > 0 ? (
 				<VideoPhaseNotice
 					action={
 						isEditable ? (

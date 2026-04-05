@@ -4,10 +4,241 @@ import type {
 	DecomposeVideoBody,
 	UpdateVideoLastVisitedStepBody,
 } from "@framly/shared";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
+import { z } from "zod";
 import { guardAuthenticated } from "@/routes/guards/video.guards";
 import { VideoService } from "@/services/video/video.service";
 import { getErrorMessage } from "@/utils/utils";
+
+const videoIdParamSchema = z.object({
+	id: z.string().uuid("Identifiant de video invalide"),
+});
+
+const sceneIndexParamsSchema = z.object({
+	id: z.string().uuid("Identifiant de video invalide"),
+	index: z.coerce.number().int().min(0, "Index de scene invalide"),
+});
+
+const sceneDurationSchema = z.union([
+	z.literal(5),
+	z.literal(7),
+	z.literal(10),
+]);
+const sceneCountSchema = z.union([
+	z.literal(1),
+	z.literal(2),
+	z.literal(3),
+	z.literal(4),
+	z.literal(5),
+	z.literal(6),
+	z.literal(7),
+]);
+const targetDurationSchema = z.union([
+	z.literal(15),
+	z.literal(30),
+	z.literal(45),
+	z.literal(60),
+]);
+const templateSchema = z.enum(["educatif", "cinema", "anime"]);
+const languageSchema = z.enum(["fr", "en"]);
+const characterSchema = z.enum([
+	"none",
+	"everyman",
+	"skeleton",
+	"napoleon",
+	"samurai",
+	"scientist",
+	"astronaut",
+	"knight",
+]);
+const toneSchema = z.enum(["humor", "serious", "dramatic"]);
+const visualStyleSchema = z.enum(["readable", "cinematic", "dream", "surreal"]);
+const audioModeSchema = z.enum(["narration", "none"]);
+const ambienceTrackIdSchema = z.enum([
+	"limanal-voicemod",
+	"bleach-slowed",
+	"swimming-flawed-mangoes",
+	"where-is-my-mind-slowed",
+	"idea-22",
+	"dramamine-flawed-mangoes",
+	"dont-stop-slowed",
+	"backrooms-lovely-bastards",
+	"warm-nights-xori",
+	"temporex-numbers",
+	"burning-memory",
+	"aquatic-ambience",
+	"7-weeks-3-days",
+]);
+const imageProviderSchema = z.enum(["fal", "openai"]);
+
+const sceneSchema = z.object({
+	id: z.string().uuid("Identifiant de scene invalide"),
+	order: z.number().int().min(0).max(20),
+	narration: z.string().trim().min(1, "La narration est requise").max(5000),
+	imagePrompt: z.string().trim().max(5000),
+	videoPrompt: z.string().trim().max(5000),
+	duration: sceneDurationSchema,
+	audioUrl: z.string().url().nullable().optional(),
+	audioDurationSeconds: z.number().positive().max(300).nullable().optional(),
+	narrationFitStatus: z
+		.enum(["ok", "too_short", "too_long"])
+		.nullable()
+		.optional(),
+	narrationFitAttempts: z.number().int().min(0).max(10).nullable().optional(),
+});
+
+const previewAudioBodySchema = z.object({
+	scenes: z
+		.array(
+			z.object({
+				id: z.string().uuid("Identifiant de scene invalide"),
+				narration: z
+					.string()
+					.trim()
+					.min(1, "La narration est requise")
+					.max(5000),
+				duration: sceneDurationSchema,
+			}),
+		)
+		.min(1, "Les scenes sont requises")
+		.max(7, "Trop de scenes"),
+});
+
+const decomposeBodySchema = z.object({
+	prompt: z.string().trim().min(1, "Le prompt est requis").max(5000),
+	template: templateSchema,
+	sceneCount: sceneCountSchema.optional(),
+	targetDurationSeconds: targetDurationSchema.optional(),
+	language: languageSchema,
+	character: characterSchema,
+	tone: toneSchema,
+	visualStyle: visualStyleSchema.optional(),
+	audioMode: audioModeSchema.optional(),
+	subtitleEnabled: z.boolean().optional(),
+	ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
+});
+
+const createVideoBodySchema = z.object({
+	prompt: z.string().trim().min(1, "Le prompt est requis").max(5000),
+	template: templateSchema,
+	language: languageSchema,
+	character: characterSchema,
+	scenes: z.array(sceneSchema).min(1, "Les scenes sont requises").max(7),
+	tone: toneSchema,
+	visualStyle: visualStyleSchema.optional(),
+	audioMode: audioModeSchema.optional(),
+	targetDurationSeconds: targetDurationSchema.optional(),
+	subtitleEnabled: z.boolean().optional(),
+	ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
+});
+
+const updateScenesBodySchema = z.object({
+	scenes: z.array(sceneSchema).min(1, "Les scenes sont requises").max(7),
+});
+
+const updateLastVisitedStepBodySchema = z.object({
+	lastVisitedStep: z.union([
+		z.literal(1),
+		z.literal(2),
+		z.literal(3),
+		z.literal(4),
+		z.literal(5),
+	]),
+});
+
+const generateImagesBodySchema = z
+	.object({
+		imageProvider: imageProviderSchema.optional(),
+	})
+	.optional()
+	.default({});
+
+const generateAudioBodySchema = z
+	.object({
+		sceneIds: z
+			.array(z.string().uuid("Identifiant de scene invalide"))
+			.max(7)
+			.optional(),
+	})
+	.optional()
+	.default({});
+
+const regenerateImageBodySchema = z.object({
+	imagePrompt: z.string().trim().min(1).max(5000).optional(),
+	imageProvider: imageProviderSchema.optional(),
+});
+
+const regenerateVideoBodySchema = z.object({
+	videoPrompt: z.string().trim().min(1).max(5000).optional(),
+});
+
+function sendValidationError(reply: FastifyReply, error: z.ZodError) {
+	return reply.status(400).send({
+		error: "Erreur de validation",
+		details: error.flatten().fieldErrors,
+	});
+}
+
+function parseOrReply<T>(
+	reply: FastifyReply,
+	schema: z.ZodType<T>,
+	input: unknown,
+): T | null {
+	const validation = schema.safeParse(input);
+	if (!validation.success) {
+		sendValidationError(reply, validation.error);
+		return null;
+	}
+	return validation.data;
+}
+
+function sendRouteError(
+	fastify: FastifyInstance,
+	reply: FastifyReply,
+	error: unknown,
+) {
+	const message = getErrorMessage(error);
+	fastify.log.error({ err: error }, "Video route failed");
+
+	if (message === "insufficient_credits") {
+		return reply.status(402).send({
+			error: "Crédits insuffisants",
+			code: "INSUFFICIENT_CREDITS",
+		});
+	}
+
+	if (message === "Vidéo introuvable" || message === "Scène introuvable") {
+		return reply.status(404).send({ error: message });
+	}
+
+	if (
+		message === "Statut invalide" ||
+		message ===
+			"Impossible de modifier les scènes après le démarrage de la génération" ||
+		message === "Les images ne sont pas encore prêtes" ||
+		message === "Image requise pour générer la vidéo" ||
+		message === "Aucune scène disponible pour l'assemblage" ||
+		message === "La narration est desactivee pour cette video"
+	) {
+		return reply.status(409).send({ error: message });
+	}
+
+	if (message === "Aucune scène valide à générer") {
+		return reply.status(400).send({ error: message });
+	}
+
+	if (error && typeof error === "object" && "statusCode" in error) {
+		const statusCode =
+			typeof (error as { statusCode?: unknown }).statusCode === "number"
+				? (error as { statusCode: number }).statusCode
+				: 500;
+		if (statusCode < 500) {
+			return reply.status(statusCode).send({ error: message });
+		}
+	}
+
+	return reply.status(500).send({ error: "Erreur serveur" });
+}
 
 export async function videoRoutes(fastify: FastifyInstance) {
 	const videoService = new VideoService(fastify);
@@ -18,75 +249,58 @@ export async function videoRoutes(fastify: FastifyInstance) {
 			const videos = await videoService.getAll(userId);
 			return { data: videos };
 		} catch (error: unknown) {
-			return reply.status(500).send({ error: getErrorMessage(error) });
+			return sendRouteError(fastify, reply, error);
 		}
 	});
 
 	fastify.post<{
-		Body: {
-			scenes: { duration: 5 | 7 | 10; id: string; narration: string }[];
-			videoId: string;
-		};
-	}>("/preview-audio", async (request, reply) => {
+		Params: { id: string };
+		Body: { scenes: { duration: 5 | 7 | 10; id: string; narration: string }[] };
+	}>("/:id/preview-audio", async (request, reply) => {
+		const params = parseOrReply(reply, videoIdParamSchema, request.params);
+		if (!params) return;
+		const body = parseOrReply(reply, previewAudioBodySchema, request.body);
+		if (!body) return;
+
 		try {
 			const { userId } = guardAuthenticated(request, reply);
-			const { scenes, videoId } = request.body;
-
-			if (!scenes?.length) {
-				return reply.status(400).send({ error: "Les scènes sont requises" });
-			}
-
-			const results = await videoService.previewAudio(userId, scenes, videoId);
+			const results = await videoService.previewAudio(
+				userId,
+				body.scenes,
+				params.id,
+			);
 			return { data: results };
 		} catch (error: unknown) {
-			return reply.status(500).send({ error: getErrorMessage(error) });
+			return sendRouteError(fastify, reply, error);
 		}
 	});
 
 	fastify.post<{ Body: DecomposeVideoBody }>(
 		"/decompose",
 		async (request, reply) => {
+			const body = parseOrReply(reply, decomposeBodySchema, request.body);
+			if (!body) return;
+
 			try {
 				guardAuthenticated(request, reply);
-				const body = request.body;
-
-				if (!body.prompt?.trim()) {
-					return reply.status(400).send({ error: "Le prompt est requis" });
-				}
-
 				const scenes = await videoService.decompose(body);
 				return { data: { scenes } };
 			} catch (error: unknown) {
-				return reply.status(500).send({ error: getErrorMessage(error) });
+				return sendRouteError(fastify, reply, error);
 			}
 		},
 	);
 
 	fastify.post<{ Body: CreateVideoBody }>("/", async (request, reply) => {
+		const body = parseOrReply(reply, createVideoBodySchema, request.body);
+		if (!body) return;
+
 		try {
 			const { userId } = guardAuthenticated(request, reply);
-			const body = request.body;
-
-			if (!body.prompt?.trim()) {
-				return reply.status(400).send({ error: "Le prompt est requis" });
-			}
-			if (!body.scenes?.length) {
-				return reply.status(400).send({ error: "Les scènes sont requises" });
-			}
-
 			const video = await videoService.create(userId, body);
 			return reply.status(201).send({ data: video });
 		} catch (error: unknown) {
-			const message = getErrorMessage(error);
-
-			if (message === "insufficient_credits") {
-				return reply.status(402).send({
-					error: "Crédits insuffisants",
-					code: "INSUFFICIENT_CREDITS",
-				});
-			}
-
-			return reply.status(500).send({ error: message });
+			return sendRouteError(fastify, reply, error);
 		}
 	});
 
@@ -94,28 +308,27 @@ export async function videoRoutes(fastify: FastifyInstance) {
 		Params: { id: string };
 		Body: CreateVideoBody;
 	}>("/:id/rebuild", async (request, reply) => {
+		const params = parseOrReply(reply, videoIdParamSchema, request.params);
+		if (!params) return;
+		const body = parseOrReply(reply, createVideoBodySchema, request.body);
+		if (!body) return;
+
 		try {
 			const { userId } = guardAuthenticated(request, reply);
-			const body = request.body;
-
-			if (!body.prompt?.trim()) {
-				return reply.status(400).send({ error: "Le prompt est requis" });
-			}
-			if (!body.scenes?.length) {
-				return reply.status(400).send({ error: "Les scènes sont requises" });
-			}
-
-			await videoService.rebuild(request.params.id, userId, body);
+			await videoService.rebuild(params.id, userId, body);
 			return { data: { ok: true } };
 		} catch (error: unknown) {
-			return reply.status(500).send({ error: getErrorMessage(error) });
+			return sendRouteError(fastify, reply, error);
 		}
 	});
 
 	fastify.get<{ Params: { id: string } }>("/:id", async (request, reply) => {
+		const params = parseOrReply(reply, videoIdParamSchema, request.params);
+		if (!params) return;
+
 		try {
 			const { userId } = guardAuthenticated(request, reply);
-			const video = await videoService.getById(request.params.id, userId);
+			const video = await videoService.getById(params.id, userId);
 
 			if (!video) {
 				return reply.status(404).send({ error: "Vidéo introuvable" });
@@ -123,22 +336,22 @@ export async function videoRoutes(fastify: FastifyInstance) {
 
 			return { data: video };
 		} catch (error: unknown) {
-			return reply.status(500).send({ error: getErrorMessage(error) });
+			return sendRouteError(fastify, reply, error);
 		}
 	});
 
-	/**
-	 * POST /:id/generate-images — Lance la génération des images depuis l'étape pending
-	 */
 	fastify.post<{ Params: { id: string } }>(
 		"/:id/cancel-generation",
 		async (request, reply) => {
+			const params = parseOrReply(reply, videoIdParamSchema, request.params);
+			if (!params) return;
+
 			try {
 				const { userId } = guardAuthenticated(request, reply);
-				await videoService.cancelGeneration(request.params.id, userId);
+				await videoService.cancelGeneration(params.id, userId);
 				return { data: { ok: true } };
 			} catch (error: unknown) {
-				return reply.status(500).send({ error: getErrorMessage(error) });
+				return sendRouteError(fastify, reply, error);
 			}
 		},
 	);
@@ -146,23 +359,21 @@ export async function videoRoutes(fastify: FastifyInstance) {
 	fastify.post<{ Params: { id: string } }>(
 		"/:id/generate-images",
 		async (request, reply) => {
+			const params = parseOrReply(reply, videoIdParamSchema, request.params);
+			if (!params) return;
+			const body = parseOrReply(reply, generateImagesBodySchema, request.body);
+			if (!body) return;
+
 			try {
 				const { userId } = guardAuthenticated(request, reply);
-				const body =
-					(request.body as { imageProvider?: "fal" | "openai" } | undefined) ??
-					{};
 				await videoService.generateImages(
-					request.params.id,
+					params.id,
 					userId,
 					body.imageProvider,
 				);
 				return { data: { ok: true } };
 			} catch (error: unknown) {
-				const message = getErrorMessage(error);
-				if (message.includes("Statut invalide")) {
-					return reply.status(409).send({ error: message });
-				}
-				return reply.status(500).send({ error: message });
+				return sendRouteError(fastify, reply, error);
 			}
 		},
 	);
@@ -170,21 +381,17 @@ export async function videoRoutes(fastify: FastifyInstance) {
 	fastify.post<{ Params: { id: string } }>(
 		"/:id/generate-audio",
 		async (request, reply) => {
+			const params = parseOrReply(reply, videoIdParamSchema, request.params);
+			if (!params) return;
+			const body = parseOrReply(reply, generateAudioBodySchema, request.body);
+			if (!body) return;
+
 			try {
 				const { userId } = guardAuthenticated(request, reply);
-				const body = (request.body as { sceneIds?: string[] } | undefined) ?? {};
-				await videoService.generateAudio(
-					request.params.id,
-					userId,
-					body.sceneIds,
-				);
+				await videoService.generateAudio(params.id, userId, body.sceneIds);
 				return { data: { ok: true } };
 			} catch (error: unknown) {
-				const message = getErrorMessage(error);
-				if (message.includes("Statut invalide")) {
-					return reply.status(409).send({ error: message });
-				}
-				return reply.status(500).send({ error: message });
+				return sendRouteError(fastify, reply, error);
 			}
 		},
 	);
@@ -192,16 +399,15 @@ export async function videoRoutes(fastify: FastifyInstance) {
 	fastify.post<{ Params: { id: string } }>(
 		"/:id/generate-videos",
 		async (request, reply) => {
+			const params = parseOrReply(reply, videoIdParamSchema, request.params);
+			if (!params) return;
+
 			try {
 				const { userId } = guardAuthenticated(request, reply);
-				await videoService.generateVideos(request.params.id, userId);
+				await videoService.generateVideos(params.id, userId);
 				return { data: { ok: true } };
 			} catch (error: unknown) {
-				const message = getErrorMessage(error);
-				if (message.includes("pas encore prêtes")) {
-					return reply.status(409).send({ error: message });
-				}
-				return reply.status(500).send({ error: message });
+				return sendRouteError(fastify, reply, error);
 			}
 		},
 	);
@@ -209,67 +415,70 @@ export async function videoRoutes(fastify: FastifyInstance) {
 	fastify.post<{
 		Params: { id: string; index: string };
 		Body: { imagePrompt?: string; imageProvider?: "fal" | "openai" };
-	}>(
-		"/:id/scenes/:index/regenerate-image",
-		async (request, reply) => {
-			try {
-				const { userId } = guardAuthenticated(request, reply);
-				const sceneIndex = Number.parseInt(request.params.index, 10);
+	}>("/:id/scenes/:index/regenerate-image", async (request, reply) => {
+		const params = parseOrReply(reply, sceneIndexParamsSchema, request.params);
+		if (!params) return;
+		const body = parseOrReply(
+			reply,
+			regenerateImageBodySchema,
+			request.body ?? {},
+		);
+		if (!body) return;
 
-				if (Number.isNaN(sceneIndex)) {
-					return reply.status(400).send({ error: "Index de scène invalide" });
-				}
-
-				await videoService.regenerateImage(
-					request.params.id,
-					userId,
-					sceneIndex,
-					request.body?.imagePrompt,
-					request.body?.imageProvider,
-				);
-				return { data: { ok: true } };
-			} catch (error: unknown) {
-				return reply.status(500).send({ error: getErrorMessage(error) });
-			}
-		},
-	);
+		try {
+			const { userId } = guardAuthenticated(request, reply);
+			await videoService.regenerateImage(
+				params.id,
+				userId,
+				params.index,
+				body.imagePrompt,
+				body.imageProvider,
+			);
+			return { data: { ok: true } };
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
 
 	fastify.post<{
 		Params: { id: string; index: string };
 		Body: { videoPrompt?: string };
-	}>(
-		"/:id/scenes/:index/regenerate-video",
-		async (request, reply) => {
-			try {
-				const { userId } = guardAuthenticated(request, reply);
-				const sceneIndex = Number.parseInt(request.params.index, 10);
+	}>("/:id/scenes/:index/regenerate-video", async (request, reply) => {
+		const params = parseOrReply(reply, sceneIndexParamsSchema, request.params);
+		if (!params) return;
+		const body = parseOrReply(
+			reply,
+			regenerateVideoBodySchema,
+			request.body ?? {},
+		);
+		if (!body) return;
 
-				if (Number.isNaN(sceneIndex)) {
-					return reply.status(400).send({ error: "Index de scène invalide" });
-				}
-
-				await videoService.regenerateVideo(
-					request.params.id,
-					userId,
-					sceneIndex,
-					request.body?.videoPrompt,
-				);
-				return { data: { ok: true } };
-			} catch (error: unknown) {
-				return reply.status(500).send({ error: getErrorMessage(error) });
-			}
-		},
-	);
+		try {
+			const { userId } = guardAuthenticated(request, reply);
+			await videoService.regenerateVideo(
+				params.id,
+				userId,
+				params.index,
+				body.videoPrompt,
+			);
+			return { data: { ok: true } };
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
 
 	fastify.post<{ Params: { id: string } }>(
 		"/:id/assemble",
 		async (request, reply) => {
+			const params = parseOrReply(reply, videoIdParamSchema, request.params);
+			if (!params) return;
+
 			try {
 				const { userId } = guardAuthenticated(request, reply);
-				await videoService.retryAssembly(request.params.id, userId);
+				await videoService.retryAssembly(params.id, userId);
 				return { data: { ok: true } };
 			} catch (error: unknown) {
-				return reply.status(500).send({ error: getErrorMessage(error) });
+				return sendRouteError(fastify, reply, error);
 			}
 		},
 	);
@@ -277,12 +486,15 @@ export async function videoRoutes(fastify: FastifyInstance) {
 	fastify.post<{ Params: { id: string } }>(
 		"/:id/retry-assembly",
 		async (request, reply) => {
+			const params = parseOrReply(reply, videoIdParamSchema, request.params);
+			if (!params) return;
+
 			try {
 				const { userId } = guardAuthenticated(request, reply);
-				await videoService.retryAssembly(request.params.id, userId);
+				await videoService.retryAssembly(params.id, userId);
 				return { data: { ok: true } };
 			} catch (error: unknown) {
-				return reply.status(500).send({ error: getErrorMessage(error) });
+				return sendRouteError(fastify, reply, error);
 			}
 		},
 	);
@@ -291,62 +503,56 @@ export async function videoRoutes(fastify: FastifyInstance) {
 		Params: { id: string };
 		Body: UpdateVideoLastVisitedStepBody;
 	}>("/:id/last-visited-step", async (request, reply) => {
+		const params = parseOrReply(reply, videoIdParamSchema, request.params);
+		if (!params) return;
+		const body = parseOrReply(
+			reply,
+			updateLastVisitedStepBodySchema,
+			request.body,
+		);
+		if (!body) return;
+
 		try {
 			const { userId } = guardAuthenticated(request, reply);
-			const { lastVisitedStep } = request.body;
-
-			if (
-				typeof lastVisitedStep !== "number" ||
-				lastVisitedStep < 1 ||
-				lastVisitedStep > 5
-			) {
-				return reply.status(400).send({ error: "Étape invalide" });
-			}
-
 			await videoService.updateLastVisitedStep(
-				request.params.id,
+				params.id,
 				userId,
-				lastVisitedStep,
+				body.lastVisitedStep,
 			);
 			return { data: { ok: true } };
 		} catch (error: unknown) {
-			return reply.status(500).send({ error: getErrorMessage(error) });
+			return sendRouteError(fastify, reply, error);
 		}
 	});
 
 	fastify.delete<{ Params: { id: string } }>("/:id", async (request, reply) => {
+		const params = parseOrReply(reply, videoIdParamSchema, request.params);
+		if (!params) return;
+
 		try {
 			const { userId } = guardAuthenticated(request, reply);
-			await videoService.delete(request.params.id, userId);
+			await videoService.delete(params.id, userId);
 			return reply.status(204).send();
 		} catch (error: unknown) {
-			return reply.status(500).send({ error: getErrorMessage(error) });
+			return sendRouteError(fastify, reply, error);
 		}
 	});
 
-	/**
-	 * PATCH /:id/scenes — Met à jour les scènes avant la génération des images
-	 */
 	fastify.patch<{
 		Params: { id: string };
 		Body: { scenes: DecomposedScene[] };
 	}>("/:id/scenes", async (request, reply) => {
+		const params = parseOrReply(reply, videoIdParamSchema, request.params);
+		if (!params) return;
+		const body = parseOrReply(reply, updateScenesBodySchema, request.body);
+		if (!body) return;
+
 		try {
 			const { userId } = guardAuthenticated(request, reply);
-			const { scenes } = request.body;
-
-			if (!scenes?.length) {
-				return reply.status(400).send({ error: "Les scènes sont requises" });
-			}
-
-			await videoService.updateScenes(request.params.id, userId, scenes);
+			await videoService.updateScenes(params.id, userId, body.scenes);
 			return { data: { ok: true } };
 		} catch (error: unknown) {
-			const message = getErrorMessage(error);
-			if (message.includes("Impossible de modifier")) {
-				return reply.status(409).send({ error: message });
-			}
-			return reply.status(500).send({ error: message });
+			return sendRouteError(fastify, reply, error);
 		}
 	});
 }

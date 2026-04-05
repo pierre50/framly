@@ -1,7 +1,9 @@
 import {
 	VIDEO_TEMPLATE_STYLES,
+	VIDEO_VISUAL_STYLE_STYLES,
 	type VideoCharacter,
 	type VideoTemplate,
+	type VideoVisualStyle,
 } from "@framly/shared";
 
 interface ScenePromptInput {
@@ -13,19 +15,19 @@ interface ScenePromptInput {
 const CHARACTER_DESCRIPTION: Record<VideoCharacter, string | null> = {
 	none: null,
 	everyman:
-		"a young modern male presenter, 25 to 35 years old, short dark hair, light stubble, expressive eyebrows, confident but relatable expression, wearing a dark charcoal hoodie under a clean fitted jacket, contemporary casual look, clearly readable silhouette",
+		"CHARACTER SHEET. Identity: the same modern male presenter in every scene. Age: 28 to 32. Build: average male build, realistic proportions, clean readable silhouette. Skin and face: light skin, oval face, brown eyes, thick dark eyebrows, short dark brown hair neatly trimmed, light stubble beard, confident but approachable expression. Outfit: always the same dark charcoal hoodie under a fitted matte dark jacket, no tie, no hat, no glasses, no jewelry. Style: contemporary casual presenter, grounded and realistic. Non-negotiable consistency: keep the same age, face, hair, facial hair, outfit, and body build in every scene. Forbidden variations: do not make him older, younger, bearded, clean-shaven, blond, bald, muscular, cartoonish, or dressed differently",
 	skeleton:
-		"an original stylized skeleton host, ivory bone structure, elongated skull, glowing cyan eyes, subtle grin, elegant dark green double-breasted blazer over a cream turtleneck, charismatic newsroom presence, non-horror look, clean recognizable silhouette",
+		"CHARACTER SHEET. Identity: the same stylized skeleton host in every scene. Body design: humanoid body made of transparent glass-like material, with clearly visible ivory bones inside the transparent body at all times. The chest, arms, hands, and torso remain translucent, while the internal skeleton stays readable and anatomically clean. Head: elongated skull, visible jaw structure, glowing cyan eye sockets, subtle confident grin. Outfit: always the same elegant dark green double-breasted blazer over a cream turtleneck. Style: charismatic editorial presenter, premium, clean, non-horror, non-gory. Non-negotiable consistency: the body must stay transparent and the bones must stay visible in every scene. Forbidden variations: do not render opaque skin, flesh, normal human anatomy, zombie flesh, monster features, gore, horror styling, or a plain uncovered skeleton without the signature outfit",
 	napoleon:
-		"Napoleon Bonaparte, compact silhouette, iconic dark military uniform with gold epaulettes, bicorne hat, pale face, sharp determined gaze, one hand poised near the coat, historically grounded and instantly recognizable",
+		"CHARACTER SHEET. Identity: Napoleon Bonaparte, instantly recognizable historical figure. Age: mature adult male. Build: compact stocky silhouette. Skin and face: pale skin, clean-shaven face, sharp focused gaze, dark hair mostly hidden under the hat. Outfit: always the same historically grounded dark imperial military coat with high collar and gold epaulettes, white breeches, and black bicorne hat. Signature pose cue: one hand near or inside the coat when appropriate. Style: historical realism, not fantasy. Non-negotiable consistency: keep the same compact build, facial type, bicorne, and imperial uniform in every scene. Forbidden variations: do not make him tall, modern, young-fashion, bearded, armored, helmeted, or dressed in fantasy military clothing",
 	samurai:
-		"a feudal Japanese samurai, athletic build, ornate red-and-black lacquered armor, imposing kabuto helmet, stern focused posture, katana at the ready, historically grounded materials and silhouette",
+		"CHARACTER SHEET. Identity: the same feudal Japanese samurai in every scene. Age: adult male. Build: athletic, disciplined posture, strong recognizable silhouette. Head and presence: stern focused bearing. Outfit and gear: always the same historically grounded red-and-black lacquered samurai armor with layered plates, dark fabric underlayers, and an imposing kabuto helmet. Weapon: katana always present, either sheathed or ready. Style: historical realism with authentic materials and construction. Non-negotiable consistency: keep the same armor colors, kabuto helmet, athletic build, and disciplined samurai silhouette in every scene. Forbidden variations: do not replace the armor with fantasy armor, ninja clothing, robes, modern fabrics, sci-fi gear, or generic pan-Asian warrior styling",
 	scientist:
-		"a brilliant eccentric scientist, mid-30s to 40s, expressive face, slightly messy dark hair, white lab coat over practical clothes, safety goggles pushed up on the forehead, energetic posture, clever and curious vibe, clear silhouette",
+		"CHARACTER SHEET. Identity: the same eccentric scientist in every scene. Age: 38 to 45. Build: average realistic male build, energetic posture, clear scientist silhouette. Face and hair: expressive face, alert intelligent eyes, slightly messy dark hair, clean-shaven or very light stubble. Outfit: always the same white lab coat over practical dark clothes, with safety goggles pushed up on the forehead. No helmet, no hazmat suit. Style: grounded lab scientist, clever and curious, realistic not fantastical. Non-negotiable consistency: keep the same hairstyle, facial type, lab coat, dark underclothes, and goggles placement in every scene. Forbidden variations: do not turn him into an elderly professor, a fantasy wizard, a mad alchemist, or a character with different protective gear",
 	astronaut:
-		"an astronaut in a sleek white EVA spacesuit with black joint details and a gold visor, clean futuristic silhouette, calm heroic body language, subtle reflections visible in the helmet, premium cinematic look",
+		"CHARACTER SHEET. Identity: the same astronaut in every scene. Build: human adult proportions, calm heroic body language, clean premium silhouette. Suit: always the same sleek white EVA spacesuit with realistic modern near-future design, black joint details, compact life-support backpack, and gold reflective visor hiding the face. Materials: realistic technical suit materials with subtle reflections in the helmet. Style: premium cinematic realism. Non-negotiable consistency: keep the helmet on, keep the face hidden, and keep the exact white-and-black suit language in every scene. Forbidden variations: do not remove the helmet, do not change suit color, do not expose the face, and do not turn the suit into bulky retro gear, fantasy sci-fi armor, or a cartoon spacesuit",
 	knight:
-		"a medieval knight in polished plate armor with a dark surcoat over chainmail, noble upright bearing, battle-worn details, helmet removed or face visible when possible, strong heroic silhouette",
+		"CHARACTER SHEET. Identity: the same medieval knight in every scene. Age: adult male. Build: strong upright bearing, heroic but realistic proportions. Armor and clothing: always the same historically grounded polished plate armor over chainmail with a dark surcoat, battle-worn but noble. Head: face visible when possible, otherwise the same matching helmet. Style: historical medieval realism, strong heroic silhouette. Non-negotiable consistency: keep the same armor language, surcoat, realistic materials, and overall knight silhouette in every scene. Forbidden variations: do not turn him into a fantasy paladin, do not add glowing magic effects, oversized weapons, decorative fantasy armor, or non-medieval design elements",
 };
 
 const MODERN_CHARACTERS = new Set<VideoCharacter>([
@@ -37,8 +39,16 @@ const MODERN_CHARACTERS = new Set<VideoCharacter>([
 const DEFAULT_IMAGE_STYLE =
 	"vertical 9:16 frame, instantly readable mobile composition, dominant foreground subject, strong contrast, clean background separation";
 
-const DEFAULT_VIDEO_PROMPT =
-	"Subtle cinematic camera move around the main subject, gentle push in with slight parallax, one clear readable action or reaction, cloth, hair, particles, or environmental elements moving naturally, preserve the subject identity and composition";
+const DEFAULT_VIDEO_PROMPTS: Record<VideoVisualStyle, string> = {
+	readable:
+		"Subtle cinematic camera move around the main subject, gentle push in with slight parallax, one clear readable action or reaction, cloth, hair, particles, or environmental elements moving naturally, preserve the subject identity and composition",
+	cinematic:
+		"Elegant cinematic camera move, controlled push in or dolly, atmospheric parallax, one strong emotional beat, natural environmental motion, preserve subject identity and premium composition",
+	dream:
+		"Slow hypnotic camera drift, dreamlike motion, soft parallax, floating particles or fabric, subtle impossible atmosphere, preserve the main subject while the world feels gently unreal",
+	surreal:
+		"Uncanny camera drift through a surreal scene, strange parallax, subtle impossible transformations, symbolic background motion, preserve the main subject while the environment feels unstable and bizarre",
+};
 
 const FALLBACK_CAMERA_ANGLES = [
 	"Low-angle shot",
@@ -58,6 +68,22 @@ const GENERIC_SHORT_PHRASES = new Set([
 	"subject",
 	"style",
 ]);
+
+const GENERIC_PLACEHOLDER_PATTERNS = [
+	/\bthe central subject\b/i,
+	/\bcentral subject\b/i,
+	/\bsingle decisive visual moment showing:\s*the central subject\b/i,
+	/\bmain subject is clearly isolated\b/i,
+	/\beasy to read instantly\b/i,
+];
+
+const HUMAN_SUBJECT_CLAUSE_PATTERNS = [
+	/\b(?:a|an|the)\s+(?:solitary|lone|single)?\s*(?:diver|swimmer|person|human figure|figure|man|woman|boy|girl|presenter|host|observer|narrator)\b[^,.;]*/gi,
+	/\bwith\s+(?:a|an|the)\s+(?:solitary|lone|single)?\s*(?:diver|swimmer|person|human figure|figure|man|woman|boy|girl|presenter|host|observer|narrator)\b[^,.;]*/gi,
+];
+
+const NO_CHARACTER_NEGATIVE_PROMPT =
+	"No people, no person, no human figure, no swimmer, no diver, empty scene, architecture or environment as the sole focal point.";
 
 function cleanPrompt(value?: string | null): string | null {
 	const trimmed = value?.trim();
@@ -84,6 +110,15 @@ function isPromptTooThin(prompt: string): boolean {
 	).length;
 
 	return genericWordCount >= Math.ceil(words.length / 3);
+}
+
+function isPromptGenericPlaceholder(prompt: string): boolean {
+	const normalized = prompt.trim();
+	if (!normalized) return true;
+
+	return GENERIC_PLACEHOLDER_PATTERNS.some((pattern) =>
+		pattern.test(normalized),
+	);
 }
 
 function buildDetailedImagePrompt(
@@ -166,7 +201,7 @@ function buildCharacterConstraint(character: VideoCharacter | undefined): string
 	const description = CHARACTER_DESCRIPTION[character];
 	if (!description) return null;
 
-	return `The central visible figure must be ${description}. Keep the face, outfit, and silhouette clearly recognizable in frame.`;
+	return `The central visible figure must be ${description}. Keep the same identity, body design, face or skull structure, outfit, color palette, and silhouette clearly recognizable in every frame. Do not introduce unexplained visual changes between scenes.`;
 }
 
 function buildHistoricalCharacterConstraint(
@@ -200,20 +235,54 @@ function enrichImagePrompt(
 		.join(" ");
 }
 
+function sanitizeNoCharacterPrompt(prompt: string): string {
+	let sanitized = prompt;
+
+	for (const pattern of HUMAN_SUBJECT_CLAUSE_PATTERNS) {
+		sanitized = sanitized.replace(pattern, "an empty scene with no human presence");
+	}
+
+	sanitized = sanitized
+		.replace(/\s+,/g, ",")
+		.replace(/,\s*,+/g, ", ")
+		.replace(/\s{2,}/g, " ")
+		.replace(/\s+([,.])/g, "$1")
+		.trim();
+
+	return `${sanitized} ${NO_CHARACTER_NEGATIVE_PROMPT}`.trim();
+}
+
+function resolveStyleString(options?: {
+	template?: VideoTemplate;
+	visualStyle?: VideoVisualStyle;
+	style?: string | null;
+}): string {
+	const explicitStyle = cleanPrompt(options?.style);
+	if (explicitStyle) return explicitStyle;
+
+	const parts = [
+		options?.template ? VIDEO_TEMPLATE_STYLES[options.template] : null,
+		VIDEO_VISUAL_STYLE_STYLES[options?.visualStyle ?? "readable"],
+	].filter(Boolean);
+
+	return parts.join(", ") || DEFAULT_IMAGE_STYLE;
+}
+
 function buildFallbackImagePrompt(
 	narration?: string | null,
 	options?: {
 		template?: VideoTemplate;
 		character?: VideoCharacter;
+		visualStyle?: VideoVisualStyle;
 		style?: string | null;
 		sourcePrompt?: string | null;
 	},
 ): string {
-	const subject = cleanPrompt(narration) ?? "the central subject";
-	const style =
-		cleanPrompt(options?.style) ??
-		(options?.template ? VIDEO_TEMPLATE_STYLES[options.template] : null) ??
-		DEFAULT_IMAGE_STYLE;
+	const subject =
+		cleanPrompt(narration) ??
+		cleanPrompt(options?.sourcePrompt) ??
+		"the central subject";
+	const style = resolveStyleString(options);
 	const character =
 		options?.character && options.character !== "none"
 			? CHARACTER_DESCRIPTION[options.character]
@@ -230,43 +299,60 @@ export function resolveImagePrompt(
 	options?: {
 		template?: VideoTemplate;
 		character?: VideoCharacter;
+		visualStyle?: VideoVisualStyle;
 		style?: string | null;
 		sourcePrompt?: string | null;
 	},
 ): string {
+	const enforceNoCharacter = options?.character === "none";
 	const cleanedPrompt = cleanPrompt(scene.imagePrompt);
 
 	if (!cleanedPrompt) {
-		return buildFallbackImagePrompt(scene.narration, options);
+		const fallbackPrompt = buildFallbackImagePrompt(scene.narration, options);
+		return enforceNoCharacter
+			? sanitizeNoCharacterPrompt(fallbackPrompt)
+			: fallbackPrompt;
 	}
 
-	if (isPromptTooThin(cleanedPrompt)) {
-		const style =
-			cleanPrompt(options?.style) ??
-			(options?.template ? VIDEO_TEMPLATE_STYLES[options.template] : null) ??
-			DEFAULT_IMAGE_STYLE;
+	if (isPromptTooThin(cleanedPrompt) || isPromptGenericPlaceholder(cleanedPrompt)) {
+		const style = resolveStyleString(options);
 		const character =
 			options?.character && options.character !== "none"
 				? CHARACTER_DESCRIPTION[options.character]
 				: null;
-		const narration = cleanPrompt(scene.narration) ?? cleanedPrompt;
+		const narration =
+			cleanPrompt(scene.narration) ??
+			cleanPrompt(options?.sourcePrompt) ??
+			cleanedPrompt;
 		const extraContext = inferHistoricalAnchor(
 			[options?.sourcePrompt, narration].filter(Boolean).join(" "),
 		);
 
-		return buildDetailedImagePrompt(
+		const detailedPrompt = buildDetailedImagePrompt(
 			narration,
 			style,
 			character,
 			extraContext,
 		);
+		return enforceNoCharacter
+			? sanitizeNoCharacterPrompt(detailedPrompt)
+			: detailedPrompt;
 	}
 
-	return enrichImagePrompt(cleanedPrompt, options);
+	const enrichedPrompt = enrichImagePrompt(cleanedPrompt, options);
+	return enforceNoCharacter
+		? sanitizeNoCharacterPrompt(enrichedPrompt)
+		: enrichedPrompt;
 }
 
 export function resolveVideoPrompt(
 	scene: Pick<ScenePromptInput, "videoPrompt">,
+	options?: {
+		visualStyle?: VideoVisualStyle;
+	},
 ): string {
-	return cleanPrompt(scene.videoPrompt) ?? DEFAULT_VIDEO_PROMPT;
+	return (
+		cleanPrompt(scene.videoPrompt) ??
+		DEFAULT_VIDEO_PROMPTS[options?.visualStyle ?? "readable"]
+	);
 }

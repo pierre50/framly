@@ -44,12 +44,7 @@ function stripAudioTrack(input: string, output: string): Promise<void> {
 	return new Promise((resolve, reject) => {
 		ffmpeg()
 			.input(input)
-			.outputOptions([
-				"-map 0:v:0",
-				"-c:v copy",
-				"-an",
-				"-movflags +faststart",
-			])
+			.outputOptions(["-map 0:v:0", "-c:v copy", "-an", "-movflags +faststart"])
 			.output(output)
 			.on("end", () => resolve())
 			.on("error", (err) => reject(err))
@@ -101,6 +96,61 @@ function concatClips(listFile: string, output: string): Promise<void> {
 	});
 }
 
+function attachBackgroundAudio(
+	videoInput: string,
+	ambienceInput: string,
+	output: string,
+): Promise<void> {
+	return new Promise((resolve, reject) => {
+		ffmpeg()
+			.input(videoInput)
+			.input(ambienceInput)
+			.inputOptions(["-stream_loop -1"])
+			.outputOptions([
+				"-map 0:v:0",
+				"-map 1:a:0",
+				"-c:v copy",
+				"-c:a aac",
+				"-filter:a volume=0.12",
+				"-shortest",
+				"-movflags +faststart",
+			])
+			.output(output)
+			.on("end", () => resolve())
+			.on("error", (err) => reject(err))
+			.run();
+	});
+}
+
+function mixBackgroundAudio(
+	videoInput: string,
+	ambienceInput: string,
+	output: string,
+): Promise<void> {
+	return new Promise((resolve, reject) => {
+		ffmpeg()
+			.input(videoInput)
+			.input(ambienceInput)
+			.inputOptions(["-stream_loop -1"])
+			.complexFilter([
+				"[1:a]volume=0.12[bg]",
+				"[0:a][bg]amix=inputs=2:duration=first:dropout_transition=2[mix]",
+			])
+			.outputOptions([
+				"-map 0:v:0",
+				"-map [mix]",
+				"-c:v copy",
+				"-c:a aac",
+				"-shortest",
+				"-movflags +faststart",
+			])
+			.output(output)
+			.on("end", () => resolve())
+			.on("error", (err) => reject(err))
+			.run();
+	});
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 export interface AssembleScene {
@@ -114,6 +164,7 @@ export async function assembleAndStore(
 	videoId: string,
 	userId: string,
 	scenes: AssembleScene[],
+	ambienceUrl: string | null = null,
 ): Promise<string> {
 	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), `framly-${videoId}-`));
 	const fakeMode = isFakeMode(fastify.config.FAKE_DATA);
@@ -197,12 +248,33 @@ export async function assembleAndStore(
 		await concatClips(listPath, outputPath);
 		fastify.log.info(`✅ FFmpeg concat done in ${Date.now() - ffmpegStart}ms`);
 
+		const hasNarration = scenes.some((scene) => !!scene.audioUrl);
+		const finalOutputPath =
+			ambienceUrl && scenes.length > 0
+				? path.join(tmpDir, "final_with_ambience.mp4")
+				: outputPath;
+
+		if (ambienceUrl) {
+			const ambiencePath = path.join(tmpDir, "ambience.mp3");
+			fastify.log.info("⬇️  Downloading ambience track...");
+			await downloadToTmp(ambienceUrl, ambiencePath);
+
+			fastify.log.info("🎵 Mixing ambience onto final video...");
+			const mixStart = Date.now();
+			if (hasNarration) {
+				await mixBackgroundAudio(outputPath, ambiencePath, finalOutputPath);
+			} else {
+				await attachBackgroundAudio(outputPath, ambiencePath, finalOutputPath);
+			}
+			fastify.log.info(`✅ Ambience mixed in ${Date.now() - mixStart}ms`);
+		}
+
 		// 7. Upload via stream — pas de readFile, RAM quasi nulle
 		const storagePath = `${userId}/${videoId}/final.mp4`;
 
 		const { error: uploadError } = await fastify.supabase.storage
 			.from("videos")
-			.upload(storagePath, createReadStream(outputPath), {
+			.upload(storagePath, createReadStream(finalOutputPath), {
 				contentType: "video/mp4",
 				upsert: true,
 				duplex: "half",

@@ -1,34 +1,68 @@
-import type { VideoTone } from "@framly/shared";
+import { fal } from "@fal-ai/client";
+import type { VideoLanguage, VideoTone } from "@framly/shared";
 import OpenAI from "openai";
 import type { SpeechCreateParams } from "openai/resources/audio/speech";
 
+export type AudioGenerationProvider = "fal" | "openai";
+
+const FAL_TTS_MODEL = "fal-ai/minimax/speech-2.8-hd";
+
+interface FalAudioFile {
+	url?: string;
+	content_type?: string;
+}
+
+interface FalTTSResponse {
+	audio?: FalAudioFile;
+}
+
+type FalLanguageBoost =
+	| "French"
+	| "English"
+	| "Spanish"
+	| "German"
+	| "Italian"
+	| "Portuguese"
+	| "auto";
+
 const TONE_VOICE: Record<VideoTone, SpeechCreateParams["voice"]> = {
-	humor: "alloy",
+	humor: "onyx",
 	serious: "onyx",
 	dramatic: "onyx",
 };
 
 const TONE_SPEED: Record<VideoTone, number> = {
-	humor: 1.15,
-	serious: 1.0,
-	dramatic: 0.9,
+	humor: 1.02,
+	serious: 0.98,
+	dramatic: 0.93,
 };
 
-const DEFAULT_VOICE: SpeechCreateParams["voice"] = "nova";
+const DEFAULT_VOICE: SpeechCreateParams["voice"] = "onyx";
 
 /**
  * Génère l'audio de narration d'une scène via OpenAI TTS.
  * Retourne un Buffer MP3 prêt à être uploadé.
  *
- * La voix est choisie selon le template vidéo pour cohérence audio/visuel.
- * Le speed à 1.15 + les pauses dans le texte (insérées par l'appelant)
- * créent le rythme staccato caractéristique des voix off TikTok/Reels.
+ * La voix est choisie selon le ton, mais on garde une base sobre et masculine
+ * pour éviter un rendu trop "cartoon" sur les formats narrator / host.
+ * Le rythme vient surtout des pauses et d'une vitesse légèrement contrôlée,
+ * pas d'un boost excessif qui rend le TTS artificiel.
  */
 export async function generateNarrationAudio(
 	narration: string,
 	apiKey: string,
 	tone?: VideoTone,
+	provider: AudioGenerationProvider = "openai",
+	language: VideoLanguage = "fr",
 ): Promise<Buffer> {
+	if (provider === "fal") {
+		return generateFalNarrationAudio(narration, apiKey, tone, language);
+	}
+
+	if (provider !== "openai") {
+		throw new Error(`Audio provider non supporte: ${provider}`);
+	}
+
 	const openai = new OpenAI({ apiKey });
 
 	const voice = (tone && TONE_VOICE[tone]) ?? DEFAULT_VOICE;
@@ -43,6 +77,48 @@ export async function generateNarrationAudio(
 		response_format: "mp3",
 		speed,
 	});
+
+	return Buffer.from(await response.arrayBuffer());
+}
+
+async function generateFalNarrationAudio(
+	narration: string,
+	apiKey: string,
+	tone?: VideoTone,
+	language: VideoLanguage = "fr",
+): Promise<Buffer> {
+	fal.config({ credentials: apiKey });
+
+	const formatted = formatForFalTTS(narration);
+	const result = await fal.subscribe(FAL_TTS_MODEL, {
+		input: {
+			prompt: formatted,
+			output_format: "url",
+			language_boost: mapFalLanguageBoost(language),
+			voice_setting: {
+				speed: tone ? TONE_SPEED[tone] : 1.1,
+				emotion: mapFalEmotion(tone),
+				pitch: -4,
+				english_normalization: language === "en",
+			},
+			voice_modify: {
+				pitch: -12,
+				timbre: -20,
+				intensity: tone === "dramatic" ? 10 : 0,
+			},
+		},
+	});
+
+	const output = result.data as FalTTSResponse;
+	const audioUrl = output.audio?.url;
+	if (!audioUrl) {
+		throw new Error("No audio URL returned by FAL");
+	}
+
+	const response = await fetch(audioUrl);
+	if (!response.ok) {
+		throw new Error(`Failed to fetch FAL audio: ${response.status}`);
+	}
 
 	return Buffer.from(await response.arrayBuffer());
 }
@@ -63,4 +139,40 @@ function formatForTTS(narration: string): string {
 			.replace(/!\s+/g, "!\n")
 			.trim()
 	);
+}
+
+function formatForFalTTS(narration: string): string {
+	return formatForTTS(narration)
+		.replace(/\n+/g, " <#0.25#> ")
+		.replace(/\s{2,}/g, " ")
+		.trim();
+}
+
+function mapFalEmotion(tone?: VideoTone):
+	| "happy"
+	| "sad"
+	| "angry"
+	| "fearful"
+	| "surprised"
+	| "neutral" {
+	switch (tone) {
+		case "humor":
+			return "happy";
+		case "dramatic":
+			return "fearful";
+		case "serious":
+		default:
+			return "neutral";
+	}
+}
+
+function mapFalLanguageBoost(language: VideoLanguage): FalLanguageBoost {
+	switch (language) {
+		case "fr":
+			return "French";
+		case "en":
+			return "English";
+		default:
+			return "auto";
+	}
 }

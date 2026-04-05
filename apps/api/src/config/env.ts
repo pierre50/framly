@@ -40,10 +40,29 @@ export const envSchema = {
 		COOKIE_SECRET: { type: "string" },
 		FAKE_DATA: { type: "string", default: "false" },
 		LOW_QUALITY: { type: "string", default: "false" },
+		TEXT_PROVIDER: {
+			type: "string",
+			enum: ["fal", "openai"],
+			default: "openai",
+		},
+		DECOMPOSE_PROVIDER: {
+			type: "string",
+			enum: ["fal", "openai"],
+		},
 		IMAGE_PROVIDER: {
 			type: "string",
 			enum: ["fal", "openai"],
 			default: "fal",
+		},
+		VIDEO_PROVIDER: {
+			type: "string",
+			enum: ["fal", "openai"],
+			default: "fal",
+		},
+		AUDIO_PROVIDER: {
+			type: "string",
+			enum: ["fal", "openai"],
+			default: "openai",
 		},
 		PEXELS_API_KEY: { type: "string", default: "" },
 		GOOGLE_CLIENT_ID: { type: "string" },

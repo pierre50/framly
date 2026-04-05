@@ -124,11 +124,17 @@ async function runAudioPhase(
 ) {
 	const { data: videoData } = await fastify.supabase
 		.from("videos")
-		.select("scenes, prompt, template, tone")
+		.select("scenes, prompt, template, tone, language, status, audio_mode")
 		.eq("id", videoId)
 		.single();
 
 	if (!videoData?.scenes) throw new Error("Scènes introuvables");
+	if ((videoData.audio_mode ?? "narration") === "none") {
+		if (videoData.status === "generating_audio") {
+			await setVideoStatus(fastify, videoId, "pending");
+		}
+		return;
+	}
 
 	const scenes = normalizeScenes(videoData.scenes);
 	const targetedSceneIds = sceneIds?.length ? new Set(sceneIds) : null;
@@ -159,6 +165,7 @@ async function runAudioPhase(
 				scene.narration,
 				scene.duration ?? 7,
 				{
+					language: videoData.language,
 					tone: videoData.tone,
 				},
 			);
@@ -308,7 +315,7 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 				duration: scene.duration ?? 7,
 				fakeData: fastify.config.FAKE_DATA,
 				videoPrompt: scene.videoPrompt,
-				provider: fastify.config.IMAGE_PROVIDER,
+				provider: fastify.config.VIDEO_PROVIDER,
 				openaiApiKey: fastify.config.OPENAI_API_KEY,
 				lowQuality: fastify.config.LOW_QUALITY === "true",
 			});
@@ -350,7 +357,7 @@ async function runVideoPhase(fastify: FastifyInstance, videoId: string) {
 				duration: scene.duration ?? 7,
 				fakeData: fastify.config.FAKE_DATA,
 				videoPrompt: scene.videoPrompt,
-				provider: fastify.config.IMAGE_PROVIDER,
+				provider: fastify.config.VIDEO_PROVIDER,
 				openaiApiKey: fastify.config.OPENAI_API_KEY,
 				lowQuality: fastify.config.LOW_QUALITY === "true",
 			});

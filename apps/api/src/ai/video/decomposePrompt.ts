@@ -1,15 +1,19 @@
 import { randomUUID } from "node:crypto";
+import { fal } from "@fal-ai/client";
 import {
 	VIDEO_TEMPLATE_STYLES,
+	VIDEO_VISUAL_STYLE_STYLES,
 	type DecomposedScene,
 	type SceneCountOption,
 	type TargetDurationOption,
+	type VideoAudioMode,
 	type VideoCharacter,
 	type VideoLanguage,
 	type VideoTemplate,
 	type VideoTone,
+	type VideoVisualStyle,
 } from "@framly/shared";
-import type OpenAI from "openai";
+import OpenAI from "openai";
 import { isFakeMode } from "./fakeMode";
 import { resolveImagePrompt, resolveVideoPrompt } from "../../services/video/scenePrompts";
 
@@ -17,6 +21,8 @@ interface DecomposeResult {
 	scenes: DecomposedScene[];
 	userError?: string;
 }
+
+export type TextGenerationProvider = "fal" | "openai";
 
 interface ParsedScene {
 	order?: number;
@@ -45,6 +51,12 @@ interface ParsedPlanScene {
 interface ParsedPlanResponse {
 	sceneCount?: number;
 	scenes?: ParsedPlanScene[];
+}
+
+interface FalAnyLLMResponse {
+	output?: string;
+	text?: string;
+	response?: string;
 }
 
 interface FakeSceneContent {
@@ -123,22 +135,39 @@ const LANGUAGE_INSTRUCTION: Record<VideoLanguage, string> = {
 	en: "Write narration, image prompts, and video prompts in English.",
 };
 
+const AUDIO_MODE_INSTRUCTION: Record<VideoAudioMode, string> = {
+	narration: `
+AUDIO MODE: NARRATION
+
+- The narration will be spoken aloud
+- Keep the wording natural, direct, and easy to voice
+- Favor short spoken sentences over literary prose
+`,
+	none: `
+AUDIO MODE: NO NARRATION
+
+- There will be no voice over
+- Still write scene narration text for structure and editing, but keep it concise
+- Favor visual beats, scene ideas, and short on-screen-text-friendly phrasing
+`,
+};
+
 const CHARACTER_DESCRIPTION: Record<VideoCharacter, string | null> = {
 	none: null,
 	everyman:
-		"a young modern male presenter, 25 to 35 years old, short dark hair, light stubble, expressive eyebrows, confident but relatable expression, wearing a dark charcoal hoodie under a clean fitted jacket, contemporary casual look, clearly readable silhouette",
+		"CHARACTER SHEET. Identity: the same modern male presenter in every scene. Age: 28 to 32. Build: average male build, realistic proportions, clean readable silhouette. Skin and face: light skin, oval face, brown eyes, thick dark eyebrows, short dark brown hair neatly trimmed, light stubble beard, confident but approachable expression. Outfit: always the same dark charcoal hoodie under a fitted matte dark jacket, no tie, no hat, no glasses, no jewelry. Style: contemporary casual presenter, grounded and realistic. Non-negotiable consistency: keep the same age, face, hair, facial hair, outfit, and body build in every scene. Forbidden variations: do not make him older, younger, bearded, clean-shaven, blond, bald, muscular, cartoonish, or dressed differently",
 	skeleton:
-		"an original stylized skeleton host, ivory bone structure, elongated skull, glowing cyan eyes, subtle grin, elegant dark green double-breasted blazer over a cream turtleneck, charismatic newsroom presence, non-horror look, clean recognizable silhouette",
+		"CHARACTER SHEET. Identity: the same stylized skeleton host in every scene. Body design: humanoid body made of transparent glass-like material, with clearly visible ivory bones inside the transparent body at all times. The chest, arms, hands, and torso remain translucent, while the internal skeleton stays readable and anatomically clean. Head: elongated skull, visible jaw structure, glowing cyan eye sockets, subtle confident grin. Outfit: always the same elegant dark green double-breasted blazer over a cream turtleneck. Style: charismatic editorial presenter, premium, clean, non-horror, non-gory. Non-negotiable consistency: the body must stay transparent and the bones must stay visible in every scene. Forbidden variations: do not render opaque skin, flesh, normal human anatomy, zombie flesh, monster features, gore, horror styling, or a plain uncovered skeleton without the signature outfit",
 	napoleon:
-		"Napoleon Bonaparte, compact silhouette, iconic dark military uniform with gold epaulettes, bicorne hat, pale face, sharp determined gaze, one hand poised near the coat, historically grounded and instantly recognizable",
+		"CHARACTER SHEET. Identity: Napoleon Bonaparte, instantly recognizable historical figure. Age: mature adult male. Build: compact stocky silhouette. Skin and face: pale skin, clean-shaven face, sharp focused gaze, dark hair mostly hidden under the hat. Outfit: always the same historically grounded dark imperial military coat with high collar and gold epaulettes, white breeches, and black bicorne hat. Signature pose cue: one hand near or inside the coat when appropriate. Style: historical realism, not fantasy. Non-negotiable consistency: keep the same compact build, facial type, bicorne, and imperial uniform in every scene. Forbidden variations: do not make him tall, modern, young-fashion, bearded, armored, helmeted, or dressed in fantasy military clothing",
 	samurai:
-		"a feudal Japanese samurai, athletic build, ornate red-and-black lacquered armor, imposing kabuto helmet, stern focused posture, katana at the ready, historically grounded materials and silhouette",
+		"CHARACTER SHEET. Identity: the same feudal Japanese samurai in every scene. Age: adult male. Build: athletic, disciplined posture, strong recognizable silhouette. Head and presence: stern focused bearing. Outfit and gear: always the same historically grounded red-and-black lacquered samurai armor with layered plates, dark fabric underlayers, and an imposing kabuto helmet. Weapon: katana always present, either sheathed or ready. Style: historical realism with authentic materials and construction. Non-negotiable consistency: keep the same armor colors, kabuto helmet, athletic build, and disciplined samurai silhouette in every scene. Forbidden variations: do not replace the armor with fantasy armor, ninja clothing, robes, modern fabrics, sci-fi gear, or generic pan-Asian warrior styling",
 	scientist:
-		"a brilliant eccentric scientist, mid-30s to 40s, expressive face, slightly messy dark hair, white lab coat over practical clothes, safety goggles pushed up on the forehead, energetic posture, clever and curious vibe, clear silhouette",
+		"CHARACTER SHEET. Identity: the same eccentric scientist in every scene. Age: 38 to 45. Build: average realistic male build, energetic posture, clear scientist silhouette. Face and hair: expressive face, alert intelligent eyes, slightly messy dark hair, clean-shaven or very light stubble. Outfit: always the same white lab coat over practical dark clothes, with safety goggles pushed up on the forehead. No helmet, no hazmat suit. Style: grounded lab scientist, clever and curious, realistic not fantastical. Non-negotiable consistency: keep the same hairstyle, facial type, lab coat, dark underclothes, and goggles placement in every scene. Forbidden variations: do not turn him into an elderly professor, a fantasy wizard, a mad alchemist, or a character with different protective gear",
 	astronaut:
-		"an astronaut in a sleek white EVA spacesuit with black joint details and a gold visor, clean futuristic silhouette, calm heroic body language, subtle reflections visible in the helmet, premium cinematic look",
+		"CHARACTER SHEET. Identity: the same astronaut in every scene. Build: human adult proportions, calm heroic body language, clean premium silhouette. Suit: always the same sleek white EVA spacesuit with realistic modern near-future design, black joint details, compact life-support backpack, and gold reflective visor hiding the face. Materials: realistic technical suit materials with subtle reflections in the helmet. Style: premium cinematic realism. Non-negotiable consistency: keep the helmet on, keep the face hidden, and keep the exact white-and-black suit language in every scene. Forbidden variations: do not remove the helmet, do not change suit color, do not expose the face, and do not turn the suit into bulky retro gear, fantasy sci-fi armor, or a cartoon spacesuit",
 	knight:
-		"a medieval knight in polished plate armor with a dark surcoat over chainmail, noble upright bearing, battle-worn details, helmet removed or face visible when possible, strong heroic silhouette",
+		"CHARACTER SHEET. Identity: the same medieval knight in every scene. Age: adult male. Build: strong upright bearing, heroic but realistic proportions. Armor and clothing: always the same historically grounded polished plate armor over chainmail with a dark surcoat, battle-worn but noble. Head: face visible when possible, otherwise the same matching helmet. Style: historical medieval realism, strong heroic silhouette. Non-negotiable consistency: keep the same armor language, surcoat, realistic materials, and overall knight silhouette in every scene. Forbidden variations: do not turn him into a fantasy paladin, do not add glowing magic effects, oversized weapons, decorative fantasy armor, or non-medieval design elements",
 };
 
 const MODERN_CHARACTERS = new Set<VideoCharacter>(["everyman", "scientist", "astronaut"]);
@@ -190,7 +219,7 @@ function buildCharacterInstruction(
 	tone: VideoTone,
 ): string {
 	if (!characterDesc) {
-		return "Each scene must have a strong visual subject.";
+		return 'NO CENTRAL CHARACTER: each scene must still have a strong visual subject, but do NOT introduce a human, person, presenter, swimmer, diver, silhouette, or figure as the main focus. Prefer architecture, objects, landscapes, symbols, or empty liminal space as the dominant focal point.';
 	}
 
 	const historicalTopic = isHistoricalTopic(prompt);
@@ -201,7 +230,7 @@ function buildCharacterInstruction(
 		return `CENTRAL CHARACTER: "${characterDesc}" must stay visually consistent in every scene, but must NOT appear as a literal person inside the historical event. Use them as a present-day narrator or observer in the foreground, while the historical world appears through maps, visions, murals, reflections, miniatures, projections, or reconstructed tableaux behind them.`;
 	}
 
-	return `CENTRAL CHARACTER: "${characterDesc}" must be active in every scene and remain visually consistent from scene to scene. Keep the same identity, outfit, and silhouette unless the script explicitly requires a change.`;
+	return `CENTRAL CHARACTER: "${characterDesc}" must be active in every scene and remain visually consistent from scene to scene. Keep the same identity, body design, face or skull structure, outfit, color palette, and silhouette unless the script explicitly requires a change. Do not invent unexplained visual variations.`;
 }
 
 const NARRATION_FEW_SHOT = `
@@ -235,6 +264,8 @@ Punchline:
 - "Static shot, subject turns away"
 - "Slow zoom out revealing absurd context"
 `;
+
+const FAL_TEXT_MODEL = "anthropic/claude-3.5-sonnet";
 
 function resolveScenePlan(
 	targetDurationSeconds?: TargetDurationOption,
@@ -462,7 +493,9 @@ async function planScenesWithAI(params: {
 	toneInstruction: string;
 	targetDurationSeconds?: TargetDurationOption;
 	sceneCount?: SceneCountOption;
-	openai: OpenAI;
+	provider: TextGenerationProvider;
+	openaiApiKey?: string;
+	falApiKey?: string;
 }): Promise<ParsedPlanResponse | null> {
 	const {
 		prompt,
@@ -470,21 +503,16 @@ async function planScenesWithAI(params: {
 		toneInstruction,
 		targetDurationSeconds,
 		sceneCount,
-		openai,
+		provider,
+		openaiApiKey,
+		falApiKey,
 	} = params;
 
 	const durationInstruction = targetDurationSeconds
 		? `Target total duration: ${targetDurationSeconds} seconds.`
 		: `Target scene count: ${sceneCount ?? 4} scenes.`;
 
-	const response = await openai.chat.completions.create({
-		model: "gpt-4o",
-		temperature: 0.7,
-		response_format: { type: "json_object" },
-		messages: [
-			{
-				role: "system",
-				content: `You are a short-form video narrative planner for TikTok/Reels.
+	const systemPrompt = `You are a short-form video narrative planner for TikTok/Reels.
 
 ${languageInstruction}
 ${toneInstruction}
@@ -510,42 +538,141 @@ OUTPUT:
     ]
   }
 - goal must describe what that scene is for, not the full narration
-- Keep goals concise and specific`,
-			},
-			{
-				role: "user",
-				content: `${durationInstruction}
+- Keep goals concise and specific`;
+	const userPrompt = `${durationInstruction}
 
-Topic: ${prompt}`,
-			},
-		],
+Topic: ${prompt}`;
+	const raw = await generateJsonText({
+		systemPrompt,
+		userPrompt,
+		provider,
+		openaiApiKey,
+		falApiKey,
+		temperature: 0.7,
 	});
-
-	const raw = response.choices[0]?.message?.content;
 	if (!raw) return null;
 
 	try {
-		return JSON.parse(raw) as ParsedPlanResponse;
+		return parseJson<ParsedPlanResponse>(raw);
 	} catch {
 		return null;
 	}
 }
 
-export async function decomposePrompt(
-	prompt: string,
-	template: VideoTemplate,
-	sceneCount: SceneCountOption | undefined,
-	targetDurationSeconds: TargetDurationOption | undefined,
-	language: VideoLanguage,
-	character: VideoCharacter,
-	tone: VideoTone,
-	openai: OpenAI,
-	fakeData?: string,
-): Promise<DecomposeResult> {
-	const style = VIDEO_TEMPLATE_STYLES[template];
+function extractJsonBlock(raw: string): string {
+	const trimmed = raw.trim();
+	const fencedMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+	if (fencedMatch?.[1]) {
+		return fencedMatch[1].trim();
+	}
+
+	const firstBrace = trimmed.indexOf("{");
+	const lastBrace = trimmed.lastIndexOf("}");
+	if (firstBrace >= 0 && lastBrace > firstBrace) {
+		return trimmed.slice(firstBrace, lastBrace + 1);
+	}
+
+	return trimmed;
+}
+
+function parseJson<T>(raw: string): T {
+	return JSON.parse(extractJsonBlock(raw)) as T;
+}
+
+async function generateJsonText(params: {
+	systemPrompt: string;
+	userPrompt: string;
+	provider: TextGenerationProvider;
+	openaiApiKey?: string;
+	falApiKey?: string;
+	temperature: number;
+}): Promise<string | null> {
+	const {
+		systemPrompt,
+		userPrompt,
+		provider,
+		openaiApiKey,
+		falApiKey,
+		temperature,
+	} = params;
+
+	if (provider === "fal") {
+		if (!falApiKey) {
+			throw new Error("FAL_KEY manquante pour la décomposition des scènes");
+		}
+
+		fal.config({ credentials: falApiKey });
+		const result = await fal.subscribe("fal-ai/any-llm", {
+			input: {
+				model: FAL_TEXT_MODEL,
+				prompt: `${systemPrompt}\n\nUSER REQUEST:\n${userPrompt}`,
+				temperature,
+			},
+		});
+
+		const output = result.data as FalAnyLLMResponse;
+		return output.output ?? output.text ?? output.response ?? null;
+	}
+
+	if (!openaiApiKey) {
+		throw new Error("OPENAI_API_KEY manquante pour la décomposition des scènes");
+	}
+
+	const openai = new OpenAI({ apiKey: openaiApiKey });
+	const response = await openai.chat.completions.create({
+		model: "gpt-4o",
+		temperature,
+		response_format: { type: "json_object" },
+		messages: [
+			{ role: "system", content: systemPrompt },
+			{ role: "user", content: userPrompt },
+		],
+	});
+
+	return response.choices[0]?.message?.content ?? null;
+}
+
+interface DecomposePromptOptions {
+	prompt: string;
+	template: VideoTemplate;
+	sceneCount?: SceneCountOption;
+	targetDurationSeconds?: TargetDurationOption;
+	language: VideoLanguage;
+	character: VideoCharacter;
+	tone: VideoTone;
+	visualStyle: VideoVisualStyle;
+	audioMode: VideoAudioMode;
+	provider: TextGenerationProvider;
+	openaiApiKey?: string;
+	falApiKey?: string;
+	fakeData?: string;
+}
+
+export async function decomposePrompt({
+	prompt,
+	template,
+	sceneCount,
+	targetDurationSeconds,
+	language,
+	character,
+	tone,
+	visualStyle,
+	audioMode,
+	provider,
+	openaiApiKey,
+	falApiKey,
+	fakeData,
+}: DecomposePromptOptions): Promise<DecomposeResult> {
+	const style = [
+		VIDEO_TEMPLATE_STYLES[template],
+		VIDEO_VISUAL_STYLE_STYLES[visualStyle],
+	]
+		.filter(Boolean)
+		.join(", ");
 	const langInstruction = LANGUAGE_INSTRUCTION[language];
 	const characterDesc = CHARACTER_DESCRIPTION[character];
 	const toneInstruction = TONE_INSTRUCTION[tone];
+	const audioModeInstruction = AUDIO_MODE_INSTRUCTION[audioMode];
 	const fallbackPlan = resolveScenePlan(targetDurationSeconds, sceneCount);
 	const characterInstruction = buildCharacterInstruction(
 		prompt,
@@ -571,7 +698,9 @@ export async function decomposePrompt(
 		toneInstruction,
 		targetDurationSeconds,
 		sceneCount,
-		openai,
+		provider,
+		openaiApiKey,
+		falApiKey,
 	});
 	const plannedScenes = normalizePlannedScenes(
 		aiPlan,
@@ -593,6 +722,8 @@ VISUAL STYLE: ${style}
 ${langInstruction}
 
 ${toneInstruction}
+
+${audioModeInstruction}
 
 ${characterInstruction}
 
@@ -677,25 +808,19 @@ OUTPUT RULES:
 
 Return JSON with ${resolvedSceneCount} scenes.`;
 
-	const response = await openai.chat.completions.create({
-		model: "gpt-4o",
+	const raw = await generateJsonText({
+		systemPrompt,
+		userPrompt: `Prompt: ${prompt}`,
+		provider,
+		openaiApiKey,
+		falApiKey,
 		temperature: 0.9,
-		response_format: { type: "json_object" },
-		messages: [
-			{ role: "system", content: systemPrompt },
-			{
-				role: "user",
-				content: `Prompt: ${prompt}`,
-			},
-		],
 	});
-
-	const raw = response.choices[0]?.message?.content;
 	if (!raw) return { scenes: [], userError: "No response" };
 
 	let parsed: ParsedDecomposeResponse;
 	try {
-		parsed = JSON.parse(raw) as ParsedDecomposeResponse;
+		parsed = parseJson<ParsedDecomposeResponse>(raw);
 	} catch {
 		return { scenes: [], userError: "Invalid JSON" };
 	}
@@ -718,11 +843,11 @@ Return JSON with ${resolvedSceneCount} scenes.`;
 					narration,
 					imagePrompt: s?.imagePrompt,
 				},
-				{ style, character, sourcePrompt: prompt },
+				{ style, character, visualStyle, sourcePrompt: prompt },
 			),
 			videoPrompt: resolveVideoPrompt({
 				videoPrompt: s?.videoPrompt,
-			}),
+			}, { visualStyle }),
 			duration,
 		};
 	});

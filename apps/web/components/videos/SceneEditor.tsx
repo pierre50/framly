@@ -2,7 +2,7 @@
 
 import type { DecomposedScene } from "@framly/shared";
 import { SCENE_DURATION_OPTIONS } from "@framly/shared";
-import { Loader2, Mic, Pause, Play, X } from "lucide-react";
+import { FileText, Loader2, Mic, Pause, Play, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
@@ -20,6 +20,9 @@ interface SceneEditorProps {
 	readOnly?: boolean;
 	showAudioControls?: boolean;
 	disableAudioGeneration?: boolean;
+	emptyStateLabel?: string;
+	textPlaceholder?: string;
+	helperText?: string;
 	onChange: (updated: DecomposedScene) => void;
 	onGenerateAudio: () => void;
 }
@@ -31,6 +34,9 @@ export function SceneEditor({
 	readOnly = false,
 	showAudioControls = true,
 	disableAudioGeneration = false,
+	emptyStateLabel = "Validation du script",
+	textPlaceholder = "Texte de narration…",
+	helperText,
 	onChange,
 	onGenerateAudio,
 }: SceneEditorProps) {
@@ -69,7 +75,13 @@ export function SceneEditor({
 
 	return (
 		<SceneCardFrame
-			tone={isGeneratingAudio ? "active" : hasAudio ? "success" : "default"}
+			tone={
+				showAudioControls && isGeneratingAudio
+					? "active"
+					: showAudioControls && hasAudio
+						? "success"
+						: "default"
+			}
 			thumbnail={
 				<SceneThumbnailPanel>
 					{showAudioControls && hasAudio ? (
@@ -115,9 +127,9 @@ export function SceneEditor({
 						</button>
 					) : (
 						<div className="flex h-full w-full flex-col items-center justify-center gap-2 px-2 text-center text-muted-foreground">
-							<Mic className="h-5 w-5" />
+							<FileText className="h-5 w-5" />
 							<Typography variant="xs" color="muted" className="leading-tight">
-								Validation du script
+								{emptyStateLabel}
 							</Typography>
 						</div>
 					)}
@@ -166,9 +178,13 @@ export function SceneEditor({
 				onChange={(e) => handleNarrationChange(e.target.value)}
 				disabled={readOnly}
 				className="min-h-20 resize-none text-sm"
-				placeholder="Texte de narration…"
+				placeholder={textPlaceholder}
 			/>
-			{hasAudio ? (
+			{helperText ? (
+				<Typography variant="xs" color="muted" className="mt-3">
+					{helperText}
+				</Typography>
+			) : hasAudio ? (
 				<Typography variant="xs" color="muted" className="mt-3">
 					Clique sur le bouton audio à gauche pour écouter la voix générée.
 				</Typography>

@@ -25,7 +25,11 @@ interface EnvConfig {
 	COOKIE_SECRET: string;
 	FAKE_DATA: string;
 	LOW_QUALITY: string;
+	TEXT_PROVIDER: "fal" | "openai";
+	DECOMPOSE_PROVIDER: "fal" | "openai";
 	IMAGE_PROVIDER: "fal" | "openai";
+	VIDEO_PROVIDER: "fal" | "openai";
+	AUDIO_PROVIDER: "fal" | "openai";
 	PEXELS_API_KEY: string;
 	GOOGLE_CLIENT_ID: string;
 	GOOGLE_CLIENT_SECRET: string;

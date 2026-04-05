@@ -1,11 +1,15 @@
 "use client";
 
-import type { TargetDurationOption, VideoCharacter, VideoTone } from "@framly/shared";
+import type {
+	TargetDurationOption,
+	VideoCharacter,
+	VideoTone,
+} from "@framly/shared";
 import { useSearchParams } from "next/navigation";
 import { useCreateVideo } from "@/components/dashboard/hooks/useCreateVideo";
 import {
-	type VideoSetupValues,
 	VideoSetupForm,
+	type VideoSetupValues,
 } from "@/components/videos/VideoSetupForm";
 
 export default function NewVideoPage() {
@@ -15,11 +19,17 @@ export default function NewVideoPage() {
 	const isLoading = isCreating;
 	const initialValues: VideoSetupValues = {
 		prompt: searchParams.get("prompt") ?? "",
-		template: (searchParams.get("template") as VideoSetupValues["template"]) ?? "educatif",
+		template:
+			(searchParams.get("template") as VideoSetupValues["template"]) ??
+			"educatif",
 		targetDurationSeconds: 30 as TargetDurationOption,
 		language: "fr",
 		character: "none" as VideoCharacter,
 		tone: "humor" as VideoTone,
+		visualStyle: "readable",
+		audioMode: "narration",
+		subtitleEnabled: false,
+		ambienceTrackId: null,
 	};
 
 	async function handleCreateVideo(values: VideoSetupValues) {
@@ -30,6 +40,10 @@ export default function NewVideoPage() {
 			language: values.language,
 			character: values.character,
 			tone: values.tone,
+			visualStyle: values.visualStyle,
+			audioMode: values.audioMode,
+			subtitleEnabled: values.subtitleEnabled,
+			ambienceTrackId: values.ambienceTrackId,
 		});
 	}
 

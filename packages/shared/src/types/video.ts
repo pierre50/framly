@@ -1,5 +1,7 @@
 export type VideoTemplate = "educatif" | "cinema" | "anime";
 export type VideoTone = "humor" | "serious" | "dramatic";
+export type VideoVisualStyle = "readable" | "cinematic" | "dream" | "surreal";
+export type VideoAudioMode = "narration" | "none";
 
 export type VideoCharacter =
 	| "none"
@@ -63,6 +65,10 @@ export interface Video {
 	language: VideoLanguage;
 	character: VideoCharacter;
 	tone: VideoTone;
+	visualStyle: VideoVisualStyle;
+	audioMode: VideoAudioMode;
+	subtitleEnabled: boolean;
+	ambienceTrackId: string | null;
 	sceneCount: SceneCountOption;
 	targetDurationSeconds?: TargetDurationOption;
 	prompt: string;
@@ -95,6 +101,10 @@ export interface DecomposeVideoBody {
 	language: VideoLanguage;
 	character: VideoCharacter;
 	tone: VideoTone;
+	visualStyle?: VideoVisualStyle;
+	audioMode?: VideoAudioMode;
+	subtitleEnabled?: boolean;
+	ambienceTrackId?: string | null;
 }
 
 export interface CreateVideoBody {
@@ -104,7 +114,11 @@ export interface CreateVideoBody {
 	character: VideoCharacter;
 	scenes: DecomposedScene[];
 	tone: VideoTone;
+	visualStyle?: VideoVisualStyle;
+	audioMode?: VideoAudioMode;
 	targetDurationSeconds?: TargetDurationOption;
+	subtitleEnabled?: boolean;
+	ambienceTrackId?: string | null;
 }
 
 export interface UpdateVideoLastVisitedStepBody {

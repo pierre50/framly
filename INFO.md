@@ -1,246 +1,349 @@
-# Framly — AI Short Video Studio
+# Framly - Etat actuel de l'app
 
 ## TL;DR
-Framly est un studio de generation de videos courtes par IA.
+Framly est aujourd'hui un studio SaaS de generation de videos courtes par IA.
 
-L'utilisateur decrit une idee, choisit un style visuel, un nombre de scenes et un personnage central, puis l'app genere:
-- un decoupage en scenes
-- une voix off par scene
-- une image par scene
-- une video animee par scene
-- un assemblage final en MP4
+Le produit vivant dans le code n'est plus un prototype flou: le coeur video est bien en place, avec:
+- onboarding public et marketing alignes sur la video
+- auth + dashboard utilisateur
+- creation d'un projet video depuis un prompt
+- decoupage en scenes
+- generation ou non de narration
+- generation d'images
+- generation de clips video
+- assemblage final en MP4
+- polling, reprise du wizard, regeneration scene par scene et annulation des jobs
 
-Le repo est en transition: une partie du code et du wording provient encore d'un ancien projet "analyse de devis travaux". Le produit vivant dans l'app aujourd'hui est bien le generateur de videos.
+`INFO.md` ci-dessous decrit l'etat reel du repo au 2026-04-05.
 
 ---
 
 ## Produit actuel
 
-### Parcours utilisateur principal
-1. L'utilisateur ouvre `/videos/new`
-2. Il saisit un prompt
-3. Il choisit:
-   - un template visuel: `educatif`, `cinema`, `anime`
-   - un nombre de scenes: `3` a `7`
-   - une langue de voix off: `fr` aujourd'hui, `en` affiche "Bientot"
-   - un personnage central optionnel
-4. L'app decompose le sujet en scenes
-5. L'utilisateur peut revoir et ajuster les scenes
-6. L'app genere l'audio
-7. L'app genere les images
-8. L'app genere les clips video
-9. L'app assemble le rendu final
-
 ### Proposition de valeur
-- Transformer un prompt en video courte prete a partager
-- Accelerer la creation de contenu vertical
-- Offrir un pipeline semi-guide plutot qu'un monolithe opaque
+Transformer une idee en video courte prete a partager.
 
-### Etat du scope
-Le coeur du studio video est deja present:
-- dashboard video
-- creation d'un projet video
-- decomposition en scenes
-- generation audio
-- generation image
-- generation video
-- assemblage final
-- polling d'avancement
+Le flow principal:
+1. l'utilisateur ouvre `/videos/new`
+2. il decrit son sujet
+3. il choisit des presets de direction creative
+4. Framly genere les scenes
+5. l'utilisateur ajuste si besoin
+6. il lance les etapes suivantes manuellement
+7. Framly produit les assets puis assemble la video finale
 
-Le marketing public et certaines constantes metier ne sont pas encore reelignes avec ce produit.
+### Ce que l'utilisateur peut configurer aujourd'hui
+- template: `educatif`, `cinema`, `anime`
+- duree cible: `15`, `30`, `45`, `60` secondes
+- personnage central: `none`, `everyman`, `skeleton`, `napoleon`, `samurai`, `scientist`, `astronaut`, `knight`
+- ton: `humor`, `serious`, `dramatic`
+- style visuel: `readable`, `cinematic`, `dream`, `surreal`
+- mode audio: `narration` ou `none`
+- piste d'ambiance optionnelle: preset musical choisi avant generation, puis reutilise a l'assemblage final
+- langue: `fr` active, `en` affiche encore "Bientot" dans l'UI
+- sous-titres: toggle stocke en base, mais pas encore de pipeline visible de sous-titrage dans l'assemblage
+
+### Parcours video reel dans l'UI
+Le wizard video n'est plus seulement "prompt -> magie noire". Il est semi-guide:
+
+1. `Prompt`
+2. `Scenes`
+3. `Images`
+4. `Videos`
+5. `Assemblage`
+
+Important:
+- si `audioMode = narration`, la revue des scenes inclut la generation et la validation des voix
+- si `audioMode = none`, l'utilisateur saute de fait la narration et passe directement aux images
+- les etapes aval sont lancees explicitement par l'utilisateur
+- l'app memorise la derniere etape visitee pour reprendre un projet
 
 ---
 
-## Architecture produit
+## Surface produit
 
 ### Frontend
 - `apps/web`
 - Next.js App Router
-- dashboard authentifie pour creer, suivre et relancer les generations
+- auth guard global + providers utilisateur/videos
 
-Pages importantes:
+Pages majeures:
+- `apps/web/app/(marketing)/page.tsx`
+- `apps/web/app/(auth)/login/page.tsx`
 - `apps/web/app/(authenticated)/dashboard/page.tsx`
 - `apps/web/app/(authenticated)/videos/new/page.tsx`
 - `apps/web/app/(authenticated)/videos/[id]/page.tsx`
+- `apps/web/app/(authenticated)/videos/(list)/page.tsx`
+- `apps/web/app/(authenticated)/settings/page.tsx`
+- `apps/web/app/(authenticated)/settings/pricing/page.tsx`
+- `apps/web/app/(authenticated)/support/page.tsx`
 
 ### Backend
 - `apps/api`
 - Fastify
-- orchestration des generations, billing, contact, auth et jobs
+- routes auth, profiles, billing, contact, videos
+- orchestration des jobs video via queue
 
-### Shared package
+Entrees utiles:
+- `apps/api/src/routes/api.ts`
+- `apps/api/src/routes/video/video.routes.ts`
+- `apps/api/src/services/video/video.service.ts`
+- `apps/api/src/services/jobs/videoWorker.ts`
+
+### Shared
 - `packages/shared`
-- types, constantes, meta templates et statuts des videos/scenes
+- types video, constantes UI, pricing, storage keys
 
-Fichiers utiles:
+Fichiers centraux:
 - `packages/shared/src/types/video.ts`
 - `packages/shared/src/constants/video.ts`
+- `packages/shared/src/constants/pricing.ts`
 
 ---
 
-## Pipeline reel dans le code
+## Pipeline video reel
 
 ### 1. Decomposition
-Le prompt utilisateur est transforme en scenes structurees.
+Le prompt est envoye a OpenAI pour produire des scenes structurees.
 
 Chaque scene contient notamment:
 - `id`
 - `order`
 - `narration`
 - `imagePrompt`
+- `videoPrompt`
 - `duration`
 
-### 2. Generation audio
-Chaque scene passe par une phase de narration audio.
+Points notables:
+- la decomposition tient compte du template, du ton, du style visuel, du personnage, de la langue et du mode audio
+- la duree totale cible influence le plan des scenes
+- le prompt engineering pousse des narrations concretes, visuelles et compatibles short-form
 
-Le pipeline stocke aussi:
-- la duree audio
-- un statut d'ajustement de narration
-- le nombre de tentatives d'ajustement
+Implementation:
+- `apps/api/src/ai/video/decomposePrompt.ts`
+- `apps/api/src/services/video/scenePrompts.ts`
 
-Indices dans le code:
-- `apps/api/src/services/jobs/videoWorker.ts`
+### 2. Voix / narration
+Quand le mode audio est `narration`, chaque scene peut generer une voix off.
+
+Le systeme stocke aussi:
+- `audioUrl`
+- `audioDurationSeconds`
+- `narrationFitStatus`
+- `narrationFitAttempts`
+
+L'utilisateur peut:
+- generer une voix scene par scene
+- lancer toutes les voix manquantes
+- relire et corriger la narration avant de continuer
+
+Implementation:
+- `apps/api/src/services/video/audio.service.ts`
 - `apps/api/src/services/video/narrationCalibration.service.ts`
+- `apps/api/src/services/jobs/videoWorker.ts`
 
-### 3. Generation image
-Les images sont generees scene par scene via Fal.
+### 3. Images
+Chaque scene produit une image verticale a partir de son prompt image enrichi.
 
-Implementation reperee:
+Le pipeline:
+- applique les styles template + visual style
+- garde une coherence de personnage quand un personnage central est choisi
+- gere aussi des contraintes historiques pour certains prompts
+
+Implementation:
 - `apps/api/src/ai/video/generateImage.ts`
-- modele: `fal-ai/flux/schnell`
+- `apps/api/src/services/video/scenePrompts.ts`
 
-### 4. Generation video
-Les clips sont generes a partir des images.
+### 4. Videos
+Chaque image sert de base a un clip video par scene.
 
-Implementation reperee:
+L'utilisateur peut:
+- regenerer un clip scene par scene
+- modifier le `videoPrompt`
+- lancer toutes les videos manquantes
+
+Implementation:
 - `apps/api/src/ai/video/generateVideo.ts`
-- modeles Kling via Fal
-- mode HQ/LQ selon configuration
+- `apps/api/src/services/video/video.service.ts`
+- `apps/api/src/services/jobs/videoWorker.ts`
 
 ### 5. Assemblage final
-Les clips sont concatenees puis stockes.
+Les clips sont telecharges, normalises si besoin, mutes, re-sync avec la narration, puis concatenes.
 
-Implementation reperee:
+Le service:
+- supprime l'audio source des clips
+- remixe uniquement la narration sur chaque scene quand elle existe
+- peut ajouter une piste d'ambiance de fond en boucle sur le rendu final
+- mixe cette ambience sous la narration quand il y a une voix off, ou l'attache seule sinon
+- concatene le tout en MP4
+- stocke le rendu final dans Supabase Storage
+
+Implementation:
 - `apps/api/src/services/video/assemble.service.ts`
-- FFmpeg utilise pour le rendu final
 
-### 6. Suivi de progression
-Le front suit les phases via polling et expose des etapes visibles:
-- Prompt
-- Scenes
-- Voix
-- Images
-- Videos
-- Assemblage
+### 6. Polling et reprise
+Le front poll toutes les 2 secondes tant qu'une generation active est detectee.
 
-Source:
-- `packages/shared/src/constants/video.ts`
+Le wizard sait:
+- reprendre la derniere etape atteinte
+- borner l'acces aux etapes deblocables
+- persister `lastVisitedStep`
+- basculer automatiquement vers la video finale quand l'assemblage est termine
 
----
-
-## Modeles et options exposees
-
-### Templates visuels
-- `educatif`
-- `cinema`
-- `anime`
-
-### Personnages
-- `none`
-- `everyman`
-- `skeleton`
-- `napoleon`
-- `samurai`
-- `scientist`
-- `astronaut`
-- `knight`
-
-### Langues
-- `fr`: active
-- `en`: prefiguree cote UI, pas encore active dans l'experience
-
----
-
-## Etat de la monetisation
-
-Le repo contient encore un systeme de plans et de wording herites de l'ancien produit:
-- `FREE_PLAN`
-- `SUBSCRIPTION_PLANS`
-- compteurs d'"analyses"
-
-Exemple:
-- `packages/shared/src/constants/pricing.ts`
-- `apps/web/app/(authenticated)/settings/pricing/page.tsx`
-
-Conclusion:
-- le produit video est la vraie direction
-- la monetisation et le wording pricing ne sont pas encore re-alignes
-- il faut migrer la notion "analyses" vers une notion video/credits/plans adaptee
-
----
-
-## Points de dette / incoherences actuelles
-
-### 1. Branding et metadata encore faux
-Le layout principal parle encore d'"expertise et comparaison de devis travaux".
-
-Exemple:
-- `apps/web/app/layout.tsx`
-
-### 2. Landing marketing obsolete
-Le dossier `apps/web/components/marketing` reste centre sur l'ancien use case travaux/devis.
-
-### 3. Package shared hybride
-`packages/shared/src/types.ts` exporte encore a la fois:
-- des types d'analyses travaux
-- des types videos
-
-### 4. Pricing non migre
-La structure de pricing parle encore d'analyses restantes et d'offre Pro liee a l'ancien produit.
-
----
-
-## Definition pratique du projet
-
-Si quelqu'un reprend ce repo aujourd'hui, il faut le comprendre comme ceci:
-
-"Framly est un outil SaaS de creation de videos courtes par IA. Le coeur fonctionnel du studio video existe deja. Le travail prioritaire n'est pas de reinventer le pipeline, mais de finir la migration produit: wording, marketing, pricing, metadata, et suppression du legacy 'devis travaux'."
-
----
-
-## Priorites recommandees
-
-### P0
-- mettre a jour le branding global
-- remplacer la landing marketing par une landing video
-- corriger metadata, titres SEO et pages publiques
-
-### P1
-- re-aligner le pricing avec le produit video
-- renommer les concepts "analyse", "plan", "remaining" quand ils ne correspondent plus
-- verifier les flows auth/signup pour qu'ils pointent vers le studio video
-
-### P2
-- nettoyer `packages/shared` pour separer ou supprimer le legacy non utilise
-- unifier les textes UI autour du vocabulaire video
-
----
-
-## Fichiers d'entree utiles
-
-Pour comprendre vite le projet:
-- `apps/web/app/(authenticated)/dashboard/page.tsx`
-- `apps/web/app/(authenticated)/videos/new/page.tsx`
+Implementation:
+- `apps/web/hooks/useVideoPolling.ts`
 - `apps/web/app/(authenticated)/videos/[id]/page.tsx`
-- `apps/api/src/services/jobs/videoWorker.ts`
-- `apps/api/src/services/video/video.service.ts`
-- `apps/api/src/services/video/assemble.service.ts`
-- `packages/shared/src/types/video.ts`
-- `packages/shared/src/constants/video.ts`
+- `supabase/migrations/20260405170000_add_last_visited_step_to_videos.sql`
 
-Pour reperer le legacy a migrer:
+### 7. Annulation et reprise partielle
+Le produit gere maintenant l'annulation des generations en cours.
+
+Le systeme sait:
+- marquer une demande d'annulation
+- reconstruire un etat coherent selon la phase atteinte
+- conserver les scenes deja generees quand c'est possible
+
+Implementation:
+- `apps/api/src/services/video/generationCancellation.ts`
+- `apps/api/src/services/video/video.service.ts`
+- `apps/api/src/routes/video/video.routes.ts`
+
+---
+
+## Etats et donnees importantes
+
+### Statuts video
+- `pending`
+- `generating_audio`
+- `audio_ready`
+- `generating_images`
+- `images_ready`
+- `generating_videos`
+- `videos_ready`
+- `assembling`
+- `done`
+- `error`
+
+### Statuts scene
+- `pending`
+- `generating_audio`
+- `generating_image`
+- `generating_video`
+- `done`
+- `error`
+
+### Champs video ajoutes ou consolides recemment
+- `targetDurationSeconds`
+- `lastVisitedStep`
+- `tone`
+- `visualStyle`
+- `audioMode`
+- `subtitleEnabled`
+- `ambienceTrackId`
+
+Migrations correspondantes:
+- `supabase/migrations/20260405144000_add_target_duration_to_videos.sql`
+- `supabase/migrations/20260405170000_add_last_visited_step_to_videos.sql`
+- `supabase/migrations/20260404130002_add_video_tone_fields.sql`
+- `supabase/migrations/20260405220500_add_visual_style_to_videos.sql`
+- `supabase/migrations/20260405221000_add_audio_mode_to_videos.sql`
+- `supabase/migrations/20260405213000_add_subtitle_enabled_to_videos.sql`
+- `supabase/migrations/20260405223000_add_ambience_track_id_to_videos.sql`
+
+---
+
+## Ce qui a change par rapport a l'ancien `INFO.md`
+
+### Ce qui n'est plus vrai
+- le produit n'est plus centre sur un simple `sceneCount` de `3` a `7`
+- l'UI expose maintenant surtout une duree cible totale
+- le wizard visible n'affiche plus une etape `Voix` separee dans le stepper
+- la landing et les metadata principales ne sont plus sur l'ancien produit travaux/devis
+- le marketing public principal est deja realigne sur la creation video
+
+### Ce qui est nouveau et important
+- ton de video
+- style visuel supplementaire
+- mode sans narration
+- piste d'ambiance optionnelle mixee au rendu final
+- memorisation de la derniere etape visitee
+- annulation de generation
+- regeneration scene par scene plus poussee
+- statut `videos_ready`
+- stockage du toggle sous-titres
+
+---
+
+## Marketing, auth, dashboard, support
+
+### Ce qui est coherent aujourd'hui
+- metadata racine alignees sur la video
+- homepage marketing alignee sur "prompt -> video courte"
+- dashboard utilisateur oriente videos, statut, reprise, erreurs
+- page support avec contact et FAQ
+
+### Fichiers utiles
 - `apps/web/app/layout.tsx`
 - `apps/web/app/(marketing)/page.tsx`
 - `apps/web/components/marketing/*`
+- `apps/web/app/(authenticated)/dashboard/page.tsx`
+- `apps/web/app/(authenticated)/support/page.tsx`
+
+---
+
+## Dette et incoherences restantes
+
+Le repo est beaucoup plus propre qu'avant, mais il reste du legacy.
+
+### 1. Pricing encore hybride
+Le pricing parle encore de `maxAnalyses` et conserve des noms herites, meme si le wording visible a commence a migrer vers les generations video.
+
+Exemples:
 - `packages/shared/src/constants/pricing.ts`
 - `apps/web/app/(authenticated)/settings/pricing/page.tsx`
+
+### 2. Settings profil encore legacy
+La page profil mentionne encore "Ces informations seront utilisees pour vos devis".
+
+Exemple:
+- `apps/web/app/(authenticated)/settings/page.tsx`
+
+### 3. Shared encore perfectible
+`packages/shared` reste un package fourre-tout avec types, pricing et constantes diverses melanges.
+
+### 4. Sous-titres pas encore visibles de bout en bout
+`subtitleEnabled` existe en UI, types et base, mais on ne voit pas encore de rendu de sous-titres dans l'assemblage final.
+
+### 5. Quelques zones produit sont en transition
+- `en` est encore bloque cote UI
+- certains composants/settings semblent avoir evolue plus vite que le contexte utilisateur ou certains textes
+
+---
+
+## Lecture correcte du projet
+
+Si quelqu'un reprend le repo aujourd'hui, il faut le lire comme ceci:
+
+"Framly est deja un studio de creation de videos courtes par IA, avec un vrai pipeline multi-etapes. Le travail prioritaire n'est plus de prouver le concept video, mais de stabiliser, finir les alignements produit restants, et durcir les details UX, billing et data model autour de ce studio."
+
+---
+
+## Fichiers d'entree recommandes
+
+Pour comprendre rapidement l'app:
+- `apps/web/app/(authenticated)/videos/new/page.tsx`
+- `apps/web/components/videos/VideoSetupForm.tsx`
+- `apps/web/app/(authenticated)/videos/[id]/page.tsx`
+- `apps/web/hooks/useVideoPolling.ts`
+- `apps/api/src/routes/video/video.routes.ts`
+- `apps/api/src/services/video/video.service.ts`
+- `apps/api/src/services/jobs/videoWorker.ts`
+- `apps/api/src/services/video/assemble.service.ts`
+- `apps/api/src/ai/video/decomposePrompt.ts`
+- `packages/shared/src/types/video.ts`
+- `packages/shared/src/constants/video.ts`
+
+Pour reperer le legacy restant:
+- `packages/shared/src/constants/pricing.ts`
+- `apps/web/app/(authenticated)/settings/pricing/page.tsx`
+- `apps/web/app/(authenticated)/settings/page.tsx`
