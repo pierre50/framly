@@ -250,7 +250,7 @@ export function VideoSetupForm({
 											variant="outline"
 											className="px-1.5 py-0 text-[10px]"
 										>
-											Bientot
+											Soon
 										</Badge>
 									) : null}
 								</ToggleButton>

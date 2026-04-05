@@ -111,7 +111,7 @@ function attachBackgroundAudio(
 				"-map 1:a:0",
 				"-c:v copy",
 				"-c:a aac",
-				"-filter:a volume=0.12",
+				"-filter:a volume=1",
 				"-shortest",
 				"-movflags +faststart",
 			])
@@ -133,8 +133,9 @@ function mixBackgroundAudio(
 			.input(ambienceInput)
 			.inputOptions(["-stream_loop -1"])
 			.complexFilter([
-				"[1:a]volume=0.12[bg]",
-				"[0:a][bg]amix=inputs=2:duration=first:dropout_transition=2[mix]",
+				"[0:a]volume=1[voice]",
+				"[1:a]volume=0.22[bg]",
+				"[voice][bg]amix=inputs=2:duration=first:dropout_transition=2:weights=1 1:normalize=0[mix]",
 			])
 			.outputOptions([
 				"-map 0:v:0",
