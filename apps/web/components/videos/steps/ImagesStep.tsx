@@ -128,7 +128,7 @@ export function ImagesStep({
 						</Button>
 					) : undefined
 				}
-				continueLabel="Continuer"
+				continueLabel="Valider et continuer"
 				continueDisabled={
 					!allImagesReady ||
 					allScenesErrored ||

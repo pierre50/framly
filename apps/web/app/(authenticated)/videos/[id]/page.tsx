@@ -576,10 +576,11 @@ export default function VideoPage({
 	const unlockedStep = video ? getUnlockedStep(video, allPendingAudioReady) : 1;
 
 	useEffect(() => {
+		if (displayStep === 0) return;
 		setLastVisitedStep(
-			(current) => Math.max(current, unlockedStep) as Exclude<VideoStep, 0>,
+			(current) => Math.max(current, displayStep) as Exclude<VideoStep, 0>,
 		);
-	}, [unlockedStep]);
+	}, [displayStep]);
 
 	useEffect(() => {
 		if (!video || hydratedStepVideoIdRef.current === video.id) return;
@@ -698,6 +699,20 @@ export default function VideoPage({
 	});
 	const isReviewMode = displayStep < unlockedStep;
 	const isPromptReviewMode = displayStep === 0 && lastVisitedStep >= 1;
+	const isImagesStepReadOnly =
+		isReviewMode &&
+		(video.status === "generating_videos" ||
+			video.status === "videos_ready" ||
+			video.status === "assembling" ||
+			video.status === "done" ||
+			video.scenes.some(
+				(scene) => scene.status === "generating_video" || !!scene.videoUrl,
+			));
+	const isVideosStepReadOnly =
+		isReviewMode &&
+		(video.status === "assembling" ||
+			video.status === "done" ||
+			Boolean(video.finalVideoUrl));
 
 	function handleImagePromptChange(index: number, value: string) {
 		setImagePrompts((current) =>
@@ -815,16 +830,16 @@ export default function VideoPage({
 					isGeneratingMissingImages={isGeneratingMissingImages}
 					isGenerationBusy={isImageGenerationBusy}
 					isCancellingGeneration={isCancellingGeneration}
-					isReviewMode={isReviewMode}
+					isReviewMode={isImagesStepReadOnly}
 					regeneratingCount={regeneratingCount}
 					onBack={handleBack}
 					onContinue={() => setDisplayStep(3)}
 					onCancelGeneration={
-						!isReviewMode && isGeneratingMissingImages
+						!isImagesStepReadOnly && isGeneratingMissingImages
 							? () => {
 									imageBatchCancelRequestedRef.current = true;
 								}
-							: !isReviewMode && hasQueuedImageGeneration
+							: !isImagesStepReadOnly && hasQueuedImageGeneration
 								? handleCancelQueuedGeneration
 								: undefined
 					}
@@ -849,18 +864,18 @@ export default function VideoPage({
 					isGeneratingMissingVideos={isGeneratingMissingVideos}
 					isGenerationBusy={isVideoGenerationBusy}
 					isCancellingGeneration={isCancellingGeneration}
-					isReviewMode={isReviewMode}
+					isReviewMode={isVideosStepReadOnly}
 					onBack={handleBack}
 					onContinue={async () => {
 						setDisplayStep(4);
 						await handleAssemble();
 					}}
 					onCancelGeneration={
-						!isReviewMode && isGeneratingMissingVideos
+						!isVideosStepReadOnly && isGeneratingMissingVideos
 							? () => {
 									videoBatchCancelRequestedRef.current = true;
 								}
-							: !isReviewMode && hasQueuedVideoGeneration
+							: !isVideosStepReadOnly && hasQueuedVideoGeneration
 								? handleCancelQueuedGeneration
 								: undefined
 					}

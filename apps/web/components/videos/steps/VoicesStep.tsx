@@ -129,7 +129,7 @@ export function VoicesStep({
 						</Button>
 					) : undefined
 				}
-				continueLabel="Continuer"
+				continueLabel="Valider et continuer"
 				continueDisabled={!allAudioReady || isGeneratingAllAudio}
 				onContinue={onContinue}
 			/>

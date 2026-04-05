@@ -319,12 +319,15 @@ export function VideoSetupForm({
 						const isPlaying = playingTrackId === track.id;
 
 						return (
-							<ToggleButton
+							<div
 								key={track.id}
-								selected={isSelected}
-								disabled={isReadOnly}
-								onClick={() => setAmbienceTrackId(track.id)}
-								className="flex min-h-28 flex-col items-start justify-between gap-4 p-4 text-left"
+								className={cn(
+									"border transition-all rounded-(--radius)",
+									isSelected
+										? "border-primary bg-primary/5 text-primary shadow-sm"
+										: "border-border text-foreground",
+									isReadOnly && "opacity-50",
+								)}
 							>
 								{/* biome-ignore lint/a11y/useMediaCaption: preview-only instrumental ambience track */}
 								<audio
@@ -339,7 +342,7 @@ export function VideoSetupForm({
 										)
 									}
 								/>
-								<div className="flex w-full items-start justify-between gap-3">
+								<div className="flex w-full items-start justify-between gap-3 p-4">
 									<div className="flex flex-col gap-1">
 										<span className="text-sm font-semibold">{track.label}</span>
 										<span className="text-xs leading-snug text-muted-foreground">
@@ -375,15 +378,20 @@ export function VideoSetupForm({
 										)}
 									</button>
 								</div>
-								<div className="flex w-full items-center justify-between border-t border-border/60 pt-3">
+								<ToggleButton
+									selected={isSelected}
+									disabled={isReadOnly}
+									onClick={() => setAmbienceTrackId(track.id)}
+									className="flex w-full items-center justify-between rounded-t-none border-x-0 border-b-0 border-t border-border/60 px-4 py-3 text-left"
+								>
 									<span className="text-xs text-muted-foreground">
 										{isPlaying ? "Lecture..." : "Apercu"}
 									</span>
 									<span className="text-sm font-semibold">
 										{isSelected ? "Selectionne" : "Choisir"}
 									</span>
-								</div>
-							</ToggleButton>
+								</ToggleButton>
+							</div>
 						);
 					})}
 				</div>

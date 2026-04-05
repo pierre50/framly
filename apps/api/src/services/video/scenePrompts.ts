@@ -77,13 +77,44 @@ const GENERIC_PLACEHOLDER_PATTERNS = [
 	/\beasy to read instantly\b/i,
 ];
 
+const META_PROMPT_CLAUSE_PATTERNS = [
+	/\bmain subject\b/i,
+	/\bvertical 9:16\b/i,
+	/\bkeyframe\b/i,
+	/\bsingle decisive visual moment\b/i,
+	/\bnegative space\b/i,
+	/\breadable silhouette\b/i,
+	/\blayered depth\b/i,
+	/\bmobile read\b/i,
+	/\bclean focal hierarchy\b/i,
+	/\bgrounded visual logic\b/i,
+	/\bmobile-first clarity\b/i,
+	/\benvironment must visibly reflect\b/i,
+	/\binclude layered depth\b/i,
+	/\bkeep one dominant focal point\b/i,
+];
+
 const HUMAN_SUBJECT_CLAUSE_PATTERNS = [
 	/\b(?:a|an|the)\s+(?:solitary|lone|single)?\s*(?:diver|swimmer|person|human figure|figure|man|woman|boy|girl|presenter|host|observer|narrator)\b[^,.;]*/gi,
 	/\bwith\s+(?:a|an|the)\s+(?:solitary|lone|single)?\s*(?:diver|swimmer|person|human figure|figure|man|woman|boy|girl|presenter|host|observer|narrator)\b[^,.;]*/gi,
 ];
 
+const HUMAN_REFERENCE_PATTERNS = [
+	/\b(diver|swimmer|person|people|human|figure|figures|man|woman|boy|girl|presenter|host|observer|narrator|crowd|lounging)\b/i,
+	/\b(hand|hands|arm|arms|leg|legs|face|eyes?|mouth|shoulder|torso|body|bodies)\b/i,
+	/\b(grasping|staring|looking up|looking down|walking|standing|lounging)\b/i,
+	/\bconfusion\b/i,
+];
+
 const NO_CHARACTER_NEGATIVE_PROMPT =
 	"No people, no person, no human figure, no swimmer, no diver, empty scene, architecture or environment as the sole focal point.";
+
+function normalizeConceptText(text: string): string {
+	return text
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.toLowerCase();
+}
 
 function cleanPrompt(value?: string | null): string | null {
 	const trimmed = value?.trim();
@@ -95,6 +126,134 @@ function pickCameraAngle(seed: string): string {
 		.split("")
 		.reduce((acc, char) => acc + char.charCodeAt(0), 0);
 	return FALLBACK_CAMERA_ANGLES[value % FALLBACK_CAMERA_ANGLES.length]!;
+}
+
+function hasAnyKeyword(text: string, keywords: string[]): boolean {
+	return keywords.some((keyword) => text.includes(keyword));
+}
+
+function cleanFragment(fragment: string): string {
+	return fragment
+		.trim()
+		.replace(/^[,.;:\s]+/, "")
+		.replace(/[.]+$/g, "")
+		.replace(/\s{2,}/g, " ");
+}
+
+function extractVisualFragments(
+	subject: string,
+	options?: {
+		sourcePrompt?: string | null;
+		prohibitHumanPresence?: boolean;
+	},
+): string[] {
+	const context = normalizeConceptText(
+		[options?.sourcePrompt, subject].filter(Boolean).join(" "),
+	);
+	const fragments: string[] = [];
+
+	if (
+		hasAnyKeyword(context, [
+			"piscine",
+			"pool",
+			"swimming pool",
+			"natation",
+		])
+	) {
+		fragments.push(
+			"an empty indoor swimming pool with faded turquoise tiles and stainless steel rails",
+		);
+	}
+
+	if (hasAnyKeyword(context, ["escalier", "stair", "stairs", "ladder"])) {
+		fragments.push(
+			"an impossible staircase folding back into itself above the waterline",
+		);
+	}
+
+	if (hasAnyKeyword(context, ["dreamcore", "dream", "reve", "onir", "oneir"])) {
+		fragments.push("dreamcore atmosphere, soft haze, slightly unreal geometry");
+	}
+
+	if (
+		hasAnyKeyword(context, [
+			"liminal",
+			"vide",
+			"empty",
+			"abandon",
+			"vacant",
+		])
+	) {
+		fragments.push(
+			"liminal emptiness, abandoned leisure-center stillness, echoing silence",
+		);
+	}
+
+	if (hasAnyKeyword(context, ["eau", "water", "immobile", "calm", "calme", "still"])) {
+		fragments.push(
+			"mirror-still water with faint reflections and almost no ripple",
+		);
+	}
+
+	if (
+		hasAnyKeyword(context, [
+			"lumiere douce",
+			"soft light",
+			"sunlight",
+			"soleil",
+			"voile",
+			"veiled",
+			"diffuse",
+		])
+	) {
+		fragments.push(
+			"soft diffused daylight filtering through frosted skylights",
+		);
+	}
+
+	if (hasAnyKeyword(context, ["saturation", "ecrasant", "washed", "bleached"])) {
+		fragments.push("washed pastel colors and slightly overexposed highlights");
+	}
+
+	if (hasAnyKeyword(context, ["durable", "lingering", "lasting", "dream lasts"])) {
+		fragments.push("a suspended sense of time that feels like the dream never ends");
+	}
+
+	if (options?.prohibitHumanPresence) {
+		fragments.push("no people, no figure, no swimmer, architecture as the only focus");
+	}
+
+	return fragments;
+}
+
+function buildNaturalImagePrompt(
+	subject: string,
+	style: string,
+	character?: string | null,
+	extraContext?: string | null,
+	options?: {
+		sourcePrompt?: string | null;
+		prohibitHumanPresence?: boolean;
+	},
+): string {
+	const cameraAngle = pickCameraAngle(subject);
+	const cleanedSubject = cleanFragment(subject);
+	const baseSubject = character
+		? `the recurring central character in a decisive frozen moment tied to ${cleanedSubject}`
+		: cleanedSubject;
+	const fragments = [
+		`${cameraAngle} of ${baseSubject}`,
+		...extractVisualFragments(cleanedSubject, {
+			sourcePrompt: options?.sourcePrompt,
+			prohibitHumanPresence: options?.prohibitHumanPresence,
+		}),
+		...splitIntoClauses(extraContext ?? "")
+			.filter((clause) => !isMetaPromptClause(clause))
+			.map(cleanFragment),
+		style,
+	].filter(Boolean);
+
+	return fragments.join(", ");
 }
 
 function isPromptTooThin(prompt: string): boolean {
@@ -121,28 +280,45 @@ function isPromptGenericPlaceholder(prompt: string): boolean {
 	);
 }
 
+function containsHumanReference(text?: string | null): boolean {
+	const cleaned = cleanPrompt(text);
+	if (!cleaned) return false;
+
+	return HUMAN_REFERENCE_PATTERNS.some((pattern) => pattern.test(cleaned));
+}
+
+function isMetaPromptClause(clause: string): boolean {
+	return META_PROMPT_CLAUSE_PATTERNS.some((pattern) => pattern.test(clause));
+}
+
+function splitIntoClauses(text: string): string[] {
+	return text
+		.split(/[,.;\n]+/)
+		.map((clause) => clause.trim())
+		.filter(Boolean);
+}
+
+function removeHumanClauses(text?: string | null): string {
+	const cleaned = cleanPrompt(text);
+	if (!cleaned) return "";
+
+	return splitIntoClauses(cleaned)
+		.filter((clause) => !containsHumanReference(clause))
+		.filter((clause) => !isMetaPromptClause(clause))
+		.join(", ");
+}
+
 function buildDetailedImagePrompt(
 	subject: string,
 	style: string,
 	character?: string | null,
 	extraContext?: string | null,
+	options?: {
+		sourcePrompt?: string | null;
+		prohibitHumanPresence?: boolean;
+	},
 ): string {
-	const cameraAngle = pickCameraAngle(subject);
-
-	return [
-		`${cameraAngle}, vertical 9:16 keyframe.`,
-		character
-			? `Main subject: ${character}, clearly recognizable, large in frame, and positioned for a clean mobile read.`
-			: "Main subject is clearly isolated, large in frame, and easy to read instantly.",
-		`Single decisive visual moment showing: ${subject}.`,
-		"Environment must visibly reflect the narration with era-appropriate setting, architecture, props, and secondary figures.",
-		"Keep one dominant focal point, readable silhouette, and enough negative space for captions.",
-		extraContext ?? "",
-		"Include layered depth, readable background action, and lighting that reinforces the emotional stakes without cluttering the frame.",
-		style,
-	]
-		.filter(Boolean)
-		.join(" ");
+	return buildNaturalImagePrompt(subject, style, character, extraContext, options);
 }
 
 function isHistoricalTopic(text: string): boolean {
@@ -252,6 +428,61 @@ function sanitizeNoCharacterPrompt(prompt: string): string {
 	return `${sanitized} ${NO_CHARACTER_NEGATIVE_PROMPT}`.trim();
 }
 
+function buildNoCharacterSubject(
+	scene: Pick<ScenePromptInput, "narration" | "imagePrompt">,
+	options?: {
+		sourcePrompt?: string | null;
+	},
+): string {
+	const candidates = [
+		removeHumanClauses(scene.narration),
+		removeHumanClauses(options?.sourcePrompt),
+		removeHumanClauses(scene.imagePrompt),
+	].filter((candidate) => candidate.split(/\s+/).length >= 5);
+
+	return (
+		candidates[0] ??
+		"an empty architectural environment with surreal depth and no human presence"
+	);
+}
+
+function buildNoCharacterImagePrompt(
+	scene: Pick<ScenePromptInput, "narration" | "imagePrompt">,
+	options?: {
+		template?: VideoTemplate;
+		visualStyle?: VideoVisualStyle;
+		style?: string | null;
+		sourcePrompt?: string | null;
+	},
+): string {
+	const style = resolveStyleString(options);
+	const subject = buildNoCharacterSubject(scene, {
+		sourcePrompt: options?.sourcePrompt,
+	});
+	const originalImagePrompt = cleanPrompt(scene.imagePrompt);
+	const preservedContext =
+		originalImagePrompt &&
+		!isPromptGenericPlaceholder(originalImagePrompt) &&
+		!isPromptTooThin(originalImagePrompt)
+			? removeHumanClauses(originalImagePrompt)
+			: "";
+	const historicalAnchor = inferHistoricalAnchor(
+		[options?.sourcePrompt, scene.narration].filter(Boolean).join(" "),
+	);
+	const extraContext = [
+		preservedContext && preservedContext !== subject ? preservedContext : null,
+		historicalAnchor,
+		NO_CHARACTER_NEGATIVE_PROMPT,
+	]
+		.filter(Boolean)
+		.join(" ");
+
+	return buildDetailedImagePrompt(subject, style, null, extraContext, {
+		sourcePrompt: options?.sourcePrompt,
+		prohibitHumanPresence: true,
+	});
+}
+
 function resolveStyleString(options?: {
 	template?: VideoTemplate;
 	visualStyle?: VideoVisualStyle;
@@ -291,7 +522,10 @@ function buildFallbackImagePrompt(
 		[options?.sourcePrompt, narration].filter(Boolean).join(" "),
 	);
 
-	return buildDetailedImagePrompt(subject, style, character, extraContext);
+	return buildDetailedImagePrompt(subject, style, character, extraContext, {
+		sourcePrompt: options?.sourcePrompt,
+		prohibitHumanPresence: options?.character === "none",
+	});
 }
 
 export function resolveImagePrompt(
@@ -314,6 +548,10 @@ export function resolveImagePrompt(
 			: fallbackPrompt;
 	}
 
+	if (enforceNoCharacter && containsHumanReference(cleanedPrompt)) {
+		return buildNoCharacterImagePrompt(scene, options);
+	}
+
 	if (isPromptTooThin(cleanedPrompt) || isPromptGenericPlaceholder(cleanedPrompt)) {
 		const style = resolveStyleString(options);
 		const character =
@@ -333,6 +571,10 @@ export function resolveImagePrompt(
 			style,
 			character,
 			extraContext,
+			{
+				sourcePrompt: options?.sourcePrompt,
+				prohibitHumanPresence: enforceNoCharacter,
+			},
 		);
 		return enforceNoCharacter
 			? sanitizeNoCharacterPrompt(detailedPrompt)

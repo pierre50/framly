@@ -32,6 +32,28 @@ export function getGenerationPhaseFromStatus(
 	}
 }
 
+export function inferGenerationPhase(
+	status: string | null | undefined,
+	scenes: VideoScene[],
+): GenerationPhase | null {
+	const fromStatus = getGenerationPhaseFromStatus(status);
+	if (fromStatus) return fromStatus;
+
+	if (scenes.some((scene) => scene.status === "generating_video")) {
+		return "videos";
+	}
+
+	if (scenes.some((scene) => scene.status === "generating_image")) {
+		return "images";
+	}
+
+	if (scenes.some((scene) => scene.status === "generating_audio")) {
+		return "audio";
+	}
+
+	return null;
+}
+
 function getPostAudioStatus(scenes: VideoScene[]): VideoStatus {
 	const allAudioReady =
 		scenes.length > 0 &&
@@ -92,6 +114,45 @@ export function buildCancelledGenerationState(
 
 	return {
 		errorMessage: CANCELLED_MESSAGES[phase],
+		scenes: nextScenes,
+		status,
+	};
+}
+
+export function buildInterruptedGenerationState(
+	phase: GenerationPhase,
+	scenes: VideoScene[],
+	message: string,
+): {
+	errorMessage: string;
+	scenes: VideoScene[];
+	status: VideoStatus;
+} {
+	const nextScenes = scenes.map((scene) => {
+		if (phase === "audio" && scene.status === "generating_audio") {
+			return { ...scene, status: "error" as const, errorMessage: message };
+		}
+
+		if (phase === "images" && scene.status === "generating_image") {
+			return { ...scene, status: "error" as const, errorMessage: message };
+		}
+
+		if (phase === "videos" && scene.status === "generating_video") {
+			return { ...scene, status: "error" as const, errorMessage: message };
+		}
+
+		return scene;
+	});
+
+	const status =
+		phase === "audio"
+			? getPostAudioStatus(nextScenes)
+			: phase === "images"
+				? getPostImagesStatus(nextScenes)
+				: getPostVideosStatus(nextScenes);
+
+	return {
+		errorMessage: message,
 		scenes: nextScenes,
 		status,
 	};

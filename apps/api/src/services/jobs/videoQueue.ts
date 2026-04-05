@@ -1,6 +1,10 @@
 import type { ImageGenerationProvider } from "../../ai/video/generateImage";
 import Bull from "bull";
 import type { FastifyInstance } from "fastify";
+import {
+	createQueuedVideoJob,
+	type PersistedVideoJobPhase,
+} from "./videoJobStore";
 
 export interface VideoJobData {
 	videoId: string;
@@ -23,12 +27,29 @@ export async function enqueueVideoGeneration(
 	data: VideoJobData,
 ): Promise<string> {
 	if (!videoQueue) throw new Error("Video queue not initialized");
+	if (!fastifyInstance) throw new Error("Fastify not initialized");
 
 	const job = await videoQueue.add(data, {
 		attempts: 1,
 		removeOnComplete: true,
 		removeOnFail: false,
 	});
+
+	try {
+		await createQueuedVideoJob(fastifyInstance, {
+			videoId: data.videoId,
+			bullJobId: job.id.toString(),
+			phase: data.phase as PersistedVideoJobPhase,
+			provider: data.imageProvider ?? null,
+			meta: {
+				sceneIds: data.sceneIds ?? [],
+				userId: data.userId,
+			},
+		});
+	} catch (error) {
+		await job.remove().catch(() => undefined);
+		throw error;
+	}
 
 	return job.id.toString();
 }
@@ -63,4 +84,38 @@ export async function hasActiveVideoJob(videoId: string): Promise<boolean> {
 
 	const jobs = await videoQueue.getJobs(["active"]);
 	return jobs.some((job) => job.data.videoId === videoId);
+}
+
+export async function hasQueuedOrActiveVideoJob(
+	videoId: string,
+): Promise<boolean> {
+	if (!videoQueue) throw new Error("Video queue not initialized");
+
+	const jobs = await videoQueue.getJobs(["waiting", "delayed", "paused", "active"]);
+	return jobs.some((job) => job.data.videoId === videoId);
+}
+
+export async function getVideoQueueState(videoId: string): Promise<{
+	hasActiveJob: boolean;
+	hasQueuedJob: boolean;
+}> {
+	if (!videoQueue) throw new Error("Video queue not initialized");
+
+	const jobs = await videoQueue.getJobs(["waiting", "delayed", "paused", "active"]);
+	let hasActiveJob = false;
+	let hasQueuedJob = false;
+
+	for (const job of jobs) {
+		if (job.data.videoId !== videoId) continue;
+		const state = await job.getState();
+		if (state === "active") {
+			hasActiveJob = true;
+			continue;
+		}
+		if (state === "waiting" || state === "delayed" || state === "paused") {
+			hasQueuedJob = true;
+		}
+	}
+
+	return { hasActiveJob, hasQueuedJob };
 }

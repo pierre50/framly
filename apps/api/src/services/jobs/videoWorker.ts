@@ -10,12 +10,17 @@ import { generateVideo } from "../../ai/video/generateVideo";
 import { generateAndStoreNarrationAudio } from "../video/audio.service";
 import {
 	buildCancelledGenerationState,
-	getGenerationPhaseFromStatus,
+	inferGenerationPhase,
 	isVideoGenerationCancelRequested,
 	type GenerationPhase,
 } from "../video/generationCancellation";
 import { normalizeScenes } from "../video/sceneNormalization";
 import { getVideoQueue } from "./videoQueue";
+import {
+	finalizeVideoJob,
+	heartbeatVideoJob,
+	markVideoJobProcessing,
+} from "./videoJobStore";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -432,10 +437,12 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 
 	queue.process(async (job) => {
 		const { videoId, phase } = job.data;
+		const bullJobId = job.id.toString();
 
 		fastify.log.info(
 			`🎬 Video job ${job.id} started — videoId=${videoId} phase=${phase}`,
 		);
+		await markVideoJobProcessing(fastify, bullJobId);
 
 		const { data: existing } = await fastify.supabase
 			.from("videos")
@@ -445,13 +452,19 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 
 		if (isVideoGenerationCancelRequested(existing?.error_message)) {
 			const cancelPhase =
-				getGenerationPhaseFromStatus(existing?.status) ?? phase;
+				inferGenerationPhase(existing?.status, normalizeScenes(existing?.scenes)) ??
+				phase;
 			await finalizeCancellation(
 				fastify,
 				videoId,
 				cancelPhase,
 				normalizeScenes(existing?.scenes),
 			);
+			await finalizeVideoJob(fastify, {
+				bullJobId,
+				status: "cancelled",
+				errorMessage: "Job ignored because generation was already cancelled",
+			});
 			fastify.log.warn(`Video ${videoId} already cancel-requested, skipping job`);
 			return { skipped: true };
 		}
@@ -476,6 +489,11 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 		];
 
 		if (phase === "audio" && audioDoneStatuses.includes(existing?.status)) {
+			await finalizeVideoJob(fastify, {
+				bullJobId,
+				status: "done",
+				errorMessage: null,
+			});
 			fastify.log.warn(
 				`Video ${videoId} audio already done or beyond (status=${existing?.status}), skipping replay`,
 			);
@@ -483,6 +501,11 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 		}
 
 		if (phase === "images" && imagesDoneStatuses.includes(existing?.status)) {
+			await finalizeVideoJob(fastify, {
+				bullJobId,
+				status: "done",
+				errorMessage: null,
+			});
 			fastify.log.warn(
 				`Video ${videoId} images already done (status=${existing?.status}), skipping replay`,
 			);
@@ -490,6 +513,11 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 		}
 
 		if (phase === "videos" && terminalStatuses.includes(existing?.status)) {
+			await finalizeVideoJob(fastify, {
+				bullJobId,
+				status: "done",
+				errorMessage: null,
+			});
 			fastify.log.warn(
 				`Video ${videoId} already terminal (status=${existing?.status}), skipping replay`,
 			);
@@ -497,6 +525,7 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 		}
 
 		if (phase === "audio") {
+			await heartbeatVideoJob(fastify, bullJobId);
 			await runAudioPhase(
 				fastify,
 				videoId,
@@ -504,11 +533,20 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 				job.data.sceneIds,
 			);
 		} else if (phase === "images") {
+			await heartbeatVideoJob(fastify, bullJobId);
 			await runAudioPhase(fastify, videoId, job.data.userId);
+			await heartbeatVideoJob(fastify, bullJobId);
 			await runImagePhase(fastify, videoId, job.data.imageProvider);
 		} else {
+			await heartbeatVideoJob(fastify, bullJobId);
 			await runVideoPhase(fastify, videoId);
 		}
+
+		await finalizeVideoJob(fastify, {
+			bullJobId,
+			status: "done",
+			errorMessage: null,
+		});
 
 		return { phase };
 	});
@@ -516,12 +554,23 @@ export async function setupVideoWorker(fastify: FastifyInstance) {
 	queue.on("failed", (job, err) => {
 		fastify.log.error({ err }, `❌ Video job ${job.id} failed`);
 		const { videoId } = job.data;
+		const bullJobId = job.id.toString();
 		if (
 			err instanceof Error &&
 			err.message === VIDEO_GENERATION_CANCEL_REQUESTED
 		) {
+			void finalizeVideoJob(fastify, {
+				bullJobId,
+				status: "cancelled",
+				errorMessage: err.message,
+			});
 			return;
 		}
+		void finalizeVideoJob(fastify, {
+			bullJobId,
+			status: "error",
+			errorMessage: err.message,
+		});
 		fastify.supabase
 			.from("videos")
 			.update({ status: "error", error_message: err.message })

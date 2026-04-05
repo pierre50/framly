@@ -115,7 +115,7 @@ export function VideosStep({
 						</Button>
 					) : undefined
 				}
-				continueLabel="Continuer"
+				continueLabel="Valider et continuer"
 				continueDisabled={!isReady || isGenerationBusy}
 				onContinue={onContinue}
 			/>

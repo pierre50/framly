@@ -765,6 +765,8 @@ If tone is serious or dramatic:
 STEP 3 — IMAGE PROMPTS:
 - Write 1 rich prompt of 45 to 80 words
 - Start with camera angle (${cameraExamples})
+- Write an actual image-generation prompt, not prompt-writing instructions
+- Never use meta phrases like "main subject", "single decisive visual moment", "easy to read instantly", "vertical 9:16", "keyframe", or "negative space for captions"
 - Make the image instantly readable on a mobile screen
 - Describe:
   1. the main subject

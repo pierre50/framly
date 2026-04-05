@@ -74,7 +74,7 @@ const imageProviderSchema = z.enum(["fal", "openai"]);
 const sceneSchema = z.object({
 	id: z.string().uuid("Identifiant de scene invalide"),
 	order: z.number().int().min(0).max(20),
-	narration: z.string().trim().min(1, "La narration est requise").max(5000),
+	narration: z.string().trim().max(5000),
 	imagePrompt: z.string().trim().max(5000),
 	videoPrompt: z.string().trim().max(5000),
 	duration: sceneDurationSchema,
@@ -86,6 +86,24 @@ const sceneSchema = z.object({
 		.optional(),
 	narrationFitAttempts: z.number().int().min(0).max(10).nullable().optional(),
 });
+
+function requireNarrationWhenEnabled<
+	T extends {
+		audioMode?: z.infer<typeof audioModeSchema>;
+		scenes: z.infer<typeof sceneSchema>[];
+	},
+>(body: T, ctx: z.RefinementCtx) {
+	if ((body.audioMode ?? "narration") === "none") return;
+
+	for (const [index, scene] of body.scenes.entries()) {
+		if (scene.narration.trim().length > 0) continue;
+		ctx.addIssue({
+			code: z.ZodIssueCode.custom,
+			message: "La narration est requise",
+			path: ["scenes", index, "narration"],
+		});
+	}
+}
 
 const previewAudioBodySchema = z.object({
 	scenes: z
@@ -118,19 +136,21 @@ const decomposeBodySchema = z.object({
 	ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
 });
 
-const createVideoBodySchema = z.object({
-	prompt: z.string().trim().min(1, "Le prompt est requis").max(5000),
-	template: templateSchema,
-	language: languageSchema,
-	character: characterSchema,
-	scenes: z.array(sceneSchema).min(1, "Les scenes sont requises").max(7),
-	tone: toneSchema,
-	visualStyle: visualStyleSchema.optional(),
-	audioMode: audioModeSchema.optional(),
-	targetDurationSeconds: targetDurationSchema.optional(),
-	subtitleEnabled: z.boolean().optional(),
-	ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
-});
+const createVideoBodySchema = z
+	.object({
+		prompt: z.string().trim().min(1, "Le prompt est requis").max(5000),
+		template: templateSchema,
+		language: languageSchema,
+		character: characterSchema,
+		scenes: z.array(sceneSchema).min(1, "Les scenes sont requises").max(7),
+		tone: toneSchema,
+		visualStyle: visualStyleSchema.optional(),
+		audioMode: audioModeSchema.optional(),
+		targetDurationSeconds: targetDurationSchema.optional(),
+		subtitleEnabled: z.boolean().optional(),
+		ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
+	})
+	.superRefine(requireNarrationWhenEnabled);
 
 const updateScenesBodySchema = z.object({
 	scenes: z.array(sceneSchema).min(1, "Les scenes sont requises").max(7),
@@ -544,11 +564,26 @@ export async function videoRoutes(fastify: FastifyInstance) {
 	}>("/:id/scenes", async (request, reply) => {
 		const params = parseOrReply(reply, videoIdParamSchema, request.params);
 		if (!params) return;
-		const body = parseOrReply(reply, updateScenesBodySchema, request.body);
-		if (!body) return;
 
 		try {
 			const { userId } = guardAuthenticated(request, reply);
+			const video = await videoService.getById(params.id, userId);
+			if (!video) {
+				return reply.status(404).send({ error: "Vidéo introuvable" });
+			}
+
+			const bodySchema =
+				video.audioMode === "none"
+					? updateScenesBodySchema
+					: updateScenesBodySchema.superRefine((body, ctx) => {
+							requireNarrationWhenEnabled(
+								{ ...body, audioMode: video.audioMode },
+								ctx,
+							);
+						});
+			const body = parseOrReply(reply, bodySchema, request.body);
+			if (!body) return;
+
 			await videoService.updateScenes(params.id, userId, body.scenes);
 			return { data: { ok: true } };
 		} catch (error: unknown) {

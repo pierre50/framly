@@ -15,21 +15,32 @@ export function ToggleButton({
 	className,
 	children,
 }: ToggleButtonProps) {
+	const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+		if (disabled) return;
+		if (event.key !== "Enter" && event.key !== " ") return;
+		event.preventDefault();
+		onClick();
+	};
+
 	return (
-		<button
-			type="button"
-			disabled={disabled}
-			onClick={onClick}
+		<div
+			role="button"
+			tabIndex={disabled ? -1 : 0}
+			aria-pressed={selected}
+			aria-disabled={disabled}
+			onClick={disabled ? undefined : onClick}
+			onKeyDown={handleKeyDown}
 			className={cn(
-				"border transition-all font-medium rounded-(--radius)",
+				"flex items-center justify-center border text-center transition-all font-medium rounded-(--radius)",
 				selected
 					? "border-primary bg-primary/5 text-primary shadow-sm"
 					: "border-border hover:border-primary/40 hover:bg-muted/40 text-foreground",
+				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
 				disabled && "opacity-50 cursor-not-allowed",
 				className,
 			)}
 		>
 			{children}
-		</button>
+		</div>
 	);
 }

@@ -26,20 +26,102 @@ import { generateVideo } from "../../ai/video/generateVideo";
 import { mapToCamel } from "../../utils/mapping";
 import {
 	enqueueVideoGeneration,
+	getVideoQueueState,
 	hasActiveVideoJob,
 	removeQueuedVideoJobs,
 } from "../jobs/videoQueue";
+import {
+	cancelOpenVideoJobs,
+	failOpenVideoJobs,
+	listOpenVideoJobs,
+	type PersistedVideoJobPhase,
+} from "../jobs/videoJobStore";
 import { type AssembleScene, assembleAndStore } from "./assemble.service";
 import { generateAndStoreNarrationAudio } from "./audio.service";
 import {
 	buildCancelledGenerationState,
-	getGenerationPhaseFromStatus,
+	buildInterruptedGenerationState,
+	inferGenerationPhase,
 } from "./generationCancellation";
 import { normalizeScenes } from "./sceneNormalization";
 import { resolveImagePrompt, resolveVideoPrompt } from "./scenePrompts";
 
 export class VideoService {
 	constructor(private fastify: FastifyInstance) {}
+
+	private static readonly ORPHAN_JOB_GRACE_MS = 45_000;
+	private static readonly QUEUED_JOB_GRACE_MS = 5 * 60_000;
+	private static readonly ORPHAN_JOB_MESSAGE =
+		"Le worker a perdu ce job. Relance la generation pour reprendre.";
+
+	private getJobReferenceTime(
+		job: Awaited<ReturnType<typeof listOpenVideoJobs>>[number],
+	): number {
+		return new Date(
+			job.last_heartbeat_at ??
+				job.started_at ??
+				job.updated_at ??
+				job.created_at,
+		).getTime();
+	}
+
+	private async recoverOrphanedGeneration(video: Video): Promise<boolean> {
+		const phase = inferGenerationPhase(video.status, video.scenes);
+		if (!phase) return false;
+
+		const queueState = await getVideoQueueState(video.id);
+		if (queueState.hasActiveJob) {
+			return false;
+		}
+
+		const openJobs = await listOpenVideoJobs(this.fastify, video.id);
+		const phaseJobs = openJobs.filter((job) => job.phase === phase);
+		const freshestTimestamp =
+			phaseJobs.length > 0
+				? Math.max(...phaseJobs.map((job) => this.getJobReferenceTime(job)))
+				: new Date(video.updatedAt).getTime();
+
+		if (Date.now() - freshestTimestamp < VideoService.ORPHAN_JOB_GRACE_MS) {
+			return false;
+		}
+
+		if (
+			queueState.hasQueuedJob &&
+			Date.now() - freshestTimestamp < VideoService.QUEUED_JOB_GRACE_MS
+		) {
+			return false;
+		}
+
+		if (queueState.hasQueuedJob) {
+			await removeQueuedVideoJobs(video.id);
+		}
+
+		if (phaseJobs.length > 0) {
+			await failOpenVideoJobs(
+				this.fastify,
+				video.id,
+				VideoService.ORPHAN_JOB_MESSAGE,
+				phase as PersistedVideoJobPhase,
+			);
+		}
+
+		const nextState = buildInterruptedGenerationState(
+			phase,
+			video.scenes,
+			VideoService.ORPHAN_JOB_MESSAGE,
+		);
+
+		await this.fastify.supabase
+			.from("videos")
+			.update({
+				status: nextState.status,
+				error_message: nextState.errorMessage,
+				scenes: nextState.scenes,
+			})
+			.eq("id", video.id);
+
+		return true;
+	}
 
 	private resolveAmbienceTrackId(trackId: string | null | undefined) {
 		if (!trackId) return null;
@@ -198,19 +280,29 @@ export class VideoService {
 	}
 
 	async getById(id: string, userId: string): Promise<Video | null> {
-		const { data, error } = await this.fastify.supabase
-			.from("videos")
-			.select("*")
-			.eq("id", id)
-			.eq("user_id", userId)
-			.single();
+		const fetchVideo = async () => {
+			const { data, error } = await this.fastify.supabase
+				.from("videos")
+				.select("*")
+				.eq("id", id)
+				.eq("user_id", userId)
+				.single();
 
-		if (error) return null;
-		const video = mapToCamel<Video>(data);
-		return {
-			...video,
-			scenes: normalizeScenes(video.scenes),
+			if (error) return null;
+			const video = mapToCamel<Video>(data);
+			return {
+				...video,
+				scenes: normalizeScenes(video.scenes),
+			};
 		};
+
+		const video = await fetchVideo();
+		if (!video) return null;
+
+		const recovered = await this.recoverOrphanedGeneration(video);
+		if (!recovered) return video;
+
+		return fetchVideo();
 	}
 
 	async decompose(payload: DecomposeVideoBody): Promise<DecomposedScene[]> {
@@ -625,8 +717,9 @@ export class VideoService {
 		};
 		await this.fastify.supabase
 			.from("videos")
-			.update({ scenes, status: "generating_images", error_message: null })
+			.update({ scenes, error_message: null })
 			.eq("id", id);
+		await this.updateVideoStatusFromScenes(id, scenes, "images");
 
 		try {
 			const imageAsset = await generateImage({
@@ -701,8 +794,9 @@ export class VideoService {
 		};
 		await this.fastify.supabase
 			.from("videos")
-			.update({ scenes, status: "generating_videos", error_message: null })
+			.update({ scenes, error_message: null })
 			.eq("id", id);
+		await this.updateVideoStatusFromScenes(id, scenes, "videos");
 
 		try {
 			const videoAsset = await generateVideo({
@@ -808,7 +902,7 @@ export class VideoService {
 
 		if (!videoData) throw new Error("Vidéo introuvable");
 
-		const phase = getGenerationPhaseFromStatus(videoData.status);
+		const phase = inferGenerationPhase(videoData.status, normalizeScenes(videoData.scenes));
 		if (!phase) return;
 
 		await this.fastify.supabase
@@ -817,6 +911,7 @@ export class VideoService {
 			.eq("id", id);
 
 		await removeQueuedVideoJobs(id);
+		await cancelOpenVideoJobs(this.fastify, id, phase as PersistedVideoJobPhase);
 
 		if (await hasActiveVideoJob(id)) {
 			return;
