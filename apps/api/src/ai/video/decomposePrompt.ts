@@ -3,6 +3,7 @@ import { fal } from "@fal-ai/client";
 import {
 	VIDEO_TEMPLATE_STYLES,
 	VIDEO_VISUAL_STYLE_STYLES,
+	normalizeVideoVisualStyle,
 	type DecomposedScene,
 	type SceneCountOption,
 	type TargetDurationOption,
@@ -149,6 +150,78 @@ AUDIO MODE: NO NARRATION
 - There will be no voice over
 - Still write scene narration text for structure and editing, but keep it concise
 - Favor visual beats, scene ideas, and short on-screen-text-friendly phrasing
+`,
+};
+
+const PRESET_INSTRUCTION: Record<Exclude<VideoVisualStyle, "readable" | "cinematic" | "dream" | "surreal">, string> = {
+	none: `
+PRESET: NONE
+
+- Follow the user's prompt directly
+- Do not impose a niche aesthetic unless the prompt explicitly asks for one
+`,
+	what_if: `
+PRESET: WHAT IF
+
+- Frame the concept as an alternate reality or sharp hypothetical divergence
+- The opening must make the changed premise obvious immediately
+- Favor strong before/after contrast, surprising consequence, and clear visual payoff
+`,
+	dreamcore: `
+PRESET: DREAMCORE
+
+- Favor nostalgic empty spaces, soft light, pastel or washed tones, and emotionally loaded stillness
+- Use dream logic that stays gentle, melancholic, and readable
+- Avoid loud horror cues unless the user explicitly asks for them
+`,
+	liminal: `
+PRESET: LIMINAL
+
+- Favor transitional spaces: poolrooms, corridors, malls, schools, lobbies, stairwells, hotels
+- Make the scene feel empty, quiet, and eerily familiar
+- Use stillness, repetition, flat or veiled light, and subtle unease over spectacle
+`,
+	weirdcore: `
+PRESET: WEIRDCORE
+
+- Favor broken logic, strange signage, uncanny childlike objects, odd text, and internet-born surrealism
+- The world should feel wrong in a memorable, symbolic way
+- Keep the imagery weird but still visually coherent enough to read fast on mobile
+`,
+	analog_horror: `
+PRESET: ANALOG HORROR
+
+- Favor archival dread, degraded media, CCTV or VHS cues, implied threat, and unsettling realism
+- Let the fear come from evidence, atmosphere, and what is barely visible
+- Avoid gore unless the user explicitly asks for it
+`,
+	archive_vhs: `
+PRESET: ARCHIVE / VHS
+
+- Favor found footage, broadcast recordings, institutional archives, recovered tapes, and dated documentary texture
+- Make the image feel like a document or recording rather than a polished staged shot
+- Use imperfections, timestamps, signal loss, scan lines, or media wear only when they help readability
+`,
+	ps2: `
+PRESET: PS2 NOSTALGIA
+
+- Favor retro 3D game-space feeling, low-poly forms, foggy depth, sparse environments, and eerie digital emptiness
+- The world should feel explorable, nostalgic, and slightly uncanny
+- Avoid ultra-modern glossy sci-fi polish
+`,
+	disposable_film: `
+PRESET: DISPOSABLE FILM
+
+- Favor candid memory energy, direct flash, grain, imperfect framing, nightlife or lived-in realism
+- Images should feel photographed in a real moment, not overdesigned
+- Let imperfections add credibility and mood
+`,
+	editorial: `
+PRESET: EDITORIAL
+
+- Favor strong styling, sculpted light, confident composition, premium attitude, and magazine-grade clarity
+- Every frame should feel intentionally designed, not accidental
+- Push elegance, pose, silhouette, and texture
 `,
 };
 
@@ -663,9 +736,10 @@ export async function decomposePrompt({
 	falApiKey,
 	fakeData,
 }: DecomposePromptOptions): Promise<DecomposeResult> {
+	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
 	const style = [
 		VIDEO_TEMPLATE_STYLES[template],
-		VIDEO_VISUAL_STYLE_STYLES[visualStyle],
+		VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle],
 	]
 		.filter(Boolean)
 		.join(", ");
@@ -673,6 +747,7 @@ export async function decomposePrompt({
 	const characterDesc = CHARACTER_DESCRIPTION[character];
 	const toneInstruction = TONE_INSTRUCTION[tone];
 	const audioModeInstruction = AUDIO_MODE_INSTRUCTION[audioMode];
+	const presetInstruction = PRESET_INSTRUCTION[normalizedVisualStyle];
 	const fallbackPlan = resolveScenePlan(targetDurationSeconds, sceneCount);
 	const characterInstruction = buildCharacterInstruction(
 		prompt,
@@ -724,6 +799,8 @@ ${langInstruction}
 ${toneInstruction}
 
 ${audioModeInstruction}
+
+${presetInstruction}
 
 ${characterInstruction}
 
@@ -849,7 +926,7 @@ Return JSON with ${resolvedSceneCount} scenes.`;
 			),
 			videoPrompt: resolveVideoPrompt({
 				videoPrompt: s?.videoPrompt,
-			}, { visualStyle }),
+			}, { visualStyle: normalizedVisualStyle }),
 			duration,
 		};
 	});

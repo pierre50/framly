@@ -21,12 +21,12 @@ export default function NewVideoPage() {
 		prompt: searchParams.get("prompt") ?? "",
 		template:
 			(searchParams.get("template") as VideoSetupValues["template"]) ??
-			"educatif",
+			"cinema",
 		targetDurationSeconds: 30 as TargetDurationOption,
 		language: "fr",
 		character: "none" as VideoCharacter,
-		tone: "humor" as VideoTone,
-		visualStyle: "readable",
+		tone: "serious" as VideoTone,
+		visualStyle: "none",
 		audioMode: "narration",
 		subtitleEnabled: false,
 		ambienceTrackId: null,
@@ -53,7 +53,7 @@ export default function NewVideoPage() {
 				<VideoSetupForm
 					initialValues={initialValues}
 					title="Nouvelle video"
-					subtitle="Decris ta video, choisis un style - on genere le reste."
+					subtitle="Decris ta video, choisis un style d'image et une vibe si tu veux aller plus vite."
 					submitLabel="Generer les scenes"
 					submitLoadingLabel="Generation des scenes..."
 					isLoading={isLoading}

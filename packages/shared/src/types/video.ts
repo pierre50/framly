@@ -1,6 +1,22 @@
 export type VideoTemplate = "educatif" | "cinema" | "anime";
 export type VideoTone = "humor" | "serious" | "dramatic";
-export type VideoVisualStyle = "readable" | "cinematic" | "dream" | "surreal";
+export type LegacyVideoVisualStyle =
+	| "readable"
+	| "cinematic"
+	| "dream"
+	| "surreal";
+export type VideoVisualStyle =
+	| "none"
+	| "what_if"
+	| "dreamcore"
+	| "liminal"
+	| "weirdcore"
+	| "analog_horror"
+	| "archive_vhs"
+	| "ps2"
+	| "disposable_film"
+	| "editorial"
+	| LegacyVideoVisualStyle;
 export type VideoAudioMode = "narration" | "none";
 
 export type VideoCharacter =

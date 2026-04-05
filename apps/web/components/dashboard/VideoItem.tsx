@@ -43,9 +43,9 @@ const TEMPLATE_ICONS = {
 } as const;
 
 const TEMPLATE_LABELS: Record<VideoListItem["template"], string> = {
-	educatif: "Éducatif",
-	cinema: "Cinéma",
-	anime: "Anime",
+	educatif: "Animation 3D",
+	cinema: "Realiste",
+	anime: "Illustration 2D",
 };
 
 const STATUS_BADGE: Record<

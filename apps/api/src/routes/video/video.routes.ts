@@ -52,7 +52,22 @@ const characterSchema = z.enum([
 	"knight",
 ]);
 const toneSchema = z.enum(["humor", "serious", "dramatic"]);
-const visualStyleSchema = z.enum(["readable", "cinematic", "dream", "surreal"]);
+const visualStyleSchema = z.enum([
+	"none",
+	"what_if",
+	"dreamcore",
+	"liminal",
+	"weirdcore",
+	"analog_horror",
+	"archive_vhs",
+	"ps2",
+	"disposable_film",
+	"editorial",
+	"readable",
+	"cinematic",
+	"dream",
+	"surreal",
+]);
 const audioModeSchema = z.enum(["narration", "none"]);
 const ambienceTrackIdSchema = z.enum([
 	"limanal-voicemod",

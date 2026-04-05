@@ -12,6 +12,8 @@ import {
 	AMBIENCE_TRACKS,
 	AUDIO_MODE_OPTIONS,
 	CHARACTER_OPTIONS,
+	getSuggestedAmbienceTrackIds,
+	normalizeVideoVisualStyle,
 	TARGET_DURATION_OPTIONS,
 	TEMPLATE_META,
 	TONE_OPTIONS,
@@ -37,7 +39,6 @@ import { FormField } from "@/components/ui/FormField";
 import { Textarea } from "@/components/ui/Textarea";
 import { ToggleButton } from "@/components/ui/ToggleButton";
 import { Typography } from "@/components/ui/Typography";
-import { AudioWaveform } from "@/components/videos/AudioWaveform";
 import { Stepper } from "@/components/videos/Stepper";
 import { cn } from "@/lib/utils";
 
@@ -99,7 +100,7 @@ export function VideoSetupForm({
 	);
 	const [tone, setTone] = useState<VideoTone>(initialValues.tone);
 	const [visualStyle, setVisualStyle] = useState<VideoVisualStyle>(
-		initialValues.visualStyle,
+		normalizeVideoVisualStyle(initialValues.visualStyle),
 	);
 	const [audioMode, setAudioMode] = useState<VideoAudioMode>(
 		initialValues.audioMode,
@@ -112,6 +113,14 @@ export function VideoSetupForm({
 	);
 	const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
 	const audioRefs = useRef<Record<string, HTMLAudioElement | null>>({});
+	const suggestedAmbienceTrackIds = new Set(
+		getSuggestedAmbienceTrackIds({
+			prompt,
+			visualStyle,
+			template,
+			tone,
+		}),
+	);
 
 	useEffect(() => {
 		setPrompt(initialValues.prompt);
@@ -120,7 +129,7 @@ export function VideoSetupForm({
 		setLanguage(initialValues.language);
 		setCharacter(initialValues.character);
 		setTone(initialValues.tone);
-		setVisualStyle(initialValues.visualStyle);
+		setVisualStyle(normalizeVideoVisualStyle(initialValues.visualStyle));
 		setAudioMode(initialValues.audioMode);
 		setSubtitleEnabled(initialValues.subtitleEnabled);
 		setAmbienceTrackId(initialValues.ambienceTrackId);
@@ -235,24 +244,15 @@ export function VideoSetupForm({
 				<FormField id="language" label="Langue de la voix off">
 					<div className="flex gap-2">
 						{(["fr", "en"] as Language[]).map((lang) => {
-							const isEn = lang === "en";
 							return (
 								<ToggleButton
 									key={lang}
-									selected={language === lang && !isEn}
-									disabled={isEn || isReadOnly}
+									selected={language === lang}
+									disabled={isReadOnly}
 									onClick={() => setLanguage(lang)}
 									className="flex h-10 items-center gap-2 px-4 text-sm"
 								>
 									{lang === "fr" ? "🇫🇷 Francais" : "🇬🇧 English"}
-									{isEn ? (
-										<Badge
-											variant="outline"
-											className="px-1.5 py-0 text-[10px]"
-										>
-											Soon
-										</Badge>
-									) : null}
 								</ToggleButton>
 							);
 						})}
@@ -260,15 +260,23 @@ export function VideoSetupForm({
 				</FormField>
 			) : null}
 
-			<FormField id="visual-style" label="Style visuel">
-				<div className="grid grid-cols-2 gap-3">
+			<FormField
+				id="visual-style"
+				label="Vibe"
+				action={
+					<Typography variant="sm" color="muted">
+						Ajoute une vibe forte pour guider le rendu et l'ambiance.
+					</Typography>
+				}
+			>
+				<div className="grid grid-cols-2 gap-3 md:grid-cols-3">
 					{VISUAL_STYLE_OPTIONS.map((option) => (
 						<ToggleButton
 							key={option.id}
 							selected={visualStyle === option.id}
 							disabled={isReadOnly}
 							onClick={() => setVisualStyle(option.id)}
-							className="flex flex-col gap-2 p-4 text-left"
+							className="flex min-h-28 flex-col gap-2 p-4 text-left"
 						>
 							<div className="text-xl">{option.emoji}</div>
 							<div className="flex flex-col gap-0.5">
@@ -317,6 +325,7 @@ export function VideoSetupForm({
 					{AMBIENCE_TRACKS.map((track) => {
 						const isSelected = ambienceTrackId === track.id;
 						const isPlaying = playingTrackId === track.id;
+						const isSuggested = suggestedAmbienceTrackIds.has(track.id);
 
 						return (
 							<div
@@ -344,15 +353,29 @@ export function VideoSetupForm({
 								/>
 								<div className="flex w-full items-start justify-between gap-3 p-4">
 									<div className="flex flex-col gap-1">
-										<span className="text-sm font-semibold">{track.label}</span>
+										<div className="flex flex-wrap items-center gap-2">
+											<span className="text-sm font-semibold">{track.label}</span>
+											{isSuggested ? (
+												<Badge variant="successGlass" size="xs">
+													Suggere
+												</Badge>
+											) : null}
+										</div>
 										<span className="text-xs leading-snug text-muted-foreground">
 											{track.description}
 										</span>
+										<div className="flex flex-wrap gap-1 pt-1">
+											{track.tags.slice(0, 4).map((tag) => (
+												<Badge key={tag} variant="outline" size="xs" shape="pill">
+													#{tag}
+												</Badge>
+											))}
+										</div>
 									</div>
 									<button
 										type="button"
 										className={cn(
-											"relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors",
+											"relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border leading-none transition-colors [&_svg]:block",
 											isPlaying
 												? "border-success/50 bg-success/10 text-success"
 												: "border-border bg-background text-foreground",
@@ -367,15 +390,12 @@ export function VideoSetupForm({
 												? `Mettre en pause ${track.label}`
 												: `Ecouter ${track.label}`
 										}
-									>
-										{isPlaying ? (
-											<>
+										>
+											{isPlaying ? (
 												<Pause className="h-4 w-4" />
-												<AudioWaveform className="bottom-1.5 gap-0.5" />
-											</>
-										) : (
-											<Play className="ml-0.5 h-4 w-4" />
-										)}
+											) : (
+												<Play className="ml-0.5 h-4 w-4" />
+											)}
 									</button>
 								</div>
 								<ToggleButton
@@ -397,7 +417,15 @@ export function VideoSetupForm({
 				</div>
 			</FormField>
 
-			<FormField id="template" label="Style de base">
+			<FormField
+				id="template"
+				label="Style d'image"
+				action={
+					<Typography variant="sm" color="muted">
+						Change uniquement le rendu visuel global de l'image.
+					</Typography>
+				}
+			>
 				<div className="grid grid-cols-3 gap-3">
 					{TEMPLATE_META.map((item) => {
 						const Icon = TEMPLATE_ICONS[item.id];

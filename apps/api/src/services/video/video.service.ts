@@ -314,7 +314,7 @@ export class VideoService {
 			language: payload.language as VideoLanguage,
 			character: payload.character as VideoCharacter,
 			tone: payload.tone as VideoTone,
-			visualStyle: (payload.visualStyle ?? "readable") as VideoVisualStyle,
+			visualStyle: (payload.visualStyle ?? "none") as VideoVisualStyle,
 			audioMode: (payload.audioMode ?? "narration") as VideoAudioMode,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
 				this.fastify.config.DECOMPOSE_PROVIDER ||
@@ -432,11 +432,11 @@ export class VideoService {
 			imagePrompt: resolveImagePrompt(s, {
 				template: payload.template,
 				character: payload.character,
-				visualStyle: payload.visualStyle ?? "readable",
+				visualStyle: payload.visualStyle ?? "none",
 				sourcePrompt: payload.prompt,
 			}),
 			videoPrompt: resolveVideoPrompt(s, {
-				visualStyle: payload.visualStyle ?? "readable",
+				visualStyle: payload.visualStyle ?? "none",
 			}),
 			imageUrl: null,
 			videoUrl: null,
@@ -459,7 +459,7 @@ export class VideoService {
 				last_visited_step: 1,
 				scene_count: payload.scenes.length,
 				target_duration_seconds: payload.targetDurationSeconds ?? null,
-				visual_style: payload.visualStyle ?? "readable",
+				visual_style: payload.visualStyle ?? "none",
 				audio_mode: payload.audioMode ?? "narration",
 				subtitle_enabled: payload.subtitleEnabled ?? false,
 				ambience_track_id: this.resolveAmbienceTrackId(payload.ambienceTrackId),
@@ -501,11 +501,11 @@ export class VideoService {
 			imagePrompt: resolveImagePrompt(scene, {
 				template: payload.template,
 				character: payload.character,
-				visualStyle: payload.visualStyle ?? "readable",
+				visualStyle: payload.visualStyle ?? "none",
 				sourcePrompt: payload.prompt,
 			}),
 			videoPrompt: resolveVideoPrompt(scene, {
-				visualStyle: payload.visualStyle ?? "readable",
+				visualStyle: payload.visualStyle ?? "none",
 			}),
 			imageUrl: null,
 			videoUrl: null,
@@ -527,7 +527,7 @@ export class VideoService {
 				last_visited_step: 1,
 				scene_count: payload.scenes.length,
 				target_duration_seconds: payload.targetDurationSeconds ?? null,
-				visual_style: payload.visualStyle ?? "readable",
+				visual_style: payload.visualStyle ?? "none",
 				audio_mode: payload.audioMode ?? "narration",
 				subtitle_enabled: payload.subtitleEnabled ?? false,
 				ambience_track_id: this.resolveAmbienceTrackId(payload.ambienceTrackId),
@@ -700,7 +700,7 @@ export class VideoService {
 			{
 				character:
 					(videoData.character as VideoCharacter | null | undefined) ?? "none",
-				visualStyle: videoData.visual_style ?? "readable",
+				visualStyle: videoData.visual_style ?? "none",
 				sourcePrompt:
 					(videoData.prompt as string | null | undefined) ?? scene.narration,
 			},
@@ -782,7 +782,7 @@ export class VideoService {
 			{
 				videoPrompt: videoPrompt ?? scene.videoPrompt,
 			},
-			{ visualStyle: videoData.visual_style ?? "readable" },
+			{ visualStyle: videoData.visual_style ?? "none" },
 		);
 
 		scenes[sceneIndex] = {

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	normalizeVideoVisualStyle,
 	type DecomposedScene,
 	type TargetDurationOption,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
@@ -764,7 +765,7 @@ export default function VideoPage({
 						language: video.language || "fr",
 						character: video.character || "none",
 						tone: video.tone || "humor",
-						visualStyle: video.visualStyle || "readable",
+						visualStyle: normalizeVideoVisualStyle(video.visualStyle),
 						audioMode: video.audioMode || "narration",
 						subtitleEnabled: video.subtitleEnabled ?? false,
 						ambienceTrackId: video.ambienceTrackId ?? null,

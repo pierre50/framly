@@ -1,6 +1,7 @@
 import {
 	VIDEO_TEMPLATE_STYLES,
 	VIDEO_VISUAL_STYLE_STYLES,
+	normalizeVideoVisualStyle,
 	type VideoCharacter,
 	type VideoTemplate,
 	type VideoVisualStyle,
@@ -40,6 +41,26 @@ const DEFAULT_IMAGE_STYLE =
 	"vertical 9:16 frame, instantly readable mobile composition, dominant foreground subject, strong contrast, clean background separation";
 
 const DEFAULT_VIDEO_PROMPTS: Record<VideoVisualStyle, string> = {
+	none:
+		"Clear readable camera move, direct push in or reveal, one strong visual action, preserve clarity and make the beat instantly understandable",
+	what_if:
+		"Hook-first camera move revealing the alternate reality immediately, fast push in or reveal shot, make the changed world obvious in seconds",
+	dreamcore:
+		"Slow hypnotic drift through the empty space, soft parallax, floating dust or reflections, preserve the stillness while the world feels gently unreal",
+	liminal:
+		"Slow uneasy glide through the empty architecture, fluorescent stillness, no rush, emphasize silence and spatial disorientation",
+	weirdcore:
+		"Uncanny drifting shot with abrupt strange reveal, unstable framing, symbolic background motion, keep the world feeling wrong but coherent",
+	analog_horror:
+		"Archival-feeling camera move, surveillance or handheld unease, subtle glitch energy, reveal the threat slowly like disturbing found footage",
+	archive_vhs:
+		"Documentary-style camera move, recovered-tape energy, slight broadcast or VHS imperfection, reveal the scene like a real archived recording",
+	ps2:
+		"Old-game-style camera drift, simple readable move through foggy 3D space, emphasize nostalgic emptiness and uncanny level design",
+	disposable_film:
+		"Quick candid handheld move, flash-photo energy, raw lived-in motion, preserve imperfections and spontaneous memory feeling",
+	editorial:
+		"Controlled editorial camera move, intentional reveal around the subject, premium pacing, sculpt the frame like a magazine fashion film",
 	readable:
 		"Subtle cinematic camera move around the main subject, gentle push in with slight parallax, one clear readable action or reaction, cloth, hair, particles, or environmental elements moving naturally, preserve the subject identity and composition",
 	cinematic:
@@ -144,12 +165,14 @@ function extractVisualFragments(
 	subject: string,
 	options?: {
 		sourcePrompt?: string | null;
+		visualStyle?: VideoVisualStyle;
 		prohibitHumanPresence?: boolean;
 	},
 ): string[] {
 	const context = normalizeConceptText(
 		[options?.sourcePrompt, subject].filter(Boolean).join(" "),
 	);
+	const normalizedStyle = normalizeVideoVisualStyle(options?.visualStyle);
 	const fragments: string[] = [];
 
 	if (
@@ -219,6 +242,60 @@ function extractVisualFragments(
 		fragments.push("a suspended sense of time that feels like the dream never ends");
 	}
 
+	if (normalizedStyle === "what_if") {
+		fragments.push(
+			"a clearly altered reality with one immediate visual divergence from the normal world",
+		);
+	}
+
+	if (normalizedStyle === "dreamcore") {
+		fragments.push(
+			"pastel nostalgia, dreamy emptiness, soft blur, emotionally loaded stillness",
+		);
+	}
+
+	if (normalizedStyle === "liminal") {
+		fragments.push(
+			"transitional architecture, eerie silence, flat artificial light, unsettling normality",
+		);
+	}
+
+	if (normalizedStyle === "weirdcore") {
+		fragments.push(
+			"strange signage, childlike unease, broken spatial logic, internet-born surrealism",
+		);
+	}
+
+	if (normalizedStyle === "analog_horror") {
+		fragments.push(
+			"degraded analog media texture, surveillance dread, ominous archival atmosphere",
+		);
+	}
+
+	if (normalizedStyle === "archive_vhs") {
+		fragments.push(
+			"dated documentary texture, recovered recording feel, VHS or broadcast wear, found-footage credibility",
+		);
+	}
+
+	if (normalizedStyle === "ps2") {
+		fragments.push(
+			"PS2-era nostalgia, low-poly geometry, foggy digital depth, retro game-space emptiness",
+		);
+	}
+
+	if (normalizedStyle === "disposable_film") {
+		fragments.push(
+			"direct flash feel, candid framing, grain, imperfect memory texture, lived-in realism",
+		);
+	}
+
+	if (normalizedStyle === "editorial") {
+		fragments.push(
+			"intentional styling, sculpted light, premium composition, fashion-image precision",
+		);
+	}
+
 	if (options?.prohibitHumanPresence) {
 		fragments.push("no people, no figure, no swimmer, architecture as the only focus");
 	}
@@ -233,6 +310,7 @@ function buildNaturalImagePrompt(
 	extraContext?: string | null,
 	options?: {
 		sourcePrompt?: string | null;
+		visualStyle?: VideoVisualStyle;
 		prohibitHumanPresence?: boolean;
 	},
 ): string {
@@ -245,6 +323,7 @@ function buildNaturalImagePrompt(
 		`${cameraAngle} of ${baseSubject}`,
 		...extractVisualFragments(cleanedSubject, {
 			sourcePrompt: options?.sourcePrompt,
+			visualStyle: options?.visualStyle,
 			prohibitHumanPresence: options?.prohibitHumanPresence,
 		}),
 		...splitIntoClauses(extraContext ?? "")
@@ -316,6 +395,7 @@ function buildDetailedImagePrompt(
 	options?: {
 		sourcePrompt?: string | null;
 		prohibitHumanPresence?: boolean;
+		visualStyle?: VideoVisualStyle;
 	},
 ): string {
 	return buildNaturalImagePrompt(subject, style, character, extraContext, options);
@@ -479,6 +559,7 @@ function buildNoCharacterImagePrompt(
 
 	return buildDetailedImagePrompt(subject, style, null, extraContext, {
 		sourcePrompt: options?.sourcePrompt,
+		visualStyle: options?.visualStyle,
 		prohibitHumanPresence: true,
 	});
 }
@@ -493,7 +574,9 @@ function resolveStyleString(options?: {
 
 	const parts = [
 		options?.template ? VIDEO_TEMPLATE_STYLES[options.template] : null,
-		VIDEO_VISUAL_STYLE_STYLES[options?.visualStyle ?? "readable"],
+		VIDEO_VISUAL_STYLE_STYLES[
+			normalizeVideoVisualStyle(options?.visualStyle)
+		],
 	].filter(Boolean);
 
 	return parts.join(", ") || DEFAULT_IMAGE_STYLE;
@@ -524,6 +607,7 @@ function buildFallbackImagePrompt(
 
 	return buildDetailedImagePrompt(subject, style, character, extraContext, {
 		sourcePrompt: options?.sourcePrompt,
+		visualStyle: options?.visualStyle,
 		prohibitHumanPresence: options?.character === "none",
 	});
 }
@@ -573,6 +657,7 @@ export function resolveImagePrompt(
 			extraContext,
 			{
 				sourcePrompt: options?.sourcePrompt,
+				visualStyle: options?.visualStyle,
 				prohibitHumanPresence: enforceNoCharacter,
 			},
 		);
@@ -595,6 +680,6 @@ export function resolveVideoPrompt(
 ): string {
 	return (
 		cleanPrompt(scene.videoPrompt) ??
-		DEFAULT_VIDEO_PROMPTS[options?.visualStyle ?? "readable"]
+		DEFAULT_VIDEO_PROMPTS[normalizeVideoVisualStyle(options?.visualStyle)]
 	);
 }
