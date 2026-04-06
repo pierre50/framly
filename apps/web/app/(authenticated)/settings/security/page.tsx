@@ -13,11 +13,13 @@ import {
 } from "@/components/ui/Card";
 import { Separator } from "@/components/ui/Separator";
 import { ChangePasswordDialog } from "@/components/user/ChangePasswordDialog";
+import { useLanguage } from "@/context/LanguageContext";
 import { useUser } from "@/context/UserContext";
 import { apiClient } from "@/lib/api-client";
 
 export default function SecuritySettingsPage() {
 	const { profile, logout } = useUser();
+	const { copy } = useLanguage();
 	const router = useRouter();
 	const [isDeleting, setIsDeleting] = useState(false);
 	const userEmail = profile?.email;
@@ -26,11 +28,11 @@ export default function SecuritySettingsPage() {
 		setIsDeleting(true);
 		try {
 			await apiClient.delete("/auth/me");
-			toast.success("Compte supprimé avec succès");
+			toast.success(copy.settings.security.deleteSuccess);
 			logout();
 			router.push("/");
 		} catch (error) {
-			toast.error("Erreur lors de la suppression du compte");
+			toast.error(copy.settings.security.deleteError);
 		} finally {
 			setIsDeleting(false);
 		}
@@ -40,9 +42,9 @@ export default function SecuritySettingsPage() {
 		<div className="space-y-8">
 			<Card>
 				<CardHeader>
-					<CardTitle>Mot de passe</CardTitle>
+					<CardTitle>{copy.settings.security.passwordTitle}</CardTitle>
 					<CardDescription>
-						Mettez à jour votre mot de passe pour sécuriser votre compte.
+						{copy.settings.security.passwordDescription}
 					</CardDescription>
 				</CardHeader>
 				<CardContent>
@@ -52,11 +54,11 @@ export default function SecuritySettingsPage() {
 			<Separator />
 			{userEmail && (
 				<DangerZoneAction
-					title="Supprimer mon compte"
-					description="Cette action est définitive. Vous perdrez l'accès à tous vos projets et documents."
-					buttonText="Supprimer mon compte"
-					dialogTitle="Suppression définitive du compte"
-					dialogDescription="Êtes-vous sûr ? Cette action supprimera votre profil expert, vos devis analysés et vos crédits restants."
+					title={copy.settings.security.dangerZone.title}
+					description={copy.settings.security.dangerZone.description}
+					buttonText={copy.settings.security.dangerZone.buttonText}
+					dialogTitle={copy.settings.security.dangerZone.dialogTitle}
+					dialogDescription={copy.settings.security.dangerZone.dialogDescription}
 					confirmationValue={userEmail}
 					onConfirm={handleDeleteAccount}
 					isLoading={isDeleting}

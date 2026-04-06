@@ -6,11 +6,13 @@ import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import { useLanguage } from "@/context/LanguageContext";
 import { useUser } from "@/context/UserContext";
 import { apiClient } from "@/lib/api-client";
 import { Alert } from "../ui/Alert";
 
 export function LoginForm() {
+	const { copy } = useLanguage();
 	const { login } = useUser();
 	const [loading, setLoading] = useState(false);
 	const [resetLoading, setResetLoading] = useState(false);
@@ -22,21 +24,21 @@ export function LoginForm() {
 		setAuthError(null);
 
 		if (!email.trim()) {
-			setAuthError("Veuillez entrer votre email.");
+			setAuthError(copy.auth.loginForm.enterEmail);
 			return;
 		}
 
 		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-			setAuthError("Email invalide.");
+			setAuthError(copy.auth.loginForm.invalidEmail);
 			return;
 		}
 
 		setResetLoading(true);
 		try {
 			await apiClient.post("/auth/forgot-password", { email });
-			toast.success("Lien de réinitialisation envoyé !");
+			toast.success(copy.auth.loginForm.resetLinkSent);
 		} catch (error: unknown) {
-			setAuthError("Erreur lors de l'envoi de l'email");
+			setAuthError(copy.auth.loginForm.resetEmailError);
 		} finally {
 			setResetLoading(false);
 		}
@@ -48,7 +50,7 @@ export function LoginForm() {
 		setAuthError(null);
 
 		if (!email.trim() || !password.trim()) {
-			setAuthError("Email ou mot de passe manquant.");
+			setAuthError(copy.auth.loginForm.missingCredentials);
 			setLoading(false);
 			return;
 		}
@@ -65,7 +67,7 @@ export function LoginForm() {
 				await login(session.accessToken, session.refreshToken);
 			}
 		} catch (error: unknown) {
-			setAuthError("Email ou mot de passe incorrect");
+			setAuthError(copy.auth.loginForm.invalidCredentials);
 		} finally {
 			setLoading(false);
 		}
@@ -82,11 +84,11 @@ export function LoginForm() {
 				</Alert>
 			)}
 			<form onSubmit={handleSubmit} className="space-y-5">
-				<FormField id="email" label="Email">
+				<FormField id="email" label={copy.auth.loginForm.email}>
 					<Input
 						id="email"
 						type="email"
-						placeholder="expert@framly.com"
+						placeholder={copy.auth.loginForm.emailPlaceholder}
 						value={email}
 						onChange={(e) => setEmail(e.target.value)}
 					/>
@@ -94,7 +96,7 @@ export function LoginForm() {
 
 				<FormField
 					id="password"
-					label="Mot de passe"
+					label={copy.auth.loginForm.password}
 					action={
 						<button
 							type="button"
@@ -102,7 +104,9 @@ export function LoginForm() {
 							disabled={resetLoading || !email.trim()}
 							className="text-sm font-medium text-primary hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
 						>
-							{resetLoading ? "Envoi..." : "Mot de passe oublié ?"}
+							{resetLoading
+								? copy.auth.loginForm.sending
+								: copy.auth.loginForm.forgotPassword}
 						</button>
 					}
 				>
@@ -114,7 +118,7 @@ export function LoginForm() {
 				</FormField>
 
 				<Button type="submit" fullWidth loading={loading}>
-					Se connecter
+					{copy.auth.loginForm.submit}
 				</Button>
 			</form>
 		</div>

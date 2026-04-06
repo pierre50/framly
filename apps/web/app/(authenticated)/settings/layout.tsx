@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type React from "react";
 import { Button } from "@/components/ui/Button";
 import { NavHeader } from "@/components/ui/NavHeader";
+import { useLanguage } from "@/context/LanguageContext";
 import { useUser } from "@/context/UserContext";
 
 export default function SettingsLayout({
@@ -13,23 +14,24 @@ export default function SettingsLayout({
 	children: React.ReactNode;
 }) {
 	const { logout } = useUser();
+	const { copy } = useLanguage();
 	const pathname = usePathname();
 
 	const tabs = [
 		{
-			name: "Profil",
+			name: copy.settings.layout.tabs.profile,
 			href: "/settings",
 			icon: User,
 			active: pathname === "/settings",
 		},
 		{
-			name: "Facturation",
+			name: copy.settings.layout.tabs.billing,
 			href: "/settings/pricing",
 			icon: CreditCard,
 			active: pathname === "/settings/pricing",
 		},
 		{
-			name: "Sécurité",
+			name: copy.settings.layout.tabs.security,
 			href: "/settings/security",
 			icon: ShieldCheck,
 			active: pathname === "/settings/security",
@@ -39,12 +41,12 @@ export default function SettingsLayout({
 	return (
 		<div className="flex flex-col min-h-screen bg-background">
 			<NavHeader
-				title="Paramètres du compte"
-				subtitle="Gérez vos préférences et votre abonnement"
+				title={copy.settings.layout.title}
+				subtitle={copy.settings.layout.subtitle}
 				tabs={tabs}
 				actions={
 					<Button onClick={logout} variant="outline">
-						Déconnexion
+						{copy.settings.layout.logout}
 					</Button>
 				}
 			/>

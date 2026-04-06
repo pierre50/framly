@@ -34,16 +34,23 @@ export const metadata = {
 
 export default function MarketingPage() {
 	return (
-		<div className="flex flex-col w-full scroll-mt-30">
-			{/* Hero + Chat */}
-			<MarketingHero />
-			<MarketingTrustBar />
-			{/* Features */}
-			<MarketingFeatures />
-			{/* How it works */}
-			<MarketingHowItWorks />
-			{/* CTA final */}
-			<MarketingCTA />
+		<div className="relative flex w-full flex-col overflow-hidden scroll-mt-30">
+			<div className="relative">
+				<MarketingHero />
+				<MarketingTrustBar />
+			</div>
+
+			<div className="relative bg-[linear-gradient(180deg,rgba(255,255,255,0.02)_0%,rgba(255,255,255,0.015)_100%)]">
+				<MarketingFeatures />
+			</div>
+
+			<div className="relative bg-[linear-gradient(180deg,rgba(255,255,255,0.012)_0%,rgba(255,255,255,0.022)_22%,rgba(255,255,255,0.01)_100%)]">
+				<MarketingHowItWorks />
+			</div>
+
+			<div className="relative bg-[radial-gradient(circle_at_center,rgba(255,0,122,0.08)_0%,rgba(255,0,122,0)_52%)]">
+				<MarketingCTA />
+			</div>
 		</div>
 	);
 }

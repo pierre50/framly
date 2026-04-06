@@ -3,10 +3,12 @@
 import { Loader2 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import { useUser } from "@/context/UserContext";
 import { Typography } from "../ui/Typography";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
+	const { copy } = useLanguage();
 	const { profile, loading } = useUser();
 	const router = useRouter();
 	const pathname = usePathname();
@@ -39,7 +41,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 		return (
 			<div className="flex h-screen w-full flex-col items-center justify-center gap-4 bg-background">
 				<Loader2 className="h-8 w-8 animate-spin text-primary" />
-				<Typography variant="p">Vérification de l'accès...</Typography>
+				<Typography variant="p">{copy.auth.guard.checkingAccess}</Typography>
 			</div>
 		);
 	}

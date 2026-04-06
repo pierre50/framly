@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 const FAQ = [
 	{
 		q: "Que comprend l'offre gratuite ?",
-		a: "Vous pouvez tester Framly avec 3 generations incluses pour explorer le workflow, sans carte bancaire.",
+		a: "Vous pouvez tester Framly avec 1 video test offerte, soit 5 credits inclus pour decouvrir le workflow sans carte bancaire.",
 	},
 	{
 		q: "Puis-je annuler mon abonnement Pro ?",
@@ -27,7 +27,7 @@ const FAQ = [
 	},
 	{
 		q: "Le plan Pro sert a quoi ?",
-		a: "Le plan Pro debloque un usage intensif du studio avec davantage de generations et un cadre plus adapte a une utilisation reguliere.",
+		a: "Le plan Pro correspond surtout a un accompagnement pour les equipes ou les usages reguliers. Le parcours principal reste l'achat de credits.",
 	},
 ];
 
@@ -41,8 +41,8 @@ export default function PricingPage() {
 						<span className="text-primary">de votre studio vidéo.</span>
 					</MarketingTypography>
 					<MarketingTypography variant="body" className="max-w-2xl mx-auto">
-						Commencez gratuitement pour tester le pipeline complet, puis passez
-						au plan Pro pour créer sans friction.
+						Commencez avec 1 video test offerte, puis rechargez en credits
+						selon votre rythme de production.
 					</MarketingTypography>
 				</div>
 
@@ -87,7 +87,7 @@ export default function PricingPage() {
 						color="muted"
 						className="text-sm italic"
 					>
-						Pas de carte bancaire requise pour l'offre gratuite.
+						Pas de carte bancaire requise pour l&apos;offre gratuite.
 					</MarketingTypography>
 					<MarketingTypography
 						variant="body"

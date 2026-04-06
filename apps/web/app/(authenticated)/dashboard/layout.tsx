@@ -3,6 +3,7 @@
 import type React from "react";
 import { NewVideoButton } from "@/components/dashboard/NewVideoButton";
 import { NavHeader } from "@/components/ui/NavHeader";
+import { useLanguage } from "@/context/LanguageContext";
 import { useUser } from "@/context/UserContext";
 
 export default function DashboardLayout({
@@ -10,13 +11,14 @@ export default function DashboardLayout({
 }: {
 	children: React.ReactNode;
 }) {
+	const { copy } = useLanguage();
 	const { profile } = useUser();
 
 	return (
 		<div className="flex flex-col min-h-screen bg-background">
 			<NavHeader
-				title="Tableau de Bord"
-				subtitle={`Bienvenue, ${profile?.firstName || "Expert"}`}
+				title={copy.authenticatedLayout.header.title}
+				subtitle={`${copy.authenticatedLayout.header.welcomePrefix} ${profile?.firstName || copy.authenticatedLayout.header.defaultUser}`}
 				actions={
 					<div className="flex items-center gap-3">
 						<NewVideoButton />

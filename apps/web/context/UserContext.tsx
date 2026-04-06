@@ -1,7 +1,7 @@
 "use client";
 
 import type { UserProfile } from "@framly/shared";
-import { STORAGE_KEYS } from "@framly/shared";
+import { DEFAULT_LANGUAGE, getWebCopy, STORAGE_KEYS } from "@framly/shared";
 import { useRouter } from "next/navigation";
 import {
 	createContext,
@@ -143,7 +143,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
 export function useUser() {
 	const context = useContext(UserContext);
 	if (!context) {
-		throw new Error("useUser doit être utilisé à l'intérieur de UserProvider");
+		throw new Error(getWebCopy(DEFAULT_LANGUAGE).app.context.user.providerError);
 	}
 	return context;
 }

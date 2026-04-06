@@ -6,19 +6,17 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
 import { Button } from "@/components/ui/Button";
+import { LanguageToggle } from "@/components/ui/LanguageToggle";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 
-const NAV_LINKS = [
-	{ name: "Fonctionnement", href: "/#how-it-works" },
-	{ name: "Tarifs", href: "/pricing" },
-	{ name: "FAQ", href: "/faq" },
-];
-
 export const Navbar = () => {
+	const { copy } = useLanguage();
 	const [isScrolled, setIsScrolled] = useState(false);
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 	const pathname = usePathname();
+	const navLinks = copy.marketing.nav.links;
 
 	useEffect(() => {
 		const handleScroll = () => setIsScrolled(window.scrollY > 20);
@@ -56,7 +54,7 @@ export const Navbar = () => {
 						</Link>
 
 						<nav className="hidden md:flex gap-8">
-							{NAV_LINKS.map((item) => {
+							{navLinks.map((item) => {
 								const isActive =
 									pathname === item.href ||
 									(item.href !== "/" &&
@@ -87,6 +85,7 @@ export const Navbar = () => {
 					<div className="flex items-center gap-3">
 						{/* Desktop */}
 						<div className="hidden md:flex items-center gap-3">
+							<LanguageToggle compact />
 							<Link href="/login">
 								<Button
 									variant="ghost"
@@ -97,12 +96,12 @@ export const Navbar = () => {
 											: "text-foreground",
 									)}
 								>
-									Connexion
+									{copy.marketing.nav.login}
 								</Button>
 							</Link>
 							<Link href="/login?mode=signup">
 								<Button className="shadow-xl shadow-primary/25 hover:shadow-primary/40 transition-all duration-300">
-									Creer une video
+									{copy.marketing.nav.createVideo}
 								</Button>
 							</Link>
 						</div>
@@ -111,7 +110,7 @@ export const Navbar = () => {
 						<button
 							className="md:hidden rounded-xl p-2 text-foreground transition-colors hover:bg-surface/70"
 							onClick={() => setIsMenuOpen((v) => !v)}
-							aria-label="Menu"
+							aria-label={copy.marketing.nav.menuAriaLabel}
 						>
 							{isMenuOpen ? <X size={22} /> : <Menu size={22} />}
 						</button>
@@ -143,7 +142,7 @@ export const Navbar = () => {
 					)}
 				>
 					<nav className="flex flex-col gap-1 mb-8">
-						{NAV_LINKS.map((item) => {
+						{navLinks.map((item) => {
 							const isActive =
 								pathname === item.href ||
 								(item.href !== "/" &&
@@ -168,14 +167,15 @@ export const Navbar = () => {
 					</nav>
 
 					<div className="flex flex-col gap-3">
+						<LanguageToggle />
 						<Link href="/login" className="w-full">
 							<Button variant="outline" className="w-full">
-								Connexion
+								{copy.marketing.nav.login}
 							</Button>
 						</Link>
 						<Link href="/login?mode=signup" className="w-full">
 							<Button className="w-full shadow-xl shadow-primary/25">
-								Creer une video
+								{copy.marketing.nav.createVideo}
 							</Button>
 						</Link>
 					</div>

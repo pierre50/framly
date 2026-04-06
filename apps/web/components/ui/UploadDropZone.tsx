@@ -3,6 +3,7 @@
 import { Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 import { IconBox } from "./IconBox";
 
@@ -23,12 +24,14 @@ export function UploadDropzone({
 	multiple = true,
 	disabled = false,
 	loading = false,
-	title = "Déposez des fichiers ici",
+	title,
 	description,
 	className,
 }: UploadDropzoneProps) {
+	const { copy } = useLanguage();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [isDragging, setIsDragging] = useState(false);
+	const resolvedTitle = title ?? copy.app.ui.uploadDropzone.title;
 
 	const isDisabled = disabled || loading;
 
@@ -85,7 +88,7 @@ export function UploadDropzone({
 				type="file"
 				accept={accept}
 				multiple={multiple}
-				aria-label={title}
+				aria-label={resolvedTitle}
 				className="hidden"
 				onChange={handleInputChange}
 				disabled={isDisabled}
@@ -98,7 +101,9 @@ export function UploadDropzone({
 				icon={Upload}
 			/>
 
-			<Typography bold>{loading ? "Envoi en cours..." : title}</Typography>
+			<Typography bold>
+				{loading ? copy.app.ui.uploadDropzone.loading : resolvedTitle}
+			</Typography>
 
 			{description && (
 				<Typography variant="sm" color="muted" className="mt-1">

@@ -4,12 +4,14 @@ import { Eye, EyeOff } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/ui/Button";
 import { Input, type InputProps } from "@/components/ui/Input"; // On importe tes propres InputProps
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 
 export interface PasswordInputProps extends InputProps {}
 
 const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
 	({ className, error, ...props }, ref) => {
+		const { copy } = useLanguage();
 		const [showPassword, setShowPassword] = React.useState(false);
 
 		return (
@@ -29,6 +31,11 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
 						error ? "text-destructive" : "text-muted-foreground",
 					)}
 					onClick={() => setShowPassword((prev) => !prev)}
+					aria-label={
+						showPassword
+							? copy.app.ui.passwordInput.hide
+							: copy.app.ui.passwordInput.show
+					}
 				>
 					{showPassword ? (
 						<EyeOff className="h-4 w-4" />

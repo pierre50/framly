@@ -1,7 +1,9 @@
 "use client";
 
+import { getVideoUiCopy } from "@framly/shared";
 import { Star } from "lucide-react";
 import { useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import { useVideos } from "@/context/VideosContext";
 import { cn } from "@/lib/utils";
 import { Button } from "../ui/Button";
@@ -19,6 +21,8 @@ export function VideoFavoriteButton({
 	onChange,
 	className,
 }: VideoFavoriteButtonProps) {
+	const { language } = useLanguage();
+	const copy = getVideoUiCopy(language);
 	const { toggleFavorite } = useVideos();
 	const [isPending, setIsPending] = useState(false);
 
@@ -49,8 +53,10 @@ export function VideoFavoriteButton({
 				event.stopPropagation();
 				void handleToggle();
 			}}
-			aria-label={isFavorite ? "Retirer des favoris" : "Ajouter aux favoris"}
-			title={isFavorite ? "Retirer des favoris" : "Ajouter aux favoris"}
+			aria-label={
+				isFavorite ? copy.favoriteButton.remove : copy.favoriteButton.add
+			}
+			title={isFavorite ? copy.favoriteButton.remove : copy.favoriteButton.add}
 			className={cn(
 				"shrink-0",
 				isFavorite && "[&_svg]:fill-current",

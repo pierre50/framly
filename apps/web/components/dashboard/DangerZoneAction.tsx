@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
+import { useLanguage } from "@/context/LanguageContext";
 import { Badge } from "../ui/Badge";
 import {
 	Card,
@@ -47,6 +48,7 @@ export function DangerZoneAction({
 	onConfirm,
 	isLoading = false,
 }: DangerZoneActionProps) {
+	const { copy } = useLanguage();
 	const [inputValue, setInputValue] = useState("");
 	const isError = inputValue.length > 0 && inputValue !== confirmationValue;
 
@@ -81,7 +83,7 @@ export function DangerZoneAction({
 								<Typography variant="p">{dialogDescription}</Typography>
 
 								<Typography variant="div">
-									Pour confirmer, veuillez saisir{" "}
+									{copy.settings.security.dangerZone.confirmHintPrefix}{" "}
 									<Badge
 										variant="outline"
 										className="px-1.5 py-0.5 font-mono font-bold select-all"
@@ -92,8 +94,12 @@ export function DangerZoneAction({
 
 								<FormField
 									id="confirm-value"
-									label="Confirmation de sécurité"
-									error={isError ? "Le texte ne correspond pas" : null}
+									label={copy.settings.security.dangerZone.confirmLabel}
+									error={
+										isError
+											? copy.settings.security.dangerZone.confirmMismatch
+											: null
+									}
 								>
 									<Input
 										id="confirm-value"
@@ -109,7 +115,7 @@ export function DangerZoneAction({
 
 						<AlertDialogFooter className="mt-4">
 							<AlertDialogCancel onClick={() => setInputValue("")}>
-								Annuler
+								{copy.settings.security.dangerZone.cancel}
 							</AlertDialogCancel>
 							<AlertDialogAction asChild>
 								<Button
@@ -118,7 +124,7 @@ export function DangerZoneAction({
 									disabled={inputValue !== confirmationValue || isLoading}
 									onClick={handleConfirm}
 								>
-									Confirmer la suppression
+									{copy.settings.security.dangerZone.confirmDelete}
 								</Button>
 							</AlertDialogAction>
 						</AlertDialogFooter>

@@ -1,3 +1,5 @@
+import type { AppLanguage } from "../i18n/web.js";
+
 export interface UserProfile {
 	id: string;
 	email?: string;
@@ -8,4 +10,5 @@ export interface UserProfile {
 	role: "admin" | "user" | "guest";
 	stripeCustomerId?: string;
 	credits: number;
+	preferredLanguage?: AppLanguage;
 }

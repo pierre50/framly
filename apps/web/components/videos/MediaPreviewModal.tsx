@@ -1,6 +1,8 @@
 "use client";
 
+import { getVideoUiCopy } from "@framly/shared";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/Dialog";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface MediaPreviewModalProps {
 	preview: { url: string; type: "image" | "video"; label: string } | null;
@@ -11,11 +13,16 @@ export function MediaPreviewModal({
 	preview,
 	onClose,
 }: MediaPreviewModalProps) {
+	const { language } = useLanguage();
+	const copy = getVideoUiCopy(language);
+
 	return (
 		<Dialog open={preview !== null} onOpenChange={(open) => !open && onClose()}>
 			<DialogContent className="max-w-3xl p-0 overflow-hidden bg-black border-0">
 				<DialogTitle className="sr-only">
-					{preview ? `Preview: ${preview.label}` : "Media preview"}
+					{preview
+						? `${copy.scenePreview.previewTitlePrefix} ${preview.label}`
+						: copy.scenePreview.mediaPreview}
 				</DialogTitle>
 				{preview?.type === "video" ? (
 					// biome-ignore lint/a11y/useMediaCaption: preview modal

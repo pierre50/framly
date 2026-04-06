@@ -1,6 +1,7 @@
 "use client";
 
 import type { VideoListItem } from "@framly/shared";
+import { getWebCopy } from "@framly/shared";
 import {
 	createContext,
 	type Dispatch,
@@ -14,6 +15,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
+import { useLanguage } from "./LanguageContext";
 import { useUser } from "./UserContext";
 
 interface VideosContextType {
@@ -44,16 +46,18 @@ export function VideosProvider({ children }: { children: ReactNode }) {
 	const [videos, setVideos] = useState<VideoListItem[]>([]);
 	const [loading, setLoading] = useState(false);
 	const { profile } = useUser();
+	const { language } = useLanguage();
+	const copy = getWebCopy(language);
 
 	const deleteVideo = useCallback(async (id: string) => {
 		try {
 			await apiClient.delete(`/videos/${id}`);
 			setVideos((prev) => prev.filter((v) => v.id !== id));
-			toast.success("Vidéo supprimée");
+			toast.success(copy.app.context.videos.deleteSuccess);
 		} catch {
-			toast.error("Échec de la suppression");
+			toast.error(copy.app.context.videos.deleteError);
 		}
-	}, []);
+	}, [copy.app.context.videos.deleteError, copy.app.context.videos.deleteSuccess]);
 
 	const refreshVideos = useCallback(async () => {
 		setLoading(true);
@@ -99,11 +103,11 @@ export function VideosProvider({ children }: { children: ReactNode }) {
 						video.id === id ? { ...video, isFavorite: !isFavorite } : video,
 					),
 				);
-				toast.error("Impossible de mettre à jour le favori");
+				toast.error(copy.app.context.videos.favoriteUpdateError);
 				throw error;
 			}
 		},
-		[],
+		[copy.app.context.videos.favoriteUpdateError],
 	);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-fetch when user changes

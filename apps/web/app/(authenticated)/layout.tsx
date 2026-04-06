@@ -1,7 +1,7 @@
 "use client";
 
 import { APP_CONFIG } from "@framly/shared";
-import { FolderOpen, LayoutDashboard, Loader2, Star } from "lucide-react";
+import { Coins, FolderOpen, LayoutDashboard, Loader2, Star } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NavUser } from "@/components/dashboard/NavUser";
@@ -10,6 +10,7 @@ import { VideoList } from "@/components/dashboard/VideoList";
 import { SidebarAutoClose } from "@/components/dashboard/SidebarAutoClose";
 import { Footer } from "@/components/public/Footer";
 import { Brand } from "@/components/ui/Brand";
+import { LanguageToggle } from "@/components/ui/LanguageToggle";
 import {
 	Sidebar,
 	SidebarContent,
@@ -24,11 +25,14 @@ import {
 	SidebarTrigger,
 } from "@/components/ui/Sidebar";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 import { VideosProvider, useVideos } from "@/context/VideosContext";
 import { useUser } from "@/context/UserContext";
 
 function AppSidebar() {
+	const { copy } = useLanguage();
 	const { videos, favoriteVideos } = useVideos();
+	const { credits } = useUser();
 
 	return (
 		<Sidebar collapsible="icon" className="shrink-0 border-r">
@@ -40,23 +44,43 @@ function AppSidebar() {
 			<SidebarContent>
 				<SidebarMenu className="px-2">
 					<SidebarMenuItem>
-						<SidebarMenuButton asChild tooltip="Dashboard">
+						<SidebarMenuButton
+							asChild
+							tooltip={copy.authenticatedLayout.sidebar.dashboard}
+						>
 							<Link href="/dashboard">
 								<LayoutDashboard />
-								<span>Dashboard</span>
+								<span>{copy.authenticatedLayout.sidebar.dashboard}</span>
 							</Link>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
 					{videos.length > 0 && (
 						<SidebarMenuItem>
-							<SidebarMenuButton asChild tooltip="Vidéos">
+							<SidebarMenuButton
+								asChild
+								tooltip={copy.authenticatedLayout.sidebar.videos}
+							>
 								<Link href="/videos">
 									<FolderOpen />
-									<span>Vidéos</span>
+									<span>{copy.authenticatedLayout.sidebar.videos}</span>
 								</Link>
 							</SidebarMenuButton>
 						</SidebarMenuItem>
 					)}
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							asChild
+							tooltip={`${copy.authenticatedLayout.sidebar.credits}: ${credits}`}
+						>
+							<Link href="/settings/pricing">
+								<Coins />
+								<span>{copy.authenticatedLayout.sidebar.credits}</span>
+								<span className="ml-auto inline-flex min-w-8 items-center justify-center rounded-full bg-primary/12 px-2 py-0.5 text-xs font-semibold text-primary group-data-[collapsible=icon]:hidden">
+									{credits}
+								</span>
+							</Link>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
 				</SidebarMenu>
 				<SidebarGroup className="p-0">
 					<NewVideoButton variant="sidebar" />
@@ -65,16 +89,25 @@ function AppSidebar() {
 						<>
 							<SidebarGroupLabel className="px-4 flex items-center gap-2">
 								<Star className="h-3.5 w-3.5" />
-								Favoris
+								{copy.authenticatedLayout.sidebar.favorites}
 							</SidebarGroupLabel>
 							<VideoList variant="favorites" />
 							<SidebarSeparator className="my-2" />
 						</>
 					)}
 					<SidebarGroupLabel className="px-4">
-						Vidéos récentes
+						{copy.authenticatedLayout.sidebar.recentVideos}
 					</SidebarGroupLabel>
 					<VideoList />
+					<SidebarSeparator className="my-2" />
+					<div className="px-4 py-2 group-data-[collapsible=icon]:px-2">
+						<div className="group-data-[collapsible=icon]:hidden">
+							<LanguageToggle className="w-full justify-start" />
+						</div>
+						<div className="hidden group-data-[collapsible=icon]:flex justify-center">
+							<LanguageToggle compact />
+						</div>
+					</div>
 				</SidebarGroup>
 			</SidebarContent>
 
@@ -87,7 +120,7 @@ function AppSidebar() {
 							className="group-data-[collapsible=icon]:hidden"
 						>
 							<Typography color="mutedDark" variant="xs">
-								Version Bêta
+								{copy.authenticatedLayout.sidebar.beta}
 							</Typography>
 						</Link>
 					</div>
@@ -104,6 +137,7 @@ export default function AuthenticatedLayout({
 }: {
 	children: React.ReactNode;
 }) {
+	const { copy } = useLanguage();
 	const pathname = usePathname();
 	const { profile, loading } = useUser();
 
@@ -114,7 +148,7 @@ export default function AuthenticatedLayout({
 			<div className="flex h-screen w-full flex-col items-center justify-center bg-background">
 				<Loader2 className="h-10 w-10 animate-spin text-primary" />
 				<Typography color="muted" variant="p" className="mt-4">
-					Préparation de votre espace...
+					{copy.authenticatedLayout.preparingSpace}
 				</Typography>
 			</div>
 		);

@@ -46,9 +46,6 @@ interface AuthUser {
 	lastName?: string;
 	avatarUrl?: string;
 	role: "admin" | "user" | "enterprise" | "guest";
-	zipCode?: string;
-	region?: string;
-	country?: string;
 	iat?: number;
 	exp?: number;
 }

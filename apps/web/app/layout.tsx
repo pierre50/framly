@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { webCopy } from "@framly/shared";
 import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/Sonner";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/react";
 import { AuthGuard } from "@/components/auth/AuthGuard";
+import { LanguageProvider } from "@/context/LanguageContext";
 import { UserProvider } from "@/context/UserContext";
 
 const geistSans = localFont({
@@ -17,9 +19,8 @@ const geistMono = localFont({
 
 export const metadata: Metadata = {
 	metadataBase: new URL("https://www.framly.fr"),
-	title: "Framly | Studio de vidéos courtes générées par IA",
-	description:
-		"Créez des vidéos courtes à partir d'un simple prompt. Framly génère les scènes, la voix off, les images, les clips et l'assemblage final.",
+	title: webCopy.app.metadata.title,
+	description: webCopy.app.metadata.description,
 	icons: {
 		icon: "/favicon.svg",
 	},
@@ -38,7 +39,9 @@ export default function RootLayout({
 			>
 				<Analytics />
 				<UserProvider>
-					<AuthGuard>{children}</AuthGuard>
+					<LanguageProvider>
+						<AuthGuard>{children}</AuthGuard>
+					</LanguageProvider>
 				</UserProvider>
 				<Toaster position="top-right" richColors />
 			</body>

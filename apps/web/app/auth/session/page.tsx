@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 import { useUser } from "@/context/UserContext";
 import { apiClient } from "@/lib/api-client";
 
 export default function AuthSessionPage() {
 	const router = useRouter();
+	const { copy } = useLanguage();
 	const { login } = useUser();
 	const hasRun = useRef(false);
 
@@ -35,7 +37,7 @@ export default function AuthSessionPage() {
 					}
 				} catch (error) {
 					console.error("Google Auth Error:", error);
-					toast.error("Échec de la connexion avec Google");
+					toast.error(copy.auth.session.googleFailed);
 					router.push("/login?error=google_failed");
 					return;
 				}
@@ -52,19 +54,19 @@ export default function AuthSessionPage() {
 			const error = params.get("error");
 
 			if (errorCode === "otp_expired") {
-				toast.error("Le lien a expiré");
+				toast.error(copy.auth.session.otpExpired);
 				router.push("/login?error=otp_expired");
 				return;
 			}
 
 			if (errorCode === "otp_invalid") {
-				toast.error("Le lien est invalide");
+				toast.error(copy.auth.session.otpInvalid);
 				router.push("/login?error=otp_invalid");
 				return;
 			}
 
 			if (error) {
-				toast.error("Erreur d'authentification");
+				toast.error(copy.auth.session.authFailed);
 				router.push("/login?error=auth_failed");
 				return;
 			}
@@ -120,12 +122,12 @@ export default function AuthSessionPage() {
 		};
 
 		handleAuthCallback();
-	}, []);
+	}, [copy.auth.session, login, router]);
 
 	return (
 		<div className="flex h-screen w-full flex-col items-center justify-center gap-4 bg-background">
 			<Loader2 className="h-8 w-8 animate-spin text-primary" />
-			<Typography variant="p">Finalisation en cours... </Typography>
+			<Typography variant="p">{copy.auth.session.finalizing}</Typography>
 		</div>
 	);
 }

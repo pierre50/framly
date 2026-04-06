@@ -1,7 +1,8 @@
 "use client";
 
-import type { Video } from "@framly/shared";
+import { getWebCopy, type Video } from "@framly/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import { useVideos } from "@/context/VideosContext";
 import { apiClient } from "@/lib/api-client";
 
@@ -39,6 +40,8 @@ export function useVideoPolling(videoId: string) {
 	const [error, setError] = useState<string | null>(null);
 	const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 	const cancelledRef = useRef(false);
+	const { language } = useLanguage();
+	const copy = getWebCopy(language);
 	const { setVideos } = useVideos();
 
 	const fetchVideo = useCallback(
@@ -73,7 +76,11 @@ export function useVideoPolling(videoId: string) {
 				}
 			} catch (err) {
 				if (cancelledRef.current) return;
-				setError(err instanceof Error ? err.message : "Erreur réseau");
+				setError(
+					err instanceof Error
+						? err.message
+						: copy.app.hooks.videoPolling.networkError,
+				);
 				if (shouldContinuePolling) {
 					timeoutRef.current = setTimeout(() => {
 						void fetchVideo(true);
@@ -81,7 +88,7 @@ export function useVideoPolling(videoId: string) {
 				}
 			}
 		},
-		[videoId, setVideos],
+		[copy.app.hooks.videoPolling.networkError, videoId, setVideos],
 	);
 
 	const poll = useCallback(async () => {

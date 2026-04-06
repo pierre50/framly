@@ -2,6 +2,7 @@
 
 import { MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useLanguage } from "@/context/LanguageContext";
 import { Typography } from "../ui/Typography";
 
 interface VerifyEmailMessageProps {
@@ -10,6 +11,8 @@ interface VerifyEmailMessageProps {
 }
 
 export function VerifyEmailMessage({ email, onBack }: VerifyEmailMessageProps) {
+	const { copy } = useLanguage();
+
 	return (
 		<div className="flex flex-col items-center text-center space-y-6">
 			<div className="bg-primary/10 p-4 rounded-full">
@@ -17,19 +20,17 @@ export function VerifyEmailMessage({ email, onBack }: VerifyEmailMessageProps) {
 			</div>
 
 			<div className="space-y-2">
-				<Typography variant="h3">Vérifiez vos emails</Typography>
+				<Typography variant="h3">{copy.auth.verifyEmail.title}</Typography>
 				<Typography>
-					Un lien de confirmation a été envoyé à <br />
+					{copy.auth.verifyEmail.descriptionPrefix} <br />
 					<span className="font-semibold">{email}</span>.
 				</Typography>
 			</div>
 
-			<Typography>
-				Votre compte sera activé dès que vous aurez cliqué sur le lien.
-			</Typography>
+			<Typography>{copy.auth.verifyEmail.accountActivated}</Typography>
 
 			<Button fullWidth onClick={onBack}>
-				Retour à la connexion
+				{copy.auth.verifyEmail.backToLogin}
 			</Button>
 		</div>
 	);

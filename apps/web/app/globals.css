@@ -242,4 +242,187 @@
 	.animation-pulse-slow {
 		animation: pulseSlow 8s ease-in-out infinite;
 	}
+
+	@keyframes marketingFloat {
+		0%,
+		100% {
+			transform: translate3d(0, 0, 0);
+		}
+		50% {
+			transform: translate3d(0, -14px, 0);
+		}
+	}
+
+	@keyframes marketingDrift {
+		0%,
+		100% {
+			transform: translate3d(0, 0, 0) scale(1);
+		}
+		50% {
+			transform: translate3d(18px, -10px, 0) scale(1.06);
+		}
+	}
+
+	@keyframes marketingBeam {
+		0% {
+			transform: translateX(-30%) rotate(10deg);
+			opacity: 0;
+		}
+		20%,
+		80% {
+			opacity: 0.45;
+		}
+		100% {
+			transform: translateX(140%) rotate(10deg);
+			opacity: 0;
+		}
+	}
+
+	@keyframes marketingReveal {
+		from {
+			opacity: 0;
+			transform: translate3d(0, 24px, 0) scale(0.985);
+		}
+		to {
+			opacity: 1;
+			transform: translate3d(0, 0, 0) scale(1);
+		}
+	}
+
+	@keyframes marketingOrbit {
+		0% {
+			transform: translate3d(0, 0, 0) rotate(0deg);
+		}
+		100% {
+			transform: translate3d(0, 0, 0) rotate(360deg);
+		}
+	}
+
+	@keyframes marketingShimmer {
+		0%,
+		100% {
+			opacity: 0.24;
+		}
+		50% {
+			opacity: 0.52;
+		}
+	}
+
+	@keyframes marketingTicker {
+		0% {
+			transform: translate3d(0, 0, 0);
+		}
+		100% {
+			transform: translate3d(0, -33.333%, 0);
+		}
+	}
+
+	@keyframes marketingSweep {
+		0%,
+		100% {
+			transform: translateX(-6%);
+			opacity: 0.18;
+		}
+		50% {
+			transform: translateX(6%);
+			opacity: 0.4;
+		}
+	}
+
+	.marketing-reveal {
+		opacity: 0;
+		animation: marketingReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+		will-change: transform, opacity;
+	}
+
+	.marketing-delay-1 {
+		animation-delay: 0.1s;
+	}
+
+	.marketing-delay-2 {
+		animation-delay: 0.2s;
+	}
+
+	.marketing-delay-3 {
+		animation-delay: 0.3s;
+	}
+
+	.marketing-delay-4 {
+		animation-delay: 0.4s;
+	}
+
+	.marketing-float {
+		animation: marketingFloat 7s ease-in-out infinite;
+		will-change: transform;
+	}
+
+	.marketing-float-slow {
+		animation: marketingFloat 11s ease-in-out infinite;
+		will-change: transform;
+	}
+
+	.marketing-drift {
+		animation: marketingDrift 14s ease-in-out infinite;
+		will-change: transform;
+	}
+
+	.marketing-beam::after {
+		content: "";
+		position: absolute;
+		inset: -30%;
+		background: linear-gradient(
+			120deg,
+			transparent 30%,
+			hsl(var(--foreground) / 0.07) 48%,
+			hsl(var(--foreground) / 0.18) 50%,
+			transparent 68%
+		);
+		animation: marketingBeam 5.5s ease-in-out infinite;
+		pointer-events: none;
+	}
+
+	.marketing-grid {
+		background-image:
+			linear-gradient(hsl(0 0% 100% / 0.05) 1px, transparent 1px),
+			linear-gradient(90deg, hsl(0 0% 100% / 0.05) 1px, transparent 1px);
+		background-size: 24px 24px;
+		mask-image: linear-gradient(180deg, hsl(0 0% 0% / 0.85), transparent);
+	}
+
+	.marketing-orbit {
+		animation: marketingOrbit 30s linear infinite;
+		transform-origin: center;
+		will-change: transform;
+	}
+
+	.marketing-shimmer {
+		animation: marketingShimmer 6s ease-in-out infinite;
+	}
+
+	.marketing-ticker {
+		animation: marketingTicker 18s linear infinite;
+		will-change: transform;
+	}
+
+	.marketing-sweep {
+		animation: marketingSweep 9s ease-in-out infinite;
+		will-change: transform, opacity;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.animation-pulse-slow,
+		.marketing-reveal,
+		.marketing-float,
+		.marketing-float-slow,
+		.marketing-drift,
+		.marketing-beam::after,
+		.marketing-orbit,
+		.marketing-shimmer,
+		.marketing-ticker,
+		.marketing-sweep {
+			animation: none !important;
+			opacity: 1 !important;
+			transform: none !important;
+		}
+	}
 }

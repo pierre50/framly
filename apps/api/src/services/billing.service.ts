@@ -1,4 +1,4 @@
-import type { UserProfile } from "@framly/shared";
+import { CREDIT_PACKS, type UserProfile } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import Stripe from "stripe";
 import { mapToCamel } from "@/utils/mapping";
@@ -67,21 +67,73 @@ export class BillingService {
 		customerId: string,
 		priceId: string,
 		userId: string,
+		isSubscription: boolean,
 	): Promise<string> {
-		const session = await this.stripe.checkout.sessions.create({
+		const successUrl = `${this.fastify.config.FRONTEND_URL}/settings/pricing?success=true`;
+		const cancelUrl = `${this.fastify.config.FRONTEND_URL}/settings/pricing?canceled=true`;
+
+		const session = isSubscription
+			? await this.stripe.checkout.sessions.create({
+					customer: customerId,
+					line_items: [{ price: priceId, quantity: 1 }],
+					mode: "subscription",
+					allow_promotion_codes: true,
+					success_url: successUrl,
+					cancel_url: cancelUrl,
+					metadata: {
+						user_id: userId,
+						checkout_type: "subscription",
+					},
+					subscription_data: {
+						metadata: { user_id: userId },
+					},
+				})
+			: await this.createCreditPackCheckoutSession(customerId, priceId, userId);
+
+		if (!session.url) {
+			throw new Error("URL Stripe introuvable");
+		}
+
+		return session.url;
+	}
+
+	private async createCreditPackCheckoutSession(
+		customerId: string,
+		packId: string,
+		userId: string,
+	) {
+		const pack = CREDIT_PACKS.find((item) => item.id === packId);
+
+		if (!pack) {
+			throw new Error(`Credit pack introuvable: ${packId}`);
+		}
+
+		return this.stripe.checkout.sessions.create({
 			customer: customerId,
-			line_items: [{ price: priceId, quantity: 1 }],
-			mode: "subscription",
+			mode: "payment",
 			allow_promotion_codes: true,
+			line_items: [
+				{
+					price_data: {
+						currency: "eur",
+						unit_amount: pack.priceCents,
+						product_data: {
+							name: `${pack.credits} credits`,
+							description: `${pack.credits} credits video`,
+						},
+					},
+					quantity: 1,
+				},
+			],
 			success_url: `${this.fastify.config.FRONTEND_URL}/settings/pricing?success=true`,
 			cancel_url: `${this.fastify.config.FRONTEND_URL}/settings/pricing?canceled=true`,
-			metadata: { user_id: userId },
-			subscription_data: {
-				metadata: { user_id: userId },
+			metadata: {
+				user_id: userId,
+				checkout_type: "credit_pack",
+				credit_pack_id: pack.id,
+				credits_amount: String(pack.credits),
 			},
 		});
-
-		return session.url!;
 	}
 
 	/**

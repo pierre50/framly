@@ -2,6 +2,7 @@
 
 import type React from "react";
 import { use, useEffect, useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import { NavHeader } from "@/components/ui/NavHeader";
 import { VideoFavoriteButton } from "@/components/videos/VideoFavoriteButton";
 import { apiClient } from "@/lib/api-client";
@@ -14,6 +15,7 @@ export default function VideoLayout({
 	params: Promise<{ id: string }>;
 }) {
 	const { id } = use(params);
+	const { copy } = useLanguage();
 	const [title, setTitle] = useState<string | null>(null);
 	const [isFavorite, setIsFavorite] = useState(false);
 
@@ -32,8 +34,8 @@ export default function VideoLayout({
 	return (
 		<div className="flex flex-col min-h-screen bg-background">
 			<NavHeader
-				title={title ?? "Génération en cours"}
-				subtitle={`ID: ${id.slice(0, 8)}`}
+				title={title ?? copy.videos.detail.generatingTitle}
+				subtitle={`${copy.videos.detail.idPrefix} ${id.slice(0, 8)}`}
 				actions={
 					<VideoFavoriteButton
 						videoId={id}

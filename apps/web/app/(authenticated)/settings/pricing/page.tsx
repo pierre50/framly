@@ -1,13 +1,26 @@
 "use client";
 
-import { FREE_PLAN, SUBSCRIPTION_PLANS } from "@framly/shared";
-import { CreditCard, InfinityIcon } from "lucide-react";
+import {
+	getCreditPacks,
+	getFreePlan,
+	VIDEO_PROJECT_CREDIT_COST,
+} from "@framly/shared";
+import {
+	ArrowRight,
+	Clock3,
+	Coins,
+	CreditCard,
+	ShieldCheck,
+	Sparkles,
+} from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { SubscriptionPlanCard } from "@/components/pricing/SubscriptionPlanCard";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { CreditPackCard } from "@/components/pricing/CreditPackCard";
+import { PricingFeatureCard } from "@/components/pricing/PricingFeatureCard";
+import { PricingStatCard } from "@/components/pricing/PricingStatCard";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import {
 	Card,
 	CardContent,
@@ -16,37 +29,46 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/Card";
-import { IconBox } from "@/components/ui/IconBox";
-import { Progress } from "@/components/ui/Progress";
+import { List } from "@/components/ui/List";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 import { useUser } from "@/context/UserContext";
 import { apiClient } from "@/lib/api-client";
 
+function interpolate(template: string, values: Record<string, string | number>) {
+	return Object.entries(values).reduce(
+		(result, [key, value]) => result.replaceAll(`{${key}}`, String(value)),
+		template,
+	);
+}
+
 export default function PricingSettings() {
 	const hasShownToast = useRef(false);
-	const { profile, isPro, plan: currentPlan } = useUser();
+	const searchParams = useSearchParams();
+	const { copy, language } = useLanguage();
+	const { credits, profile, refreshProfile } = useUser();
 	const [loadingId, setLoadingId] = useState<string | null>(null);
+	const pricingCopy = copy.settings.pricing;
+	const freePlan = getFreePlan(language);
+	const creditPacks = getCreditPacks(language);
 
-	const analysesRemaining = profile?.analysesRemaining ?? 0;
-	const isUnlimited = isPro;
-	const maxAnalyses = FREE_PLAN.limits.maxAnalyses;
-	const percentage = Math.min(
-		((maxAnalyses - analysesRemaining) / maxAnalyses) * 100,
-		100,
+	const packCopyById = useMemo(
+		() => pricingCopy.packs.items,
+		[pricingCopy.packs.items],
 	);
 
-	const searchParams = useSearchParams();
-
-	const handleCheckout = async (priceId: string) => {
-		setLoadingId(priceId);
+	const handleCreditPackCheckout = async (packId: string) => {
+		setLoadingId(packId);
 		try {
 			const { data } = await apiClient.post("/billing/create-checkout", {
-				priceId,
-				isSubscription: true,
+				priceId: packId,
+				isSubscription: false,
 			});
+
 			if (data.url) window.location.href = data.url;
-		} catch (_) {
-			toast.error("Erreur lors de l'initialisation du paiement");
+		} catch {
+			toast.error(pricingCopy.toasts.checkoutError);
 		} finally {
 			setLoadingId(null);
 		}
@@ -57,8 +79,8 @@ export default function PricingSettings() {
 		try {
 			const { data } = await apiClient.post("/billing/create-portal");
 			if (data.url) window.location.href = data.url;
-		} catch (_) {
-			toast.error("Impossible d'ouvrir le portail de facturation");
+		} catch {
+			toast.error(pricingCopy.toasts.portalError);
 		} finally {
 			setLoadingId(null);
 		}
@@ -66,109 +88,179 @@ export default function PricingSettings() {
 
 	useEffect(() => {
 		if (hasShownToast.current) return;
+
 		if (searchParams.get("success")) {
-			toast.success("Compte mis à jour !");
+			toast.success(pricingCopy.toasts.success);
+			void refreshProfile();
 		}
+
+		if (searchParams.get("canceled")) {
+			toast.message(pricingCopy.toasts.canceled);
+		}
+
 		hasShownToast.current = true;
-	}, [searchParams]);
+	}, [pricingCopy.toasts, refreshProfile, searchParams]);
 
 	return (
 		<div className="space-y-10">
-			<Card>
-				<CardHeader>
-					<div className="flex justify-between items-start">
-						<CardTitle>Votre plan</CardTitle>
-
-						{isPro && <Badge variant="primaryGlass">Membre Pro</Badge>}
+			<Card className="overflow-hidden border-primary/10 bg-gradient-to-br from-brand-soft via-surface to-surface-2">
+				<CardHeader className="gap-5">
+					<div className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/15 bg-surface-2 px-3 py-1 text-sm text-primary">
+						<Sparkles className="h-4 w-4" />
+						<span>{pricingCopy.hero.badge}</span>
 					</div>
-					<CardDescription>
-						Vous utilisez actuellement l'offre{" "}
-						<Typography variant="sm" bold color="primary" className="uppercase">
-							{currentPlan.title}
-						</Typography>
-					</CardDescription>
-				</CardHeader>
-				<CardContent>
-					<div className="space-y-6">
-						<div className="space-y-3">
-							<div className="flex justify-between items-end">
-								<div className="flex items-center gap-2">
-									{isUnlimited ? (
-										<InfinityIcon className="h-8 w-8 inline-block" />
-									) : (
-										<Typography variant="h1" color="primary">
-											{analysesRemaining}
-										</Typography>
-									)}
-									<Typography bold>
-										{isUnlimited
-											? "Generations illimitees"
-											: `generation(s) restante(s) sur ${maxAnalyses}`}
-									</Typography>
-								</div>
-								{!isUnlimited && (
-									<Typography variant="sm" color="muted">
-										{Math.round(percentage)}%
-									</Typography>
-								)}
-							</div>
 
-							{!isUnlimited && (
-								<Progress value={percentage} className="h-2.5 bg-muted/50" />
-							)}
+					<div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+						<div className="space-y-2">
+							<CardTitle>{pricingCopy.hero.title}</CardTitle>
+							<CardDescription className="max-w-2xl text-muted-foreground">
+								{pricingCopy.hero.description}
+							</CardDescription>
 						</div>
+
+						<Link
+							href="/videos/new"
+							className={buttonVariants({ variant: "primary" })}
+						>
+							{pricingCopy.hero.primaryCta}
+						</Link>
+					</div>
+				</CardHeader>
+
+				<CardContent className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+					<PricingStatCard
+						icon={Coins}
+						label={pricingCopy.hero.statLabel}
+						value={credits}
+						description={interpolate(pricingCopy.hero.statDescription, {
+							includedCredits: freePlan.includedCredits,
+						})}
+					/>
+
+					<div className="rounded-[calc(var(--radius)+0.25rem)] border border-border bg-surface-2 p-5">
+						<List
+							items={[...pricingCopy.hero.points]}
+							variant="check"
+							color="primary"
+							textColor="muted"
+							size="sm"
+						/>
 					</div>
 				</CardContent>
 
 				<CardFooter>
 					<Typography variant="sm" color="muted" italic>
-						{isPro ? (
-							<>Vous profitez de generations illimitees.</>
-						) : (
-							<>Passez au plan Pro pour creer sans limite.</>
-						)}
+						{pricingCopy.hero.footer}
 					</Typography>
 				</CardFooter>
 			</Card>
 
-			{!isPro && (
-				<div className="space-y-6">
-					<Typography variant="h3">Passer a la vitesse superieure</Typography>
-					<div className="grid grid-cols-1 gap-6">
-						{SUBSCRIPTION_PLANS.map((plan) => (
-							<SubscriptionPlanCard
-								key={plan.id}
-								{...plan}
-								buttonText={`Passer a l'offre ${plan.title}`}
-								isLoading={loadingId === plan.stripePriceId}
-								onAction={() => handleCheckout(plan.stripePriceId)}
+			<section className="space-y-4">
+				<SectionHeader
+					title={pricingCopy.packs.title}
+					description={pricingCopy.packs.description}
+				/>
+
+				<div className="grid gap-4">
+					{creditPacks.map((pack) => {
+						const itemCopy = packCopyById[pack.id as keyof typeof packCopyById];
+
+						return (
+							<CreditPackCard
+								key={pack.id}
+								title={itemCopy?.title ?? pack.title}
+								credits={pack.credits}
+								price={pack.price}
+								description={itemCopy?.description ?? pack.description}
+								metaLabel={`${pack.credits} ${pricingCopy.packs.metaSuffix} • ${Math.floor(pack.credits / VIDEO_PROJECT_CREDIT_COST)} videos`}
+								highlight={pack.highlight}
+								highlightLabel={pricingCopy.packs.highlight}
+								buttonText={interpolate(pricingCopy.packs.buttonLabel, {
+									price: pack.price,
+								})}
+								isLoading={loadingId === pack.id}
+								onAction={() => handleCreditPackCheckout(pack.id)}
 							/>
-						))}
-					</div>
+						);
+					})}
 				</div>
-			)}
+			</section>
+
+			<div className="grid gap-6 xl:grid-cols-2">
+				<Card variant="muted" className="border border-border/70 bg-surface/80">
+					<CardHeader>
+						<CardTitle>{pricingCopy.howItWorks.title}</CardTitle>
+						<CardDescription className="text-muted-foreground">
+							{pricingCopy.howItWorks.description}
+						</CardDescription>
+					</CardHeader>
+					<CardContent>
+						<List
+							items={[...pricingCopy.howItWorks.steps]}
+							variant="number"
+							color="primary"
+							textColor="muted"
+						/>
+					</CardContent>
+				</Card>
+
+				<Card variant="dashed" className="border-border/80 bg-surface/60">
+					<CardHeader>
+						<CardTitle>{pricingCopy.subscription.title}</CardTitle>
+						<CardDescription className="text-muted-foreground">
+							{pricingCopy.subscription.description}
+						</CardDescription>
+					</CardHeader>
+					<CardContent className="grid gap-4">
+						<PricingFeatureCard
+							icon={ShieldCheck}
+							title={pricingCopy.subscription.cards[0].title}
+							description={pricingCopy.subscription.cards[0].description}
+						/>
+						<PricingFeatureCard
+							icon={Clock3}
+							title={pricingCopy.subscription.cards[1].title}
+							description={pricingCopy.subscription.cards[1].description}
+						/>
+					</CardContent>
+					<CardFooter className="flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+						<Typography variant="sm" color="muted">
+							{pricingCopy.subscription.footer}
+						</Typography>
+						<Link
+							href="/support"
+							className={buttonVariants({ variant: "outline" })}
+						>
+							{pricingCopy.subscription.cta}
+							<ArrowRight className="h-4 w-4" />
+						</Link>
+					</CardFooter>
+				</Card>
+			</div>
 
 			{profile?.stripeCustomerId && (
-				<Card variant="dashed">
+				<Card variant="dashed" className="border-border/80 bg-surface/60">
 					<CardContent className="pt-6">
-						<div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+						<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 							<div className="flex items-center gap-4">
-								<IconBox variant="glass" size="xl" icon={CreditCard} />
-
+								<div className="rounded-[calc(var(--radius)+0.25rem)] border border-border bg-surface-2 p-3 text-primary">
+									<CreditCard className="h-6 w-6" />
+								</div>
 								<div>
-									<CardTitle>Facturation & Portail</CardTitle>
+									<CardTitle>{pricingCopy.portal.title}</CardTitle>
 									<Typography variant="sm" color="muted">
-										Retrouvez vos factures et gerez votre moyen de paiement.
+										{pricingCopy.portal.description}
 									</Typography>
 								</div>
 							</div>
+
 							<Button
 								onClick={handleOpenPortal}
 								variant="outline"
 								loading={loadingId === "portal"}
 								disabled={!!loadingId && loadingId !== "portal"}
 							>
-								Gérer sur Stripe
+								{pricingCopy.portal.button}
 							</Button>
 						</div>
 					</CardContent>

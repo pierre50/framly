@@ -5,67 +5,63 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
-
-const TEMPLATE_CARDS = [
-	{
-		title: "Educatif",
-		description: "Pour l'histoire, la science et les formats explains.",
-		icon: BookOpen,
-	},
-	{
-		title: "Cinema",
-		description: "Pour les recits plus dramatiques et immersifs.",
-		icon: Clapperboard,
-	},
-	{
-		title: "Anime",
-		description: "Pour les univers pop culture et gaming.",
-		icon: Sword,
-	},
-];
-
-const WORKFLOW_STEPS = [
-	"Vous décrivez l'idée",
-	"Framly construit les scènes",
-	"Le studio génère la vidéo finale",
-];
+import { useLanguage } from "@/context/LanguageContext";
 
 export function MarketingHeroInteractive() {
+	const { copy } = useLanguage();
+	const templateCards = [
+		{
+			title: copy.marketing.heroInteractive.cards[0].title,
+			description: copy.marketing.heroInteractive.cards[0].description,
+			icon: BookOpen,
+		},
+		{
+			title: copy.marketing.heroInteractive.cards[1].title,
+			description: copy.marketing.heroInteractive.cards[1].description,
+			icon: Clapperboard,
+		},
+		{
+			title: copy.marketing.heroInteractive.cards[2].title,
+			description: copy.marketing.heroInteractive.cards[2].description,
+			icon: Sword,
+		},
+	];
+	const workflowSteps = copy.marketing.heroInteractive.workflowSteps;
+
 	return (
-		<div className="w-full max-w-5xl animate-in fade-in zoom-in-95 duration-500">
+		<div className="w-full max-w-5xl">
 			<div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-				<div className="rounded-[2rem] border border-border bg-surface/85 p-6 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.7)] backdrop-blur-sm sm:p-8">
+				<div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-panel/72 p-6 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.7)] backdrop-blur-md sm:p-8">
+					<div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/18 to-transparent" />
 					<div className="flex flex-wrap items-center gap-3">
 						<Badge variant="primaryGlass" className="rounded-full">
-							Studio video IA
+							{copy.marketing.heroInteractive.badges.studio}
 						</Badge>
 						<Badge variant="outline" className="rounded-full">
-							Vertical 9:16
+							{copy.marketing.heroInteractive.badges.format}
 						</Badge>
 						<Badge variant="outline" className="rounded-full">
-							3 a 7 scenes
+							{copy.marketing.heroInteractive.badges.scenes}
 						</Badge>
 					</div>
 
 					<div className="mt-6 space-y-4">
 						<Typography variant="h3">
-							Un seul prompt pour lancer tout le workflow
+							{copy.marketing.heroInteractive.title}
 						</Typography>
 						<Typography color="muted" className="max-w-2xl">
-							Choisissez un style, un personnage central et une langue, puis
-							laissez Framly produire les scènes, l'audio, les images, les clips
-							et l'assemblage.
+							{copy.marketing.heroInteractive.description}
 						</Typography>
 					</div>
 
 					<div className="mt-8 grid gap-3 sm:grid-cols-3">
-						{TEMPLATE_CARDS.map((card) => {
+						{templateCards.map((card) => {
 							const Icon = card.icon;
 
 							return (
 								<div
 									key={card.title}
-									className="rounded-[1.5rem] border border-border bg-surface-2/80 p-5"
+									className="relative rounded-[1.5rem] border border-white/8 bg-white/[0.03] p-5 transition-transform duration-300 hover:-translate-y-1.5 hover:bg-white/[0.05]"
 								>
 									<div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
 										<Icon className="h-5 w-5" />
@@ -86,56 +82,53 @@ export function MarketingHeroInteractive() {
 					<div className="mt-8 flex flex-col gap-3 sm:flex-row">
 						<Link href="/login?mode=signup">
 							<Button size="lg" rightIcon={Sparkles}>
-								Créer ma première vidéo
+								{copy.marketing.heroInteractive.primaryCta}
 							</Button>
 						</Link>
 						<Link href="/pricing">
 							<Button size="lg" variant="outline" rightIcon={Wand2}>
-								Voir les tarifs
+								{copy.marketing.heroInteractive.secondaryCta}
 							</Button>
 						</Link>
 					</div>
 				</div>
 
-				<div className="rounded-[2rem] border border-border bg-panel p-6 text-white shadow-[0_28px_80px_-24px_rgba(0,0,0,0.82)] sm:p-8">
+				<div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-black/30 p-6 text-white shadow-[0_28px_80px_-24px_rgba(0,0,0,0.82)] backdrop-blur-md sm:p-8">
+					<div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/16 to-transparent" />
 					<div className="flex items-center justify-between">
 						<Typography variant="p" className="font-semibold text-white">
-							Aperçu de génération
+							{copy.marketing.heroInteractive.previewTitle}
 						</Typography>
 						<div className="rounded-full border border-border bg-surface/40 px-3 py-1 text-xs text-foreground/75">
-							En quelques étapes
+							{copy.marketing.heroInteractive.previewBadge}
 						</div>
 					</div>
 
 					<div className="mt-6 space-y-4">
-						{WORKFLOW_STEPS.map((step, index) => (
+						{workflowSteps.map((step, index) => (
 							<div
-								key={step}
-								className="flex items-start gap-4 rounded-[1.25rem] border border-border bg-surface/30 p-4"
+								key={step.title}
+								className="rounded-[1.25rem] border border-white/8 bg-white/[0.035] p-4 transition-transform duration-300 hover:translate-x-1"
 							>
-								<div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-									{index + 1}
-								</div>
-								<div className="space-y-1">
-									<Typography variant="p" className="font-semibold text-white">
-										{step}
-									</Typography>
-									<Typography variant="sm" className="text-muted-foreground">
-										{index === 0 &&
-											"Exemple: histoire, science, storytelling, pop culture ou narration dramatique."}
-										{index === 1 &&
-											"Le studio prépare le script, les durées, les prompts d'image et la structure de chaque scène."}
-										{index === 2 &&
-											"Vous suivez l'avancement et finalisez l'assemblage dans votre espace de création."}
-									</Typography>
+								<div className="flex items-start gap-4">
+									<div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+										{index + 1}
+									</div>
+									<div className="space-y-1">
+										<Typography variant="p" className="font-semibold text-white">
+											{step.title}
+										</Typography>
+										<Typography variant="sm" className="text-muted-foreground">
+											{step.description}
+										</Typography>
+									</div>
 								</div>
 							</div>
 						))}
 					</div>
 
-					<div className="mt-6 rounded-[1.5rem] border border-primary/20 bg-brand-soft p-4 text-sm text-foreground/90">
-						3 générations pour tester le studio, puis un plan Pro pour
-						continuer à créer sans limite.
+					<div className="mt-6 rounded-[1.5rem] border border-white/8 bg-white/[0.04] p-4 text-sm text-foreground/90">
+						{copy.marketing.heroInteractive.callout}
 					</div>
 				</div>
 			</div>

@@ -29,7 +29,10 @@ export class ProfileService {
 
 	async update(
 		userId: string,
-		updates: Pick<UserProfile, "firstName" | "lastName" | "phone">,
+		updates: Pick<
+			UserProfile,
+			"firstName" | "lastName" | "phone" | "preferredLanguage"
+		>,
 	): Promise<UserProfile> {
 		const { data, error } = await this.fastify.supabase
 			.from("profiles")
@@ -37,6 +40,7 @@ export class ProfileService {
 				first_name: updates.firstName,
 				last_name: updates.lastName,
 				phone: updates.phone,
+				preferred_language: updates.preferredLanguage,
 				updated_at: new Date().toISOString(),
 			})
 			.eq("id", userId)

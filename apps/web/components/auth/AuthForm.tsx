@@ -1,10 +1,10 @@
 "use client";
 
-import type { InitialSignupValues } from "@framly/shared";
+import { type InitialSignupValues } from "@framly/shared";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { useLanguage } from "@/context/LanguageContext";
 import { Separator } from "../ui/Separator";
-import { Typography } from "../ui/Typography";
 import { GoogleAuthButton } from "./GoogleAuthButton";
 import { LoginForm } from "./LoginForm";
 import { SignUpForm } from "./SignupForm";
@@ -18,6 +18,7 @@ export function AuthForm({
 	defaultMode = "login",
 }: AuthFormProps) {
 	const [mode, setMode] = useState<"login" | "signup">(defaultMode);
+	const { copy } = useLanguage();
 
 	return (
 		<div className="space-y-4">
@@ -29,7 +30,7 @@ export function AuthForm({
 				<SignUpForm initialValues={initialSignupValues} />
 			)}
 
-			<Separator>Ou</Separator>
+			<Separator>{copy.auth.authForm.or}</Separator>
 
 			<Button
 				variant="ghost"
@@ -37,8 +38,8 @@ export function AuthForm({
 				onClick={() => setMode(mode === "login" ? "signup" : "login")}
 			>
 				{mode === "login"
-					? "Pas encore de compte ? Inscrivez-vous"
-					: "Déjà un compte ? Connectez-vous"}
+					? copy.auth.authForm.noAccount
+					: copy.auth.authForm.hasAccount}
 			</Button>
 		</div>
 	);

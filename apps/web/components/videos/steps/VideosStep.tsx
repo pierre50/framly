@@ -1,10 +1,12 @@
 "use client";
 
 import type { VideoScene } from "@framly/shared";
+import { getVideoUiCopy } from "@framly/shared";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { SceneGenerationCard } from "@/components/videos/SceneGenerationCard";
 import { VideoPhaseNotice } from "@/components/videos/VideoPhaseNotice";
+import { useLanguage } from "@/context/LanguageContext";
 import { VideoStepFooter } from "./VideoStepFooter";
 
 interface VideosStepProps {
@@ -50,6 +52,9 @@ export function VideosStep({
 	onRegenerationEnd,
 	onPreview,
 }: VideosStepProps) {
+	const { language } = useLanguage();
+	const copy = getVideoUiCopy(language);
+
 	return (
 		<>
 			<div className="flex flex-col gap-3">
@@ -81,18 +86,18 @@ export function VideosStep({
 							loading={isGeneratingMissingVideos}
 							disabled={isGenerationBusy}
 						>
-							Generer les {missingVideosCount} videos manquantes
+							{copy.videosStep.generateMissing(missingVideosCount)}
 						</Button>
 					}
 				>
 					<Typography variant="sm" color="muted">
-						Lance en un clic toutes les scenes encore sans video.
+						{copy.videosStep.notice}
 					</Typography>
 				</VideoPhaseNotice>
 			) : isReady ? (
 				<VideoPhaseNotice tone="success">
 					<Typography variant="sm" color="muted">
-						Previsualise les clips avant de lancer l'assemblage.
+						{copy.videosStep.readyNotice}
 					</Typography>
 				</VideoPhaseNotice>
 			) : null}
@@ -103,7 +108,7 @@ export function VideosStep({
 				actions={
 					isReviewMode ? (
 						<Button onClick={onResumeCurrentStep}>
-							Revenir a l'etape en cours
+							{copy.videosStep.resumeCurrentStep}
 						</Button>
 					) : onCancelGeneration ? (
 						<Button
@@ -111,13 +116,15 @@ export function VideosStep({
 							onClick={onCancelGeneration}
 							loading={isCancellingGeneration}
 						>
-							Annuler
+							{copy.videosStep.cancel}
 						</Button>
 					) : undefined
 				}
-				continueLabel="Valider et continuer"
-				continueDisabled={!isReady || isGenerationBusy}
-				onContinue={onContinue}
+				continueLabel={isReviewMode ? undefined : copy.videosStep.continue}
+				continueDisabled={
+					isReviewMode ? undefined : !isReady || isGenerationBusy
+				}
+				onContinue={isReviewMode ? undefined : onContinue}
 			/>
 		</>
 	);

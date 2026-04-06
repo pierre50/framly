@@ -8,6 +8,7 @@ import {
 	SidebarMenuButton,
 	SidebarMenuItem,
 } from "@/components/ui/Sidebar";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 
 interface NewVideoButtonProps {
@@ -20,13 +21,14 @@ export function NewVideoButton({
 	className,
 }: NewVideoButtonProps) {
 	const router = useRouter();
+	const { copy } = useLanguage();
 
 	const handleClick = () => router.push("/videos/new");
 
 	const content = (
 		<>
 			<Plus className="h-4 w-4" />
-			<span>Nouvelle vidéo</span>
+			<span>{copy.dashboard.newVideo.label}</span>
 		</>
 	);
 
@@ -37,7 +39,7 @@ export function NewVideoButton({
 					<SidebarMenuItem>
 						<SidebarMenuButton
 							onClick={handleClick}
-							tooltip="Nouvelle vidéo"
+							tooltip={copy.dashboard.newVideo.label}
 							className="cursor-pointer"
 						>
 							{content}

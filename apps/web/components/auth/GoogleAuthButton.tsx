@@ -1,8 +1,11 @@
 "use client";
 import { Button } from "@/components/ui/Button";
+import { useLanguage } from "@/context/LanguageContext";
 import { Separator } from "../ui/Separator";
 
 export function GoogleAuthButton() {
+	const { copy } = useLanguage();
+
 	const handleLogin = () => {
 		window.location.href = `${process.env.NEXT_PUBLIC_FASTIFY_API_URL}/auth/google`;
 	};
@@ -28,10 +31,10 @@ export function GoogleAuthButton() {
 						fill="#EA4335"
 					/>
 				</svg>
-				Continuer avec Google
+				{copy.auth.googleButton.continueWithGoogle}
 			</Button>
 
-			<Separator>Ou</Separator>
+			<Separator>{copy.auth.googleButton.or}</Separator>
 		</div>
 	);
 }

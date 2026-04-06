@@ -12,6 +12,7 @@ import { FormField } from "@/components/ui/FormField";
 import { IconBox } from "@/components/ui/IconBox";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 import { useUser } from "@/context/UserContext";
 import { apiClient } from "@/lib/api-client";
 
@@ -27,6 +28,7 @@ const PageWrapper = ({ children }: { children: React.ReactNode }) => (
 
 export default function ResetPasswordPage() {
 	const router = useRouter();
+	const { copy } = useLanguage();
 	const { logout } = useUser();
 
 	const [password, setPassword] = useState("");
@@ -39,7 +41,7 @@ export default function ResetPasswordPage() {
 	const passwordError =
 		password.length > 0
 			? !passwordValidation.isValid
-				? "Le mot de passe ne respecte pas tous les critères"
+				? copy.auth.resetPassword.passwordRulesError
 				: null
 			: null;
 
@@ -55,17 +57,17 @@ export default function ResetPasswordPage() {
 				setToken(accessToken);
 			} else if (errorCode) {
 				setError(
-					errorDesc ? decodeURIComponent(errorDesc) : `Erreur : ${errorCode}`,
+					errorDesc
+						? decodeURIComponent(errorDesc)
+						: `${copy.auth.resetPassword.errorPrefix} ${errorCode}`,
 				);
 			} else {
-				setError(
-					"Lien invalide. Assurez-vous d'avoir cliqué sur le lien reçu par email.",
-				);
+				setError(copy.auth.resetPassword.invalidLinkEmail);
 			}
 		} else {
-			setError("Lien invalide ou expiré.");
+			setError(copy.auth.resetPassword.invalidLinkExpired);
 		}
-	}, []);
+	}, [copy.auth.resetPassword]);
 
 	useEffect(() => {
 		if (!isCompleted) return;
@@ -86,11 +88,11 @@ export default function ResetPasswordPage() {
 			});
 
 			setIsCompleted(true);
-			toast.success("Mot de passe mis à jour avec succès !");
+			toast.success(copy.auth.resetPassword.updateSuccessToast);
 			logout();
 		} catch (error: unknown) {
 			console.error(error);
-			toast.error("Erreur lors de la mise à jour. Le lien a peut-être expiré.");
+			toast.error(copy.auth.resetPassword.updateErrorToast);
 		} finally {
 			setLoading(false);
 		}
@@ -100,9 +102,11 @@ export default function ResetPasswordPage() {
 		return (
 			<PageWrapper>
 				<IconBox icon={CheckCircle2} variant="success" size="xl" />
-				<Typography variant="h2">Mot de passe mis à jour !</Typography>
+				<Typography variant="h2">
+					{copy.auth.resetPassword.successTitle}
+				</Typography>
 				<Typography variant="p" color="muted">
-					Votre nouveau mot de passe est prêt. Redirection vers la connexion...
+					{copy.auth.resetPassword.successDescription}
 				</Typography>
 			</PageWrapper>
 		);
@@ -112,12 +116,14 @@ export default function ResetPasswordPage() {
 		return (
 			<PageWrapper>
 				<IconBox icon={X} variant="error" size="xl" />
-				<Typography variant="h2">Lien invalide</Typography>
+				<Typography variant="h2">
+					{copy.auth.resetPassword.invalidLinkTitle}
+				</Typography>
 				<Typography variant="p" color="muted">
 					{error}
 				</Typography>
 				<Button onClick={() => router.push("/login")} fullWidth>
-					Retour à la connexion
+					{copy.auth.resetPassword.backToLogin}
 				</Button>
 			</PageWrapper>
 		);
@@ -128,21 +134,21 @@ export default function ResetPasswordPage() {
 			<Card className="w-full max-w-md">
 				<CardContent className="space-y-5">
 					<div className="text-center space-y-2">
-						<Typography variant="h2">Nouveau mot de passe</Typography>
+						<Typography variant="h2">{copy.auth.resetPassword.title}</Typography>
 						<Typography variant="p" color="muted">
-							Choisissez un mot de passe sécurisé pour votre compte Framly.
+							{copy.auth.resetPassword.description}
 						</Typography>
 					</div>
 
 					<form onSubmit={handleReset} className="space-y-4">
 						<FormField
 							id="password"
-							label="Nouveau mot de passe"
+							label={copy.auth.resetPassword.passwordLabel}
 							error={passwordError}
 						>
 							<PasswordInput
 								id="password"
-								placeholder="Au moins 8 caractères"
+								placeholder={copy.auth.resetPassword.passwordPlaceholder}
 								required
 								value={password}
 								onChange={(e) => setPassword(e.target.value)}
@@ -161,7 +167,7 @@ export default function ResetPasswordPage() {
 							loading={loading}
 							disabled={!passwordValidation.isValid}
 						>
-							Mettre à jour le mot de passe
+							{copy.auth.resetPassword.submit}
 						</Button>
 					</form>
 				</CardContent>

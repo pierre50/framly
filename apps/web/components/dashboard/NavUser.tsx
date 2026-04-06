@@ -17,10 +17,12 @@ import {
 	SidebarMenuButton,
 	SidebarMenuItem,
 } from "@/components/ui/Sidebar";
+import { useLanguage } from "@/context/LanguageContext";
 import { useUser } from "@/context/UserContext";
 import { Typography } from "../ui/Typography";
 
 export function NavUser() {
+	const { copy } = useLanguage();
 	const { profile, logout } = useUser();
 	const initial = profile?.firstName?.charAt(0) || "U";
 
@@ -49,7 +51,7 @@ export function NavUser() {
 										className="truncate"
 										color="white"
 									>
-										{profile?.firstName || "Utilisateur"}
+										{profile?.firstName || copy.dashboard.navUser.defaultUser}
 									</Typography>
 									<Typography
 										variant="sm"
@@ -73,13 +75,17 @@ export function NavUser() {
 								<Link href="/settings" className="w-full">
 									<DropdownMenuItem>
 										<Settings className="h-4 w-4" />
-										<Typography variant="p">Paramètres</Typography>
+										<Typography variant="p">
+											{copy.dashboard.navUser.settings}
+										</Typography>
 									</DropdownMenuItem>
 								</Link>
 								<Link href="/support" className="w-full">
 									<DropdownMenuItem>
 										<Mail className="h-4 w-4" />
-										<Typography variant="p">Nous contacter</Typography>
+										<Typography variant="p">
+											{copy.dashboard.navUser.contactUs}
+										</Typography>
 									</DropdownMenuItem>
 								</Link>
 							</DropdownMenuGroup>
@@ -92,7 +98,7 @@ export function NavUser() {
 							>
 								<LogOut className="h-4 w-4 text-destructive" />
 								<Typography variant="p" color="error">
-									Se déconnecter
+									{copy.dashboard.navUser.logout}
 								</Typography>
 							</DropdownMenuItem>
 						</DropdownMenuContent>

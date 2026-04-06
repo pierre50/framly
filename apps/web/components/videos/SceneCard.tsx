@@ -1,11 +1,13 @@
 "use client";
 
+import { getVideoUiCopy } from "@framly/shared";
 import type { SceneStatus, VideoScene } from "@framly/shared";
 import { ImageIcon, Loader2, RefreshCw, Video } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { InlineAction } from "./InlineAction";
 import { SceneCardFrame } from "./SceneCardFrame";
@@ -36,6 +38,8 @@ export function SceneCard({
 	onRegenerationEnd,
 	onPreview,
 }: SceneCardProps) {
+	const { language } = useLanguage();
+	const copy = getVideoUiCopy(language);
 	const [isRegenerating, setIsRegenerating] = useState(false);
 	const [isRegeneratingVideo, setIsRegeneratingVideo] = useState(false);
 
@@ -67,7 +71,7 @@ export function SceneCard({
 			setIsRegenerating(false);
 			onRegenerationEnd();
 		} catch {
-			toast.error("Impossible de regénérer l'image.");
+			toast.error(copy.sceneCard.regenerateImageError);
 			setIsRegenerating(false);
 			onRegenerationEnd();
 		}
@@ -84,7 +88,7 @@ export function SceneCard({
 			setIsRegeneratingVideo(false);
 			onRegenerationEnd();
 		} catch {
-			toast.error("Impossible de regénérer la vidéo.");
+			toast.error(copy.sceneCard.regenerateVideoError);
 			setIsRegeneratingVideo(false);
 			onRegenerationEnd();
 		}
@@ -100,13 +104,13 @@ export function SceneCard({
 							<button
 								type="button"
 								onClick={() =>
-									onPreview(
+								onPreview(
 										scene.videoUrl as string,
 										"video",
-										`Scène ${index + 1}`,
+										`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,
 									)
 								}
-								title="Voir le clip"
+								title={copy.scenePreview.viewClip}
 								className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity hover:opacity-100"
 							>
 								<Video className="h-6 w-6 text-panel-foreground" />
@@ -115,13 +119,13 @@ export function SceneCard({
 							<button
 								type="button"
 								onClick={() =>
-									onPreview(
+								onPreview(
 										scene.imageUrl as string,
 										"image",
-										`Scène ${index + 1}`,
+										`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,
 									)
 								}
-								title="Voir l'image"
+								title={copy.scenePreview.viewImage}
 								className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity hover:opacity-100"
 							>
 								<ImageIcon className="h-6 w-6 text-panel-foreground" />
@@ -133,7 +137,7 @@ export function SceneCard({
 						// biome-ignore lint/performance/noImgElement: no Next image needed here
 						<img
 							src={scene.imageUrl}
-							alt={`Scène ${index + 1}`}
+							alt={`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`}
 							className="h-full w-full object-cover"
 						/>
 					) : (
@@ -163,7 +167,7 @@ export function SceneCard({
 							icon={RefreshCw}
 							spinning={isRegenerating}
 						>
-							Regénérer l'image
+							{copy.sceneCard.regenerateImage}
 						</InlineAction>
 					)}
 					{showRegenerateVideo && scene.videoUrl && (
@@ -175,7 +179,7 @@ export function SceneCard({
 							icon={RefreshCw}
 							spinning={isRegeneratingVideo}
 						>
-							Regénérer la vidéo
+							{copy.sceneCard.regenerateVideo}
 						</InlineAction>
 					)}
 				</>

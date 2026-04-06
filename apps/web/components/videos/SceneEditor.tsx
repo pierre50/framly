@@ -1,5 +1,6 @@
 "use client";
 
+import { getVideoUiCopy } from "@framly/shared";
 import type { DecomposedScene } from "@framly/shared";
 import { SCENE_DURATION_OPTIONS } from "@framly/shared";
 import { FileText, Loader2, Mic, Pause, Play, X } from "lucide-react";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { ToggleButton } from "@/components/ui/ToggleButton";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 import { AudioWaveform } from "./AudioWaveform";
 import { SceneCardFrame } from "./SceneCardFrame";
 import { SceneItemHeader } from "./SceneItemHeader";
@@ -34,18 +36,24 @@ export function SceneEditor({
 	readOnly = false,
 	showAudioControls = true,
 	disableAudioGeneration = false,
-	emptyStateLabel = "Validation du script",
-	textPlaceholder = "Texte de narration…",
+	emptyStateLabel,
+	textPlaceholder,
 	helperText,
 	onChange,
 	onGenerateAudio,
 }: SceneEditorProps) {
+	const { language } = useLanguage();
+	const copy = getVideoUiCopy(language);
 	const hasAudio = !!scene.audioUrl;
 	const audioRef = useRef<HTMLAudioElement | null>(null);
 	// Snapshot de la dernière version avec audio — permet d'annuler une édition
 	const savedScene = useRef<DecomposedScene | null>(hasAudio ? scene : null);
 	const [isPlaying, setIsPlaying] = useState(false);
 	if (hasAudio) savedScene.current = scene;
+	const resolvedEmptyStateLabel =
+		emptyStateLabel ?? copy.sceneEditor.scriptValidation;
+	const resolvedTextPlaceholder =
+		textPlaceholder ?? copy.sceneEditor.narrationPlaceholder;
 
 	function handleNarrationChange(narration: string) {
 		if (readOnly) return;
@@ -99,7 +107,11 @@ export function SceneEditor({
 								type="button"
 								onClick={toggleAudioPreview}
 								className="flex h-11 w-11 items-center justify-center rounded-full bg-background/95 text-foreground shadow-sm transition-transform hover:scale-105"
-								title={isPlaying ? "Arrêter l'écoute" : "Écouter la voix"}
+								title={
+									isPlaying
+										? copy.sceneEditor.stopListening
+										: copy.sceneEditor.listenVoice
+								}
 							>
 								{isPlaying ? (
 									<Pause className="h-5 w-5" />
@@ -122,14 +134,16 @@ export function SceneEditor({
 								<Mic className="h-5 w-5" />
 							)}
 							<Typography variant="xs" color="muted" className="leading-tight">
-								{isGeneratingAudio ? "Génération…" : "Générer la voix"}
+								{isGeneratingAudio
+									? copy.sceneEditor.generating
+									: copy.sceneEditor.generateVoice}
 							</Typography>
 						</button>
 					) : (
 						<div className="flex h-full w-full flex-col items-center justify-center gap-2 px-2 text-center text-muted-foreground">
 							<FileText className="h-5 w-5" />
 							<Typography variant="xs" color="muted" className="leading-tight">
-								{emptyStateLabel}
+								{resolvedEmptyStateLabel}
 							</Typography>
 						</div>
 					)}
@@ -167,7 +181,7 @@ export function SceneEditor({
 							leftIcon={X}
 							className="shrink-0"
 						>
-							Annuler
+							{copy.sceneEditor.cancel}
 						</Button>
 					)}
 				</div>
@@ -178,7 +192,7 @@ export function SceneEditor({
 				onChange={(e) => handleNarrationChange(e.target.value)}
 				disabled={readOnly}
 				className="min-h-20 resize-none text-sm"
-				placeholder={textPlaceholder}
+				placeholder={resolvedTextPlaceholder}
 			/>
 			{helperText ? (
 				<Typography variant="xs" color="muted" className="mt-3">
@@ -186,7 +200,7 @@ export function SceneEditor({
 				</Typography>
 			) : hasAudio ? (
 				<Typography variant="xs" color="muted" className="mt-3">
-					Clique sur le bouton audio à gauche pour écouter la voix générée.
+					{copy.sceneEditor.generatedVoiceHint}
 				</Typography>
 			) : null}
 		</SceneCardFrame>

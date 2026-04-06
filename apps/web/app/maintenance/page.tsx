@@ -1,3 +1,4 @@
+import { APP_CONFIG, webCopy } from "@framly/shared";
 import { Construction } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -18,11 +19,9 @@ export default function MaintenancePage() {
 				</div>
 
 				<div className="space-y-3">
-					<Typography variant="h1">Maintenance en cours</Typography>
+					<Typography variant="h1">{webCopy.app.maintenance.title}</Typography>
 					<Typography variant="p">
-						Framly est temporairement indisponible pour des opérations de
-						maintenance. Nous faisons notre maximum pour rétablir le service
-						rapidement.
+						{webCopy.app.maintenance.description}
 					</Typography>
 				</div>
 
@@ -30,11 +29,11 @@ export default function MaintenancePage() {
 
 				<div className="space-y-2">
 					<Typography variant="sm" color="muted">
-						Une question urgente ?
+						{webCopy.app.maintenance.urgentQuestion}
 					</Typography>
-					<Link href="mailto:support@framly.fr">
+					<Link href={`mailto:${APP_CONFIG.SUPPORT_EMAIL}`}>
 						<Button variant="link" size="sm">
-							support@framly.fr
+							{APP_CONFIG.SUPPORT_EMAIL}
 						</Button>
 					</Link>
 				</div>

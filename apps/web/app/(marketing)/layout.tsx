@@ -1,4 +1,4 @@
-import { APP_CONFIG } from "@framly/shared";
+import { APP_CONFIG, webCopy } from "@framly/shared";
 import { Navbar } from "@/components/marketing/NavBar";
 import { Footer } from "@/components/public/Footer";
 import { Alert } from "@/components/ui/Alert";
@@ -18,9 +18,9 @@ export default function MarketingLayout({
 						variant="default"
 						className="absolute rounded-none text-center"
 					>
-						{APP_CONFIG.BETA_MESSAGE}{" "}
+						{webCopy.app.betaBanner.message}{" "}
 						<a href="/faq#is-beta" className="underline font-medium">
-							En savoir plus
+							{webCopy.app.betaBanner.learnMore}
 						</a>
 					</Alert>
 				)}

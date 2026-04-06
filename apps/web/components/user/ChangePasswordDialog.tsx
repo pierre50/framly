@@ -17,11 +17,13 @@ import {
 import { FormField } from "@/components/ui/FormField";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Separator } from "@/components/ui/Separator";
+import { useLanguage } from "@/context/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/utils";
 import { PasswordRequirements } from "../auth/PasswordRequirement";
 
 export function ChangePasswordDialog() {
+	const { copy } = useLanguage();
 	const [open, setOpen] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
 
@@ -33,14 +35,14 @@ export function ChangePasswordDialog() {
 	const passwordError =
 		newPassword.length > 0
 			? !passwordValidation.isValid
-				? "Le mot de passe ne respecte pas tous les critères"
+				? copy.settings.security.changePassword.passwordRulesError
 				: null
 			: null;
 
 	const passwordsMatch = newPassword === confirmPassword;
 	const confirmError =
 		confirmPassword.length > 0 && !passwordsMatch
-			? "Les mots de passe ne correspondent pas"
+			? copy.settings.security.changePassword.passwordMismatch
 			: null;
 
 	const canSubmit =
@@ -60,13 +62,15 @@ export function ChangePasswordDialog() {
 				newPassword,
 			});
 
-			toast.success("Mot de passe mis à jour.");
+			toast.success(copy.settings.security.changePassword.success);
 			setOpen(false);
 			setCurrentPassword("");
 			setNewPassword("");
 			setConfirmPassword("");
 		} catch (error: unknown) {
-			toast.error(getErrorMessage(error, "Erreur de mise à jour"));
+			toast.error(
+				getErrorMessage(error, copy.settings.security.changePassword.error),
+			);
 		} finally {
 			setIsLoading(false);
 		}
@@ -76,21 +80,24 @@ export function ChangePasswordDialog() {
 		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogTrigger asChild>
 				<Button variant="outline" leftIcon={Lock}>
-					Modifier le mot de passe
+					{copy.settings.security.changePassword.trigger}
 				</Button>
 			</DialogTrigger>
 
 			<DialogContent className="sm:max-w-100">
 				<form onSubmit={handleSubmit} className="space-y-4">
 					<DialogHeader>
-						<DialogTitle>Sécurité</DialogTitle>
+						<DialogTitle>{copy.settings.security.changePassword.title}</DialogTitle>
 						<DialogDescription>
-							Modifiez votre mot de passe pour sécuriser votre accès.
+							{copy.settings.security.changePassword.description}
 						</DialogDescription>
 					</DialogHeader>
 
 					<div className="space-y-4 py-2">
-						<FormField id="currentPassword" label="Mot de passe actuel">
+						<FormField
+							id="currentPassword"
+							label={copy.settings.security.changePassword.currentPassword}
+						>
 							<PasswordInput
 								id="currentPassword"
 								required
@@ -104,7 +111,7 @@ export function ChangePasswordDialog() {
 						<div className="space-y-4">
 							<FormField
 								id="newPassword"
-								label="Nouveau mot de passe"
+								label={copy.settings.security.changePassword.newPassword}
 								error={passwordError}
 							>
 								<PasswordInput
@@ -113,7 +120,9 @@ export function ChangePasswordDialog() {
 									value={newPassword}
 									onChange={(e) => setNewPassword(e.target.value)}
 									error={!!passwordError}
-									placeholder="Au moins 8 caractères"
+									placeholder={
+										copy.settings.security.changePassword.newPasswordPlaceholder
+									}
 								/>
 
 								{newPassword && (
@@ -123,7 +132,7 @@ export function ChangePasswordDialog() {
 
 							<FormField
 								id="confirmPassword"
-								label="Confirmation"
+								label={copy.settings.security.changePassword.confirmPassword}
 								error={confirmError}
 							>
 								<PasswordInput
@@ -132,7 +141,10 @@ export function ChangePasswordDialog() {
 									value={confirmPassword}
 									onChange={(e) => setConfirmPassword(e.target.value)}
 									error={!!confirmError}
-									placeholder="Retapez votre nouveau mot de passe"
+									placeholder={
+										copy.settings.security.changePassword
+											.confirmPasswordPlaceholder
+									}
 								/>
 							</FormField>
 						</div>
@@ -145,7 +157,7 @@ export function ChangePasswordDialog() {
 							disabled={!canSubmit}
 							className="w-full sm:w-auto"
 						>
-							Sauvegarder
+							{copy.settings.security.changePassword.save}
 						</Button>
 					</DialogFooter>
 				</form>

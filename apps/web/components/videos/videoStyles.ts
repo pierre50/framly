@@ -1,6 +1,7 @@
 "use client";
 
-import type { SceneStatus } from "@framly/shared";
+import { getVideoUiCopy } from "@framly/shared";
+import type { AppLanguage, SceneStatus } from "@framly/shared";
 
 export type VideoSurfaceTone =
 	| "default"
@@ -17,14 +18,9 @@ export const videoSurfaceToneClasses: Record<VideoSurfaceTone, string> = {
 	muted: "border-border bg-muted/20 opacity-60",
 };
 
-export const sceneStatusLabel: Record<SceneStatus, string> = {
-	pending: "En attente",
-	generating_audio: "Voix en cours…",
-	generating_image: "Image en cours…",
-	generating_video: "Vidéo en cours…",
-	done: "Prête",
-	error: "Erreur",
-};
+export function getSceneStatusLabel(language: AppLanguage) {
+	return getVideoUiCopy(language).sceneStatus;
+}
 
 export const sceneStatusBadgeClasses: Record<SceneStatus, string> = {
 	pending: "bg-surface-2 text-foreground/75",

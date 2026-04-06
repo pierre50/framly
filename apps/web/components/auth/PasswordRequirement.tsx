@@ -2,6 +2,7 @@
 
 import type { PasswordValidationResult } from "@framly/shared";
 import { Check, X } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface PasswordRequirementsProps {
 	validation: PasswordValidationResult;
@@ -10,23 +11,25 @@ interface PasswordRequirementsProps {
 export function PasswordRequirements({
 	validation,
 }: PasswordRequirementsProps) {
+	const { copy } = useLanguage();
+
 	return (
-		<div className="mt-3 space-y-2 p-3 bg-slate-50 rounded-(--radius)">
+		<div className="mt-3 space-y-2 rounded-(--radius) border border-border bg-card/80 p-3 text-card-foreground shadow-sm backdrop-blur-sm">
 			<PasswordRequirement
 				met={validation.hasMinLength}
-				label="Au moins 8 caractères"
+				label={copy.auth.passwordRequirements.minLength}
 			/>
 			<PasswordRequirement
 				met={validation.hasUppercase}
-				label="Au moins 1 majuscule (A-Z)"
+				label={copy.auth.passwordRequirements.uppercase}
 			/>
 			<PasswordRequirement
 				met={validation.hasLowercase}
-				label="Au moins 1 minuscule (a-z)"
+				label={copy.auth.passwordRequirements.lowercase}
 			/>
 			<PasswordRequirement
 				met={validation.hasNumber}
-				label="Au moins 1 chiffre (0-9)"
+				label={copy.auth.passwordRequirements.number}
 			/>
 		</div>
 	);
@@ -40,7 +43,7 @@ function PasswordRequirement({ met, label }: { met: boolean; label: string }) {
 			) : (
 				<X className="h-4 w-4 text-muted-foreground shrink-0" />
 			)}
-			<span className={met ? "text-foreground" : "text-muted-foreground"}>
+			<span className={met ? "text-foreground text-sm" : "text-muted-foreground text-sm"}>
 				{label}
 			</span>
 		</div>

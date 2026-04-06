@@ -1,0 +1,2068 @@
+const frCopy = {
+	app: {
+		metadata: {
+			title: "Framly | Studio de videos courtes generees par IA",
+			description:
+				"Creez des videos courtes a partir d'un simple prompt. Framly genere les scenes, la voix off, les images, les clips et l'assemblage final.",
+		},
+		betaBanner: {
+			message:
+				"Framly est en phase beta. Les fonctionnalites et tarifs peuvent changer.",
+			learnMore: "En savoir plus",
+		},
+		maintenance: {
+			title: "Maintenance en cours",
+			description:
+				"Framly est temporairement indisponible pour des operations de maintenance. Nous faisons notre maximum pour retablir le service rapidement.",
+			urgentQuestion: "Une question urgente ?",
+		},
+		publicLayout: {
+			backToSite: "Retour au site",
+		},
+		ui: {
+			secureMedia: {
+				analyzing: "Analyse du media...",
+				loadError: "Impossible de charger le media",
+				alt: "Media securise",
+			},
+			uploadDropzone: {
+				title: "Deposez des fichiers ici",
+				loading: "Envoi en cours...",
+			},
+			searchInput: {
+				clear: "Effacer la recherche",
+			},
+			dialog: {
+				close: "Fermer",
+			},
+			passwordInput: {
+				show: "Afficher le mot de passe",
+				hide: "Masquer le mot de passe",
+			},
+			printLayout: {
+				defaultFileName: "rapport-framly",
+				defaultHeader: "Rapport d'expertise",
+				generatedOn: "Genere le",
+				footerNotice:
+					"Framly © 2026 - Analyse de donnees certifiee. Ce document est une estimation basee sur une analyse IA.",
+				downloadPdf: "Telecharger au format PDF",
+			},
+		},
+		context: {
+			videos: {
+				deleteSuccess: "Video supprimee",
+				deleteError: "Echec de la suppression",
+				favoriteUpdateError: "Impossible de mettre a jour le favori",
+			},
+			user: {
+				providerError: "useUser doit etre utilise a l'interieur de UserProvider",
+			},
+			language: {
+				providerError:
+					"useLanguage doit etre utilise a l'interieur de LanguageProvider",
+			},
+		},
+		hooks: {
+			videoPolling: {
+				networkError: "Erreur reseau",
+			},
+		},
+		languageToggle: {
+			label: "Langue",
+			updateError: "Impossible de mettre a jour la langue.",
+		},
+	},
+	auth: {
+		loading: "Chargement...",
+		loginPage: {
+			signupIntro: "Creez votre compte expert en quelques secondes",
+			loginIntro: "Heureux de vous revoir !",
+			errors: {
+				otpExpired:
+					"Le lien de verification a expire. Demandez un nouveau lien.",
+				otpInvalid: "Le lien de verification est invalide.",
+				noCode: "Code d'authentification manquant.",
+				fallbackPrefix: "Erreur d'authentification:",
+			},
+			requestNewLink: "Demander un nouveau lien",
+		},
+		authForm: {
+			or: "Ou",
+			noAccount: "Pas encore de compte ? Inscrivez-vous",
+			hasAccount: "Deja un compte ? Connectez-vous",
+		},
+		guard: {
+			checkingAccess: "Verification de l'acces...",
+		},
+		googleButton: {
+			continueWithGoogle: "Continuer avec Google",
+			or: "Ou",
+		},
+		identityFields: {
+			firstName: "Prenom",
+			lastName: "Nom",
+		},
+		loginForm: {
+			email: "Email",
+			password: "Mot de passe",
+			enterEmail: "Veuillez entrer votre email.",
+			invalidEmail: "Email invalide.",
+			resetLinkSent: "Lien de reinitialisation envoye !",
+			resetEmailError: "Erreur lors de l'envoi de l'email",
+			missingCredentials: "Email ou mot de passe manquant.",
+			invalidCredentials: "Email ou mot de passe incorrect",
+			emailPlaceholder: "expert@framly.com",
+			sending: "Envoi...",
+			forgotPassword: "Mot de passe oublie ?",
+			submit: "Se connecter",
+		},
+		passwordRequirements: {
+			minLength: "Au moins 8 caracteres",
+			uppercase: "Au moins 1 majuscule (A-Z)",
+			lowercase: "Au moins 1 minuscule (a-z)",
+			number: "Au moins 1 chiffre (0-9)",
+		},
+		validation: {
+			password: {
+				minLength: "Minimum 8 caracteres requis",
+				regex: "Au moins 1 majuscule, 1 minuscule et 1 chiffre requis",
+			},
+			email: {
+				invalid: "Email invalide",
+				required: "Email requis",
+				alias: "Les alias email (avec +) ne sont pas acceptes.",
+			},
+			firstName: {
+				required: "Prenom requis",
+			},
+			lastName: {
+				required: "Nom requis",
+			},
+		},
+		signUpForm: {
+			passwordRulesError:
+				"Le mot de passe ne respecte pas tous les criteres",
+			invalidForm: "Veuillez remplir correctement tous les champs.",
+			signupError: "Erreur lors de l'inscription",
+			email: "Email",
+			invalidEmail: "Email invalide",
+			password: "Mot de passe",
+			passwordPlaceholder: "Au moins 8 caracteres",
+			confirmPassword: "Confirmation",
+			confirmPasswordPlaceholder: "Retapez votre mot de passe",
+			passwordMismatch: "Les mots de passe ne correspondent pas",
+			submit: "Creer mon compte",
+		},
+		verifyEmail: {
+			title: "Verifiez vos emails",
+			descriptionPrefix: "Un lien de confirmation a ete envoye a",
+			accountActivated:
+				"Votre compte sera active des que vous aurez clique sur le lien.",
+			backToLogin: "Retour a la connexion",
+		},
+		session: {
+			googleFailed: "Echec de la connexion avec Google",
+			otpExpired: "Le lien a expire",
+			otpInvalid: "Le lien est invalide",
+			authFailed: "Erreur d'authentification",
+			finalizing: "Finalisation en cours...",
+		},
+		resetPassword: {
+			passwordRulesError:
+				"Le mot de passe ne respecte pas tous les criteres",
+			errorPrefix: "Erreur :",
+			invalidLinkEmail:
+				"Lien invalide. Assurez-vous d'avoir clique sur le lien recu par email.",
+			invalidLinkExpired: "Lien invalide ou expire.",
+			updateSuccessToast: "Mot de passe mis a jour avec succes !",
+			updateErrorToast:
+				"Erreur lors de la mise a jour. Le lien a peut-etre expire.",
+			successTitle: "Mot de passe mis a jour !",
+			successDescription:
+				"Votre nouveau mot de passe est pret. Redirection vers la connexion...",
+			invalidLinkTitle: "Lien invalide",
+			backToLogin: "Retour a la connexion",
+			title: "Nouveau mot de passe",
+			description:
+				"Choisissez un mot de passe securise pour votre compte Framly.",
+			passwordLabel: "Nouveau mot de passe",
+			passwordPlaceholder: "Au moins 8 caracteres",
+			submit: "Mettre a jour le mot de passe",
+		},
+	},
+	authenticatedLayout: {
+		header: {
+			title: "Tableau de bord",
+			welcomePrefix: "Bienvenue,",
+			defaultUser: "Expert",
+		},
+		sidebar: {
+			dashboard: "Dashboard",
+			videos: "Videos",
+			credits: "Credits",
+			favorites: "Favoris",
+			recentVideos: "Videos recentes",
+			beta: "Version Beta",
+		},
+		preparingSpace: "Preparation de votre espace...",
+	},
+	dashboard: {
+		newVideo: {
+			label: "Nouvelle video",
+		},
+		videoList: {
+			noFavoriteVideos: "Aucune video favorite",
+			noRecentProjects: "Aucun projet recent",
+			allVideos: "Voir toutes les videos",
+		},
+		videoListArchived: {
+			noErrorTitle: "Aucune erreur",
+			noErrorDescription: "Toutes vos videos ont ete generees avec succes.",
+			errorCountSuffix: "en erreur",
+			errorDescription:
+				"Ces generations ont echoue. Vous pouvez les supprimer ou relancer.",
+		},
+		navUser: {
+			defaultUser: "Utilisateur",
+			settings: "Parametres",
+			contactUs: "Nous contacter",
+			logout: "Se deconnecter",
+		},
+		videoItem: {
+			templateLabels: {
+				educatif: "Animation 3D",
+				cinema: "Realiste",
+				anime: "Illustration 2D",
+			},
+			statusLabels: {
+				pending: "En attente",
+				generating_audio: "Voix...",
+				audio_ready: "Voix pretes",
+				generating_images: "Images...",
+				images_ready: "Images pretes",
+				generating_videos: "Videos...",
+				videos_ready: "Videos pretes",
+				assembling: "Finalisation...",
+				done: "Terminee",
+				error: "Erreur",
+			},
+			previewAvailable: "Preview disponible",
+			delete: "Supprimer",
+			deleteTitle: "Supprimer la video ?",
+			deleteDescription:
+				"Cette action est irreversible. La video et tous ses jobs associes seront definitivement supprimes.",
+			cancel: "Annuler",
+		},
+		hub: {
+			empty: {
+				badge: "Studio video IA",
+				title: "Transforme une idee en video prete a partager",
+				description:
+					"Redige un prompt, laisse Framly generer les scenes, la voix off et l'assemblage, puis affine le resultat depuis ton espace.",
+				stateTitle: "Aucune video pour le moment",
+				stateDescription:
+					"Commence par un premier sujet. En quelques etapes, tu obtiens un script, des scenes et une video finalisee.",
+				action: "Creer ma premiere video",
+			},
+			overview: {
+				badge: "Vue d'ensemble",
+				title: "Ton espace de creation video est pret",
+				description:
+					"Retrouve ce qui est en cours, relance rapidement un projet et garde un oeil sur tes dernieres videos.",
+				resumeGeneration: "Reprendre la generation",
+				viewAllVideos: "Voir toutes les videos",
+				metrics: {
+					credits: "Credits restants",
+					totalVideos: "Videos totales",
+					inProgress: "En cours",
+					completed: "Terminees",
+					errors: "En erreur",
+				},
+				recentVideos: {
+					title: "Videos recentes",
+					description: "Les derniers projets crees dans ton espace.",
+					viewAll: "Tout voir",
+					loading: "Chargement des videos...",
+				},
+				nextActions: {
+					title: "A faire maintenant",
+					description: "Les raccourcis les plus utiles pour avancer vite.",
+					newVideoTitle: "Creer une nouvelle video",
+					newVideoDescription:
+						"Pars d'un prompt et genere une nouvelle structure de scenes.",
+					newVideoAction: "Nouveau projet",
+					watchProcessingTitle: "Surveiller les traitements",
+					noGenerationInProgress:
+						"Aucune generation en cours pour le moment.",
+					handleErrorsTitle: "Traiter les erreurs",
+					noErrors: "Aucune erreur detectee sur tes derniers projets.",
+				},
+			},
+		},
+	},
+	videos: {
+		list: {
+			title: "Mes videos",
+			subtitle: "Retrouvez et gerez l'ensemble de vos videos generees.",
+			tabs: {
+				all: "Toutes",
+				favorites: "Favoris",
+				errors: "Erreurs",
+			},
+			searchPlaceholder: "Rechercher une video...",
+			loading: "Chargement...",
+			empty: {
+				title: "Aucune video",
+				description: "Generez votre premiere video depuis le dashboard.",
+			},
+			count: (count: number) => `${count} video${count > 1 ? "s" : ""}`,
+			noResults: {
+				title: "Aucun resultat",
+				description: (term: string) =>
+					`Aucune video ne correspond a "${term}".`,
+			},
+			noFavorites: {
+				title: "Aucun favori",
+				description: (term: string) =>
+					term
+						? `Aucun favori ne correspond a "${term}".`
+						: "Ajoute des videos en favori pour les retrouver ici.",
+			},
+		},
+		detail: {
+			generatingTitle: "Generation en cours",
+			idPrefix: "ID:",
+		},
+	},
+	settings: {
+		layout: {
+			title: "Parametres du compte",
+			subtitle: "Gerez vos preferences et votre compte",
+			logout: "Deconnexion",
+			tabs: {
+				profile: "Profil",
+				billing: "Facturation",
+				security: "Securite",
+			},
+		},
+		profile: {
+			title: "Informations personnelles",
+			description:
+				"Ces informations sont utilisees pour personnaliser votre espace et vos generations.",
+			emailLabel: "Email",
+			emailReadonly: "L'email ne peut pas etre modifie pour le moment.",
+			save: "Enregistrer les modifications",
+			saveSuccess: "Profil mis a jour !",
+			saveError: "Erreur lors de la sauvegarde",
+		},
+		pricing: {
+			toasts: {
+				success: "Paiement confirme, vos credits ont ete ajoutes.",
+				canceled: "Paiement annule.",
+				checkoutError: "Erreur lors de l'initialisation du paiement",
+				portalError: "Impossible d'ouvrir le portail de facturation",
+			},
+			plans: {
+				free: {
+					title: "Starter",
+					subtitle: "1 video test offerte pour decouvrir le studio",
+					unit: "/toujours",
+					features: [
+						"5 credits offerts a l'inscription",
+						"{videoProjectCreditCost} credits = 1 nouveau projet video",
+						"Creation de videos a partir d'un prompt",
+						"Templates educatif, cinema et anime",
+						"Suivi des etapes de generation",
+						"Assemblage video final",
+					],
+				},
+				subscription: {
+					pro: {
+						title: "Pro",
+						subtitle: "Accompagnement, support prioritaire et facturation dediee",
+						unit: "/mois",
+						features: [
+							"Support prioritaire",
+							"Suivi de compte dedie",
+							"Facturation Stripe centralisee",
+							"Acces anticipe aux evolutions du studio",
+						],
+					},
+				},
+			},
+			hero: {
+				badge: "Credits video",
+				title: "Votre solde actuel",
+				description:
+					"Framly fonctionne aujourd'hui principalement par credits: 5 credits sont consommes a chaque creation d'un nouveau projet video.",
+				primaryCta: "Lancer un nouveau projet",
+				statLabel: "Credits disponibles",
+				statDescription:
+					"Le compte gratuit inclut {includedCredits} credits au depart, soit 1 video test. Rechargez uniquement quand vous en avez besoin.",
+				points: [
+					"Paiement one-shot via Stripe, sans abonnement obligatoire",
+					"Les credits restants restent sur votre compte",
+					"Les packs sont penses pour la creation ponctuelle ou recurrente",
+				],
+				footer:
+					"Les credits ne disparaissent pas tant qu'ils ne sont pas consommes par un nouveau projet.",
+			},
+			packs: {
+				title: "Acheter des credits",
+				description:
+					"Choisissez un pack adapte a votre rythme de production.",
+				metaSuffix: "credits • recharge",
+				highlight: "Populaire",
+				buttonLabel: "Acheter {price}€",
+				items: {
+					"starter-20": {
+						title: "Boost",
+						description:
+							"4 videos environ pour relancer la machine sans engagement.",
+					},
+					"creator-50": {
+						title: "Creator",
+						description:
+							"10 videos environ, le meilleur equilibre pour une production reguliere.",
+					},
+					"studio-120": {
+						title: "Studio",
+						description:
+							"24 videos environ pour les grosses series ou la production en equipe.",
+					},
+				},
+			},
+			howItWorks: {
+				title: "Comment fonctionne la facturation",
+				description: "Un cadre simple pour garder la creation previsible.",
+				steps: [
+					"5 credits correspondent a 1 nouveau projet video cree dans le studio.",
+					"Vous pouvez ensuite reprendre ce projet, generer les medias et finaliser l'assemblage sans repayer ce lancement initial.",
+					"Le meilleur point d'entree reste le compte Starter avec 1 video test offerte, puis un achat ponctuel quand le stock baisse.",
+				],
+			},
+			subscription: {
+				title: "Besoin d'un abonnement ?",
+				description:
+					"Pour l'instant, Framly privilegie un modele a la consommation. L'abonnement convient surtout aux equipes qui produisent en volume et veulent un accompagnement dedie.",
+				cards: [
+					{
+						title: "Accompagnement studio",
+						description:
+							"Configuration Stripe, support prioritaire et suivi produit.",
+					},
+					{
+						title: "Activation au bon moment",
+						description:
+							"On peut cadrer une formule quand vos usages deviennent recurrents, sans forcer un abonnement trop tot.",
+					},
+				],
+				footer:
+					"Si vous produisez chaque semaine, ecrivez-nous et on structure une offre adaptee.",
+				cta: "Contacter l'equipe",
+			},
+			portal: {
+				title: "Facturation & Portail",
+				description:
+					"Retrouvez vos factures et gerez votre moyen de paiement.",
+				button: "Gerer sur Stripe",
+			},
+		},
+		security: {
+			passwordTitle: "Mot de passe",
+			passwordDescription:
+				"Mettez a jour votre mot de passe pour securiser votre compte.",
+			deleteSuccess: "Compte supprime avec succes",
+			deleteError: "Erreur lors de la suppression du compte",
+			dangerZone: {
+				title: "Supprimer mon compte",
+				description:
+					"Cette action est definitive. Vous perdrez l'acces a vos videos et a votre espace.",
+				buttonText: "Supprimer mon compte",
+				dialogTitle: "Suppression definitive du compte",
+				dialogDescription:
+					"Etes-vous sur ? Cette action supprimera votre profil, vos videos et vos credits restants.",
+				confirmHintPrefix: "Pour confirmer, veuillez saisir",
+				confirmLabel: "Confirmation de securite",
+				confirmMismatch: "Le texte ne correspond pas",
+				cancel: "Annuler",
+				confirmDelete: "Confirmer la suppression",
+			},
+			changePassword: {
+				trigger: "Modifier le mot de passe",
+				title: "Securite",
+				description: "Modifiez votre mot de passe pour securiser votre acces.",
+				currentPassword: "Mot de passe actuel",
+				newPassword: "Nouveau mot de passe",
+				confirmPassword: "Confirmation",
+				passwordRulesError:
+					"Le mot de passe ne respecte pas tous les criteres",
+				passwordMismatch: "Les mots de passe ne correspondent pas",
+				newPasswordPlaceholder: "Au moins 8 caracteres",
+				confirmPasswordPlaceholder: "Retapez votre nouveau mot de passe",
+				save: "Sauvegarder",
+				success: "Mot de passe mis a jour.",
+				error: "Erreur de mise a jour",
+			},
+		},
+	},
+	support: {
+		layout: {
+			title: "Support & Assistance",
+			subtitle: "Une question sur le produit ou votre compte ? Envoyez-nous un message.",
+		},
+		page: {
+			emailTitle: "Email",
+			responseTitle: "Reponse",
+			responseDelay: "24-48h ouvres",
+			faqTitle: "FAQ",
+			faqDescription: "Consultez nos reponses",
+			formTitle: "Envoyez-nous un message",
+			defaultSubject: "Support Framly",
+		},
+	},
+	contactForm: {
+		invalidForm: "Veuillez remplir correctement tous les champs.",
+		success: "Message envoye !",
+		error: "Erreur lors de l'envoi",
+		sentTitle: "C'est envoye !",
+		sentDescription:
+			"Merci pour votre message. Nous reviendrons vers vous tres rapidement.",
+		sendAnother: "Envoyer un autre message",
+		nameLabel: "Votre nom",
+		nameError: "Nom trop court",
+		namePlaceholder: "Jean Dupont",
+		emailLabel: "Email",
+		emailError: "Email invalide",
+		emailPlaceholder: "jean@entreprise.fr",
+		subjectLabel: "Sujet",
+		subjectPlaceholder: "Comment pouvons-nous vous aider ?",
+		messageLabel: "Message",
+		messageError: "Minimum 10 caracteres",
+		messagePlaceholder: "Dites-nous en plus sur votre besoin...",
+		submit: "Envoyer mon message",
+	},
+	marketing: {
+		nav: {
+			links: [
+				{ name: "Fonctionnement", href: "/#how-it-works" },
+				{ name: "Tarifs", href: "/pricing" },
+				{ name: "FAQ", href: "/faq" },
+			],
+			login: "Connexion",
+			createVideo: "Creer une video",
+			menuAriaLabel: "Menu",
+		},
+		hero: {
+			eyebrow: {
+				label: "Studio video IA",
+				accent: "Prompt vers video verticale",
+			},
+			showcase: {
+				label: "Exemples de sorties",
+				items: [
+					{
+						title: "Histoire",
+						subtitle: "Hook rapide, narration claire, montage vertical",
+					},
+					{
+						title: "Produit",
+						subtitle: "Script, scenes et assemble final prets a publier",
+					},
+					{
+						title: "Storytelling",
+						subtitle: "Rythme court pense pour TikTok, Reels et Shorts",
+					},
+				],
+			},
+			titleStart: "Transformez une idee",
+			titleHighlight: "en video courte.",
+			description:
+				"Prompt, scenes, voix off, images, clips et assemblage final: Framly genere le pipeline video de bout en bout.",
+		},
+		heroInteractive: {
+			badges: {
+				studio: "Studio video IA",
+				format: "Vertical 9:16",
+				scenes: "3 a 7 scenes",
+			},
+			title: "Un seul prompt pour lancer tout le workflow",
+			description:
+				"Choisissez un style, un personnage central et une langue, puis laissez Framly produire les scenes, l'audio, les images, les clips et l'assemblage.",
+			cards: [
+				{
+					title: "Educatif",
+					description: "Pour l'histoire, la science et les formats explains.",
+				},
+				{
+					title: "Cinema",
+					description: "Pour les recits plus dramatiques et immersifs.",
+				},
+				{
+					title: "Anime",
+					description: "Pour les univers pop culture et gaming.",
+				},
+			],
+			primaryCta: "Creer ma premiere video",
+			secondaryCta: "Voir les tarifs",
+			previewTitle: "Apercu de generation",
+			previewBadge: "En quelques etapes",
+			workflowSteps: [
+				{
+					title: "Vous decrivez l'idee",
+					description:
+						"Exemple: histoire, science, storytelling, pop culture ou narration dramatique.",
+				},
+				{
+					title: "Framly construit les scenes",
+					description:
+						"Le studio prepare le script, les durees, les prompts d'image et la structure de chaque scene.",
+				},
+				{
+					title: "Le studio genere la video finale",
+					description:
+						"Vous suivez l'avancement et finalisez l'assemblage dans votre espace de creation.",
+				},
+			],
+			callout:
+				"1 video test offerte, puis des packs de credits pour continuer a produire au bon rythme.",
+		},
+		modeSelect: {
+			estimation: {
+				title: "Estimer un projet",
+				description: "Obtenez un budget estimatif detaille grace a notre IA.",
+			},
+			devis: {
+				title: "Analyser des devis",
+				description: "Verifiez vos devis PDF : prix, SIRET, assurances, oublis.",
+			},
+		},
+		cta: {
+			titleStart: "Passez de l'idee au rendu",
+			titleHighlight: "sans monter un workflow a la main.",
+			description:
+				"Framly vous aide a produire plus vite des videos courtes structurees, avec un vrai suivi de progression jusqu'au MP4 final.",
+			stats: [
+				{ value: "3 Offertes", label: "Generations Test" },
+				{ value: "Studio Complet", label: "Scenes, Audio, Video" },
+				{ value: "Sans CB", label: "Pour Decouvrir" },
+			],
+		},
+		contact: {
+			title: "Pourquoi nous contacter ?",
+			reasons: [
+				{
+					title: "Support produit",
+					description:
+						"On vous aide a comprendre le workflow, les etapes et les bons reglages pour vos videos.",
+				},
+				{
+					title: "Questions compte & pricing",
+					description:
+						"Besoin d'aide sur votre offre, vos generations ou votre acces Stripe ? On vous repond rapidement.",
+				},
+				{
+					title: "Feedback & partenariats",
+					description:
+						"Vous testez Framly pour un usage contenu, media ou agence ? Parlons-en.",
+				},
+			],
+			email: "Email",
+			response: "Reponse",
+			responseDelay: "Sous 24-48h",
+			formTitle: "Envoyez-moi un message",
+			formDescription: "On revient vers vous avec une reponse personnalisee.",
+			defaultSubject: "Assistance Framly",
+		},
+		features: {
+			title: "Ce que Framly produit pour vous",
+			description:
+				"Le studio ne se contente pas de generer un visuel. Il construit un vrai pipeline de creation, scene par scene.",
+			cards: [
+				{
+					title: "Structure narrative",
+					description:
+						"Le prompt devient un scenario exploitable avec plusieurs scenes, des durees et une narration pensee pour le format court.",
+					items: [
+						"3 a 7 scenes structurees",
+						"Prompts visuels par scene",
+						"Voix off preparee automatiquement",
+						"Format adapte au vertical",
+					],
+				},
+				{
+					title: "Generation multimedia",
+					description:
+						"Framly enchaine la voix, les images puis les clips video pour aboutir a une sortie exploitable.",
+					items: [
+						"Voix off par scene",
+						"Images coherentes avec le style",
+						"Clips video generes automatiquement",
+						"Assemblage final en MP4",
+					],
+				},
+				{
+					title: "Controle creatif",
+					description:
+						"Vous gardez la main sur les scenes avant le rendu et suivez chaque phase depuis votre espace.",
+					items: [
+						"Choix du template visuel",
+						"Personnage central optionnel",
+						"Edition et regeneration de scenes",
+						"Suivi de progression pas a pas",
+					],
+				},
+			],
+		},
+		howItWorks: {
+			steps: [
+				{
+					badge: "Etape 1",
+					title: "Decrivez la video",
+					titleHighlight: "que vous voulez publier.",
+					description:
+						"Un prompt suffit pour lancer le projet. Choisissez ensuite un template, un nombre de scenes et un personnage si vous voulez une coherence visuelle plus marquee.",
+					quote:
+						"Une seule entree, puis le studio prend le relais sur toute la structure du projet.",
+					cardTitle: "Prompt de depart",
+					cardBody:
+						"Explique pourquoi la chute de Rome a change l'Europe en 60 secondes, avec un ton clair et memorable.",
+				},
+				{
+					badge: "Etape 2",
+					title: "Revoyez les scenes",
+					titleHighlight: "avant production.",
+					description:
+						"Framly prepare la narration, les prompts d'image et la duree de chaque scene. Vous pouvez ajuster avant de lancer la generation des medias.",
+					cardTitle: "Scenes generees",
+					cardItems: [
+						"Hook d'ouverture",
+						"Explication principale",
+						"Conclusion memorable",
+					],
+				},
+				{
+					badge: "Etape 3",
+					title: "Generez, suivez",
+					titleHighlight: "et assemblez.",
+					description:
+						"Le studio enchaine audio, images puis clips video. Vous suivez l'avancement scene par scene avant de lancer l'assemblage final.",
+					cardTitle: "Phases visibles",
+					cardItems: ["Prompt", "Scenes", "Voix", "Images", "Videos", "Assemblage"],
+				},
+			],
+		},
+		pricing: {
+			tryFree: "Essayer gratuitement",
+			recommended: "Recommande",
+			switchToPrefix: "Passer a",
+		},
+		trustBar: {
+			description:
+				"Un workflow video complet, pense pour aller du concept au rendu final",
+			items: [
+				"Prompt vers scenes structurees",
+				"Voix off par scene",
+				"Generation image + video",
+				"Assemblage final en MP4",
+			],
+		},
+	},
+	footer: {
+		navigation: {
+			marketing: [
+				{ label: "Fonctionnalites", href: "/#features" },
+				{ label: "Tarifs", href: "/pricing" },
+				{ label: "Contact", href: "/contact" },
+			],
+			dashboard: [
+				{ label: "Dashboard", href: "/dashboard" },
+				{ label: "Parametres", href: "/settings" },
+				{ label: "Aide", href: "/support" },
+			],
+		},
+		legal: [
+			{ label: "FAQ", href: "/faq" },
+			{ label: "Confidentialite", href: "/privacy" },
+			{ label: "CGU / CGV", href: "/terms" },
+			{ label: "Mentions Legales", href: "/mentions" },
+		],
+		descriptions: {
+			marketing:
+				"Le studio qui transforme une idee en video courte avec scenes, voix off, images et assemblage final.",
+			dashboard:
+				"Votre espace de creation pour generer, suivre et finaliser vos videos courtes par IA.",
+		},
+		titles: {
+			marketing: "Produit",
+			dashboard: "Navigation",
+			resources: "Ressources",
+		},
+		copyright: "Tous droits reserves.",
+		dashboardStatus: "Connecte a votre studio video",
+	},
+	public: {
+		faq: {
+			title: "Questions frequentes",
+			description:
+				"Tout ce qu'il faut savoir sur le studio video IA Framly, de la preparation des scenes jusqu'au rendu final.",
+			searchPlaceholder: "Recherchez une question...",
+			noResultPrefix: "Aucun resultat pour",
+			tryAnotherSearch: "Essayez une autre recherche ou",
+			contactUs: "contactez-nous",
+			alertTitle: "Vous ne trouvez pas votre reponse ?",
+			alertDescription:
+				"Nous pouvons vous aider sur le produit, votre compte ou votre abonnement.",
+			alertCta: "Contacter l'equipe",
+			categories: [
+				{
+					id: "getting-started",
+					title: "Demarrage",
+					questions: [
+						{
+							id: "what-is-framly",
+							question: "Que fait Framly exactement ?",
+							answer:
+								"Framly transforme une idee en video courte. Vous decrivez le concept, choisissez un style, puis le studio prepare les scenes, la voix off, les prompts visuels, les clips et l'assemblage final.",
+						},
+						{
+							id: "first-video",
+							question: "Comment creer ma premiere video ?",
+							answer:
+								"Depuis le studio, saisissez votre prompt, choisissez un template et le nombre de scenes, puis lancez la preparation. Vous pouvez ensuite relire les scenes, ajuster certains elements et demarrer la generation multimedia avant l'assemblage final.",
+						},
+						{
+							id: "scene-count",
+							question: "Combien de scenes peut contenir une video ?",
+							answer:
+								"Le workflow marketing actuel de Framly est pense pour des videos courtes composees d'environ 3 a 7 scenes, afin de garder un rythme adapte aux formats verticaux et aux contenus reels ou shorts.",
+						},
+						{
+							id: "need-skills",
+							question: "Faut-il savoir monter une video pour utiliser Framly ?",
+							answer:
+								"Non. Framly est justement concu pour prendre en charge la structure, la voix, les visuels et l'assemblage. Vous gardez la main sur le brief et la validation des scenes, sans devoir repartir de zero dans un logiciel de montage.",
+						},
+					],
+				},
+				{
+					id: "workflow",
+					title: "Workflow video",
+					questions: [
+						{
+							id: "workflow-steps",
+							question: "Quelles sont les etapes de generation ?",
+							answer:
+								"Le studio suit un pipeline simple: prompt, preparation des scenes, generation de la voix off, generation des images, creation des clips video, puis assemblage final. Vous pouvez suivre l'avancement scene par scene.",
+						},
+						{
+							id: "edit-scenes",
+							question: "Puis-je relire ou ajuster les scenes avant la production ?",
+							answer:
+								"Oui. Framly est pense pour laisser une etape de revue avant la generation complete. Vous pouvez verifier la structure, les intentions de scenes et les textes avant de lancer toute la chaine multimedia.",
+						},
+						{
+							id: "voiceover",
+							question: "La voix off est-elle generee automatiquement ?",
+							answer:
+								"Oui. La voix off fait partie du workflow natif du studio. Elle est preparee scene par scene pour rester coherente avec le rythme, la structure et le message de votre video.",
+						},
+						{
+							id: "final-render",
+							question: "Framly produit-il la video finale ou seulement des assets ?",
+							answer:
+								"Framly va jusqu'au rendu final. Le studio ne s'arrete pas aux scripts ou aux images: il enchaine audio, images, clips et assemblage pour livrer une video courte exploitable.",
+						},
+					],
+				},
+				{
+					id: "styles",
+					title: "Styles et rendu",
+					questions: [
+						{
+							id: "templates",
+							question: "Quels styles ou templates sont disponibles ?",
+							answer:
+								"Les offres actuelles mettent en avant plusieurs directions comme educatif, cinema et anime. Le choix du template sert a guider le ton visuel et narratif de la video des la preparation des scenes.",
+						},
+						{
+							id: "character",
+							question: "Puis-je partir d'un personnage ou d'un univers precis ?",
+							answer:
+								"Oui, le brief peut inclure un personnage, une ambiance ou un angle narratif. Plus votre prompt est clair sur le ton, le sujet et le rendu attendu, plus la structure initiale sera exploitable.",
+						},
+						{
+							id: "platforms",
+							question: "Le produit est-il pense pour les formats verticaux ?",
+							answer:
+								"Oui. La promesse marketing actuelle de Framly est centree sur la video courte et la generation de contenus adaptes aux usages reels, shorts et formats mobiles.",
+						},
+					],
+				},
+				{
+					id: "plans",
+					title: "Offres et limites",
+					questions: [
+						{
+							id: "free-plan",
+							question: "Que comprend l'offre gratuite ?",
+						},
+						{
+							id: "pro-plan",
+							question: "A quoi sert l'offre Pro ?",
+						},
+						{
+							id: "upgrade",
+							question: "Puis-je changer d'offre plus tard ?",
+							answer:
+								"Oui. Vous pouvez commencer avec l'offre gratuite pour lancer 1 video test, puis acheter des packs de credits ou passer sur une offre accompagnee selon votre volume.",
+						},
+						{
+							id: "cancel",
+							question: "Puis-je arreter mon abonnement Pro a tout moment ?",
+							answer:
+								"Oui. La communication actuelle de Framly indique une offre sans engagement de duree, gerable depuis votre espace client.",
+						},
+					],
+				},
+				{
+					id: "account",
+					title: "Compte et support",
+					questions: [
+						{
+							id: "project-privacy",
+							question: "Mes prompts et mes generations sont-ils confidentiels ?",
+							answer:
+								"Oui. Les generations sont utilisees pour produire vos videos dans votre espace et ne sont pas exposees publiquement par defaut. Si vous avez une exigence particuliere de confidentialite, vous pouvez nous ecrire directement.",
+						},
+						{
+							id: "email-change",
+							question: "Comment contacter l'equipe Framly ?",
+						},
+						{
+							id: "billing-help",
+							question: "Je rencontre un souci d'abonnement ou de paiement, que faire ?",
+							answer:
+								"Le plus simple est de passer par la page contact ou par le support pour toute question sur l'acces Stripe, votre offre ou vos generations. L'equipe peut vous reorienter rapidement selon le type de probleme.",
+						},
+					],
+				},
+			],
+		},
+		terms: {
+			metadataTitle: "Conditions generales | Framly",
+			lastUpdateLabel: "Derniere mise a jour :",
+			lastUpdate: "13 mars 2026",
+			title: "Conditions Generales",
+			pillars: {
+				service: { title: "Service", description: "Analyse IA informative." },
+				payment: { title: "Paiement", description: "Securise via Stripe." },
+				liability: {
+					title: "Responsabilite",
+					description: "L'utilisateur decide seul.",
+				},
+			},
+			buttons: {
+				startFree: "Commencer gratuitement",
+				switchToPrefix: "Passer a",
+			},
+			sections: {
+				service: {
+					title: "1. Objet du service",
+					paragraphs: [
+						"Framly fournit un outil d'analyse de devis et d'estimation de budget travaux base sur l'IA. Les resultats sont informatifs et ne remplacent pas une expertise juridique ou professionnelle.",
+						"L'utilisateur reste seul responsable de ses decisions basees sur les analyses fournies.",
+					],
+				},
+				plans: {
+					title: "2. Plans et Limites",
+				},
+				projects: {
+					title: "3. Gestion des Projets",
+					items: [
+						"Le compteur d'analyses s'applique aux simulations et analyses de devis, quelle que soit l'archive ou non du projet.",
+						"Vous pouvez reactiver un projet archive a tout moment.",
+						"La suppression d'un projet est definitive. Les donnees ne pourront pas etre recuperees.",
+					],
+				},
+				billing: {
+					title: "4. Facturation",
+					items: [
+						"Vous pouvez vous desabonner a tout moment depuis votre espace utilisateur.",
+						"Tous les paiements sont traites par Stripe, notre partenaire de paiement de confiance.",
+					],
+				},
+				data: {
+					title: "5. Donnees et Confidentialite",
+					items: [
+						"Vos donnees sont chiffrees et securisees.",
+						"Nous respectons le RGPD et la confidentialite de vos donnees.",
+						"Vous pouvez demander l'acces, la correction ou la suppression de vos donnees a tout moment.",
+						"Les donnees des analyses peuvent etre utilisees de maniere anonymisee pour ameliorer nos services.",
+					],
+				},
+				liability: {
+					title: "6. Limitation de Responsabilite",
+					intro:
+						"Framly fournit les analyses a titre informatif. Les resultats ne constituent pas :",
+					items: [
+						"Un conseil juridique ou comptable",
+						"Une expertise professionnelle",
+						"Une garantie de conformite",
+					],
+					outro:
+						"L'utilisateur est seul responsable de ses decisions et de l'utilisation qu'il fait des resultats. Framly decline toute responsabilite en cas de prejudice ou perte financiere.",
+				},
+				changes: {
+					title: "7. Modifications des CGU",
+					paragraph:
+						"Nous nous reservons le droit de modifier ces conditions a tout moment. Les modifications seront notifiees via email aux utilisateurs concernes.",
+				},
+			},
+		},
+		privacy: {
+			metadataTitle: "Politique de confidentialite | Framly",
+			lastUpdateLabel: "Derniere mise a jour :",
+			lastUpdate: "13 mars 2026",
+			title: "Politique de Confidentialite",
+			pillars: {
+				security: {
+					title: "Securite",
+					description: "Chiffrement de vos documents et donnees.",
+				},
+				privacy: {
+					title: "Vie Privee",
+					description: "Vos donnees ne sont jamais revendues.",
+				},
+				rgpd: {
+					title: "RGPD",
+					description: "Conformite totale avec les normes UE.",
+				},
+			},
+			sections: {
+				collection: {
+					title: "1. Collecte des donnees",
+					intro:
+						"Dans le cadre de l'utilisation de Framly, nous collectons les informations suivantes :",
+					items: [
+						"Informations de compte via authentification securisee.",
+						"Prompts, scenes, preferences de generation et medias produits dans votre espace.",
+						"Donnees techniques necessaires au fonctionnement du service.",
+						"Informations de paiement traitees via Stripe.",
+					],
+				},
+				usage: {
+					title: "2. Utilisation des donnees",
+					intro: "Vos donnees sont utilisees exclusivement pour :",
+					items: [
+						"Faire fonctionner le studio video et generer vos contenus.",
+						"Vous fournir le support produit et les emails de service.",
+						"Ameliorer la fiabilite, la securite et les performances du produit.",
+						"Respecter nos obligations legales et contractuelles.",
+					],
+				},
+				processing: {
+					title: "3. Traitement des contenus",
+					blocks: [
+						{
+							title: "Generations video",
+							description:
+								"Vos prompts, scenes, voix, images et clips sont traites pour produire la video finale dans votre espace utilisateur.",
+						},
+						{
+							title: "Support et exploitation",
+							description:
+								"Certaines donnees techniques peuvent etre consultees pour diagnostiquer un bug, securiser la plateforme ou repondre a une demande de support.",
+						},
+					],
+				},
+				providers: {
+					title: "4. Partage avec des prestataires tiers",
+					intro: "Nous utilisons les prestataires de confiance suivants :",
+					items: [
+						"Supabase : stockage securise des donnees et authentification.",
+						"Stripe : traitement des paiements.",
+						"Resend : envoi des emails transactionnels et support.",
+						"OpenAI : traitement IA pour certaines fonctionnalites du produit.",
+					],
+					alert:
+						"Nous limitons le partage au strict necessaire au fonctionnement du service.",
+				},
+				retention: {
+					title: "5. Duree de conservation",
+					items: [
+						{
+							label: "Compte utilisateur",
+							desc: "Conserve tant que votre compte est actif.",
+						},
+						{
+							label: "Videos et generations",
+							desc: "Conservees dans votre espace jusqu'a suppression ou fermeture du compte.",
+						},
+						{
+							label: "Logs techniques",
+							desc: "Conserves pendant une duree limitee pour la securite et le debug.",
+						},
+					],
+				},
+				cookies: {
+					title: "6. Cookies et suivi",
+					intro: "Nous utilisons des cookies essentiels uniquement pour :",
+					items: [
+						"Maintenir votre session de connexion.",
+						"Memoriser certaines preferences produit.",
+						"Mesurer l'usage global du site via des outils d'analytics limites.",
+					],
+					outro:
+						"Aucun cookie publicitaire n'est utilise pour profiler les utilisateurs.",
+				},
+				rights: {
+					title: "7. Vos droits (RGPD)",
+					intro: "Vous disposez des droits suivants sur vos donnees :",
+					items: [
+						"Droit d'acces.",
+						"Droit de rectification.",
+						"Droit a l'effacement.",
+						"Droit a la portabilite.",
+						"Droit d'opposition selon les cas prevus par la loi.",
+					],
+					outroPrefix: "Pour exercer ces droits, contactez-nous a",
+				},
+				security: {
+					title: "8. Securite des donnees",
+					items: [
+						"Chiffrement des flux reseau.",
+						"Authentification securisee et controle d'acces.",
+						"Stockage securise de vos donnees applicatives.",
+						"Surveillance et amelioration continue de la securite.",
+					],
+				},
+				contact: {
+					prefix: "Une question sur votre vie privee ?",
+					link: "Contactez-nous",
+				},
+			},
+		},
+		mentions: {
+			metadataTitle: "Mentions legales | Framly",
+			lastUpdateLabel: "Derniere mise a jour :",
+			lastUpdate: "13 mars 2026",
+			title: "Mentions Legales",
+			pillars: {
+				editor: { title: "Editeur", description: "Pierre Nicolas, particulier." },
+				hosting: { title: "Hebergement", description: "Vercel Inc (Frontend)." },
+				contact: { title: "Contact" },
+			},
+			providers: [
+				{
+					label: "Frontend",
+					value: "Vercel Inc, 340 S Lemon Ave, Walnut, CA 91789, USA",
+				},
+				{
+					label: "Backend & Donnees",
+					value: "Supabase (PostgREST), Dublin, Irlande",
+				},
+				{
+					label: "Paiements",
+					value: "Stripe Inc, San Francisco, USA",
+				},
+				{
+					label: "Emails",
+					value: "Resend, San Francisco, USA",
+				},
+				{
+					label: "Analyse IA",
+					value: "OpenAI, San Francisco, USA",
+				},
+			],
+			sections: {
+				siteEdition: {
+					title: "1. Edition du site",
+					description:
+						"Le site Framly est edite par Pierre Nicolas, agissant en qualite de particulier, domicilie en France.",
+					emailLabel: "Email :",
+				},
+				hosting: {
+					title: "2. Hebergement et prestataires",
+					description:
+						"Le site est heberge et exploite par les prestataires suivants :",
+				},
+				intellectualProperty: {
+					title: "3. Propriete intellectuelle",
+					paragraphs: [
+						"L'ensemble des contenus publies sur le site Framly (textes, logos, images, algorithmes, code source) est la propriete exclusive de Pierre Nicolas.",
+						"Toute reproduction, adaptation ou exploitation sans autorisation prealable ecrite est interdite.",
+						"Les utilisateurs sont autorises a utiliser le service dans le cadre de l'usage prevu par les conditions applicables.",
+					],
+				},
+				liability: {
+					title: "4. Limitation de responsabilite",
+					intro:
+						'Framly est fourni "tel quel" sans garantie d\'aucune sorte. Pierre Nicolas decline toute responsabilite en cas de :',
+					items: [
+						"Indisponibilite ou interruption du service.",
+						"Erreurs ou imprecisions des generations ou traitements IA.",
+						"Perte ou alteration de donnees.",
+						"Dommages directs ou indirects lies a l'utilisation du service.",
+					],
+					outro:
+						"Les resultats fournis restent informatifs et ne remplacent pas un conseil juridique, financier ou professionnel.",
+				},
+				terms: {
+					title: "5. Conditions d'utilisation",
+					paragraphs: [
+						"L'acces et l'utilisation du site sont soumis aux conditions generales publiees sur le site.",
+						"L'utilisateur s'engage a respecter la legislation applicable et a ne pas utiliser le service a des fins illegales.",
+					],
+				},
+				personalData: {
+					title: "6. Donnees personnelles",
+					paragraphs: [
+						"Le traitement des donnees personnelles est soumis a la politique de confidentialite disponible sur le site.",
+						"Vous disposez d'un droit d'acces, de rectification et de suppression de vos donnees conformement au RGPD.",
+					],
+				},
+				law: {
+					title: "7. Droit applicable",
+					paragraphs: [
+						"Les presentes mentions legales sont regies par le droit francais.",
+						"En cas de litige, les juridictions competentes pourront etre saisies conformement au droit applicable.",
+					],
+				},
+				changes: {
+					title: "8. Modifications",
+					paragraphs: [
+						"Pierre Nicolas se reserve le droit de modifier les presentes mentions legales a tout moment.",
+						"L'utilisation continue du site apres modification vaut acceptation des nouvelles mentions.",
+					],
+				},
+				abuse: {
+					title: "9. Signalement d'abus",
+					paragraph:
+						"Si vous constatez un contenu illegal ou une violation de droits, veuillez le signaler a",
+				},
+				contact: {
+					prefix: "Une question sur votre vie privee ?",
+					link: "Contactez-nous",
+				},
+			},
+		},
+	},
+} as const;
+
+const enOverrides = {
+	app: {
+		metadata: {
+			title: "Framly | AI short-video studio",
+			description:
+				"Create short videos from a simple prompt. Framly generates scenes, voice-over, images, clips, and final assembly.",
+		},
+		betaBanner: {
+			message: "Framly is in beta. Features and pricing may change.",
+			learnMore: "Learn more",
+		},
+		maintenance: {
+			title: "Maintenance in progress",
+			description:
+				"Framly is temporarily unavailable for maintenance operations. We are doing our best to restore the service quickly.",
+			urgentQuestion: "Urgent question?",
+		},
+		publicLayout: {
+			backToSite: "Back to site",
+		},
+		ui: {
+			secureMedia: {
+				analyzing: "Analyzing media...",
+				loadError: "Unable to load media",
+				alt: "Secure media",
+			},
+			uploadDropzone: {
+				title: "Drop files here",
+				loading: "Uploading...",
+			},
+			searchInput: {
+				clear: "Clear search",
+			},
+			dialog: {
+				close: "Close",
+			},
+			passwordInput: {
+				show: "Show password",
+				hide: "Hide password",
+			},
+			printLayout: {
+				defaultFileName: "framly-report",
+				defaultHeader: "Expert report",
+				generatedOn: "Generated on",
+				footerNotice:
+					"Framly © 2026 - Certified data analysis. This document is an estimate based on AI analysis.",
+				downloadPdf: "Download as PDF",
+			},
+		},
+		context: {
+			videos: {
+				deleteSuccess: "Video deleted",
+				deleteError: "Deletion failed",
+				favoriteUpdateError: "Unable to update favorite",
+			},
+			user: {
+				providerError: "useUser must be used within a UserProvider",
+			},
+			language: {
+				providerError: "useLanguage must be used within a LanguageProvider",
+			},
+		},
+		hooks: {
+			videoPolling: {
+				networkError: "Network error",
+			},
+		},
+		languageToggle: {
+			label: "Language",
+			updateError: "Unable to update the language.",
+		},
+	},
+	auth: {
+		loading: "Loading...",
+		loginPage: {
+			signupIntro: "Create your expert account in seconds",
+			loginIntro: "Good to see you again!",
+			errors: {
+				otpExpired: "The verification link has expired. Request a new one.",
+				otpInvalid: "The verification link is invalid.",
+				noCode: "Missing authentication code.",
+				fallbackPrefix: "Authentication error:",
+			},
+			requestNewLink: "Request a new link",
+		},
+		authForm: {
+			or: "Or",
+			noAccount: "No account yet? Sign up",
+			hasAccount: "Already have an account? Log in",
+		},
+		guard: {
+			checkingAccess: "Checking access...",
+		},
+		googleButton: {
+			continueWithGoogle: "Continue with Google",
+			or: "Or",
+		},
+		identityFields: {
+			firstName: "First name",
+			lastName: "Last name",
+		},
+		loginForm: {
+			password: "Password",
+			enterEmail: "Please enter your email.",
+			invalidEmail: "Invalid email.",
+			resetLinkSent: "Reset link sent!",
+			resetEmailError: "Error while sending email",
+			missingCredentials: "Missing email or password.",
+			invalidCredentials: "Incorrect email or password",
+			sending: "Sending...",
+			forgotPassword: "Forgot password?",
+			submit: "Log in",
+		},
+		passwordRequirements: {
+			minLength: "At least 8 characters",
+			uppercase: "At least 1 uppercase letter (A-Z)",
+			lowercase: "At least 1 lowercase letter (a-z)",
+			number: "At least 1 number (0-9)",
+		},
+		validation: {
+			password: {
+				minLength: "Minimum 8 characters required",
+				regex: "At least 1 uppercase letter, 1 lowercase letter, and 1 number required",
+			},
+			email: {
+				invalid: "Invalid email",
+				required: "Email required",
+				alias: "Email aliases (with +) are not accepted.",
+			},
+			firstName: {
+				required: "First name required",
+			},
+			lastName: {
+				required: "Last name required",
+			},
+		},
+		signUpForm: {
+			passwordRulesError: "Password does not meet all requirements",
+			invalidForm: "Please fill in all fields correctly.",
+			signupError: "Error while signing up",
+			email: "Email",
+			invalidEmail: "Invalid email",
+			password: "Password",
+			passwordPlaceholder: "At least 8 characters",
+			confirmPassword: "Confirm password",
+			confirmPasswordPlaceholder: "Type your password again",
+			passwordMismatch: "Passwords do not match",
+			submit: "Create my account",
+		},
+		verifyEmail: {
+			title: "Check your email",
+			descriptionPrefix: "A confirmation link has been sent to",
+			accountActivated: "Your account will be activated as soon as you click the link.",
+			backToLogin: "Back to login",
+		},
+		session: {
+			googleFailed: "Google sign-in failed",
+			otpExpired: "The link has expired",
+			otpInvalid: "The link is invalid",
+			authFailed: "Authentication error",
+			finalizing: "Finalizing...",
+		},
+		resetPassword: {
+			passwordRulesError: "Password does not meet all requirements",
+			errorPrefix: "Error:",
+			invalidLinkEmail:
+				"Invalid link. Make sure you clicked the link sent by email.",
+			invalidLinkExpired: "Invalid or expired link.",
+			updateSuccessToast: "Password updated successfully!",
+			updateErrorToast:
+				"Error while updating the password. The link may have expired.",
+			successTitle: "Password updated!",
+			successDescription:
+				"Your new password is ready. Redirecting to login...",
+			invalidLinkTitle: "Invalid link",
+			backToLogin: "Back to login",
+			title: "New password",
+			description: "Choose a secure password for your Framly account.",
+			passwordLabel: "New password",
+			passwordPlaceholder: "At least 8 characters",
+			submit: "Update password",
+		},
+	},
+	authenticatedLayout: {
+		header: {
+			title: "Dashboard",
+			welcomePrefix: "Welcome,",
+			defaultUser: "Expert",
+		},
+		sidebar: {
+			credits: "Credits",
+			videos: "Videos",
+			favorites: "Favorites",
+			recentVideos: "Recent videos",
+			beta: "Beta version",
+		},
+		preparingSpace: "Preparing your workspace...",
+	},
+	dashboard: {
+		newVideo: {
+			label: "New video",
+		},
+		videoList: {
+			noFavoriteVideos: "No favorite video",
+			noRecentProjects: "No recent project",
+			allVideos: "View all videos",
+		},
+		videoListArchived: {
+			noErrorTitle: "No errors",
+			noErrorDescription: "All your videos were generated successfully.",
+			errorCountSuffix: "with errors",
+			errorDescription: "These generations failed. You can delete or restart them.",
+		},
+		navUser: {
+			defaultUser: "User",
+			settings: "Settings",
+			contactUs: "Contact us",
+			logout: "Log out",
+		},
+		videoItem: {
+			templateLabels: {
+				educatif: "3D animation",
+				cinema: "Realistic",
+				anime: "2D illustration",
+			},
+			statusLabels: {
+				pending: "Pending",
+				generating_audio: "Voice...",
+				audio_ready: "Voice ready",
+				generating_images: "Images...",
+				images_ready: "Images ready",
+				generating_videos: "Videos...",
+				videos_ready: "Videos ready",
+				assembling: "Finishing...",
+				done: "Done",
+				error: "Error",
+			},
+			previewAvailable: "Preview available",
+			delete: "Delete",
+			deleteTitle: "Delete video?",
+			deleteDescription:
+				"This action cannot be undone. The video and all associated jobs will be permanently deleted.",
+			cancel: "Cancel",
+		},
+		hub: {
+			empty: {
+				badge: "AI video studio",
+				title: "Turn an idea into a video ready to share",
+				description:
+					"Write a prompt, let Framly generate scenes, voice-over and assembly, then refine the result from your workspace.",
+				stateTitle: "No videos yet",
+				stateDescription:
+					"Start with a first topic. In just a few steps, you get a script, scenes and a finished video.",
+				action: "Create my first video",
+			},
+			overview: {
+				badge: "Overview",
+				title: "Your video creation workspace is ready",
+				description:
+					"See what is in progress, quickly resume a project, and keep an eye on your latest videos.",
+				resumeGeneration: "Resume generation",
+				viewAllVideos: "View all videos",
+				metrics: {
+					credits: "Credits left",
+					totalVideos: "Total videos",
+					inProgress: "In progress",
+					completed: "Completed",
+					errors: "Errors",
+				},
+				recentVideos: {
+					title: "Recent videos",
+					description: "The latest projects created in your workspace.",
+					viewAll: "View all",
+					loading: "Loading videos...",
+				},
+				nextActions: {
+					title: "What to do next",
+					description: "The most useful shortcuts to move faster.",
+					newVideoTitle: "Create a new video",
+					newVideoDescription:
+						"Start from a prompt and generate a new scene structure.",
+					newVideoAction: "New project",
+					watchProcessingTitle: "Monitor processing",
+					noGenerationInProgress: "No generation in progress right now.",
+					handleErrorsTitle: "Handle errors",
+					noErrors: "No errors detected in your latest projects.",
+				},
+			},
+		},
+	},
+	videos: {
+		list: {
+			title: "My videos",
+			subtitle: "Find and manage all your generated videos.",
+			tabs: {
+				all: "All",
+				favorites: "Favorites",
+				errors: "Errors",
+			},
+			searchPlaceholder: "Search for a video...",
+			loading: "Loading...",
+			empty: {
+				title: "No videos",
+				description: "Generate your first video from the dashboard.",
+			},
+			count: (count: number) => `${count} video${count > 1 ? "s" : ""}`,
+			noResults: {
+				title: "No results",
+				description: (term: string) =>
+					`No video matches "${term}".`,
+			},
+			noFavorites: {
+				title: "No favorites",
+				description: (term: string) =>
+					term
+						? `No favorite matches "${term}".`
+						: "Add videos to favorites to find them here.",
+			},
+		},
+		detail: {
+			generatingTitle: "Generation in progress",
+			idPrefix: "ID:",
+		},
+	},
+	settings: {
+		layout: {
+			title: "Account settings",
+			subtitle: "Manage your preferences and your account",
+			logout: "Log out",
+			tabs: {
+				profile: "Profile",
+				billing: "Billing",
+				security: "Security",
+			},
+		},
+		profile: {
+			title: "Personal information",
+			description:
+				"This information is used to personalize your workspace and generations.",
+			emailLabel: "Email",
+			emailReadonly: "Email cannot be changed for now.",
+			save: "Save changes",
+			saveSuccess: "Profile updated!",
+			saveError: "Error while saving",
+		},
+		pricing: {
+			toasts: {
+				success: "Payment confirmed, your credits were added.",
+				canceled: "Payment canceled.",
+				checkoutError: "Error while starting checkout",
+				portalError: "Unable to open the billing portal",
+			},
+			plans: {
+				free: {
+					title: "Starter",
+					subtitle: "1 free test video to discover the studio",
+					unit: "/forever",
+					features: [
+						"5 credits included at sign-up",
+						"{videoProjectCreditCost} credits = 1 new video project",
+						"Create videos from a prompt",
+						"Educational, cinema and anime templates",
+						"Track each generation step",
+						"Final video assembly",
+					],
+				},
+				subscription: {
+					pro: {
+						title: "Pro",
+						subtitle: "Support, priority help and dedicated billing",
+						unit: "/month",
+						features: [
+							"Priority support",
+							"Dedicated account follow-up",
+							"Centralized Stripe billing",
+							"Early access to studio updates",
+						],
+					},
+				},
+			},
+			hero: {
+				badge: "Video credits",
+				title: "Your current balance",
+				description:
+					"Framly currently works mainly with credits: 5 credits are consumed every time you create a new video project.",
+				primaryCta: "Start a new project",
+				statLabel: "Credits available",
+				statDescription:
+					"The free account includes {includedCredits} starting credits, which equals 1 test video. Recharge only when you need more.",
+				points: [
+					"One-time Stripe payment, no subscription required",
+					"Unused credits stay on your account",
+					"Credit packs fit both occasional and recurring production",
+				],
+				footer:
+					"Credits stay on your account until they are used by a new project.",
+			},
+			packs: {
+				title: "Buy credits",
+				description: "Choose a pack that matches your production pace.",
+				metaSuffix: "credits • top-up",
+				highlight: "Popular",
+				buttonLabel: "Buy {price}€",
+				items: {
+					"starter-20": {
+						title: "Boost",
+						description: "Roughly 4 videos when you need a quick restart.",
+					},
+					"creator-50": {
+						title: "Creator",
+						description: "Roughly 10 videos, the best balance for regular production.",
+					},
+					"studio-120": {
+						title: "Studio",
+						description: "Roughly 24 videos for larger batches or team production.",
+					},
+				},
+			},
+			howItWorks: {
+				title: "How billing works",
+				description: "A simple setup to keep production predictable.",
+				steps: [
+					"5 credits equal 1 new video project created in the studio.",
+					"After that, you can reopen the project, generate assets and finalize assembly without paying again for that initial launch.",
+					"The best entry point is still the Starter account with 1 free test video, then a one-time purchase whenever the balance runs low.",
+				],
+			},
+			subscription: {
+				title: "Need a subscription?",
+				description:
+					"For now, Framly prioritizes a usage-based model. A subscription mostly makes sense for teams producing at scale and needing dedicated support.",
+				cards: [
+					{
+						title: "Studio support",
+						description:
+							"Stripe setup, priority support and product follow-up.",
+					},
+					{
+						title: "Activated at the right moment",
+						description:
+							"We can shape a plan when your usage becomes recurring, without forcing a subscription too early.",
+					},
+				],
+				footer:
+					"If you produce every week, contact us and we will shape the right offer.",
+				cta: "Contact the team",
+			},
+			portal: {
+				title: "Billing & Portal",
+				description: "Access invoices and manage your payment method.",
+				button: "Manage in Stripe",
+			},
+		},
+		security: {
+			passwordTitle: "Password",
+			passwordDescription: "Update your password to secure your account.",
+			deleteSuccess: "Account deleted successfully",
+			deleteError: "Error while deleting account",
+			dangerZone: {
+				title: "Delete my account",
+				description:
+					"This action is permanent. You will lose access to your videos and workspace.",
+				buttonText: "Delete my account",
+				dialogTitle: "Permanent account deletion",
+				dialogDescription:
+					"Are you sure? This will delete your profile, your videos, and your remaining credits.",
+				confirmHintPrefix: "To confirm, please type",
+				confirmLabel: "Security confirmation",
+				confirmMismatch: "Text does not match",
+				cancel: "Cancel",
+				confirmDelete: "Confirm deletion",
+			},
+			changePassword: {
+				trigger: "Change password",
+				title: "Security",
+				description: "Change your password to secure your access.",
+				currentPassword: "Current password",
+				newPassword: "New password",
+				confirmPassword: "Confirmation",
+				passwordRulesError: "Password does not meet all requirements",
+				passwordMismatch: "Passwords do not match",
+				newPasswordPlaceholder: "At least 8 characters",
+				confirmPasswordPlaceholder: "Type your new password again",
+				save: "Save",
+				success: "Password updated.",
+				error: "Update error",
+			},
+		},
+	},
+	support: {
+		layout: {
+			title: "Support & Help",
+			subtitle: "A question about the product or your account? Send us a message.",
+		},
+		page: {
+			emailTitle: "Email",
+			responseTitle: "Response",
+			responseDelay: "24-48 business hours",
+			faqTitle: "FAQ",
+			faqDescription: "Read our answers",
+			formTitle: "Send us a message",
+			defaultSubject: "Framly support",
+		},
+	},
+	contactForm: {
+		invalidForm: "Please fill in all fields correctly.",
+		success: "Message sent!",
+		error: "Error while sending",
+		sentTitle: "Sent!",
+		sentDescription:
+			"Thanks for your message. We will get back to you very soon.",
+		sendAnother: "Send another message",
+		nameLabel: "Your name",
+		nameError: "Name is too short",
+		namePlaceholder: "Jane Doe",
+		emailLabel: "Email",
+		emailError: "Invalid email",
+		emailPlaceholder: "jane@company.com",
+		subjectLabel: "Subject",
+		subjectPlaceholder: "How can we help?",
+		messageLabel: "Message",
+		messageError: "Minimum 10 characters",
+		messagePlaceholder: "Tell us more about your request...",
+		submit: "Send my message",
+	},
+	marketing: {
+		nav: {
+			links: [
+				{ name: "How it works", href: "/#how-it-works" },
+				{ name: "Pricing", href: "/pricing" },
+				{ name: "FAQ", href: "/faq" },
+			],
+			login: "Log in",
+			createVideo: "Create a video",
+			menuAriaLabel: "Menu",
+		},
+		hero: {
+			eyebrow: {
+				label: "AI video studio",
+				accent: "Prompt to vertical video",
+			},
+			showcase: {
+				label: "Output examples",
+				items: [
+					{
+						title: "History",
+						subtitle: "Fast hook, clear narration, vertical editing",
+					},
+					{
+						title: "Product",
+						subtitle: "Script, scenes and final assembly ready to publish",
+					},
+					{
+						title: "Storytelling",
+						subtitle: "Short-form pacing for TikTok, Reels and Shorts",
+					},
+				],
+			},
+			titleStart: "Turn an idea",
+			titleHighlight: "into a short video.",
+			description:
+				"Prompt, scenes, voice-over, images, clips and final assembly: Framly generates the full video pipeline end to end.",
+		},
+		heroInteractive: {
+			badges: {
+				studio: "AI video studio",
+				scenes: "3 to 7 scenes",
+			},
+			title: "One prompt to launch the whole workflow",
+			description:
+				"Choose a style, a main character and a language, then let Framly produce scenes, audio, images, clips and assembly.",
+			cards: [
+				{ title: "Educational", description: "For history, science and explainer formats." },
+				{ title: "Cinema", description: "For more dramatic and immersive stories." },
+				{ title: "Anime", description: "For pop-culture and gaming universes." },
+			],
+			primaryCta: "Create my first video",
+			secondaryCta: "See pricing",
+			previewTitle: "Generation preview",
+			previewBadge: "In a few steps",
+			workflowSteps: [
+				{
+					title: "You describe the idea",
+					description:
+						"Example: history, science, storytelling, pop culture or dramatic narration.",
+				},
+				{
+					title: "Framly builds the scenes",
+					description:
+						"The studio prepares the script, timings, image prompts and scene structure.",
+				},
+				{
+					title: "The studio generates the final video",
+					description:
+						"You follow progress and finalize assembly from your creative workspace.",
+				},
+			],
+			callout:
+				"1 free test video, then credit packs to keep producing at the right pace.",
+		},
+		modeSelect: {
+			estimation: {
+				title: "Estimate a project",
+				description: "Get a detailed cost estimate thanks to our AI.",
+			},
+			devis: {
+				title: "Analyze quotes",
+				description: "Check your PDF quotes: pricing, SIRET, insurance, missing items.",
+			},
+		},
+		cta: {
+			titleStart: "Go from idea to final render",
+			titleHighlight: "without building a workflow by hand.",
+			description:
+				"Framly helps you produce structured short videos faster, with real progress tracking all the way to the final MP4.",
+			stats: [
+				{ value: "3 Free", label: "Test Generations" },
+				{ value: "Full Studio", label: "Scenes, Audio, Video" },
+				{ value: "No Card", label: "To Discover" },
+			],
+		},
+		contact: {
+			title: "Why contact us?",
+			reasons: [
+				{
+					title: "Product support",
+					description:
+						"We help you understand the workflow, the steps, and the right settings for your videos.",
+				},
+				{
+					title: "Account & pricing questions",
+					description:
+						"Need help with your plan, your generations or your Stripe access? We reply quickly.",
+				},
+				{
+					title: "Feedback & partnerships",
+					description:
+						"Testing Framly for content, media or agency use? Let's talk.",
+				},
+			],
+			response: "Response",
+			responseDelay: "Within 24-48h",
+			formTitle: "Send me a message",
+			formDescription: "We will get back to you with a personalized answer.",
+			defaultSubject: "Framly support",
+		},
+		features: {
+			title: "What Framly produces for you",
+			description:
+				"The studio does more than generate a visual. It builds a real creation pipeline, scene by scene.",
+			cards: [
+				{
+					title: "Narrative structure",
+					description:
+						"Your prompt becomes an actionable scenario with multiple scenes, timings and narration designed for short-form content.",
+					items: [
+						"3 to 7 structured scenes",
+						"Visual prompts for each scene",
+						"Voice-over prepared automatically",
+						"Format adapted to vertical video",
+					],
+				},
+				{
+					title: "Multimedia generation",
+					description:
+						"Framly chains voice, images and video clips together to deliver a usable output.",
+					items: [
+						"Voice-over for each scene",
+						"Images consistent with the style",
+						"Video clips generated automatically",
+						"Final MP4 assembly",
+					],
+				},
+				{
+					title: "Creative control",
+					description:
+						"You stay in control of scenes before rendering and can follow each phase from your workspace.",
+					items: [
+						"Visual template selection",
+						"Optional main character",
+						"Scene editing and regeneration",
+						"Step-by-step progress tracking",
+					],
+				},
+			],
+		},
+		howItWorks: {
+			steps: [
+				{
+					badge: "Step 1",
+					title: "Describe the video",
+					titleHighlight: "you want to publish.",
+					description:
+						"A prompt is enough to start the project. Then choose a template, a number of scenes and a character if you want stronger visual consistency.",
+					quote:
+						"One input, then the studio takes over the full structure of the project.",
+					cardTitle: "Starting prompt",
+					cardBody:
+						"Explain why the fall of Rome changed Europe in 60 seconds, with a clear and memorable tone.",
+				},
+				{
+					badge: "Step 2",
+					title: "Review the scenes",
+					titleHighlight: "before production.",
+					description:
+						"Framly prepares narration, image prompts and the duration of each scene. You can adjust everything before launching media generation.",
+					cardTitle: "Generated scenes",
+					cardItems: ["Opening hook", "Main explanation", "Memorable conclusion"],
+				},
+				{
+					badge: "Step 3",
+					title: "Generate, track",
+					titleHighlight: "and assemble.",
+					description:
+						"The studio chains audio, images and video clips. You track progress scene by scene before launching final assembly.",
+					cardTitle: "Visible phases",
+					cardItems: ["Prompt", "Scenes", "Voice", "Images", "Videos", "Assembly"],
+				},
+			],
+		},
+		pricing: {
+			tryFree: "Try for free",
+			recommended: "Recommended",
+			switchToPrefix: "Upgrade to",
+		},
+		trustBar: {
+			description:
+				"A complete video workflow designed to go from concept to final render",
+			items: [
+				"Prompt to structured scenes",
+				"Voice-over for each scene",
+				"Image + video generation",
+				"Final MP4 assembly",
+			],
+		},
+	},
+	footer: {
+		navigation: {
+			marketing: [
+				{ label: "Features", href: "/#features" },
+				{ label: "Pricing", href: "/pricing" },
+				{ label: "Contact", href: "/contact" },
+			],
+			dashboard: [
+				{ label: "Dashboard", href: "/dashboard" },
+				{ label: "Settings", href: "/settings" },
+				{ label: "Help", href: "/support" },
+			],
+		},
+		legal: [
+			{ label: "FAQ", href: "/faq" },
+			{ label: "Privacy", href: "/privacy" },
+			{ label: "Terms", href: "/terms" },
+			{ label: "Legal notice", href: "/mentions" },
+		],
+		descriptions: {
+			marketing:
+				"The studio that turns an idea into a short video with scenes, voice-over, images and final assembly.",
+			dashboard:
+				"Your creation workspace to generate, track and finalize AI short videos.",
+		},
+		titles: {
+			marketing: "Product",
+			dashboard: "Navigation",
+			resources: "Resources",
+		},
+		copyright: "All rights reserved.",
+		dashboardStatus: "Connected to your video studio",
+	},
+} as const;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function mergeDeep<T>(base: T, overrides: unknown): T {
+	if (Array.isArray(base)) {
+		return (Array.isArray(overrides) ? overrides : base) as T;
+	}
+
+	if (isPlainObject(base)) {
+		const result: Record<string, unknown> = { ...base };
+		if (!isPlainObject(overrides)) {
+			return result as T;
+		}
+
+		for (const [key, value] of Object.entries(overrides)) {
+			const current = result[key];
+			result[key] =
+				isPlainObject(current) || Array.isArray(current)
+					? mergeDeep(current, value)
+					: value;
+		}
+
+		return result as T;
+	}
+
+	return (overrides ?? base) as T;
+}
+
+export const SUPPORTED_LANGUAGES = ["fr", "en"] as const;
+export type AppLanguage = (typeof SUPPORTED_LANGUAGES)[number];
+export const DEFAULT_LANGUAGE: AppLanguage = "fr";
+
+const enCopy = mergeDeep(frCopy, enOverrides);
+
+export const WEB_COPY: Record<AppLanguage, typeof frCopy> = {
+	fr: frCopy,
+	en: enCopy,
+};
+
+export function getWebCopy(language: AppLanguage = DEFAULT_LANGUAGE) {
+	return WEB_COPY[language] ?? WEB_COPY.fr;
+}
+
+export const webCopy = frCopy;

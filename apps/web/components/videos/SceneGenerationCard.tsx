@@ -1,5 +1,6 @@
 "use client";
 
+import { getVideoUiCopy } from "@framly/shared";
 import type { SceneStatus, VideoScene } from "@framly/shared";
 import { ImageIcon, Loader2, RefreshCw, Video } from "lucide-react";
 import { useState } from "react";
@@ -7,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { SceneCardFrame } from "./SceneCardFrame";
 import { SceneItemHeader } from "./SceneItemHeader";
@@ -42,6 +44,8 @@ export function SceneGenerationCard({
 	onRegenerationEnd,
 	onPreview,
 }: SceneGenerationCardProps) {
+	const { language } = useLanguage();
+	const copy = getVideoUiCopy(language);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
 	const isVideoPhase = phase === "video";
@@ -65,11 +69,11 @@ export function SceneGenerationCard({
 	const actionLabel =
 		phase === "image"
 			? scene.imageUrl
-				? "Regenerer l'image"
-				: "Generer l'image"
+				? copy.sceneGenerationCard.regenerateImage
+				: copy.sceneGenerationCard.generateImage
 			: scene.videoUrl
-				? "Regenerer la video"
-				: "Generer la video";
+				? copy.sceneGenerationCard.regenerateVideo
+				: copy.sceneGenerationCard.generateVideo;
 	const isActionDisabled =
 		isReadOnly ||
 		disableGeneration ||
@@ -79,7 +83,7 @@ export function SceneGenerationCard({
 	async function handleRegenerate() {
 		if (isActionDisabled) return;
 		if (phase === "video" && !canGenerateVideo) {
-			toast.error("Genere d'abord l'image de cette scene.");
+			toast.error(copy.sceneGenerationCard.generateImageFirstError);
 			return;
 		}
 
@@ -99,8 +103,8 @@ export function SceneGenerationCard({
 		} catch {
 			toast.error(
 				phase === "image"
-					? "Impossible de generer cette image."
-					: "Impossible de generer cette video.",
+					? copy.sceneGenerationCard.imageGenerateError
+					: copy.sceneGenerationCard.videoGenerateError,
 			);
 		} finally {
 			setIsSubmitting(false);
@@ -118,9 +122,13 @@ export function SceneGenerationCard({
 							<button
 								type="button"
 								onClick={() =>
-									onPreview(scene.videoUrl as string, "video", `Scene ${index + 1}`)
+									onPreview(
+										scene.videoUrl as string,
+										"video",
+										`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,
+									)
 								}
-								title="Voir la video"
+								title={copy.scenePreview.viewVideo}
 								className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity hover:opacity-100"
 							>
 								<Video className="h-6 w-6 text-panel-foreground" />
@@ -129,9 +137,13 @@ export function SceneGenerationCard({
 							<button
 								type="button"
 								onClick={() =>
-									onPreview(scene.imageUrl as string, "image", `Scene ${index + 1}`)
+									onPreview(
+										scene.imageUrl as string,
+										"image",
+										`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,
+									)
 								}
-								title="Voir l'image"
+								title={copy.scenePreview.viewImage}
 								className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity hover:opacity-100"
 							>
 								<ImageIcon className="h-6 w-6 text-panel-foreground" />
@@ -143,7 +155,7 @@ export function SceneGenerationCard({
 						// biome-ignore lint/performance/noImgElement: no Next image needed here
 						<img
 							src={scene.imageUrl}
-							alt={`Scene ${index + 1}`}
+							alt={`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`}
 							className="h-full w-full object-cover"
 						/>
 					) : (
@@ -185,7 +197,9 @@ export function SceneGenerationCard({
 			<div className="flex flex-col gap-3">
 				<div className="flex flex-col gap-1">
 					<Typography variant="xs" className="uppercase tracking-[0.12em] text-muted-foreground">
-						{phase === "image" ? "Prompt image" : "Prompt video"}
+						{phase === "image"
+							? copy.sceneGenerationCard.imagePromptLabel
+							: copy.sceneGenerationCard.videoPromptLabel}
 					</Typography>
 					<Textarea
 						value={promptValue}
@@ -194,8 +208,8 @@ export function SceneGenerationCard({
 						className="min-h-24 resize-none text-sm"
 						placeholder={
 							phase === "image"
-								? "Decris l'image a generer..."
-								: "Decris l'animation a generer..."
+								? copy.sceneGenerationCard.imagePromptPlaceholder
+								: copy.sceneGenerationCard.videoPromptPlaceholder
 						}
 					/>
 				</div>
@@ -203,7 +217,7 @@ export function SceneGenerationCard({
 				{scene.narration ? (
 					<div className="flex flex-col gap-1">
 						<Typography variant="xs" className="uppercase tracking-[0.12em] text-muted-foreground">
-							Narration
+							{copy.sceneGenerationCard.narrationLabel}
 						</Typography>
 						<Typography variant="sm" color="muted" className="line-clamp-4 leading-relaxed">
 							{scene.narration}

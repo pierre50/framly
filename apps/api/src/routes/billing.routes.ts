@@ -76,7 +76,7 @@ export async function billingRoutes(fastify: FastifyInstance) {
 			}
 
 			try {
-				const { priceId } = validation.data;
+				const { priceId, isSubscription } = validation.data;
 
 				const customerId = await billingService.getOrCreateCustomer(
 					userId,
@@ -87,6 +87,7 @@ export async function billingRoutes(fastify: FastifyInstance) {
 					customerId,
 					priceId,
 					userId,
+					isSubscription,
 				);
 
 				return reply.status(201).send({ success: true, data: { url } });

@@ -1,0 +1,900 @@
+import type {
+	SceneStatus,
+	VideoAudioMode,
+	VideoCharacter,
+	VideoTemplate,
+	VideoTone,
+	VideoVisualStyle,
+} from "../types/video.js";
+import type { AppLanguage } from "./web.js";
+
+type OptionCopy = {
+	label: string;
+	description: string;
+};
+
+type TemplateCopy = OptionCopy & {
+	example: string;
+};
+
+export type VideoUiCopy = {
+	steps: readonly string[];
+	page: {
+		newVideoTitle: string;
+		newVideoSubtitle: string;
+		generateScenes: string;
+		generatingScenes: string;
+		editBriefTitle: string;
+		editBriefReviewSubtitle: string;
+		editBriefRegenerateSubtitle: string;
+		regenerateScenes: string;
+		regeneratingScenes: string;
+		returnToCurrentStep: string;
+		reviewModeNotice: (stepTitle: string) => string;
+		loadVideoError: string;
+		cancellationPending: string;
+		stepMeta: {
+			scenesAndVoices: string;
+			scenesOnly: string;
+			scenesAndVoicesSubtitle: string;
+			scenesOnlySubtitle: string;
+			imagesReady: string;
+			generatingImages: string;
+			preparingImages: string;
+			imagesGenerated: (ready: number, total: number) => string;
+			videosReady: string;
+			generatingVideos: string;
+			videosGenerated: (ready: number, total: number) => string;
+			assemblyDone: string;
+			assemblyInProgress: string;
+			assemblyFailed: string;
+			finalVideoAvailable: string;
+			assemblingScenes: string;
+			assemblyFailedSubtitle: string;
+			videoReady: string;
+		};
+		toasts: {
+			generateVoiceError: string;
+			generateMissingVoicesError: string;
+			generateMissingImagesError: string;
+			cancelImagesSuccess: string;
+			generateMissingVideosError: string;
+			cancelVideosSuccess: string;
+			cancelGenerationSuccess: string;
+			cancelGenerationError: string;
+			startAssemblyError: string;
+			retryAssemblyError: string;
+		};
+	};
+	stepper: { completed: string; current: string; upcoming: string };
+	favoriteButton: { add: string; remove: string };
+	sceneStatus: Record<SceneStatus, string>;
+	sceneItemHeader: { scenePrefix: string };
+	scenePreview: {
+		sceneLabelPrefix: string;
+		viewVideo: string;
+		viewImage: string;
+		viewClip: string;
+		previewTitlePrefix: string;
+		mediaPreview: string;
+	};
+	sceneCard: {
+		regenerateImageError: string;
+		regenerateVideoError: string;
+		regenerateImage: string;
+		regenerateVideo: string;
+	};
+	sceneGenerationCard: {
+		regenerateImage: string;
+		generateImage: string;
+		regenerateVideo: string;
+		generateVideo: string;
+		generateImageFirstError: string;
+		imageGenerateError: string;
+		videoGenerateError: string;
+		imagePromptLabel: string;
+		videoPromptLabel: string;
+		imagePromptPlaceholder: string;
+		videoPromptPlaceholder: string;
+		narrationLabel: string;
+	};
+	sceneEditor: {
+		scriptValidation: string;
+		sceneReview: string;
+		narrationPlaceholder: string;
+		sceneDescriptionPlaceholder: string;
+		noVoiceHelper: string;
+		stopListening: string;
+		listenVoice: string;
+		generating: string;
+		generateVoice: string;
+		cancel: string;
+		generatedVoiceHint: string;
+	};
+	videoSetup: {
+		vibeLabel: string;
+		vibeHelp: string;
+		vibeHelperText: string;
+		ideaLabel: string;
+		ambienceLabel: string;
+		ambienceOptional: string;
+		ambienceLibraryHelperCollapsed: string;
+		ambienceLibraryHelperExpanded: string;
+		hideLibrary: string;
+		showAllAmbiences: string;
+		searchAmbience: string;
+		noAmbienceTitle: string;
+		noAmbienceDescription: string;
+		noPlayer: string;
+		selected: string;
+		choose: string;
+		suggested: string;
+		listening: string;
+		preview: string;
+		noRecommendation: string;
+		noSearchResultPrefix: string;
+		imageStyleLabel: string;
+		imageStyleHelp: string;
+		audioModeLabel: string;
+		characterLabel: string;
+		narrationSectionBadge: string;
+		narrationSectionDescription: string;
+		voiceLanguageLabel: string;
+		toneLabel: string;
+		subtitlesLabel: string;
+		subtitlesSaved: string;
+		subtitlesEnabled: string;
+		subtitlesEnabledDescription: string;
+		subtitlesDisabled: string;
+		subtitlesDisabledDescription: string;
+		targetDurationLabel: string;
+		targetDurationHelp: string;
+		creditLabel: string;
+		promptPlaceholders: Record<
+			Exclude<VideoVisualStyle, "readable" | "cinematic" | "dream" | "surreal">,
+			string
+		>;
+		languageOptions: Record<"fr" | "en", string>;
+		visualStyles: Record<
+			Exclude<VideoVisualStyle, "readable" | "cinematic" | "dream" | "surreal">,
+			OptionCopy
+		>;
+		templates: Record<VideoTemplate, TemplateCopy>;
+		audioModes: Record<VideoAudioMode, OptionCopy>;
+		characters: Record<VideoCharacter, OptionCopy>;
+		tones: Record<VideoTone, OptionCopy>;
+		ambienceDescriptions: Record<string, string>;
+	};
+	videoStepFooter: { editPrompt: string; back: string };
+	imagesStep: {
+		generateMissing: (count: number) => string;
+		notice: string;
+		readyNotice: string;
+		errorNotice: string;
+		resumeCurrentStep: string;
+		cancel: string;
+		continue: string;
+	};
+	videosStep: {
+		generateMissing: (count: number) => string;
+		notice: string;
+		readyNotice: string;
+		resumeCurrentStep: string;
+		cancel: string;
+		continue: string;
+	};
+	voicesStep: {
+		noNarrationNotice: string;
+		generateMissing: (count: number) => string;
+		waitingNotice: string;
+		readyNotice: string;
+		resumeCurrentStep: string;
+		cancel: string;
+		continue: string;
+	};
+	assemblyStep: {
+		inProgress: string;
+		doneTitle: string;
+		doneDescription: string;
+		failedTitle: string;
+		failedDescription: string;
+		retry: string;
+		retrying: string;
+		debugRetry: string;
+		openVideo: string;
+	};
+	finalVideoStep: {
+		newVideo: string;
+		download: string;
+		assemblyFailed: string;
+		assemblyFailedDescription: string;
+		assembling: string;
+		retryAssembly: string;
+		viewScenes: (count: number) => string;
+	};
+};
+
+const fr: VideoUiCopy = {
+	steps: ["Prompt", "Scenes", "Images", "Videos", "Assemblage"],
+	page: {
+		newVideoTitle: "Nouvelle video",
+		newVideoSubtitle:
+			"Ajoute une vibe forte pour guider le rendu et l'ambiance.",
+		generateScenes: "Generer les scenes",
+		generatingScenes: "Generation des scenes...",
+		editBriefTitle: "Modifie ton brief",
+		editBriefReviewSubtitle:
+			"Voici le brief de depart de ce projet. Tu consultes le prompt initial sans changer l'etape en cours.",
+		editBriefRegenerateSubtitle:
+			"Regenere les scenes sur ce meme projet, sans creer une nouvelle video.",
+		regenerateScenes: "Regenerer les scenes",
+		regeneratingScenes: "Generation des scenes...",
+		returnToCurrentStep: "Revenir a l'etape en cours",
+		reviewModeNotice: (stepTitle) =>
+			`Mode consultation. L'etape active du projet est : ${stepTitle}.`,
+		loadVideoError: "Impossible de charger la video",
+		cancellationPending:
+			"Annulation en cours. On termine proprement ce qui est deja parti.",
+		stepMeta: {
+			scenesAndVoices: "Scenes et voix",
+			scenesOnly: "Scenes",
+			scenesAndVoicesSubtitle:
+				"Valide chaque scene avec sa voix avant de lancer les images.",
+			scenesOnlySubtitle: "Relis les scenes puis lance directement les images.",
+			imagesReady: "Images pretes",
+			generatingImages: "Generation des images...",
+			preparingImages: "Preparation des images...",
+			imagesGenerated: (ready, total) => `${ready}/${total} images generees`,
+			videosReady: "Videos pretes",
+			generatingVideos: "Generation des videos...",
+			videosGenerated: (ready, total) => `${ready}/${total} videos pretes`,
+			assemblyDone: "Assemblage termine",
+			assemblyInProgress: "Assemblage en cours...",
+			assemblyFailed: "Assemblage echoue",
+			finalVideoAvailable: "La video finale est disponible.",
+			assemblingScenes: "On assemble tes scenes en une video finale.",
+			assemblyFailedSubtitle:
+				"L'assemblage a echoue. Verifie l'erreur et relance une tentative.",
+			videoReady: "Video prete",
+		},
+		toasts: {
+			generateVoiceError: "Impossible de generer cette voix.",
+			generateMissingVoicesError: "Impossible de generer les voix manquantes.",
+			generateMissingImagesError:
+				"Impossible de generer toutes les images manquantes.",
+			cancelImagesSuccess:
+				"Generation des images annulee apres la scene en cours.",
+			generateMissingVideosError:
+				"Impossible de generer toutes les videos manquantes.",
+			cancelVideosSuccess:
+				"Generation des videos annulee apres la scene en cours.",
+			cancelGenerationSuccess:
+				"Annulation demandee. On stoppe la generation proprement.",
+			cancelGenerationError: "Impossible d'annuler la generation.",
+			startAssemblyError: "Impossible de lancer l'assemblage.",
+			retryAssemblyError: "Impossible de relancer l'assemblage.",
+		},
+	},
+	stepper: { completed: "Complete", current: "En cours", upcoming: "A venir" },
+	favoriteButton: {
+		add: "Ajouter aux favoris",
+		remove: "Retirer des favoris",
+	},
+	sceneStatus: {
+		pending: "En attente",
+		generating_audio: "Voix en cours...",
+		generating_image: "Image en cours...",
+		generating_video: "Video en cours...",
+		done: "Prete",
+		error: "Erreur",
+	},
+	sceneItemHeader: { scenePrefix: "Scene" },
+	scenePreview: {
+		sceneLabelPrefix: "Scene",
+		viewVideo: "Voir la video",
+		viewImage: "Voir l'image",
+		viewClip: "Voir le clip",
+		previewTitlePrefix: "Preview :",
+		mediaPreview: "Preview media",
+	},
+	sceneCard: {
+		regenerateImageError: "Impossible de regenerer l'image.",
+		regenerateVideoError: "Impossible de regenerer la video.",
+		regenerateImage: "Regenerer l'image",
+		regenerateVideo: "Regenerer la video",
+	},
+	sceneGenerationCard: {
+		regenerateImage: "Regenerer l'image",
+		generateImage: "Generer l'image",
+		regenerateVideo: "Regenerer la video",
+		generateVideo: "Generer la video",
+		generateImageFirstError: "Genere d'abord l'image de cette scene.",
+		imageGenerateError: "Impossible de generer cette image.",
+		videoGenerateError: "Impossible de generer cette video.",
+		imagePromptLabel: "Prompt image",
+		videoPromptLabel: "Prompt video",
+		imagePromptPlaceholder: "Decris l'image a generer...",
+		videoPromptPlaceholder: "Decris l'animation a generer...",
+		narrationLabel: "Narration",
+	},
+	sceneEditor: {
+		scriptValidation: "Validation du script",
+		sceneReview: "Relecture de la scene",
+		narrationPlaceholder: "Texte de narration...",
+		sceneDescriptionPlaceholder: "Description de la scene...",
+		noVoiceHelper:
+			"Cette scene n'aura pas de voix off. Tu peux ajuster le texte et la duree avant de lancer les images.",
+		stopListening: "Arreter l'ecoute",
+		listenVoice: "Ecouter la voix",
+		generating: "Generation...",
+		generateVoice: "Generer la voix",
+		cancel: "Annuler",
+		generatedVoiceHint:
+			"Clique sur le bouton audio a gauche pour ecouter la voix generee.",
+	},
+	videoSetup: {
+		vibeLabel: "Vibe",
+		vibeHelp: "Ajoute une vibe forte pour guider le rendu et l'ambiance.",
+		vibeHelperText:
+			'Choisis une vibe, meme "Aucune", pour afficher la suite des reglages.',
+		ideaLabel: "Ton idee",
+		ambienceLabel: "Ambiance musicale",
+		ambienceOptional: "Optionnelle, choisie avant la generation finale",
+		ambienceLibraryHelperCollapsed:
+			"On affiche d'abord les recommandations les plus proches de ta vibe.",
+		ambienceLibraryHelperExpanded:
+			"Explore toute la bibliotheque ou filtre par humeur, tag ou nom.",
+		hideLibrary: "Masquer la bibliotheque",
+		showAllAmbiences: "Voir toutes les ambiances",
+		searchAmbience: "Rechercher une ambiance, un tag, une humeur...",
+		noAmbienceTitle: "Aucune ambiance",
+		noAmbienceDescription:
+			"Video sans musique de fond pour garder un rendu sec.",
+		noPlayer: "Pas de player",
+		selected: "Selectionne",
+		choose: "Choisir",
+		suggested: "Suggere",
+		listening: "Lecture...",
+		preview: "Apercu",
+		noRecommendation:
+			"Aucune recommandation claire pour l'instant. Ouvre la bibliotheque pour parcourir toutes les ambiances.",
+		noSearchResultPrefix: "Aucune ambiance ne correspond a",
+		imageStyleLabel: "Style d'image",
+		imageStyleHelp: "Change uniquement le rendu visuel global de l'image.",
+		audioModeLabel: "Mode audio",
+		characterLabel: "Personnage central",
+		narrationSectionBadge: "Lie a narration",
+		narrationSectionDescription:
+			"Ces champs apparaissent uniquement quand la narration est active.",
+		voiceLanguageLabel: "Langue de la voix off",
+		toneLabel: "Ton",
+		subtitlesLabel: "Sous-titres",
+		subtitlesSaved: "Option sauvegardee sur la video",
+		subtitlesEnabled: "Actives",
+		subtitlesEnabledDescription:
+			"Prepare des sous-titres synchronises dans le pipeline.",
+		subtitlesDisabled: "Desactivees",
+		subtitlesDisabledDescription: "Genere la video sans couche de sous-titres.",
+		targetDurationLabel: "Duree cible",
+		targetDurationHelp: "· pense TikTok/Reels : 15 a 60 secondes",
+		creditLabel: "5 credits",
+		promptPlaceholders: {
+			none: "Ex : Explique pourquoi la chute de Rome a change le monde en 60 secondes...",
+			what_if: "Ex : Et si Paris etait sous l'eau ?",
+			dreamcore: "Ex : Piscine vide, escalier impossible",
+			liminal: "Ex : Couloir d'hotel sans fin",
+			weirdcore: "Ex : Salle de classe avec panneaux absurdes",
+			analog_horror: "Ex : Cassette VHS maudite retrouvee",
+			archive_vhs: "Ex : Video retrouvee dans un vieux centre commercial",
+			ps2: "Ex : Niveau PS2 oublie dans le brouillard",
+			disposable_film: "Ex : Photos flash d'une nuit etrange",
+			editorial: "Ex : Silhouette chic dans une station-service vide",
+		},
+		languageOptions: { fr: "Francais", en: "English" },
+		visualStyles: {
+			none: {
+				label: "Aucune",
+				description: "Pas de vibe imposee, on suit surtout ton brief",
+			},
+			what_if: {
+				label: "What If",
+				description: "Hypothese virale, divergence claire, hook rapide",
+			},
+			dreamcore: {
+				label: "Dreamcore",
+				description: "Reve nostalgique, lieux vides, douceur etrange",
+			},
+			liminal: {
+				label: "Liminal",
+				description: "Espaces de transition vides, silence, malaise calme",
+			},
+			weirdcore: {
+				label: "Weirdcore",
+				description: "Internet bizarre, signaletique absurde, logique cassee",
+			},
+			analog_horror: {
+				label: "Analog Horror",
+				description: "VHS, archive sale, menace implicite, tension",
+			},
+			archive_vhs: {
+				label: "Archive / VHS",
+				description: "Document retrouve, bande usee, reportage, preuve",
+			},
+			ps2: {
+				label: "PS2",
+				description: "Nostalgie jeu 2000s, low-poly, brouillard numerique",
+			},
+			disposable_film: {
+				label: "Disposable Film",
+				description: "Flash brut, photo vecue, grain, souvenir imparfait",
+			},
+			editorial: {
+				label: "Editorial",
+				description: "Mode, lumiere sculptee, image premium tres composee",
+			},
+		},
+		templates: {
+			educatif: {
+				label: "Animation 3D",
+				description: "3D stylisee, formes lisibles, rendu propre et clair",
+				example: "Explication visuelle, monde stylise, vulgarisation moderne",
+			},
+			cinema: {
+				label: "Realiste",
+				description: "Photorealiste, lumiere dramatique, rendu film",
+				example: "Recit immersif, image credible, ambiance premium",
+			},
+			anime: {
+				label: "Illustration 2D",
+				description: "Illustration 2D dynamique, encrage net, rendu stylise",
+				example: "Pop culture, action, affiche illustree, univers gaming",
+			},
+		},
+		audioModes: {
+			narration: {
+				label: "Narration",
+				description: "Voix off generee scene par scene",
+			},
+			none: {
+				label: "Sans narration",
+				description: "Pas de voix off, plus adapte aux videos visuelles",
+			},
+		},
+		characters: {
+			none: { label: "Aucun", description: "Visuel conceptuel" },
+			everyman: { label: "Homme lambda", description: "Personnage moderne" },
+			skeleton: { label: "Squelette", description: "Macabre & fun" },
+			napoleon: { label: "Napoleon", description: "Historique" },
+			samurai: { label: "Samourai", description: "Action" },
+			scientist: { label: "Scientifique", description: "Educatif" },
+			astronaut: { label: "Astronaute", description: "Futuriste" },
+			knight: { label: "Chevalier", description: "Medieval" },
+		},
+		tones: {
+			humor: { label: "Humour", description: "Absurde, moderne, decale" },
+			serious: {
+				label: "Serieux",
+				description: "Factuel, historique, sans blague",
+			},
+			dramatic: {
+				label: "Dramatique",
+				description: "Intense, narratif, cinematographique",
+			},
+		},
+		ambienceDescriptions: {
+			"limanal-voicemod": "Ambiance etrange, lente, presque vide",
+			"bleach-slowed": "Triste, etire, melancolique",
+			"swimming-flawed-mangoes": "Doux, introspectif, nocturne",
+			"where-is-my-mind-slowed": "Planant, nostalgique, un peu flou",
+			"idea-22": "Neutre, minimal, facile a poser en fond",
+			"dramamine-flawed-mangoes": "Indie lent, flottant, sensible",
+			"dont-stop-slowed": "Rythme doux, un peu retro, plus vivant",
+			"backrooms-lovely-bastards": "Bizarre, memecore, internet-core",
+			"warm-nights-xori": "Lofi chaud, detendu, soir d'ete",
+			"temporex-numbers": "Intro loop propre, tension douce",
+			"burning-memory": "Vintage, fragile, nostalgie lourde",
+			"aquatic-ambience": "Sous-marin, calme, espace liquide",
+			"7-weeks-3-days": "Intro lente, emotive, accroche rapide",
+		},
+	},
+	videoStepFooter: { editPrompt: "Modifier le prompt", back: "Retour" },
+	imagesStep: {
+		generateMissing: (count) => `Generer les ${count} images manquantes`,
+		notice: "Lance en un clic toutes les scenes encore sans image.",
+		readyNotice:
+			"Regenerer seulement les images a corriger puis lance les videos.",
+		errorNotice:
+			"Toutes les scenes ont echoue. Corrige un prompt puis relance scene par scene.",
+		resumeCurrentStep: "Revenir a l'etape en cours",
+		cancel: "Annuler",
+		continue: "Valider et continuer",
+	},
+	videosStep: {
+		generateMissing: (count) => `Generer les ${count} videos manquantes`,
+		notice: "Lance en un clic toutes les scenes encore sans video.",
+		readyNotice: "Previsualise les clips avant de lancer l'assemblage.",
+		resumeCurrentStep: "Revenir a l'etape en cours",
+		cancel: "Annuler",
+		continue: "Valider et continuer",
+	},
+	voicesStep: {
+		noNarrationNotice:
+			"Ce projet est en mode sans narration. Verifie les scenes, puis passe directement aux images.",
+		generateMissing: (count) => `Generer les ${count} voix manquantes`,
+		waitingNotice:
+			"La suite reste manuelle : on attend que toutes les voix soient pretes avant de lancer les images.",
+		readyNotice:
+			"Toutes les voix sont valides. Tu peux lancer les images quand tu veux.",
+		resumeCurrentStep: "Revenir a l'etape en cours",
+		cancel: "Annuler",
+		continue: "Valider et continuer",
+	},
+	assemblyStep: {
+		inProgress:
+			"L'assemblage est en cours. Le polling reste actif uniquement pendant cette phase.",
+		doneTitle: "Assemblage termine",
+		doneDescription:
+			"La video finale est prete, tu peux revenir dessus quand tu veux.",
+		failedTitle: "Assemblage echoue",
+		failedDescription:
+			"L'assemblage a plante. Tu peux le relancer directement ici pour debloquer le debug.",
+		retry: "Recommencer l'assemblage",
+		retrying: "Nouvelle tentative d'assemblage...",
+		debugRetry: "Relancer l'assemblage",
+		openVideo: "Voir la video",
+	},
+	finalVideoStep: {
+		newVideo: "Nouvelle video",
+		download: "Telecharger",
+		assemblyFailed: "Assemblage echoue",
+		assemblyFailedDescription:
+			"Les scenes sont generees mais la video finale n'a pas pu etre assemblee.",
+		assembling: "Assemblage...",
+		retryAssembly: "Reessayer l'assemblage",
+		viewScenes: (count) => `Voir les ${count} scenes`,
+	},
+};
+
+const en: VideoUiCopy = {
+	...fr,
+	steps: ["Prompt", "Scenes", "Images", "Videos", "Assembly"],
+	page: {
+		newVideoTitle: "New video",
+		newVideoSubtitle:
+			"Add a strong vibe to guide the final look and atmosphere.",
+		generateScenes: "Generate scenes",
+		generatingScenes: "Generating scenes...",
+		editBriefTitle: "Edit your brief",
+		editBriefReviewSubtitle:
+			"Here is the starting brief for this project. You are viewing the initial prompt without changing the current step.",
+		editBriefRegenerateSubtitle:
+			"Regenerate scenes on this same project without creating a new video.",
+		regenerateScenes: "Regenerate scenes",
+		regeneratingScenes: "Generating scenes...",
+		returnToCurrentStep: "Return to the current step",
+		reviewModeNotice: (stepTitle) =>
+			`Review mode. The current project step is: ${stepTitle}.`,
+		loadVideoError: "Unable to load the video",
+		cancellationPending:
+			"Cancellation in progress. We are cleanly finishing what already started.",
+		stepMeta: {
+			scenesAndVoices: "Scenes and voice",
+			scenesOnly: "Scenes",
+			scenesAndVoicesSubtitle:
+				"Validate each scene with its voice before generating images.",
+			scenesOnlySubtitle: "Review the scenes, then go straight to images.",
+			imagesReady: "Images ready",
+			generatingImages: "Generating images...",
+			preparingImages: "Preparing images...",
+			imagesGenerated: (ready, total) => `${ready}/${total} images generated`,
+			videosReady: "Videos ready",
+			generatingVideos: "Generating videos...",
+			videosGenerated: (ready, total) => `${ready}/${total} videos ready`,
+			assemblyDone: "Assembly complete",
+			assemblyInProgress: "Assembly in progress...",
+			assemblyFailed: "Assembly failed",
+			finalVideoAvailable: "The final video is available.",
+			assemblingScenes: "We are assembling your scenes into a final video.",
+			assemblyFailedSubtitle:
+				"Assembly failed. Review the error and retry when you're ready.",
+			videoReady: "Video ready",
+		},
+		toasts: {
+			generateVoiceError: "Unable to generate this voice.",
+			generateMissingVoicesError: "Unable to generate the missing voices.",
+			generateMissingImagesError: "Unable to generate all missing images.",
+			cancelImagesSuccess:
+				"Image generation cancelled after the current scene.",
+			generateMissingVideosError: "Unable to generate all missing videos.",
+			cancelVideosSuccess:
+				"Video generation cancelled after the current scene.",
+			cancelGenerationSuccess:
+				"Cancellation requested. We are stopping the generation cleanly.",
+			cancelGenerationError: "Unable to cancel generation.",
+			startAssemblyError: "Unable to start assembly.",
+			retryAssemblyError: "Unable to retry assembly.",
+		},
+	},
+	stepper: {
+		completed: "Completed",
+		current: "In progress",
+		upcoming: "Upcoming",
+	},
+	favoriteButton: { add: "Add to favorites", remove: "Remove from favorites" },
+	sceneStatus: {
+		pending: "Pending",
+		generating_audio: "Generating voice...",
+		generating_image: "Generating image...",
+		generating_video: "Generating video...",
+		done: "Ready",
+		error: "Error",
+	},
+	scenePreview: {
+		sceneLabelPrefix: "Scene",
+		viewVideo: "View video",
+		viewImage: "View image",
+		viewClip: "View clip",
+		previewTitlePrefix: "Preview:",
+		mediaPreview: "Media preview",
+	},
+	sceneCard: {
+		regenerateImageError: "Unable to regenerate this image.",
+		regenerateVideoError: "Unable to regenerate this video.",
+		regenerateImage: "Regenerate image",
+		regenerateVideo: "Regenerate video",
+	},
+	sceneGenerationCard: {
+		regenerateImage: "Regenerate image",
+		generateImage: "Generate image",
+		regenerateVideo: "Regenerate video",
+		generateVideo: "Generate video",
+		generateImageFirstError: "Generate this scene image first.",
+		imageGenerateError: "Unable to generate this image.",
+		videoGenerateError: "Unable to generate this video.",
+		imagePromptLabel: "Image prompt",
+		videoPromptLabel: "Video prompt",
+		imagePromptPlaceholder: "Describe the image to generate...",
+		videoPromptPlaceholder: "Describe the animation to generate...",
+		narrationLabel: "Narration",
+	},
+	sceneEditor: {
+		scriptValidation: "Script review",
+		sceneReview: "Scene review",
+		narrationPlaceholder: "Narration text...",
+		sceneDescriptionPlaceholder: "Scene description...",
+		noVoiceHelper:
+			"This scene will not have a voice-over. You can adjust the text and duration before generating images.",
+		stopListening: "Stop playback",
+		listenVoice: "Listen to voice",
+		generating: "Generating...",
+		generateVoice: "Generate voice",
+		cancel: "Cancel",
+		generatedVoiceHint:
+			"Click the audio button on the left to listen to the generated voice.",
+	},
+	videoSetup: {
+		...fr.videoSetup,
+		vibeHelp: "Add a strong vibe to guide the final look and atmosphere.",
+		vibeHelperText:
+			'Choose a vibe, even "None", to reveal the rest of the settings.',
+		ideaLabel: "Your idea",
+		ambienceLabel: "Music ambience",
+		ambienceOptional: "Optional, chosen before final generation",
+		ambienceLibraryHelperCollapsed:
+			"We first show the recommendations closest to your vibe.",
+		ambienceLibraryHelperExpanded:
+			"Explore the full library or filter by mood, tag, or name.",
+		hideLibrary: "Hide library",
+		showAllAmbiences: "See all ambiences",
+		searchAmbience: "Search for an ambience, tag, or mood...",
+		noAmbienceTitle: "No ambience",
+		noAmbienceDescription:
+			"Video without background music to keep a dry, minimal result.",
+		noPlayer: "No player",
+		selected: "Selected",
+		choose: "Choose",
+		suggested: "Suggested",
+		listening: "Playing...",
+		preview: "Preview",
+		noRecommendation:
+			"No clear recommendation yet. Open the library to browse all ambience tracks.",
+		noSearchResultPrefix: "No ambience matches",
+		imageStyleLabel: "Image style",
+		imageStyleHelp: "Only changes the overall visual rendering of the image.",
+		audioModeLabel: "Audio mode",
+		characterLabel: "Main character",
+		narrationSectionBadge: "Linked to narration",
+		narrationSectionDescription:
+			"These fields only appear when narration is enabled.",
+		voiceLanguageLabel: "Voice-over language",
+		toneLabel: "Tone",
+		subtitlesLabel: "Subtitles",
+		subtitlesSaved: "Option saved on the video",
+		subtitlesEnabled: "Enabled",
+		subtitlesEnabledDescription:
+			"Prepare synchronized subtitles inside the pipeline.",
+		subtitlesDisabled: "Disabled",
+		subtitlesDisabledDescription:
+			"Generate the video without a subtitle layer.",
+		targetDurationLabel: "Target duration",
+		targetDurationHelp: "· think TikTok/Reels: 15 to 60 seconds",
+		languageOptions: { fr: "French", en: "English" },
+		promptPlaceholders: {
+			none: "Ex: Explain why the fall of Rome changed the world in 60 seconds...",
+			what_if: "Ex: What if Paris was underwater?",
+			dreamcore: "Ex: Empty pool, impossible staircase",
+			liminal: "Ex: Endless hotel corridor",
+			weirdcore: "Ex: Classroom with absurd signs",
+			analog_horror: "Ex: Cursed VHS tape found again",
+			archive_vhs: "Ex: Video found in an old mall",
+			ps2: "Ex: Forgotten PS2 level in the fog",
+			disposable_film: "Ex: Flash photos from a strange night",
+			editorial: "Ex: Chic silhouette in an empty gas station",
+		},
+		visualStyles: {
+			none: {
+				label: "None",
+				description: "No forced vibe, we mostly follow your brief",
+			},
+			what_if: {
+				label: "What If",
+				description: "Viral hypothesis, clear divergence, quick hook",
+			},
+			dreamcore: {
+				label: "Dreamcore",
+				description: "Nostalgic dream, empty places, uncanny softness",
+			},
+			liminal: {
+				label: "Liminal",
+				description: "Empty transition spaces, silence, quiet discomfort",
+			},
+			weirdcore: {
+				label: "Weirdcore",
+				description: "Weird internet, absurd signage, broken logic",
+			},
+			analog_horror: {
+				label: "Analog Horror",
+				description: "VHS, dirty archive, implicit threat, tension",
+			},
+			archive_vhs: {
+				label: "Archive / VHS",
+				description: "Recovered document, worn tape, report, evidence",
+			},
+			ps2: {
+				label: "PS2",
+				description: "2000s game nostalgia, low-poly, digital fog",
+			},
+			disposable_film: {
+				label: "Disposable Film",
+				description: "Raw flash, lived-in photo, grain, imperfect memory",
+			},
+			editorial: {
+				label: "Editorial",
+				description: "Fashion, sculpted light, premium composed image",
+			},
+		},
+		templates: {
+			educatif: {
+				label: "3D Animation",
+				description: "Stylized 3D, readable shapes, clean and clear rendering",
+				example: "Visual explainer, stylized world, modern education",
+			},
+			cinema: {
+				label: "Realistic",
+				description: "Photorealistic, dramatic lighting, film-like rendering",
+				example: "Immersive story, believable image, premium atmosphere",
+			},
+			anime: {
+				label: "2D Illustration",
+				description: "Dynamic 2D illustration, crisp ink, stylized rendering",
+				example: "Pop culture, action, illustrated poster, gaming world",
+			},
+		},
+		audioModes: {
+			narration: {
+				label: "Narration",
+				description: "Voice-over generated scene by scene",
+			},
+			none: {
+				label: "No narration",
+				description: "No voice-over, better suited to visual videos",
+			},
+		},
+		characters: {
+			none: { label: "None", description: "Conceptual visual" },
+			everyman: { label: "Everyman", description: "Modern character" },
+			skeleton: { label: "Skeleton", description: "Macabre & fun" },
+			napoleon: { label: "Napoleon", description: "Historical" },
+			samurai: { label: "Samurai", description: "Action" },
+			scientist: { label: "Scientist", description: "Educational" },
+			astronaut: { label: "Astronaut", description: "Futuristic" },
+			knight: { label: "Knight", description: "Medieval" },
+		},
+		tones: {
+			humor: { label: "Humor", description: "Absurd, modern, offbeat" },
+			serious: {
+				label: "Serious",
+				description: "Factual, historical, no jokes",
+			},
+			dramatic: {
+				label: "Dramatic",
+				description: "Intense, narrative, cinematic",
+			},
+		},
+		ambienceDescriptions: {
+			"limanal-voicemod": "Strange, slow, almost empty atmosphere",
+			"bleach-slowed": "Sad, stretched, melancholic",
+			"swimming-flawed-mangoes": "Soft, introspective, nocturnal",
+			"where-is-my-mind-slowed": "Floating, nostalgic, slightly blurry",
+			"idea-22": "Neutral, minimal, easy to place in the background",
+			"dramamine-flawed-mangoes": "Slow indie, floating, sensitive",
+			"dont-stop-slowed": "Soft rhythm, slightly retro, more alive",
+			"backrooms-lovely-bastards": "Weird, memecore, internet-core",
+			"warm-nights-xori": "Warm lofi, relaxed, summer evening",
+			"temporex-numbers": "Clean intro loop, gentle tension",
+			"burning-memory": "Vintage, fragile, heavy nostalgia",
+			"aquatic-ambience": "Underwater, calm, liquid space",
+			"7-weeks-3-days": "Slow intro, emotive, quick hook",
+		},
+	},
+	videoStepFooter: { editPrompt: "Edit prompt", back: "Back" },
+	imagesStep: {
+		generateMissing: (count) => `Generate ${count} missing images`,
+		notice: "Generate every scene still missing an image in one click.",
+		readyNotice:
+			"Only regenerate the images that need fixes, then start videos.",
+		errorNotice:
+			"All scenes failed. Fix one prompt and relaunch them scene by scene.",
+		resumeCurrentStep: "Return to the current step",
+		cancel: "Cancel",
+		continue: "Validate and continue",
+	},
+	videosStep: {
+		generateMissing: (count) => `Generate ${count} missing videos`,
+		notice: "Generate every scene still missing a video in one click.",
+		readyNotice: "Preview the clips before launching assembly.",
+		resumeCurrentStep: "Return to the current step",
+		cancel: "Cancel",
+		continue: "Validate and continue",
+	},
+	voicesStep: {
+		noNarrationNotice:
+			"This project is in no-narration mode. Review the scenes, then go straight to images.",
+		generateMissing: (count) => `Generate ${count} missing voices`,
+		waitingNotice:
+			"The rest stays manual: we wait until every voice is ready before starting images.",
+		readyNotice:
+			"All voices are valid. You can start generating images whenever you want.",
+		resumeCurrentStep: "Return to the current step",
+		cancel: "Cancel",
+		continue: "Validate and continue",
+	},
+	assemblyStep: {
+		inProgress:
+			"Assembly is in progress. Polling stays active only during this phase.",
+		doneTitle: "Assembly complete",
+		doneDescription:
+			"The final video is ready. You can come back to it whenever you want.",
+		failedTitle: "Assembly failed",
+		failedDescription:
+			"Assembly crashed. You can restart it directly here to keep debugging.",
+		retry: "Restart assembly",
+		retrying: "Retrying assembly...",
+		debugRetry: "Retry assembly",
+		openVideo: "View video",
+	},
+	finalVideoStep: {
+		newVideo: "New video",
+		download: "Download",
+		assemblyFailed: "Assembly failed",
+		assemblyFailedDescription:
+			"The scenes were generated but the final video could not be assembled.",
+		assembling: "Assembling...",
+		retryAssembly: "Retry assembly",
+		viewScenes: (count) => `View ${count} scenes`,
+	},
+};
+
+export function getVideoUiCopy(language: AppLanguage) {
+	return language === "en" ? en : fr;
+}

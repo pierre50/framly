@@ -41,6 +41,59 @@ export async function stripeWebhook(fastify: FastifyInstance) {
 		);
 	};
 
+	const grantPurchasedCredits = async (
+		userId: string,
+		creditsAmount: number,
+		stripePaymentIntentId: string,
+	) => {
+		const { data: existingTransaction } = await fastify.supabase
+			.from("credit_transactions")
+			.select("id")
+			.eq("stripe_payment_intent_id", stripePaymentIntentId)
+			.maybeSingle();
+
+		if (existingTransaction) {
+			fastify.log.info(
+				`ℹ️ Achat Stripe ${stripePaymentIntentId} deja traite pour ${userId}`,
+			);
+			return;
+		}
+
+		const { data: profile, error: profileError } = await fastify.supabase
+			.from("profiles")
+			.select("credits")
+			.eq("id", userId)
+			.single();
+
+		if (profileError || !profile) {
+			throw profileError ?? new Error("Profil introuvable");
+		}
+
+		const nextCredits = (profile.credits ?? 0) + creditsAmount;
+
+		const { error: updateError } = await fastify.supabase
+			.from("profiles")
+			.update({ credits: nextCredits })
+			.eq("id", userId);
+
+		if (updateError) throw updateError;
+
+		const { error: transactionError } = await fastify.supabase
+			.from("credit_transactions")
+			.insert({
+				user_id: userId,
+				amount: creditsAmount,
+				reason: "stripe_purchase",
+				stripe_payment_intent_id: stripePaymentIntentId,
+			});
+
+		if (transactionError) throw transactionError;
+
+		fastify.log.info(
+			`✅ ${creditsAmount} credits ajoutes pour ${userId} via ${stripePaymentIntentId}`,
+		);
+	};
+
 	fastify.post("/stripe", async (request, reply) => {
 		const sig = request.headers["stripe-signature"] as string;
 		const webhookSecret = fastify.config.STRIPE_WEBHOOK_SECRET;
@@ -66,6 +119,38 @@ export async function stripeWebhook(fastify: FastifyInstance) {
 
 		try {
 			switch (event.type) {
+				case "checkout.session.completed": {
+					const session = event.data.object as Stripe.Checkout.Session;
+					const checkoutType = session.metadata?.checkout_type;
+
+					if (
+						session.mode !== "payment" ||
+						session.payment_status !== "paid" ||
+						checkoutType !== "credit_pack"
+					) {
+						break;
+					}
+
+					const userId =
+						session.metadata?.user_id ||
+						(await getUserByCustomerId(session.customer ?? ""));
+					const creditsAmount = Number(session.metadata?.credits_amount ?? 0);
+					const paymentIntentId =
+						typeof session.payment_intent === "string"
+							? session.payment_intent
+							: session.id;
+
+					if (!userId || !Number.isFinite(creditsAmount) || creditsAmount <= 0) {
+						fastify.log.warn(
+							`⚠️ Session Stripe ${session.id} incomplete pour achat de credits`,
+						);
+						break;
+					}
+
+					await grantPurchasedCredits(userId, creditsAmount, paymentIntentId);
+					break;
+				}
+
 				case "customer.subscription.created":
 				case "customer.subscription.updated": {
 					const subscription = event.data.object as Stripe.Subscription;

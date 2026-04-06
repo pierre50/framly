@@ -552,7 +552,7 @@ async function runAssemblePhase(
 ) {
 	const { data: videoData } = await fastify.supabase
 		.from("videos")
-		.select("scenes, ambience_track_id")
+		.select("scenes, ambience_track_id, subtitle_enabled, visual_style")
 		.eq("id", videoId)
 		.single();
 
@@ -575,6 +575,9 @@ async function runAssemblePhase(
 		videoUrl: scene.videoUrl as string,
 		audioUrl: scene.audioUrl ?? null,
 		order: scene.order,
+		narration: scene.narration,
+		duration: scene.duration,
+		audioDurationSeconds: scene.audioDurationSeconds ?? null,
 	}));
 	const ambienceTrack = getAmbienceTrackById(videoData.ambience_track_id);
 	const finalVideoUrl = await assembleAndStore(
@@ -582,7 +585,11 @@ async function runAssemblePhase(
 		videoId,
 		userId,
 		assembleScenes,
-		ambienceTrack?.url ?? null,
+		{
+			ambienceUrl: ambienceTrack?.url ?? null,
+			subtitleEnabled: Boolean(videoData.subtitle_enabled),
+			visualStyle: videoData.visual_style ?? "none",
+		},
 	);
 	await cleanupPreviewAudio(
 		fastify,

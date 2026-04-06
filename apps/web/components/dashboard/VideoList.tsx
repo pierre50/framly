@@ -8,6 +8,7 @@ import {
 	SidebarMenuButton,
 	SidebarMenuItem,
 } from "@/components/ui/Sidebar";
+import { useLanguage } from "@/context/LanguageContext";
 import { useVideos } from "@/context/VideosContext";
 import { Typography } from "../ui/Typography";
 
@@ -17,6 +18,7 @@ interface VideoListProps {
 
 export function VideoList({ variant = "recent" }: VideoListProps) {
 	const pathname = usePathname();
+	const { copy } = useLanguage();
 
 	const { videos, favoriteVideos, loading } = useVideos();
 
@@ -41,8 +43,8 @@ export function VideoList({ variant = "recent" }: VideoListProps) {
 					className="whitespace-nowrap"
 				>
 					{variant === "favorites"
-						? "Aucune vidéo favorite"
-						: "Aucun projet récent"}
+						? copy.dashboard.videoList.noFavoriteVideos
+						: copy.dashboard.videoList.noRecentProjects}
 				</Typography>
 			</div>
 		);
@@ -91,7 +93,7 @@ export function VideoList({ variant = "recent" }: VideoListProps) {
 								color="mutedDark"
 								className="group-data-[collapsible=icon]:hidden"
 							>
-								Voir toutes les vidéos ({videos.length})
+								{copy.dashboard.videoList.allVideos} ({videos.length})
 							</Typography>
 						</Link>
 					</SidebarMenuButton>

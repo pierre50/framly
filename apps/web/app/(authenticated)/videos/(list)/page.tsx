@@ -8,10 +8,12 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 import { useVideos } from "@/context/VideosContext";
 
 export default function VideosPage() {
 	const { videos, loading, favoriteVideos } = useVideos();
+	const { copy } = useLanguage();
 	const [searchTerm, setSearchTerm] = useState("");
 
 	const filtered = videos.filter((v) =>
@@ -30,16 +32,16 @@ export default function VideosPage() {
 			<Tabs defaultValue="all" className="space-y-6">
 				<div className="flex gap-4 items-center justify-between sm:flex-row flex-col">
 					<TabsList>
-						<TabsTrigger value="all">Toutes</TabsTrigger>
+						<TabsTrigger value="all">{copy.videos.list.tabs.all}</TabsTrigger>
 						<TabsTrigger value="favorites">
-							Favoris
+							{copy.videos.list.tabs.favorites}
 							{favoriteVideos.length > 0 ? ` (${favoriteVideos.length})` : ""}
 						</TabsTrigger>
-						<TabsTrigger value="errors">Erreurs</TabsTrigger>
+						<TabsTrigger value="errors">{copy.videos.list.tabs.errors}</TabsTrigger>
 					</TabsList>
 					<div className="w-full max-w-none md:max-w-80">
 						<SearchInput
-							placeholder="Rechercher une vidéo..."
+							placeholder={copy.videos.list.searchPlaceholder}
 							value={searchTerm}
 							onChange={(e) => setSearchTerm(e.target.value)}
 							onClear={() => setSearchTerm("")}
@@ -51,19 +53,19 @@ export default function VideosPage() {
 					<div className="space-y-6">
 						{loading ? (
 							<Typography color="muted" className="p-8 text-center">
-								Chargement...
+								{copy.videos.list.loading}
 							</Typography>
 						) : videos.length === 0 ? (
 							<EmptyState
-								title="Aucune vidéo"
-								description="Générez votre première vidéo depuis le dashboard."
+								title={copy.videos.list.empty.title}
+								description={copy.videos.list.empty.description}
 								icon={Video}
 							/>
 						) : (
 							<>
 								<div className="px-1">
 									<Typography variant="h3">
-										{videos.length} vidéo{videos.length > 1 ? "s" : ""}
+										{copy.videos.list.count(videos.length)}
 									</Typography>
 								</div>
 								{sortedFiltered.length > 0 ? (
@@ -74,8 +76,10 @@ export default function VideosPage() {
 									</div>
 								) : (
 									<EmptyState
-										title="Aucun résultat"
-										description={`Aucune vidéo ne correspond à "${searchTerm}".`}
+										title={copy.videos.list.noResults.title}
+										description={copy.videos.list.noResults.description(
+											searchTerm,
+										)}
 										icon={Search}
 									/>
 								)}
@@ -90,7 +94,7 @@ export default function VideosPage() {
 				>
 					{loading ? (
 						<Typography color="muted" className="p-8 text-center">
-							Chargement...
+							{copy.videos.list.loading}
 						</Typography>
 					) : filteredFavorites.length > 0 ? (
 						<div className="space-y-4">
@@ -100,12 +104,8 @@ export default function VideosPage() {
 						</div>
 					) : (
 						<EmptyState
-							title="Aucun favori"
-							description={
-								searchTerm
-									? `Aucun favori ne correspond à "${searchTerm}".`
-									: "Ajoute des vidéos en favori pour les retrouver ici."
-							}
+							title={copy.videos.list.noFavorites.title}
+							description={copy.videos.list.noFavorites.description(searchTerm)}
 							icon={Star}
 						/>
 					)}

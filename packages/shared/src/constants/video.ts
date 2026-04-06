@@ -6,72 +6,53 @@ import type {
 	VideoTone,
 	VideoVisualStyle,
 } from "../types/video.js";
+import type { AppLanguage } from "../i18n/web.js";
+import { getVideoUiCopy } from "../i18n/video-ui.js";
 
 export const SCENE_COUNT_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 export const SCENE_DURATION_OPTIONS = [5, 7, 10] as const;
 export const TARGET_DURATION_OPTIONS = [15, 30, 45, 60] as const;
 
-export const CHARACTER_OPTIONS: {
+type CharacterOption = {
 	id: VideoCharacter;
-	label: string;
 	emoji: string;
-	description: string;
-}[] = [
-	{ id: "none", label: "Aucun", emoji: "🎬", description: "Visuel conceptuel" },
-	{
-		id: "everyman",
-		label: "Homme lambda",
-		emoji: "👤",
-		description: "Personnage moderne",
-	},
-	{
-		id: "skeleton",
-		label: "Squelette",
-		emoji: "💀",
-		description: "Macabre & fun",
-	},
-	{ id: "napoleon", label: "Napoléon", emoji: "👑", description: "Historique" },
-	{ id: "samurai", label: "Samouraï", emoji: "⚔️", description: "Action" },
-	{
-		id: "scientist",
-		label: "Scientifique",
-		emoji: "🔬",
-		description: "Éducatif",
-	},
-	{
-		id: "astronaut",
-		label: "Astronaute",
-		emoji: "🚀",
-		description: "Futuriste",
-	},
-	{ id: "knight", label: "Chevalier", emoji: "🛡️", description: "Médiéval" },
+};
+
+type TemplateOption = {
+	id: VideoTemplate;
+};
+
+type ToneOption = {
+	id: VideoTone;
+	emoji: string;
+};
+
+type VisualStyleOption = {
+	id: VideoVisualStyle;
+	emoji: string;
+};
+
+type AudioModeOption = {
+	id: VideoAudioMode;
+	emoji: string;
+};
+
+export const CHARACTER_OPTIONS: readonly CharacterOption[] = [
+	{ id: "none", emoji: "🎬" },
+	{ id: "everyman", emoji: "👤" },
+	{ id: "skeleton", emoji: "💀" },
+	{ id: "napoleon", emoji: "👑" },
+	{ id: "samurai", emoji: "⚔️" },
+	{ id: "scientist", emoji: "🔬" },
+	{ id: "astronaut", emoji: "🚀" },
+	{ id: "knight", emoji: "🛡️" },
 ];
 
-export const TEMPLATE_META: {
-	id: VideoTemplate;
-	label: string;
-	description: string;
-	example: string;
-}[] = [
-	{
-		id: "educatif",
-		label: "Animation 3D",
-		description: "3D stylisee, formes lisibles, rendu propre et clair",
-		example: "Explication visuelle, monde stylise, vulgarisation moderne",
-	},
-	{
-		id: "cinema",
-		label: "Realiste",
-		description: "Photoréaliste, lumiere dramatique, rendu film",
-		example: "Recit immersif, image credible, ambiance premium",
-	},
-	{
-		id: "anime",
-		label: "Illustration 2D",
-		description: "Illustration 2D dynamique, encrage net, rendu stylise",
-		example: "Pop culture, action, affiche illustree, univers gaming",
-	},
-];
+export const TEMPLATE_META: readonly TemplateOption[] = [
+	{ id: "educatif" },
+	{ id: "cinema" },
+	{ id: "anime" },
+] as const;
 
 export const VIDEO_TEMPLATE_STYLES: Record<VideoTemplate, string> = {
 	educatif:
@@ -81,16 +62,6 @@ export const VIDEO_TEMPLATE_STYLES: Record<VideoTemplate, string> = {
 	anime:
 		"dynamic anime illustration, crisp linework, cel shading, graphic contrast, expressive poses, clear focal subject, energetic composition",
 };
-
-export const LEGACY_VISUAL_STYLE_OPTIONS: {
-	id: LegacyVideoVisualStyle;
-	label: string;
-}[] = [
-	{ id: "readable", label: "Lisible" },
-	{ id: "cinematic", label: "Cinématique" },
-	{ id: "dream", label: "Reve" },
-	{ id: "surreal", label: "Surrealiste" },
-] as const;
 
 export const VIDEO_VISUAL_STYLE_STYLES: Record<VideoVisualStyle, string> = {
 	none: "instantly readable short-form composition, clean focal hierarchy, grounded visual logic, mobile-first clarity",
@@ -121,109 +92,26 @@ export const VIDEO_VISUAL_STYLE_STYLES: Record<VideoVisualStyle, string> = {
 		"uncanny surrealism, impossible scale, distorted architecture, symbolic imagery, strange but cohesive dream logic",
 };
 
-export const VIDEO_STEPS = [
-	"Prompt",
-	"Scenes",
-	"Images",
-	"Videos",
-	"Assemblage",
-] as const;
-
 export const VIDEO_GENERATION_CANCEL_REQUESTED =
 	"__video_generation_cancel_requested__";
 
-export const TONE_OPTIONS: {
-	id: VideoTone;
-	label: string;
-	emoji: string;
-	description: string;
-}[] = [
-	{
-		id: "humor",
-		label: "Humour",
-		emoji: "😂",
-		description: "Absurde, moderne, décalé",
-	},
-	{
-		id: "serious",
-		label: "Sérieux",
-		emoji: "📚",
-		description: "Factuel, historique, sans blague",
-	},
-	{
-		id: "dramatic",
-		label: "Dramatique",
-		emoji: "🔥",
-		description: "Intense, narratif, cinématographique",
-	},
+export const TONE_OPTIONS: readonly ToneOption[] = [
+	{ id: "humor", emoji: "😂" },
+	{ id: "serious", emoji: "📚" },
+	{ id: "dramatic", emoji: "🔥" },
 ];
 
-export const VISUAL_STYLE_OPTIONS: {
-	id: VideoVisualStyle;
-	label: string;
-	emoji: string;
-	description: string;
-}[] = [
-	{
-		id: "none",
-		label: "Aucune",
-		emoji: "✨",
-		description: "Pas de vibe imposee, on suit surtout ton brief",
-	},
-	{
-		id: "what_if",
-		label: "What If",
-		emoji: "🧠",
-		description: "Hypothese virale, divergence claire, hook rapide",
-	},
-	{
-		id: "dreamcore",
-		label: "Dreamcore",
-		emoji: "🌙",
-		description: "Reve nostalgique, lieux vides, douceur etrange",
-	},
-	{
-		id: "liminal",
-		label: "Liminal",
-		emoji: "🚪",
-		description: "Espaces de transition vides, silence, malaise calme",
-	},
-	{
-		id: "weirdcore",
-		label: "Weirdcore",
-		emoji: "🌀",
-		description: "Internet bizarre, signaletique absurde, logique cassee",
-	},
-	{
-		id: "analog_horror",
-		label: "Analog Horror",
-		emoji: "📼",
-		description: "VHS, archive sale, menace implicite, tension",
-	},
-	{
-		id: "archive_vhs",
-		label: "Archive / VHS",
-		emoji: "📺",
-		description: "Document retrouve, bande usee, reportage, preuve",
-	},
-	{
-		id: "ps2",
-		label: "PS2",
-		emoji: "🎮",
-		description: "Nostalgie jeu 2000s, low-poly, brouillard numerique",
-	},
-	{
-		id: "disposable_film",
-		label: "Disposable Film",
-		emoji: "📸",
-		description: "Flash brut, photo vecue, grain, souvenir imparfait",
-	},
-	{
-		id: "editorial",
-		label: "Editorial",
-		emoji: "🧷",
-		description: "Mode, lumiere sculptee, image premium tres composee",
-	},
+export const VISUAL_STYLE_OPTIONS: readonly VisualStyleOption[] = [
+	{ id: "none", emoji: "✨" },
+	{ id: "what_if", emoji: "🧠" },
+	{ id: "dreamcore", emoji: "🌙" },
+	{ id: "liminal", emoji: "🚪" },
+	{ id: "weirdcore", emoji: "🌀" },
+	{ id: "analog_horror", emoji: "📼" },
+	{ id: "archive_vhs", emoji: "📺" },
+	{ id: "ps2", emoji: "🎮" },
+	{ id: "disposable_film", emoji: "📸" },
+	{ id: "editorial", emoji: "🧷" },
 ];
 
 export function getVibeDefaults(
@@ -285,24 +173,9 @@ export function getVibeDefaults(
 	}
 }
 
-export const AUDIO_MODE_OPTIONS: {
-	id: VideoAudioMode;
-	label: string;
-	emoji: string;
-	description: string;
-}[] = [
-	{
-		id: "narration",
-		label: "Narration",
-		emoji: "🎙️",
-		description: "Voix off generee scene par scene",
-	},
-	{
-		id: "none",
-		label: "Sans narration",
-		emoji: "🔇",
-		description: "Pas de voix off, plus adapte aux videos visuelles",
-	},
+export const AUDIO_MODE_OPTIONS: readonly AudioModeOption[] = [
+	{ id: "narration", emoji: "🎙️" },
+	{ id: "none", emoji: "🔇" },
 ];
 
 export const AMBIENCE_TRACKS = [
@@ -398,6 +271,61 @@ export const AMBIENCE_TRACKS = [
 		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/7-weeks-%26-3-days-intro-loop-luigi-version-(slowed)-made-with-Voicemod.mp3",
 	},
 ] as const;
+
+export function getCharacterOptions(language: AppLanguage) {
+	const copy = getVideoUiCopy(language);
+
+	return CHARACTER_OPTIONS.map((option) => ({
+		...option,
+		...copy.videoSetup.characters[option.id],
+	}));
+}
+
+export function getTemplateMeta(language: AppLanguage) {
+	const copy = getVideoUiCopy(language);
+
+	return TEMPLATE_META.map((option) => ({
+		...option,
+		...copy.videoSetup.templates[option.id],
+	}));
+}
+
+export function getToneOptions(language: AppLanguage) {
+	const copy = getVideoUiCopy(language);
+
+	return TONE_OPTIONS.map((option) => ({
+		...option,
+		...copy.videoSetup.tones[option.id],
+	}));
+}
+
+export function getVisualStyleOptions(language: AppLanguage) {
+	const copy = getVideoUiCopy(language);
+
+	return VISUAL_STYLE_OPTIONS.map((option) => ({
+		...option,
+		...copy.videoSetup.visualStyles[normalizeVideoVisualStyle(option.id)],
+	}));
+}
+
+export function getAudioModeOptions(language: AppLanguage) {
+	const copy = getVideoUiCopy(language);
+
+	return AUDIO_MODE_OPTIONS.map((option) => ({
+		...option,
+		...copy.videoSetup.audioModes[option.id],
+	}));
+}
+
+export function getAmbienceTracks(language: AppLanguage) {
+	const copy = getVideoUiCopy(language);
+
+	return AMBIENCE_TRACKS.map((track) => ({
+		...track,
+		description:
+			copy.videoSetup.ambienceDescriptions[track.id] ?? track.description,
+	}));
+}
 
 export function getAmbienceTrackById(trackId: string | null | undefined) {
 	if (!trackId) return null;

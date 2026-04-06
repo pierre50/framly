@@ -1,9 +1,11 @@
 "use client";
 
+import { getVideoUiCopy } from "@framly/shared";
 import type { Video, VideoScene } from "@framly/shared";
 import { Download, Loader2, Plus, RefreshCw, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 import { SceneCard } from "@/components/videos/SceneCard";
 import { VideoStepFooter } from "./VideoStepFooter";
 
@@ -30,6 +32,9 @@ export function FinalVideoStep({
 	onRegenerationEnd,
 	onPreview,
 }: FinalVideoStepProps) {
+	const { language } = useLanguage();
+	const copy = getVideoUiCopy(language);
+
 	return (
 		<>
 			{video.finalVideoUrl ? (
@@ -50,7 +55,7 @@ export function FinalVideoStep({
 							onClick={onNewVideo}
 							className="flex-1"
 						>
-							Nouvelle video
+							{copy.finalVideoStep.newVideo}
 						</Button>
 						<a
 							href={video.finalVideoUrl}
@@ -58,21 +63,30 @@ export function FinalVideoStep({
 							target="_blank"
 							rel="noreferrer"
 						>
-							<Button leftIcon={Download}>Telecharger</Button>
+							<Button leftIcon={Download}>{copy.finalVideoStep.download}</Button>
 						</a>
 					</div>
 				</div>
 			) : (
 				<div className="flex flex-col items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-8 text-center">
 					<XCircle className="h-8 w-8 text-destructive" />
-					<Typography variant="h3">Assemblage echoue</Typography>
+					<Typography variant="h3">{copy.finalVideoStep.assemblyFailed}</Typography>
 					<Typography color="muted" variant="sm">
-						Les scenes sont generees mais la video finale n'a pas pu etre
-						assemblee.
+						{copy.finalVideoStep.assemblyFailedDescription}
 					</Typography>
+					{video.errorMessage ? (
+						<div className="w-full rounded-xl border border-destructive/20 bg-background/70 p-3 text-left">
+							<Typography
+								variant="sm"
+								className="break-words font-mono text-destructive"
+							>
+								{video.errorMessage}
+							</Typography>
+						</div>
+					) : null}
 					<div className="flex gap-2">
 						<Button variant="outline" leftIcon={Plus} onClick={onNewVideo}>
-							Nouvelle video
+							{copy.finalVideoStep.newVideo}
 						</Button>
 						<Button
 							leftIcon={isRetryingAssembly ? undefined : RefreshCw}
@@ -82,10 +96,10 @@ export function FinalVideoStep({
 							{isRetryingAssembly ? (
 								<>
 									<Loader2 className="mr-2 h-4 w-4 animate-spin" />
-									Assemblage...
+									{copy.finalVideoStep.assembling}
 								</>
 							) : (
-								"Reessayer l'assemblage"
+								copy.finalVideoStep.retryAssembly
 							)}
 						</Button>
 					</div>
@@ -97,7 +111,7 @@ export function FinalVideoStep({
 					<span className="inline-block transition-transform group-open:rotate-90">
 						›
 					</span>
-					Voir les {video.scenes.length} scenes
+					{copy.finalVideoStep.viewScenes(video.scenes.length)}
 				</summary>
 				<div className="mt-3 flex flex-col gap-3">
 					{video.scenes.map((scene: VideoScene, index) => (
@@ -122,7 +136,7 @@ export function FinalVideoStep({
 				onBack={onBack}
 				actions={
 					<Button variant="outline" onClick={onNewVideo}>
-						Nouvelle video
+						{copy.finalVideoStep.newVideo}
 					</Button>
 				}
 			/>

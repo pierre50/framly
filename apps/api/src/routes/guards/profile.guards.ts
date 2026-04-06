@@ -1,6 +1,8 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
+const preferredLanguageSchema = z.enum(["fr", "en"]);
+
 /**
  * Valider et extraire l'utilisateur authentifié
  * Centralisé et réutilisable
@@ -29,15 +31,7 @@ export const updateProfileSchema = z.object({
 		.min(1, "Le nom est requis")
 		.max(50, "Le nom est trop long")
 		.optional(),
-	zipCode: z
-		.string()
-		.regex(/^\d{5}$/, "Code postal invalide (5 chiffres)")
-		.optional(),
-	region: z
-		.string()
-		.min(1, "La région est requise")
-		.max(100, "La région est trop long")
-		.optional(),
+	preferredLanguage: preferredLanguageSchema.optional(),
 });
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

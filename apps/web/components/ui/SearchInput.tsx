@@ -3,6 +3,7 @@
 import { Search, X } from "lucide-react";
 import * as React from "react";
 import { Input } from "@/components/ui/Input";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 
 interface SearchInputProps
@@ -13,6 +14,7 @@ interface SearchInputProps
 
 export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
 	({ className, value, onChange, onClear, ...props }, ref) => {
+		const { copy } = useLanguage();
 		const hasValue = value && value.toString().length > 0;
 
 		const handleClear = () => {
@@ -43,7 +45,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
 						type="button"
 						onClick={handleClear}
 						className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all"
-						aria-label="Effacer la recherche"
+						aria-label={copy.app.ui.searchInput.clear}
 					>
 						<X className="h-4 w-4" />
 					</button>

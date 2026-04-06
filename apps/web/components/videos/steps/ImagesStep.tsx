@@ -1,10 +1,12 @@
 "use client";
 
 import type { VideoScene } from "@framly/shared";
+import { getVideoUiCopy } from "@framly/shared";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { SceneGenerationCard } from "@/components/videos/SceneGenerationCard";
 import { VideoPhaseNotice } from "@/components/videos/VideoPhaseNotice";
+import { useLanguage } from "@/context/LanguageContext";
 import { VideoStepFooter } from "./VideoStepFooter";
 
 interface ImagesStepProps {
@@ -54,6 +56,9 @@ export function ImagesStep({
 	onRegenerationEnd,
 	onPreview,
 }: ImagesStepProps) {
+	const { language } = useLanguage();
+	const copy = getVideoUiCopy(language);
+
 	return (
 		<>
 			<div className="flex flex-col gap-3">
@@ -85,18 +90,18 @@ export function ImagesStep({
 							loading={isGeneratingMissingImages}
 							disabled={isGenerationBusy}
 						>
-							Generer les {missingImagesCount} images manquantes
+							{copy.imagesStep.generateMissing(missingImagesCount)}
 						</Button>
 					}
 				>
 					<Typography variant="sm" color="muted">
-						Lance en un clic toutes les scenes encore sans image.
+						{copy.imagesStep.notice}
 					</Typography>
 				</VideoPhaseNotice>
 			) : allImagesReady && !allScenesErrored ? (
 				<VideoPhaseNotice tone="success">
 					<Typography variant="sm" color="muted">
-						Regenerer seulement les images a corriger puis lance les videos.
+						{copy.imagesStep.readyNotice}
 					</Typography>
 				</VideoPhaseNotice>
 			) : null}
@@ -104,8 +109,7 @@ export function ImagesStep({
 			{allScenesErrored ? (
 				<VideoPhaseNotice tone="danger">
 					<Typography variant="sm" className="text-destructive">
-						Toutes les scenes ont echoue. Corrige un prompt puis relance scene
-						par scene.
+						{copy.imagesStep.errorNotice}
 					</Typography>
 				</VideoPhaseNotice>
 			) : null}
@@ -116,7 +120,7 @@ export function ImagesStep({
 				actions={
 					isReviewMode ? (
 						<Button onClick={onResumeCurrentStep}>
-							Revenir a l'etape en cours
+							{copy.imagesStep.resumeCurrentStep}
 						</Button>
 					) : onCancelGeneration ? (
 						<Button
@@ -124,18 +128,20 @@ export function ImagesStep({
 							onClick={onCancelGeneration}
 							loading={isCancellingGeneration}
 						>
-							Annuler
+							{copy.imagesStep.cancel}
 						</Button>
 					) : undefined
 				}
-				continueLabel="Valider et continuer"
+				continueLabel={isReviewMode ? undefined : copy.imagesStep.continue}
 				continueDisabled={
-					!allImagesReady ||
-					allScenesErrored ||
-					regeneratingCount > 0 ||
-					isGenerationBusy
+					isReviewMode
+						? undefined
+						: !allImagesReady ||
+							allScenesErrored ||
+							regeneratingCount > 0 ||
+							isGenerationBusy
 				}
-				onContinue={onContinue}
+				onContinue={isReviewMode ? undefined : onContinue}
 			/>
 		</>
 	);

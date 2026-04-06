@@ -1,5 +1,8 @@
+"use client";
+
 import { AlertCircle, ImageIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { PdfPreview } from "./PdfPreview";
 import { Typography } from "./Typography";
@@ -12,7 +15,13 @@ interface SecureMediaProps {
 	maxPages?: number;
 }
 
-const ImageGhost = ({ className }: { className?: string }) => (
+const ImageGhost = ({
+	className,
+	label,
+}: {
+	className?: string;
+	label: string;
+}) => (
 	<div
 		className={`${className} flex self-center flex-col items-center justify-center min-h-[inherit] w-full p-4 text-center`}
 	>
@@ -22,7 +31,7 @@ const ImageGhost = ({ className }: { className?: string }) => (
 			</div>
 			<div className="space-y-1">
 				<Typography color="muted" variant="sm">
-					Analyse du média...
+					{label}
 				</Typography>
 			</div>
 		</div>
@@ -36,6 +45,7 @@ export const SecureMedia = ({
 	className,
 	maxPages,
 }: SecureMediaProps) => {
+	const { copy } = useLanguage();
 	const [blobUrl, setBlobUrl] = useState<string>("");
 	const [status, setStatus] = useState<"loading" | "error" | "success">(
 		"loading",
@@ -81,7 +91,7 @@ export const SecureMedia = ({
 					</div>
 					<div className="space-y-1">
 						<Typography color="muted" variant="sm">
-							Impossible de charger le média
+							{copy.app.ui.secureMedia.loadError}
 						</Typography>
 					</div>
 				</div>
@@ -98,13 +108,18 @@ export const SecureMedia = ({
 	}
 
 	if (status === "loading") {
-		return <ImageGhost />;
+		return (
+			<ImageGhost
+				label={copy.app.ui.secureMedia.analyzing}
+				className={className}
+			/>
+		);
 	}
 
 	return (
 		<img
 			src={blobUrl}
-			alt={alt || "Média sécurisé"}
+			alt={alt || copy.app.ui.secureMedia.alt}
 			className={`${className} object-cover`}
 		/>
 	);

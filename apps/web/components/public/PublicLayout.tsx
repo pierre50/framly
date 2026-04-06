@@ -1,7 +1,9 @@
-// components/layouts/PublicLayout.tsx
+"use client";
+
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 import { Typography } from "../ui/Typography";
 
@@ -21,21 +23,27 @@ interface PublicLayoutProps {
 export function PublicLayout({
 	children,
 	showBackButton = true,
-	backButtonText = "Retour au site",
+	backButtonText,
 	backButtonHref = "/",
 	centerContent = true,
 	contentPadding = "md",
 	showFooter = true,
-	footerText = "© 2026 Framly — Sécurisez vos projets.",
+	footerText,
 	className,
 	background = "gradient",
 }: PublicLayoutProps) {
+	const { copy } = useLanguage();
 	const backgroundClass = {
 		default: "bg-background",
 		gradient:
 			"bg-[radial-gradient(circle_at_top_left,hsl(var(--primary)/0.14),transparent_22%),radial-gradient(circle_at_top_right,hsl(var(--brand-strong)/0.12),transparent_20%),linear-gradient(180deg,hsl(var(--background)),hsl(var(--panel)))]",
 		surface: "bg-surface",
 	}[background];
+	const resolvedBackButtonText =
+		backButtonText ?? copy.app.publicLayout.backToSite;
+	const resolvedFooterText =
+		footerText ??
+		`© ${new Date().getFullYear()} Framly. ${copy.footer.copyright}`;
 
 	const paddingClass = {
 		none: "px-0",
@@ -53,7 +61,7 @@ export function PublicLayout({
 				<header className={cn("py-6", paddingClass)}>
 					<Link href={backButtonHref}>
 						<Button leftIcon={ArrowLeft} variant="ghost">
-							{backButtonText}
+							{resolvedBackButtonText}
 						</Button>
 					</Link>
 				</header>
@@ -75,7 +83,7 @@ export function PublicLayout({
 			{showFooter && (
 				<footer className={cn("py-6 text-center", paddingClass)}>
 					<Typography variant="sm" color="muted">
-						{footerText}
+						{resolvedFooterText}
 					</Typography>
 				</footer>
 			)}

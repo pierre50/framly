@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Brand } from "@/components/ui/Brand";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 import { Typography } from "../ui/Typography";
 
@@ -27,33 +28,22 @@ export function Footer({
 	copyright,
 	className,
 }: FooterProps) {
+	const { copy } = useLanguage();
+
 	// Liens par défaut selon le variant
 	const defaultNavigationLinks: Record<
 		"marketing" | "dashboard",
 		FooterLink[]
 	> = {
-		marketing: [
-			{ label: "Fonctionnalités", href: "/#features" },
-			{ label: "Tarifs", href: "/pricing" },
-			{ label: "Contact", href: "/contact" },
-		],
-		dashboard: [
-			{ label: "Dashboard", href: "/dashboard" },
-			{ label: "Paramètres", href: "/settings" },
-			{ label: "Aide", href: "/support" },
-		],
+		marketing: [...copy.footer.navigation.marketing],
+		dashboard: [...copy.footer.navigation.dashboard],
 	};
 
 	// Liens légaux communs - FAQ en premier
-	const defaultLegalLinks: FooterLink[] = [
-		{ label: "FAQ", href: "/faq" },
-		{ label: "Confidentialité", href: "/privacy" },
-		{ label: "CGU / CGV", href: "/terms" },
-		{ label: "Mentions Légales", href: "/mentions" },
-	];
+	const defaultLegalLinks: FooterLink[] = [...copy.footer.legal];
 
 	// Copyright par défaut
-	const defaultCopyright: string = `© ${new Date().getFullYear()} Framly. Tous droits réservés.`;
+	const defaultCopyright: string = `© ${new Date().getFullYear()} Framly. ${copy.footer.copyright}`;
 
 	// Utiliser les props ou les valeurs par défaut
 	const navLinks = navigationLinks || defaultNavigationLinks[variant];
@@ -75,15 +65,17 @@ export function Footer({
 						<Brand />
 						<Typography variant="sm" color="muted" className="max-w-xs">
 							{variant === "marketing"
-								? "Le studio qui transforme une idée en vidéo courte avec scènes, voix off, images et assemblage final."
-								: "Votre espace de création pour générer, suivre et finaliser vos vidéos courtes par IA."}
+								? copy.footer.descriptions.marketing
+								: copy.footer.descriptions.dashboard}
 						</Typography>
 					</div>
 
 					{/* Navigation */}
 					<div className="flex flex-col gap-4">
 						<Typography variant="sm" bold>
-							{variant === "marketing" ? "Produit" : "Navigation"}
+							{variant === "marketing"
+								? copy.footer.titles.marketing
+								: copy.footer.titles.dashboard}
 						</Typography>
 						{navLinks.map((link) => (
 							<Link
@@ -108,7 +100,7 @@ export function Footer({
 					{/* Légal */}
 					<div className="flex flex-col gap-4">
 						<Typography variant="sm" bold>
-							Ressources
+							{copy.footer.titles.resources}
 						</Typography>
 						{legLinks.map((link) => (
 							<Link
@@ -139,7 +131,7 @@ export function Footer({
 
 					{variant === "dashboard" && (
 						<Typography variant="sm" color="muted">
-							Connecté à votre studio vidéo
+							{copy.footer.dashboardStatus}
 						</Typography>
 					)}
 				</div>

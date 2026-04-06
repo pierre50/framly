@@ -1,6 +1,6 @@
 "use client";
 
-import { SUBSCRIPTION_PLANS } from "@framly/shared";
+import { getSubscriptionPlans } from "@framly/shared";
 import { Rocket, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/Dialog";
 import { apiClient } from "@/lib/api-client";
+import { useLanguage } from "@/context/LanguageContext";
 import { Callout } from "../ui/Callout";
 import { IconBox } from "../ui/IconBox";
 import { List } from "../ui/List";
@@ -26,7 +27,8 @@ interface UpgradeModalProps {
 
 export function UpgradeModal({ isOpen, onClose }: UpgradeModalProps) {
 	const [isLoading, setIsLoading] = useState(false);
-	const proPlan = SUBSCRIPTION_PLANS.find((p) => p.id === "pro")!;
+	const { language } = useLanguage();
+	const proPlan = getSubscriptionPlans(language).find((p) => p.id === "pro")!;
 
 	const handleUpgrade = async () => {
 		setIsLoading(true);
@@ -36,7 +38,7 @@ export function UpgradeModal({ isOpen, onClose }: UpgradeModalProps) {
 				isSubscription: true,
 			});
 			if (data.url) window.location.href = data.url;
-		} catch (_) {
+		} catch {
 			toast.error("Erreur lors du lancement du paiement");
 			setIsLoading(false);
 		}
@@ -48,7 +50,7 @@ export function UpgradeModal({ isOpen, onClose }: UpgradeModalProps) {
 				<div className="sr-only">
 					<DialogTitle>Passer au plan Pro Framly</DialogTitle>
 					<DialogDescription>
-						Débloquez l'accès illimité à tous les projets et analyses.
+						Debloquez l&apos;acces a une offre accompagnee pour votre studio.
 					</DialogDescription>
 				</div>
 				<div className="grid grid-cols-1 md:grid-cols-5 h-full">
@@ -62,15 +64,15 @@ export function UpgradeModal({ isOpen, onClose }: UpgradeModalProps) {
 							/>
 							<div className="mb-6">
 								<Typography variant="h1" color="white">
-									Analysez sans limites.
+									Rechargez en credits.
 								</Typography>
 							</div>
 							<List
 								items={[
-									"Projets illimités",
-									"Analyses illimitées par projet",
-									"Fichiers illimités",
-									"Annulez à tout moment",
+									"Packs de credits pour continuer a produire",
+									"Support prioritaire si vous passez sur Pro",
+									"Paiement Stripe securise",
+									"Sans engagement sur les packs",
 								]}
 								variant="check"
 								color="primary"
@@ -83,7 +85,7 @@ export function UpgradeModal({ isOpen, onClose }: UpgradeModalProps) {
 						<div className="mb-6">
 							<Typography variant="h2">Passez au Pro</Typography>
 							<Typography variant="p">
-								Débloquez tous les projets et analyses en un clic.
+								Activez l&apos;accompagnement studio si vous produisez en volume.
 							</Typography>
 						</div>
 

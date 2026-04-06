@@ -1,4 +1,8 @@
+"use client";
+
+import { getVideoUiCopy } from "@framly/shared";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 
 interface StepperProps {
@@ -7,6 +11,8 @@ interface StepperProps {
 }
 
 export function Stepper({ steps, activeIndex }: StepperProps) {
+	const { language } = useLanguage();
+	const copy = getVideoUiCopy(language);
 	const lastCompletedIndex = Math.min(activeIndex - 1, steps.length - 1);
 	const currentIndex = Math.min(activeIndex, steps.length - 1);
 	const allStepsCompleted = activeIndex >= steps.length;
@@ -19,10 +25,10 @@ export function Stepper({ steps, activeIndex }: StepperProps) {
 					const isActive = !allStepsCompleted && i === currentIndex;
 					const isUpcoming = !isDone && !isActive;
 					const status = isDone
-						? "Complété"
+						? copy.stepper.completed
 						: isActive
-							? "En cours"
-							: "À venir";
+							? copy.stepper.current
+							: copy.stepper.upcoming;
 
 					return (
 						<div

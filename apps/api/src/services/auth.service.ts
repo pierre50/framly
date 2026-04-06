@@ -133,12 +133,8 @@ export class AuthService {
 		password: string;
 		firstName: string;
 		lastName: string;
-		country?: string;
-		region?: string;
-		zipCode?: string;
 	}) {
-		const { email, password, firstName, lastName, country, region, zipCode } =
-			payload;
+		const { email, password, firstName, lastName } = payload;
 
 		const { data: authData, error: authError } =
 			await this.fastify.supabaseAuth.auth.signUp({
@@ -192,9 +188,6 @@ export class AuthService {
 						id: authData.user.id,
 						first_name: firstName,
 						last_name: lastName,
-						country,
-						region,
-						zip_code: zipCode,
 						updated_at: new Date().toISOString(),
 					},
 					{ onConflict: "id" },

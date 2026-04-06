@@ -1,3 +1,6 @@
+import type { AppLanguage } from "../i18n/web.js";
+import { getWebCopy } from "../i18n/web.js";
+
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 export const ALLOWED_MIME_TYPES = [
 	"application/pdf",
@@ -33,35 +36,6 @@ export const PASSWORD_RULES = {
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Validation Error Messages
- */
-export const VALIDATION_MESSAGES = {
-	password: {
-		minLength: `Minimum ${PASSWORD_MIN_LENGTH} caractères requis`,
-		uppercase: "Au moins 1 majuscule requise",
-		lowercase: "Au moins 1 minuscule requise",
-		number: "Au moins 1 chiffre requis",
-	},
-	email: {
-		invalid: "Email invalide",
-		required: "Email requis",
-		alias: "Les alias email (avec +) ne sont pas acceptés.",
-	},
-	firstName: {
-		required: "Prénom requis",
-	},
-	lastName: {
-		required: "Nom requis",
-	},
-	region: {
-		required: "Région requise",
-	},
-	zipCode: {
-		required: "Code postal requis",
-	},
-};
-
-/**
  * Type definitions
  */
 export interface SignUpInput {
@@ -69,10 +43,9 @@ export interface SignUpInput {
 	password: string;
 	firstName: string;
 	lastName: string;
-	country?: string;
-	region: string;
-	zipCode: string;
 }
+
+export interface InitialSignupValues {}
 
 export interface SignInInput {
 	email: string;
@@ -96,6 +69,10 @@ export interface PasswordValidationResult {
 	hasUppercase: boolean;
 	hasLowercase: boolean;
 	hasNumber: boolean;
+}
+
+export function getValidationMessages(language: AppLanguage) {
+	return getWebCopy(language).auth.validation;
 }
 
 export const validatePasswordFrontend = (

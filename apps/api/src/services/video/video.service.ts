@@ -16,6 +16,7 @@ import type {
 import {
 	getAmbienceTrackById,
 	normalizeVideoVisualStyle,
+	VIDEO_PROJECT_CREDIT_COST,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
@@ -132,6 +133,19 @@ export class VideoService {
 		const track = getAmbienceTrackById(trackId);
 		if (!track) throw new Error("Ambiance introuvable");
 		return track.id;
+	}
+
+	private async wasCreditConsumedForVideo(userId: string, videoId: string) {
+		const { data, error } = await this.fastify.supabase
+			.from("credit_transactions")
+			.select("id")
+			.eq("user_id", userId)
+			.eq("video_id", videoId)
+			.eq("reason", "video_generated")
+			.maybeSingle();
+
+		if (error) throw error;
+		return Boolean(data);
 	}
 
 	async getAll(userId: string): Promise<VideoListItem[]> {
@@ -296,7 +310,9 @@ export class VideoService {
 			.single();
 
 		if (profileError || !profile) throw new Error("Profil introuvable");
-		if (profile.credits < 1) throw new Error("insufficient_credits");
+		if (profile.credits < VIDEO_PROJECT_CREDIT_COST) {
+			throw new Error("insufficient_credits");
+		}
 
 		const scenes: VideoScene[] = payload.scenes.map((s) => ({
 			...s,
@@ -344,11 +360,26 @@ export class VideoService {
 		if (error) throw new Error(error.message);
 
 		const video = mapToCamel<Video>(data);
+		const { error: consumeError } = await this.fastify.supabase.rpc(
+			"consume_credit",
+			{
+				p_user_id: userId,
+				p_video_id: video.id,
+			},
+		);
 
-		await this.fastify.supabase.rpc("consume_credit", {
-			p_user_id: userId,
-			p_video_id: video.id,
-		});
+		if (consumeError) {
+			const creditWasConsumed = await this.wasCreditConsumedForVideo(
+				userId,
+				video.id,
+			);
+
+			if (!creditWasConsumed) {
+				await this.fastify.supabase.from("videos").delete().eq("id", video.id);
+			}
+
+			throw new Error(consumeError.message);
+		}
 
 		return video;
 	}

@@ -2,6 +2,7 @@
 
 import {
 	type DecomposedScene,
+	getVideoUiCopy,
 	normalizeVideoVisualStyle,
 	type TargetDurationOption,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
@@ -28,6 +29,7 @@ import {
 	type VideoSetupValues,
 } from "@/components/videos/VideoSetupForm";
 import { VideoStepHeader } from "@/components/videos/VideoStepHeader";
+import { useLanguage } from "@/context/LanguageContext";
 import { useVideoPolling } from "@/hooks/useVideoPolling";
 import { apiClient } from "@/lib/api-client";
 
@@ -74,6 +76,12 @@ function getUnlockedStep(
 	if (video.status === "done") return 5;
 	if (video.status === "assembling") return 4;
 	if (
+		video.status === "error" &&
+		video.scenes.some((scene) => scene.status === "done" && !!scene.videoUrl)
+	) {
+		return 4;
+	}
+	if (
 		video.status === "generating_videos" ||
 		video.status === "videos_ready" ||
 		video.scenes.some(
@@ -115,6 +123,7 @@ function getStepMeta(
 	step: VideoStep,
 	status: VideoStatus,
 	hasNarration: boolean,
+	copy: ReturnType<typeof getVideoUiCopy>,
 	counts: {
 		audioReady: number;
 		imagesReady: number;
@@ -126,52 +135,66 @@ function getStepMeta(
 		case 1:
 			return {
 				activeIndex: 1,
-				title: hasNarration ? "Scenes et voix" : "Scenes",
+				title: hasNarration
+					? copy.page.stepMeta.scenesAndVoices
+					: copy.page.stepMeta.scenesOnly,
 				subtitle: hasNarration
-					? "Valide chaque scene avec sa voix avant de lancer les images."
-					: "Relis les scenes puis lance directement les images.",
+					? copy.page.stepMeta.scenesAndVoicesSubtitle
+					: copy.page.stepMeta.scenesOnlySubtitle,
 			};
 		case 2:
 			return {
 				activeIndex: 2,
 				title:
-					status === "images_ready"
-						? "Images pretes"
+					counts.imagesReady >= counts.total || status === "images_ready"
+						? copy.page.stepMeta.imagesReady
 						: status === "generating_images"
-							? "Generation des images..."
-							: "Preparation des images...",
-				subtitle: `${counts.imagesReady}/${counts.total} images generees`,
+							? copy.page.stepMeta.generatingImages
+							: copy.page.stepMeta.preparingImages,
+				subtitle: copy.page.stepMeta.imagesGenerated(
+					counts.imagesReady,
+					counts.total,
+				),
 			};
 		case 3:
 			return {
 				activeIndex: 3,
 				title:
-					status === "videos_ready"
-						? "Videos pretes"
-						: "Generation des videos...",
-				subtitle: `${counts.videosReady}/${counts.total} videos pretes`,
+					counts.videosReady >= counts.total || status === "videos_ready"
+						? copy.page.stepMeta.videosReady
+						: copy.page.stepMeta.generatingVideos,
+				subtitle: copy.page.stepMeta.videosGenerated(
+					counts.videosReady,
+					counts.total,
+				),
 			};
 		case 4:
 			return {
 				activeIndex: 4,
 				title:
-					status === "done" ? "Assemblage termine" : "Assemblage en cours...",
+					status === "done"
+						? copy.page.stepMeta.assemblyDone
+						: status === "error"
+							? copy.page.stepMeta.assemblyFailed
+							: copy.page.stepMeta.assemblyInProgress,
 				subtitle:
 					status === "done"
-						? "La video finale est disponible."
-						: "On assemble tes scenes en une video finale.",
+						? copy.page.stepMeta.finalVideoAvailable
+						: status === "error"
+							? copy.page.stepMeta.assemblyFailedSubtitle
+							: copy.page.stepMeta.assemblingScenes,
 			};
 		case 5:
 			return {
 				activeIndex: 5,
-				title: "Video prete",
+				title: copy.page.stepMeta.videoReady,
 				subtitle: undefined,
 			};
 	}
 
 	return {
 		activeIndex: 1,
-		title: "Scenes et voix",
+		title: copy.page.stepMeta.scenesAndVoices,
 		subtitle: undefined,
 	};
 }
@@ -183,6 +206,8 @@ export default function VideoPage({
 }) {
 	const { id } = use(params);
 	const router = useRouter();
+	const { language } = useLanguage();
+	const copy = getVideoUiCopy(language);
 	const { video, error, triggerPoll } = useVideoPolling(id);
 	const { decomposeScenes, isDecomposing } = useDecomposeScenes();
 	const [isGeneratingAllAudio, setIsGeneratingAllAudio] = useState(false);
@@ -224,6 +249,7 @@ export default function VideoPage({
 	const hydratedStepVideoIdRef = useRef<string | null>(null);
 	const persistedLastVisitedStepRef = useRef<VideoLastVisitedStep | null>(null);
 	const skipNextStepPersistRef = useRef(false);
+	const shouldAutoOpenFinalStepRef = useRef(false);
 
 	useEffect(() => {
 		if (
@@ -257,13 +283,23 @@ export default function VideoPage({
 	}, [video]);
 
 	useEffect(() => {
-		if (video?.status === "assembling" || video?.status === "done") {
-			setIsStartingAssembly(false);
+		if (!video) return;
+		if (video.status === "assembling") return;
+		if (video.status === "error") {
+			shouldAutoOpenFinalStepRef.current = false;
 		}
-	}, [video?.status]);
+		setIsStartingAssembly(false);
+		setIsRetryingAssembly(false);
+	}, [video]);
 
 	useEffect(() => {
-		if (displayStep === 4 && video?.status === "done" && video.finalVideoUrl) {
+		if (
+			displayStep === 4 &&
+			shouldAutoOpenFinalStepRef.current &&
+			video?.status === "done" &&
+			video.finalVideoUrl
+		) {
+			shouldAutoOpenFinalStepRef.current = false;
 			setDisplayStep(5);
 		}
 	}, [displayStep, video?.finalVideoUrl, video?.status]);
@@ -369,10 +405,6 @@ export default function VideoPage({
 		setPreview({ url, type, label });
 	}
 
-	function handleRetry() {
-		setDisplayStep(0);
-	}
-
 	function updatePendingScene(index: number, updated: DecomposedScene) {
 		setPendingScenes(
 			(previousScenes) =>
@@ -403,7 +435,7 @@ export default function VideoPage({
 				next.delete(scene.id);
 				return next;
 			});
-			toast.error("Impossible de generer cette voix.");
+			toast.error(copy.page.toasts.generateVoiceError);
 		}
 	}
 
@@ -441,7 +473,7 @@ export default function VideoPage({
 				for (const scene of scenesWithoutAudio) next.delete(scene.id);
 				return next;
 			});
-			toast.error("Impossible de generer les voix manquantes.");
+			toast.error(copy.page.toasts.generateMissingVoicesError);
 		} finally {
 			// L'etat global reste actif jusqu'au retour du polling sur les scenes ciblees.
 		}
@@ -513,14 +545,14 @@ export default function VideoPage({
 				}
 			}
 		} catch {
-			toast.error("Impossible de generer toutes les images manquantes.");
+			toast.error(copy.page.toasts.generateMissingImagesError);
 		} finally {
 			const wasCancelled = imageBatchCancelRequestedRef.current;
 			imageBatchCancelRequestedRef.current = false;
 			setIsGeneratingMissingImages(false);
 			if (wasCancelled) {
 				setOptimisticImageGeneratingIndexes(new Set());
-				toast.success("Generation des images annulee apres la scene en cours.");
+				toast.success(copy.page.toasts.cancelImagesSuccess);
 			}
 		}
 	}
@@ -553,14 +585,14 @@ export default function VideoPage({
 				}
 			}
 		} catch {
-			toast.error("Impossible de generer toutes les videos manquantes.");
+			toast.error(copy.page.toasts.generateMissingVideosError);
 		} finally {
 			const wasCancelled = videoBatchCancelRequestedRef.current;
 			videoBatchCancelRequestedRef.current = false;
 			setIsGeneratingMissingVideos(false);
 			if (wasCancelled) {
 				setOptimisticVideoGeneratingIndexes(new Set());
-				toast.success("Generation des videos annulee apres la scene en cours.");
+				toast.success(copy.page.toasts.cancelVideosSuccess);
 			}
 		}
 	}
@@ -569,33 +601,37 @@ export default function VideoPage({
 		setIsCancellingGeneration(true);
 		try {
 			await apiClient.post(`/videos/${id}/cancel-generation`, {});
-			toast.success("Annulation demandee. On stoppe la generation proprement.");
+			toast.success(copy.page.toasts.cancelGenerationSuccess);
 			triggerPoll();
 		} catch {
-			toast.error("Impossible d'annuler la generation.");
+			toast.error(copy.page.toasts.cancelGenerationError);
 		} finally {
 			setIsCancellingGeneration(false);
 		}
 	}
 
 	async function handleAssemble() {
+		shouldAutoOpenFinalStepRef.current = true;
 		setIsStartingAssembly(true);
 		try {
 			await apiClient.post(`/videos/${id}/assemble`, {});
 			triggerPoll();
 		} catch {
-			toast.error("Impossible de lancer l'assemblage.");
+			shouldAutoOpenFinalStepRef.current = false;
+			toast.error(copy.page.toasts.startAssemblyError);
 			setIsStartingAssembly(false);
 		}
 	}
 
 	async function handleRetryAssembly() {
+		shouldAutoOpenFinalStepRef.current = true;
 		setIsRetryingAssembly(true);
 		try {
 			await apiClient.post(`/videos/${id}/retry-assembly`, {});
 			triggerPoll();
 		} catch {
-			toast.error("Impossible de relancer l'assemblage.");
+			shouldAutoOpenFinalStepRef.current = false;
+			toast.error(copy.page.toasts.retryAssemblyError);
 			setIsRetryingAssembly(false);
 		}
 	}
@@ -610,12 +646,13 @@ export default function VideoPage({
 	}
 
 	function handleBack() {
-		if (displayStep === 1) {
-			handleRetry();
-			return;
-		}
+		setDisplayStep((currentStep) => {
+			if (currentStep <= 1) {
+				return 0;
+			}
 
-		setDisplayStep((currentStep) => Math.max(1, currentStep - 1) as VideoStep);
+			return Math.max(1, currentStep - 1) as VideoStep;
+		});
 	}
 
 	const editableScenes = video
@@ -657,9 +694,10 @@ export default function VideoPage({
 		setDisplayStep((currentStep) => {
 			if (currentStep === 0) return currentStep;
 			if (currentStep === 4 && isStartingAssembly) return currentStep;
+			if (currentStep === 4 && video?.status === "error") return currentStep;
 			return Math.min(currentStep, unlockedStep) as VideoStep;
 		});
-	}, [isStartingAssembly, unlockedStep]);
+	}, [isStartingAssembly, unlockedStep, video?.status]);
 
 	useEffect(() => {
 		if (!video || hydratedStepVideoIdRef.current !== video.id) {
@@ -689,7 +727,7 @@ export default function VideoPage({
 		return (
 			<div className="flex flex-col items-center justify-center gap-3 py-20">
 				<XCircle className="h-10 w-10 text-destructive" />
-				<Typography variant="h3">Impossible de charger la video</Typography>
+				<Typography variant="h3">{copy.page.loadVideoError}</Typography>
 				<Typography color="muted">{error}</Typography>
 			</div>
 		);
@@ -752,28 +790,32 @@ export default function VideoPage({
 				}));
 	const isAssemblyStageBusy =
 		isStartingAssembly || video.status === "assembling";
-	const stepMeta = getStepMeta(displayStep, video.status, hasNarration, {
-		audioReady,
-		imagesReady,
-		total,
-		videosReady,
-	});
+	const localizedStepMeta = getStepMeta(
+		displayStep,
+		video.status,
+		hasNarration,
+		copy,
+		{
+			audioReady,
+			imagesReady,
+			total,
+			videosReady,
+		},
+	);
+	const currentStepMeta = getStepMeta(
+		unlockedStep,
+		video.status,
+		hasNarration,
+		copy,
+		{
+			audioReady,
+			imagesReady,
+			total,
+			videosReady,
+		},
+	);
 	const isReviewMode = displayStep < unlockedStep;
 	const isPromptReviewMode = displayStep === 0 && lastVisitedStep >= 1;
-	const isImagesStepReadOnly =
-		isReviewMode &&
-		(video.status === "generating_videos" ||
-			video.status === "videos_ready" ||
-			video.status === "assembling" ||
-			video.status === "done" ||
-			video.scenes.some(
-				(scene) => scene.status === "generating_video" || !!scene.videoUrl,
-			));
-	const isVideosStepReadOnly =
-		isReviewMode &&
-		(video.status === "assembling" ||
-			video.status === "done" ||
-			Boolean(video.finalVideoUrl));
 
 	function handleImagePromptChange(index: number, value: string) {
 		setImagePrompts((current) =>
@@ -795,7 +837,7 @@ export default function VideoPage({
 	const isCancellationPending =
 		video.errorMessage === VIDEO_GENERATION_CANCEL_REQUESTED;
 	const videoStatusMessage = isCancellationPending
-		? "Annulation en cours. On termine proprement ce qui est deja parti."
+		? copy.page.cancellationPending
 		: video.errorMessage;
 	const hasQueuedAudioGeneration =
 		video.status === "generating_audio" || audioGeneratingIds.size > 0;
@@ -813,6 +855,14 @@ export default function VideoPage({
 		isGeneratingMissingVideos ||
 		hasQueuedVideoGeneration ||
 		isCancellingGeneration;
+	const showInlineAssemblyErrorCard =
+		(displayStep === 4 && video.status === "error") ||
+		(displayStep === 5 && video.status === "error" && !video.finalVideoUrl);
+	const shouldShowTopErrorBanner =
+		!isReviewMode &&
+		!allScenesErrored &&
+		Boolean(videoStatusMessage) &&
+		!showInlineAssemblyErrorCard;
 
 	switch (displayStep) {
 		case 0:
@@ -830,21 +880,21 @@ export default function VideoPage({
 						subtitleEnabled: video.subtitleEnabled ?? false,
 						ambienceTrackId: video.ambienceTrackId ?? null,
 					}}
-					title="Modifie ton brief"
+					title={copy.page.editBriefTitle}
 					subtitle={
 						isPromptReviewMode
-							? "Voici le brief de depart de ce projet. Tu consultes le prompt initial sans changer l'etape en cours."
-							: "Regenere les scenes sur ce meme projet, sans creer une nouvelle video."
+							? copy.page.editBriefReviewSubtitle
+							: copy.page.editBriefRegenerateSubtitle
 					}
-					submitLabel="Regenerer les scenes"
-					submitLoadingLabel="Generation des scenes..."
+					submitLabel={copy.page.regenerateScenes}
+					submitLoadingLabel={copy.page.regeneratingScenes}
 					isLoading={isDecomposing}
 					isReadOnly={isPromptReviewMode}
 					stepperActiveIndex={isPromptReviewMode ? unlockedStep : 0}
 					secondaryAction={
 						isPromptReviewMode ? (
 							<Button onClick={() => setDisplayStep(unlockedStep)}>
-								Revenir a l'etape en cours
+								{copy.page.returnToCurrentStep}
 							</Button>
 						) : undefined
 					}
@@ -858,8 +908,8 @@ export default function VideoPage({
 					scenes={editableScenes}
 					hasNarration={hasNarration}
 					generatingIds={audioGeneratingIds}
-					isEditable={video.status === "pending"}
-					isReviewMode={false}
+					isEditable={video.status === "pending" && !isReviewMode}
+					isReviewMode={isReviewMode}
 					isGeneratingAllAudio={isGeneratingAllAudio}
 					isCancellingGeneration={isCancellingGeneration}
 					missingAudioCount={effectiveMissingPendingAudioCount}
@@ -891,16 +941,16 @@ export default function VideoPage({
 					isGeneratingMissingImages={isGeneratingMissingImages}
 					isGenerationBusy={isImageGenerationBusy}
 					isCancellingGeneration={isCancellingGeneration}
-					isReviewMode={isImagesStepReadOnly}
+					isReviewMode={isReviewMode}
 					regeneratingCount={regeneratingCount}
 					onBack={handleBack}
 					onContinue={() => setDisplayStep(3)}
 					onCancelGeneration={
-						!isImagesStepReadOnly && isGeneratingMissingImages
+						!isReviewMode && isGeneratingMissingImages
 							? () => {
 									imageBatchCancelRequestedRef.current = true;
 								}
-							: !isImagesStepReadOnly && hasQueuedImageGeneration
+							: !isReviewMode && hasQueuedImageGeneration
 								? handleCancelQueuedGeneration
 								: undefined
 					}
@@ -925,18 +975,18 @@ export default function VideoPage({
 					isGeneratingMissingVideos={isGeneratingMissingVideos}
 					isGenerationBusy={isVideoGenerationBusy}
 					isCancellingGeneration={isCancellingGeneration}
-					isReviewMode={isVideosStepReadOnly}
+					isReviewMode={isReviewMode}
 					onBack={handleBack}
 					onContinue={async () => {
 						setDisplayStep(4);
 						await handleAssemble();
 					}}
 					onCancelGeneration={
-						!isVideosStepReadOnly && isGeneratingMissingVideos
+						!isReviewMode && isGeneratingMissingVideos
 							? () => {
 									videoBatchCancelRequestedRef.current = true;
 								}
-							: !isVideosStepReadOnly && hasQueuedVideoGeneration
+							: !isReviewMode && hasQueuedVideoGeneration
 								? handleCancelQueuedGeneration
 								: undefined
 					}
@@ -952,10 +1002,16 @@ export default function VideoPage({
 		case 4:
 			body = (
 				<AssemblyStep
+					hasError={video.status === "error"}
+					errorMessage={video.errorMessage}
 					isBusy={isAssemblyStageBusy}
 					hasFinalVideo={Boolean(video.finalVideoUrl)}
+					isRetryingAssembly={isRetryingAssembly}
+					isReviewMode={isReviewMode}
 					onBack={handleBack}
 					onOpenFinalVideo={() => setDisplayStep(5)}
+					onResumeCurrentStep={() => setDisplayStep(unlockedStep)}
+					onRetryAssembly={handleRetryAssembly}
 				/>
 			);
 			break;
@@ -980,13 +1036,22 @@ export default function VideoPage({
 		<div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10">
 			{displayStep === 0 ? null : (
 				<VideoStepHeader
-					activeIndex={stepMeta.activeIndex}
-					title={stepMeta.title}
-					subtitle={stepMeta.subtitle}
+					activeIndex={
+						isReviewMode
+							? currentStepMeta.activeIndex
+							: localizedStepMeta.activeIndex
+					}
+					title={localizedStepMeta.title}
+					subtitle={localizedStepMeta.subtitle}
+					reviewNotice={
+						isReviewMode
+							? copy.page.reviewModeNotice(currentStepMeta.title)
+							: undefined
+					}
 				/>
 			)}
 
-			{!allScenesErrored && videoStatusMessage ? (
+			{shouldShowTopErrorBanner ? (
 				<div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
 					<Typography variant="sm" className="text-destructive">
 						{videoStatusMessage}

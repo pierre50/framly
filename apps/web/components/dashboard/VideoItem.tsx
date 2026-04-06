@@ -1,6 +1,6 @@
 "use client";
 
-import type { VideoListItem } from "@framly/shared";
+import { type VideoListItem } from "@framly/shared";
 import {
 	BookOpen,
 	CalendarDays,
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import { useVideos } from "@/context/VideosContext";
 import {
 	AlertDialog,
@@ -43,31 +44,6 @@ const TEMPLATE_ICONS = {
 	anime: Sword,
 } as const;
 
-const TEMPLATE_LABELS: Record<VideoListItem["template"], string> = {
-	educatif: "Animation 3D",
-	cinema: "Realiste",
-	anime: "Illustration 2D",
-};
-
-const STATUS_BADGE: Record<
-	VideoListItem["status"],
-	{
-		label: string;
-		variant: "primaryGlass" | "successGlass" | "destructiveGlass" | "outline";
-	}
-> = {
-	pending: { label: "En attente", variant: "outline" },
-	generating_audio: { label: "Voix…", variant: "primaryGlass" },
-	audio_ready: { label: "Voix prêtes", variant: "primaryGlass" },
-	generating_images: { label: "Images…", variant: "primaryGlass" },
-	images_ready: { label: "Images prêtes", variant: "primaryGlass" },
-	generating_videos: { label: "Vidéos…", variant: "primaryGlass" },
-	videos_ready: { label: "Vidéos prêtes", variant: "primaryGlass" },
-	assembling: { label: "Finalisation…", variant: "primaryGlass" },
-	done: { label: "Terminée", variant: "successGlass" },
-	error: { label: "Erreur", variant: "destructiveGlass" },
-};
-
 const IN_PROGRESS_STATUSES: VideoListItem["status"][] = [
 	"generating_audio",
 	"generating_images",
@@ -88,20 +64,77 @@ interface VideoItemProps {
 }
 
 export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
+	const { copy, language } = useLanguage();
 	const router = useRouter();
 	const { deleteVideo } = useVideos();
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const [videoLoaded, setVideoLoaded] = useState(false);
+	const templateLabels: Record<VideoListItem["template"], string> = {
+		educatif: copy.dashboard.videoItem.templateLabels.educatif,
+		cinema: copy.dashboard.videoItem.templateLabels.cinema,
+		anime: copy.dashboard.videoItem.templateLabels.anime,
+	};
+	const statusBadge: Record<
+		VideoListItem["status"],
+		{
+			label: string;
+			variant: "primaryGlass" | "successGlass" | "destructiveGlass" | "outline";
+		}
+	> = {
+		pending: {
+			label: copy.dashboard.videoItem.statusLabels.pending,
+			variant: "outline",
+		},
+		generating_audio: {
+			label: copy.dashboard.videoItem.statusLabels.generating_audio,
+			variant: "primaryGlass",
+		},
+		audio_ready: {
+			label: copy.dashboard.videoItem.statusLabels.audio_ready,
+			variant: "primaryGlass",
+		},
+		generating_images: {
+			label: copy.dashboard.videoItem.statusLabels.generating_images,
+			variant: "primaryGlass",
+		},
+		images_ready: {
+			label: copy.dashboard.videoItem.statusLabels.images_ready,
+			variant: "primaryGlass",
+		},
+		generating_videos: {
+			label: copy.dashboard.videoItem.statusLabels.generating_videos,
+			variant: "primaryGlass",
+		},
+		videos_ready: {
+			label: copy.dashboard.videoItem.statusLabels.videos_ready,
+			variant: "primaryGlass",
+		},
+		assembling: {
+			label: copy.dashboard.videoItem.statusLabels.assembling,
+			variant: "primaryGlass",
+		},
+		done: {
+			label: copy.dashboard.videoItem.statusLabels.done,
+			variant: "successGlass",
+		},
+		error: {
+			label: copy.dashboard.videoItem.statusLabels.error,
+			variant: "destructiveGlass",
+		},
+	};
 
 	const Icon = TEMPLATE_ICONS[project.template];
 	const PlaceholderIcon = PLACEHOLDER_ICONS[project.status] ?? Icon;
-	const badge = STATUS_BADGE[project.status];
+	const badge = statusBadge[project.status];
 	const hasVideo = project.status === "done" && !!project.finalVideoUrl;
-	const createdAt = new Date(project.createdAt).toLocaleDateString("fr-FR", {
+	const createdAt = new Date(project.createdAt).toLocaleDateString(
+		language === "en" ? "en-US" : "fr-FR",
+		{
 		day: "numeric",
 		month: "short",
 		year: "numeric",
-	});
+		},
+	);
 
 	return (
 		<Callout
@@ -173,7 +206,7 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 								color="muted"
 								className="inline-flex items-center rounded-full border border-border/60 bg-background/70 px-2 py-1"
 							>
-								{TEMPLATE_LABELS[project.template]}
+								{templateLabels[project.template]}
 							</Typography>
 						</div>
 						<Typography
@@ -193,7 +226,7 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 							</Typography>
 							{hasVideo && (
 								<Typography variant="xs" color="muted">
-									Preview disponible
+									{copy.dashboard.videoItem.previewAvailable}
 								</Typography>
 							)}
 						</div>
@@ -227,7 +260,7 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 												onSelect={(e) => e.preventDefault()}
 											>
 												<Trash2 className="h-4 w-4 mr-2" />
-												Supprimer
+												{copy.dashboard.videoItem.delete}
 											</DropdownMenuItem>
 										</AlertDialogTrigger>
 									</DropdownMenuContent>
@@ -237,22 +270,23 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 									<AlertDialogHeader>
 										<AlertDialogTitle asChild>
 											<Typography variant="h3" color="error">
-												Supprimer la vidéo ?
+												{copy.dashboard.videoItem.deleteTitle}
 											</Typography>
 										</AlertDialogTitle>
 										<AlertDialogDescription>
-											Cette action est irréversible. La vidéo et tous ses jobs
-											associés seront définitivement supprimés.
+											{copy.dashboard.videoItem.deleteDescription}
 										</AlertDialogDescription>
 									</AlertDialogHeader>
 									<AlertDialogFooter>
-										<AlertDialogCancel>Annuler</AlertDialogCancel>
+										<AlertDialogCancel>
+											{copy.dashboard.videoItem.cancel}
+										</AlertDialogCancel>
 										<AlertDialogAction asChild>
 											<Button
 												variant="destructive"
 												onClick={() => deleteVideo(project.id)}
 											>
-												Supprimer
+												{copy.dashboard.videoItem.delete}
 											</Button>
 										</AlertDialogAction>
 									</AlertDialogFooter>

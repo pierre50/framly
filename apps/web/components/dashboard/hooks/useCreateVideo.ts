@@ -54,7 +54,14 @@ export const useCreateVideo = () => {
 			return newVideo;
 		} catch (error) {
 			console.error("Erreur création vidéo:", error);
-			toast.error("Impossible de lancer la génération.");
+			const message =
+				error instanceof Error ? error.message : "Impossible de lancer la génération.";
+			if (message.toLowerCase().includes("crédits insuffisants")) {
+				toast.error("Credits insuffisants. Redirection vers la page tarifs.");
+				router.push("/settings/pricing");
+			} else {
+				toast.error("Impossible de lancer la génération.");
+			}
 			throw error;
 		} finally {
 			setIsCreating(false);

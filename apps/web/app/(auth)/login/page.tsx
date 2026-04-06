@@ -7,8 +7,10 @@ import { Brand } from "@/components/ui/Brand";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 
 function LoginContent() {
+	const { copy } = useLanguage();
 	const router = useRouter();
 	const searchParams = useSearchParams();
 
@@ -24,8 +26,8 @@ function LoginContent() {
 						{!error && (
 							<Typography variant="p">
 								{mode === "signup"
-									? "Créez votre compte expert en quelques secondes"
-									: "Heureux de vous revoir !"}
+									? copy.auth.loginPage.signupIntro
+									: copy.auth.loginPage.loginIntro}
 							</Typography>
 						)}
 					</div>
@@ -35,12 +37,12 @@ function LoginContent() {
 						<div>
 							<Typography variant="p" className="text-center">
 								{error === "otp_expired"
-									? "Le lien de vérification a expiré. Demandez un nouveau lien."
+									? copy.auth.loginPage.errors.otpExpired
 									: error === "otp_invalid"
-										? "Le lien de vérification est invalide."
+										? copy.auth.loginPage.errors.otpInvalid
 										: error === "no_code"
-											? "Code d'authentification manquant."
-											: `Erreur d'authentification: ${error}`}
+											? copy.auth.loginPage.errors.noCode
+											: `${copy.auth.loginPage.errors.fallbackPrefix} ${error}`}
 							</Typography>
 							{error === "otp_expired" && (
 								<Button
@@ -49,7 +51,7 @@ function LoginContent() {
 									variant="primary"
 									onClick={() => router.push("?mode=login")}
 								>
-									Demander un nouveau lien
+									{copy.auth.loginPage.requestNewLink}
 								</Button>
 							)}
 						</div>
@@ -63,9 +65,11 @@ function LoginContent() {
 }
 
 export default function LoginPage() {
+	const { copy } = useLanguage();
+
 	return (
 		<div className="flex items-center justify-center">
-			<Suspense fallback={<Typography variant="p">Chargement...</Typography>}>
+			<Suspense fallback={<Typography variant="p">{copy.auth.loading}</Typography>}>
 				<LoginContent />
 			</Suspense>
 		</div>

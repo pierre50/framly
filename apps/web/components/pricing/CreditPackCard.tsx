@@ -8,9 +8,14 @@ interface CreditPackCardProps {
 	title: string;
 	credits: number;
 	price: string;
+	description?: string;
+	metaLabel?: string;
 	highlight?: boolean;
 	variant?: "dashboard" | "marketing";
 	isLoading?: boolean;
+	buttonText?: string;
+	disabled?: boolean;
+	highlightLabel?: string;
 	onAction: () => void;
 }
 
@@ -18,9 +23,14 @@ export function CreditPackCard({
 	title,
 	credits,
 	price,
+	description,
+	metaLabel,
 	highlight = false,
 	variant = "dashboard",
 	isLoading = false,
+	buttonText,
+	disabled = false,
+	highlightLabel,
 	onAction,
 }: CreditPackCardProps) {
 	const isMarketing = variant === "marketing";
@@ -28,11 +38,11 @@ export function CreditPackCard({
 	return (
 		<div
 			className={cn(
-				"group flex items-center justify-between p-5 rounded-(--radius) border transition-all duration-300",
+				"group flex items-center justify-between gap-4 rounded-(--radius) border p-5 transition-all duration-300",
 				isMarketing
-					? "bg-white/5 border-white/10 hover:bg-white/10"
-					: "bg-slate-50 border-slate-100 hover:border-primary/20",
-				highlight && "ring-1 ring-primary/30 border-primary/40",
+					? "border-white/10 bg-white/5 hover:bg-white/10"
+					: "border-border bg-surface-2 hover:border-primary/30 hover:bg-surface",
+				highlight && "border-primary/40 ring-1 ring-primary/30",
 			)}
 		>
 			<div className="space-y-1">
@@ -46,8 +56,8 @@ export function CreditPackCard({
 						{title}
 					</p>
 					{highlight && (
-						<span className="text-[9px] bg-primary text-white px-2 py-0.5 rounded-full font-extrabold uppercase tracking-widest">
-							Populaire
+						<span className="rounded-full bg-primary px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-widest text-primary-foreground">
+							{highlightLabel}
 						</span>
 					)}
 				</div>
@@ -57,18 +67,22 @@ export function CreditPackCard({
 						<Check size={12} className="text-primary" strokeWidth={3} />
 					)}
 					<p className={isMarketing ? "text-muted-foreground" : "text-primary"}>
-						{credits} crédits • À vie
+						{metaLabel ?? `${credits} credits`}
 					</p>
 				</div>
+				{description && (
+					<p className="text-sm text-muted-foreground">{description}</p>
+				)}
 			</div>
 
 			<Button
 				onClick={onAction}
 				loading={isLoading}
+				disabled={disabled}
 				variant={highlight || isMarketing ? "primary" : "outline"}
 				className="font-bold min-w-[90px]"
 			>
-				{price}€
+				{buttonText ?? `${price}€`}
 			</Button>
 		</div>
 	);

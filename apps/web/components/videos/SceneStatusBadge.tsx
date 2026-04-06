@@ -1,7 +1,10 @@
+"use client";
+
 import type { SceneStatus } from "@framly/shared";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
-import { sceneStatusBadgeClasses, sceneStatusLabel } from "./videoStyles";
+import { getSceneStatusLabel, sceneStatusBadgeClasses } from "./videoStyles";
 
 function StatusIcon({ status }: { status: SceneStatus }) {
 	if (
@@ -16,6 +19,9 @@ function StatusIcon({ status }: { status: SceneStatus }) {
 }
 
 export function SceneStatusBadge({ status }: { status: SceneStatus }) {
+	const { language } = useLanguage();
+	const labels = getSceneStatusLabel(language);
+
 	return (
 		<span
 			className={cn(
@@ -24,7 +30,7 @@ export function SceneStatusBadge({ status }: { status: SceneStatus }) {
 			)}
 		>
 			<StatusIcon status={status} />
-			{sceneStatusLabel[status]}
+			{labels[status]}
 		</span>
 	);
 }

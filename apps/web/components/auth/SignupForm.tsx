@@ -10,33 +10,33 @@ import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import { useLanguage } from "@/context/LanguageContext";
 import { useUser } from "@/context/UserContext";
 import { apiClient } from "@/lib/api-client";
 import { IdentityFields } from "./IdentifyFields";
-import { LocationFields } from "./LocationFields";
 import { PasswordRequirements } from "./PasswordRequirement";
 
 export function SignUpForm({
-	initialValues,
+	_initialValues,
 }: {
 	initialValues?: InitialSignupValues;
 }) {
+	const { copy } = useLanguage();
 	const { login } = useUser();
 	const [loading, setLoading] = useState(false);
 	const [formData, setFormData] = useState({
 		email: "",
 		password: "",
+		confirmPassword: "",
 		firstName: "",
 		lastName: "",
-		zipCode: initialValues?.zipCode || "",
-		region: "",
 	});
 
 	const passwordValidation = validatePasswordFrontend(formData.password);
 	const passwordError =
 		formData.password.length > 0
 			? !passwordValidation.isValid
-				? "Le mot de passe ne respecte pas tous les critères"
+				? copy.auth.signUpForm.passwordRulesError
 				: null
 			: null;
 
@@ -44,12 +44,16 @@ export function SignUpForm({
 		formData.email.includes("@") &&
 		formData.email.includes(".") &&
 		!formData.email.includes("+");
+	const passwordMismatch =
+		formData.confirmPassword.length > 0 &&
+		formData.password !== formData.confirmPassword;
 
 	const canSubmit =
 		formData.email &&
 		isEmailValid &&
 		passwordValidation.isValid &&
-		formData.region &&
+		formData.confirmPassword &&
+		!passwordMismatch &&
 		formData.firstName &&
 		formData.lastName;
 
@@ -57,16 +61,14 @@ export function SignUpForm({
 		e.preventDefault();
 
 		if (!canSubmit) {
-			toast.error("Veuillez remplir correctement tous les champs.");
+			toast.error(copy.auth.signUpForm.invalidForm);
 			return;
 		}
 
 		setLoading(true);
 		try {
-			const response = await apiClient.post("/auth/signup", {
-				...formData,
-				country: "France",
-			});
+			const { confirmPassword, ...signupPayload } = formData;
+			const response = await apiClient.post("/auth/signup", signupPayload);
 
 			const { session } = response.data;
 
@@ -75,7 +77,9 @@ export function SignUpForm({
 			}
 		} catch (error: unknown) {
 			const msg =
-				error instanceof Error ? error.message : "Erreur lors de l'inscription";
+				error instanceof Error
+					? error.message
+					: copy.auth.signUpForm.signupError;
 			toast.error(msg);
 		} finally {
 			setLoading(false);
@@ -89,14 +93,14 @@ export function SignUpForm({
 		>
 			<IdentityFields formData={formData} setFormData={setFormData} />
 
-			<LocationFields formData={formData} setFormData={setFormData} />
-
 			{/* Email */}
 			<FormField
 				id="email"
-				label="Email"
+				label={copy.auth.signUpForm.email}
 				error={
-					formData.email.length > 5 && !isEmailValid ? "Email invalide" : null
+					formData.email.length > 5 && !isEmailValid
+						? copy.auth.signUpForm.invalidEmail
+						: null
 				}
 			>
 				<Input
@@ -111,7 +115,11 @@ export function SignUpForm({
 			</FormField>
 
 			{/* Password */}
-			<FormField id="password" label="Mot de passe" error={passwordError}>
+			<FormField
+				id="password"
+				label={copy.auth.signUpForm.password}
+				error={passwordError}
+			>
 				<PasswordInput
 					id="password"
 					value={formData.password}
@@ -119,7 +127,7 @@ export function SignUpForm({
 						setFormData({ ...formData, password: e.target.value })
 					}
 					error={!!passwordError}
-					placeholder="Au moins 8 caractères"
+					placeholder={copy.auth.signUpForm.passwordPlaceholder}
 					className="h-9"
 				/>
 
@@ -129,8 +137,27 @@ export function SignUpForm({
 				)}
 			</FormField>
 
+			<FormField
+				id="confirmPassword"
+				label={copy.auth.signUpForm.confirmPassword}
+				error={
+					passwordMismatch ? copy.auth.signUpForm.passwordMismatch : null
+				}
+			>
+				<PasswordInput
+					id="confirmPassword"
+					value={formData.confirmPassword}
+					onChange={(e) =>
+						setFormData({ ...formData, confirmPassword: e.target.value })
+					}
+					error={passwordMismatch}
+					placeholder={copy.auth.signUpForm.confirmPasswordPlaceholder}
+					className="h-9"
+				/>
+			</FormField>
+
 			<Button type="submit" fullWidth loading={loading} disabled={!canSubmit}>
-				Créer mon compte
+				{copy.auth.signUpForm.submit}
 			</Button>
 		</form>
 	);

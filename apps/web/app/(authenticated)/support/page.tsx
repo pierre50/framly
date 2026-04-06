@@ -7,12 +7,13 @@ import { ContactForm } from "@/components/public/ContactForm";
 import { Callout } from "@/components/ui/Callout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 import { useUser } from "@/context/UserContext";
 
 export default function SupportPage() {
 	const { profile } = useUser();
-
-	const planLabel = profile?.planType === "pro" ? "Plan Pro" : "Plan Gratuit";
+	const { copy } = useLanguage();
+	const subjectSuffix = profile?.email ? ` - ${profile.email}` : "";
 
 	return (
 		<div className="space-y-8">
@@ -20,20 +21,20 @@ export default function SupportPage() {
 				<div className="space-y-4">
 					<InfoCard
 						icon={Mail}
-						title="Email"
+						title={copy.support.page.emailTitle}
 						desc={APP_CONFIG.SUPPORT_EMAIL}
 						variant="primary"
 					/>
 					<InfoCard
 						icon={MessageSquare}
-						title="Réponse"
-						desc="24-48h ouvrés"
+						title={copy.support.page.responseTitle}
+						desc={copy.support.page.responseDelay}
 						variant="success"
 					/>
 					<InfoCard
 						icon={HelpCircle}
-						title="FAQ"
-						desc="Consultez nos réponses"
+						title={copy.support.page.faqTitle}
+						desc={copy.support.page.faqDescription}
 						variant="primary"
 						actionLink="/faq"
 					/>
@@ -41,12 +42,12 @@ export default function SupportPage() {
 
 				<Card className="md:col-span-2 ">
 					<CardHeader>
-						<CardTitle>Envoyez-nous un message</CardTitle>
+						<CardTitle>{copy.support.page.formTitle}</CardTitle>
 					</CardHeader>
 					<CardContent>
 						<ContactForm
 							defaultValues={{
-								subject: `Support - ${planLabel}`,
+								subject: `${copy.support.page.defaultSubject}${subjectSuffix}`,
 							}}
 						/>
 					</CardContent>

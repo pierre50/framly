@@ -1,47 +1,45 @@
+"use client";
+
 import { Check, Clapperboard, Mic2, Sparkles } from "lucide-react";
 import { MarketingSection } from "@/components/marketing/MarketingSection";
 import { MarketingTypography } from "@/components/marketing/MarketingTypography";
 import { IconBox } from "@/components/ui/IconBox";
+import { useLanguage } from "@/context/LanguageContext";
 
 export function MarketingFeatures() {
+	const { copy } = useLanguage();
+
 	return (
 		<MarketingSection variant="slate" id="features">
 			<div className="max-w-6xl mx-auto">
 				<div className="text-center mb-16 space-y-4">
 					<MarketingTypography variant="sectionTitle">
-						Ce que Framly produit pour vous
+						{copy.marketing.features.title}
 					</MarketingTypography>
 					<MarketingTypography variant="body" className="max-w-2xl mx-auto">
-						Le studio ne se contente pas de generer un visuel. Il construit un
-						vrai pipeline de creation, scene par scene.
+						{copy.marketing.features.description}
 					</MarketingTypography>
 				</div>
 
 				<div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-					<div className="group rounded-[2rem] border border-border bg-surface/85 p-8 shadow-[0_22px_50px_-30px_rgba(0,0,0,0.75)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/30">
+					<div className="marketing-reveal marketing-delay-1 group rounded-[2rem] border border-white/8 bg-white/[0.03] p-8 shadow-[0_22px_50px_-30px_rgba(0,0,0,0.75)] transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/30">
 						<IconBox
 							icon={Sparkles}
 							size="xl"
 							className="mb-6 bg-brand-soft text-primary ring-4 ring-primary/10"
 						/>
 						<MarketingTypography variant="cardTitle" className="mb-3">
-							Structure narrative
+							{copy.marketing.features.cards[0].title}
 						</MarketingTypography>
 						<MarketingTypography
 							variant="body"
 							className="mb-8 text-base"
 							color="muted"
 						>
-							Le prompt devient un scenario exploitable avec plusieurs scenes,
-							des durees et une narration pensee pour le format court.
+							{copy.marketing.features.cards[0].description}
 						</MarketingTypography>
 						<ul className="space-y-3">
-							{[
-								"3 a 7 scenes structurees",
-								"Prompts visuels par scene",
-								"Voix off preparee automatiquement",
-								"Format adapte au vertical",
-							].map((item) => (
+							{copy.marketing.features.cards[0].items.map((item) => (
 								<li
 									key={item}
 									className="flex items-center gap-3 text-sm font-semibold text-foreground/85"
@@ -55,9 +53,8 @@ export function MarketingFeatures() {
 						</ul>
 					</div>
 
-					<div className="group relative overflow-hidden rounded-[2rem] border border-primary/20 bg-panel text-white shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] md:-translate-y-4 p-8">
-						<div className="absolute top-0 right-0 h-32 w-32 -mr-16 -mt-16 bg-primary/20 blur-[60px]" />
-						<div className="absolute bottom-0 left-0 h-32 w-32 -mb-16 -ml-16 bg-brand-strong/15 blur-[70px]" />
+					<div className="marketing-reveal marketing-delay-2 group relative overflow-hidden rounded-[2rem] border border-primary/24 bg-panel/88 p-8 text-white shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] md:-translate-y-4">
+						<div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
 						<IconBox
 							icon={Mic2}
 							size="xl"
@@ -68,23 +65,17 @@ export function MarketingFeatures() {
 							color="white"
 							className="mb-3"
 						>
-							Generation multimedia
+							{copy.marketing.features.cards[1].title}
 						</MarketingTypography>
 						<MarketingTypography
 							variant="body"
 							color="mutedDark"
 							className="mb-8 text-base"
 						>
-							Framly enchaine la voix, les images puis les clips video pour
-							aboutir a une sortie exploitable.
+							{copy.marketing.features.cards[1].description}
 						</MarketingTypography>
 						<ul className="space-y-3">
-							{[
-								"Voix off par scene",
-								"Images cohérentes avec le style",
-								"Clips video generes automatiquement",
-								"Assemblage final en MP4",
-							].map((item) => (
+							{copy.marketing.features.cards[1].items.map((item) => (
 								<li
 									key={item}
 									className="flex items-center gap-3 text-sm font-semibold text-foreground/85"
@@ -98,30 +89,24 @@ export function MarketingFeatures() {
 						</ul>
 					</div>
 
-					<div className="group rounded-[2rem] border border-border bg-surface/85 p-8 shadow-[0_22px_50px_-30px_rgba(0,0,0,0.75)] transition-all duration-300 hover:-translate-y-1 hover:border-brand-strong/30">
+					<div className="marketing-reveal marketing-delay-3 group rounded-[2rem] border border-white/8 bg-white/[0.03] p-8 shadow-[0_22px_50px_-30px_rgba(0,0,0,0.75)] transition-all duration-300 hover:-translate-y-1.5 hover:border-brand-strong/30">
 						<IconBox
 							icon={Clapperboard}
 							size="xl"
 							className="mb-6 bg-info-soft text-info ring-4 ring-info/10"
 						/>
 						<MarketingTypography variant="cardTitle" className="mb-3">
-							Controle creatif
+							{copy.marketing.features.cards[2].title}
 						</MarketingTypography>
 						<MarketingTypography
 							variant="body"
 							color="muted"
 							className="mb-8 text-base"
 						>
-							Vous gardez la main sur les scenes avant le rendu et suivez chaque
-							phase depuis votre espace.
+							{copy.marketing.features.cards[2].description}
 						</MarketingTypography>
 						<ul className="space-y-3">
-							{[
-								"Choix du template visuel",
-								"Personnage central optionnel",
-								"Edition et regeneration de scenes",
-								"Suivi de progression pas a pas",
-							].map((item) => (
+							{copy.marketing.features.cards[2].items.map((item) => (
 								<li
 									key={item}
 									className="flex items-center gap-3 text-sm font-semibold text-foreground/85"

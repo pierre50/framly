@@ -1,26 +1,26 @@
 import {
+	getValidationMessages,
 	PASSWORD_MIN_LENGTH,
 	PASSWORD_REGEX,
-	VALIDATION_MESSAGES,
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { AuthService } from "@/services/auth.service";
 import { getErrorMessage, getErrorStatusCode } from "@/utils/utils";
 
+const validationMessages = getValidationMessages("fr");
+
 const signUpSchema = z.object({
 	email: z
 		.string()
-		.email(VALIDATION_MESSAGES.email.invalid)
-		.refine((e) => !e.includes("+"), VALIDATION_MESSAGES.email.alias),
+		.email(validationMessages.email.invalid)
+		.refine((e) => !e.includes("+"), validationMessages.email.alias),
 	password: z
 		.string()
-		.min(PASSWORD_MIN_LENGTH, VALIDATION_MESSAGES.password.minLength)
-		.regex(PASSWORD_REGEX, VALIDATION_MESSAGES.password.uppercase),
-	firstName: z.string().min(1, VALIDATION_MESSAGES.firstName.required),
-	lastName: z.string().min(1, VALIDATION_MESSAGES.lastName.required),
-	region: z.string().min(1, VALIDATION_MESSAGES.region.required),
-	zipCode: z.string().min(1, VALIDATION_MESSAGES.zipCode.required),
+		.min(PASSWORD_MIN_LENGTH, validationMessages.password.minLength)
+		.regex(PASSWORD_REGEX, validationMessages.password.regex),
+	firstName: z.string().min(1, validationMessages.firstName.required),
+	lastName: z.string().min(1, validationMessages.lastName.required),
 });
 
 const signInSchema = z.object({

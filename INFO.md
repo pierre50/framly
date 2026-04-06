@@ -13,6 +13,7 @@ Le produit vivant dans le code n'est plus un prototype flou: le coeur video est 
 - generation de clips video
 - assemblage final en MP4
 - polling, reprise du wizard, regeneration scene par scene et annulation des jobs
+- billing centre sur des credits avec recharge Stripe one-shot
 
 `INFO.md` ci-dessous decrit l'etat reel du repo au 2026-04-06.
 
@@ -43,7 +44,7 @@ Le flow principal:
 - piste d'ambiance optionnelle: preset musical choisi avant generation, puis reutilise a l'assemblage final
 - UX ambiance musicale: l'UI montre d'abord `Aucune ambiance` + les suggestions, puis ouvre la bibliotheque complete avec recherche
 - langue: `fr` active, `en` affiche encore "Bientot" dans l'UI
-- sous-titres: toggle stocke en base, mais pas encore de pipeline visible de sous-titrage dans l'assemblage
+- sous-titres: toggle stocke en base et incrustation finale geree par l'assemblage quand l'option est active
 
 ### Parcours video reel dans l'UI
 Le wizard video n'est plus seulement "prompt -> magie noire". Il est semi-guide:
@@ -59,6 +60,7 @@ Important:
 - si `audioMode = none`, l'utilisateur saute de fait la narration et passe directement aux images
 - les etapes aval sont lancees explicitement par l'utilisateur
 - l'app memorise la derniere etape visitee pour reprendre un projet
+- en cas d'echec d'assemblage, l'utilisateur peut maintenant relancer l'assemblage directement depuis l'etape `Assemblage`
 - le setup applique aussi des presets contextuels via la vibe choisie, y compris une ambiance musicale suggeree
 
 ### UX setup actuelle
@@ -71,6 +73,46 @@ Le setup n'est plus un formulaire plat. Il guide deja assez fortement la creatio
 - affichage initial de `Aucune ambiance` + recommandations
 - ouverture de la bibliotheque complete via un CTA dedie
 - recherche locale par nom, description ou tags dans la bibliotheque
+
+### Monetisation actuelle
+Le modele actif est desormais lisible:
+
+- 5 credits sont offerts a l'inscription
+- 5 credits sont consommes a la creation d'un nouveau projet video
+- le dashboard et le sidebar affichent le solde restant
+- la page `settings/pricing` pousse d'abord les packs de credits
+- l'achat Stripe one-shot de packs de credits est cable via checkout + webhook
+- l'abonnement existe encore cote Stripe / profil, mais il est de-emphase dans l'UI car le coeur de valeur actuel reste la recharge a la demande
+
+### Hypothese de cout unitaire
+En lisant les providers reels du repo au 2026-04-06, le cout variable d'une video reste surtout porte par la generation video:
+
+- decomposition texte: `gpt-4o`
+- narration: `tts-1-hd`
+- image: `fal-ai/flux-general`
+- video: `fal-ai/kling-video/v2/master/image-to-video` par defaut
+
+Ordre de grandeur retenu pour une video "standard" de production:
+
+- texte + orchestration: ~0.02 a 0.05 USD
+- narration: ~0.01 a 0.04 USD
+- images: ~0.20 a 0.45 USD selon le nombre de scenes
+- videos: ~4 a 10+ USD selon le nombre de scenes et leur duree
+
+Conclusion produit/pricing:
+
+- 1 video ne peut pas rester a `1 credit` sans sous-pricer tres fortement l'infra
+- le bon compromis actuel est `5 credits = 1 nouveau projet video`
+- `5 credits` gratuits = `1` vraie video test
+- les packs doivent ensuite viser une valeur d'environ `6` a `7.5` EUR par video selon volume
+
+Packs retenus dans le code:
+
+- `20 credits` / `29 EUR` ~= `4` videos
+- `50 credits` / `69 EUR` ~= `10` videos
+- `120 credits` / `149 EUR` ~= `24` videos
+
+Ce pricing reste coherent avec un studio IA encore couteux a produire, tout en gardant un premier test gratuit.
 
 ---
 
@@ -137,6 +179,7 @@ Points notables:
 - la duree totale cible influence le plan des scenes
 - le prompt engineering pousse des narrations concretes, visuelles et compatibles short-form
 - les scenes suivent une progression explicite `hook -> developpement -> payoff` ou un arc atmospherique selon le preset
+- chaque scene est maintenant davantage dirigee comme un beat de reel avec une intention, une energie et une ambiance explicites
 - les prompts image sont pousses vers des keyframes plus productibles: action lisible, details concrets, sujet dominant, ancrage d'epoque ou de lieu si pertinent
 - les prompts video sont volontairement courts et centres sur un seul mouvement filmable avec un beat clair
 
@@ -196,6 +239,8 @@ Le service:
 - remixe uniquement la narration sur chaque scene quand elle existe
 - peut ajouter une piste d'ambiance de fond en boucle sur le rendu final
 - mixe cette ambience sous la narration quand il y a une voix off, ou l'attache seule sinon
+- applique un finishing plus TikTok-ready: re-encodage uniforme, cuts/fades legers selon le preset, mix voix/ambience plus propre
+- peut incruster les sous-titres directement dans la video finale quand `subtitleEnabled` est actif
 - concatene le tout en MP4
 - stocke le rendu final dans Supabase Storage
 
@@ -227,6 +272,11 @@ Le wizard sait:
 - reprendre la derniere etape atteinte
 - borner l'acces aux etapes deblocables
 - persister `lastVisitedStep`
+- ramener de facon fiable l'utilisateur vers l'edition du brief depuis `Scenes and voice`, y compris apres plusieurs clics rapides sur `Back`
+- afficher les etapes precedentes en mode revue sans proposer un faux CTA de validation; en revue, l'UI privilegie `Revenir a l'etape en cours`
+- aligner le titre et les erreurs visibles sur l'etape affichee: un echec d'assemblage ne doit pas faire passer `Videos` pour une generation encore en cours ni polluer les etapes precedentes avec son erreur
+- ne plus auto-renvoyer vers `Video ready` quand l'utilisateur consulte `Assembly` apres une video deja finalisee; l'auto-ouverture de l'etape finale ne doit se produire qu'a la vraie fin d'un assemblage en cours
+- expliciter visuellement le mode consultation dans le header quand l'utilisateur navigue vers une etape precedente, afin de distinguer l'etape affichee de l'etape active reelle du projet
 - basculer automatiquement vers la video finale quand l'assemblage est termine
 
 Implementation:
@@ -335,15 +385,15 @@ Migrations correspondantes:
 
 Le repo est beaucoup plus propre qu'avant, mais il reste du legacy.
 
-### 1. Pricing encore hybride
-Le pricing parle encore de `maxAnalyses` et conserve des noms herites, meme si le wording visible a commence a migrer vers les generations video.
+### 1. Quelques noms pricing restent herites
+Le modele produit visible est maintenant centre sur les credits, mais une partie du code shared conserve encore des noms historiques comme `maxAnalyses` pour des usages legacy ou peu actifs.
 
 Exemples:
 - `packages/shared/src/constants/pricing.ts`
-- `apps/web/app/(authenticated)/settings/pricing/page.tsx`
+- `packages/shared/src/utils/validation.ts`
 
-### 2. Settings profil encore legacy
-La page profil mentionne encore "Ces informations seront utilisees pour vos devis".
+### 2. Profil utilisateur volontairement minimal
+Le profil ne demande plus de localisation legacy. L'ecran `settings` reste centre sur l'identite de base et l'email, ce qui colle mieux au studio video actuel.
 
 Exemple:
 - `apps/web/app/(authenticated)/settings/page.tsx`
@@ -352,11 +402,30 @@ Exemple:
 `packages/shared` reste un package fourre-tout avec types, pricing et constantes diverses melanges.
 
 ### 4. Sous-titres pas encore visibles de bout en bout
-`subtitleEnabled` existe en UI, types et base, mais on ne voit pas encore de rendu de sous-titres dans l'assemblage final.
+`subtitleEnabled` existe en UI, types et base, et l'assemblage peut maintenant incruster les sous-titres dans le rendu final. Le vrai sujet restant est plutot la qualite UX de bout en bout et la validation produit, pas l'absence de pipeline.
 
 ### 5. Quelques zones produit sont en transition
 - `en` est encore bloque cote UI
 - certains composants/settings semblent avoir evolue plus vite que le contexte utilisateur ou certains textes
+- la logique d'abonnement existe encore, mais n'est pas encore le parcours billing principal du studio
+
+### 6. Securite / coherence credits
+Le flux credits est globalement sain, avec backend autoritaire, mais il faut le lire correctement:
+
+- le front n'est pas source de verite sur le solde
+- la creation video revalide les credits cote backend avant insertion
+- la consommation reelle passe par la fonction SQL `consume_credit`
+- le webhook Stripe credite le compte de facon idempotente via `stripe_payment_intent_id`
+
+Point important corrige:
+
+- avant, une video pouvait etre inseree puis echouer au moment de `consume_credit`, laissant un projet cree sans debit confirme
+- le service supprime maintenant la video si le debit ne s'est pas materialise et verifie la presence d'une transaction de credit avant rollback
+
+Limite restante:
+
+- le flux n'est pas encore encapsule dans une seule transaction SQL "create video + consume credits"
+- il est maintenant bien plus robuste, mais pas encore atomique au sens base de donnees
 
 ---
 
@@ -385,5 +454,4 @@ Pour comprendre rapidement l'app:
 
 Pour reperer le legacy restant:
 - `packages/shared/src/constants/pricing.ts`
-- `apps/web/app/(authenticated)/settings/pricing/page.tsx`
 - `apps/web/app/(authenticated)/settings/page.tsx`

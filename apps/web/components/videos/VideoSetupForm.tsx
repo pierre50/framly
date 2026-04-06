@@ -9,17 +9,17 @@ import type {
 	VideoVisualStyle,
 } from "@framly/shared";
 import {
-	AMBIENCE_TRACKS,
-	AUDIO_MODE_OPTIONS,
-	CHARACTER_OPTIONS,
+	getVideoUiCopy,
+	getAmbienceTracks,
+	getAudioModeOptions,
+	getCharacterOptions,
 	getSuggestedAmbienceTrackIds,
+	getTemplateMeta,
+	getToneOptions,
 	getVibeDefaults,
+	getVisualStyleOptions,
 	normalizeVideoVisualStyle,
 	TARGET_DURATION_OPTIONS,
-	TEMPLATE_META,
-	TONE_OPTIONS,
-	VIDEO_STEPS,
-	VISUAL_STYLE_OPTIONS,
 } from "@framly/shared";
 import {
 	BookOpen,
@@ -41,6 +41,7 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { Textarea } from "@/components/ui/Textarea";
 import { ToggleButton } from "@/components/ui/ToggleButton";
 import { Typography } from "@/components/ui/Typography";
+import { useLanguage } from "@/context/LanguageContext";
 import { Stepper } from "@/components/videos/Stepper";
 import { cn } from "@/lib/utils";
 
@@ -51,31 +52,6 @@ const TEMPLATE_ICONS: Record<VideoTemplate, React.ElementType> = {
 	cinema: Clapperboard,
 	anime: Sword,
 };
-
-function getVibePromptPlaceholder(visualStyle: VideoVisualStyle): string {
-	switch (normalizeVideoVisualStyle(visualStyle)) {
-		case "what_if":
-			return "Ex : Et si Paris etait sous l'eau ?";
-		case "dreamcore":
-			return "Ex : Piscine vide, escalier impossible";
-		case "liminal":
-			return "Ex : Couloir d'hotel sans fin";
-		case "weirdcore":
-			return "Ex : Salle de classe avec panneaux absurdes";
-		case "analog_horror":
-			return "Ex : Cassette VHS maudite retrouvee";
-		case "archive_vhs":
-			return "Ex : Video retrouvee dans un vieux centre commercial";
-		case "ps2":
-			return "Ex : Niveau PS2 oublie dans le brouillard";
-		case "disposable_film":
-			return "Ex : Photos flash d'une nuit etrange";
-		case "editorial":
-			return "Ex : Silhouette chic dans une station-service vide";
-		default:
-			return "Ex : Explique pourquoi la chute de Rome a change le monde en 60 secondes...";
-	}
-}
 
 function isVibeSelected(params: {
 	optionId: VideoVisualStyle;
@@ -130,6 +106,14 @@ export function VideoSetupForm({
 	secondaryAction,
 	onSubmit,
 }: VideoSetupFormProps) {
+	const { language: appLanguage } = useLanguage();
+	const copy = getVideoUiCopy(appLanguage);
+	const ambienceTracks = getAmbienceTracks(appLanguage);
+	const audioModeOptions = getAudioModeOptions(appLanguage);
+	const characterOptions = getCharacterOptions(appLanguage);
+	const templateMeta = getTemplateMeta(appLanguage);
+	const toneOptions = getToneOptions(appLanguage);
+	const visualStyleOptions = getVisualStyleOptions(appLanguage);
 	const [prompt, setPrompt] = useState(initialValues.prompt);
 	const [template, setTemplate] = useState<VideoTemplate>(
 		initialValues.template,
@@ -161,9 +145,10 @@ export function VideoSetupForm({
 	const postVibeFieldsRef = useRef<HTMLDivElement | null>(null);
 	const shouldAutoScrollRef = useRef(false);
 	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
-	const promptPlaceholder = getVibePromptPlaceholder(normalizedVisualStyle);
+	const promptPlaceholder =
+		copy.videoSetup.promptPlaceholders[normalizedVisualStyle];
 	const vibeHelperText = requireVibeSelection
-		? 'Choisis une vibe, meme "Aucune", pour afficher la suite des reglages.'
+		? copy.videoSetup.vibeHelperText
 		: null;
 	const revealAnimationClassName =
 		"space-y-8 animate-in fade-in slide-in-from-top-2 duration-300";
@@ -178,10 +163,10 @@ export function VideoSetupForm({
 	const selectedAmbienceTrack =
 		ambienceTrackId === null
 			? null
-			: AMBIENCE_TRACKS.find((track) => track.id === ambienceTrackId) ?? null;
+			: ambienceTracks.find((track) => track.id === ambienceTrackId) ?? null;
 	const ambienceSearch = ambienceSearchTerm.trim().toLowerCase();
 	const filteredAmbienceTracks = showAllAmbienceTracks
-		? AMBIENCE_TRACKS.filter((track) => {
+		? ambienceTracks.filter((track) => {
 				if (!ambienceSearch) return true;
 
 				return (
@@ -191,7 +176,7 @@ export function VideoSetupForm({
 				);
 			})
 		: [];
-	const visibleSuggestedTracks = AMBIENCE_TRACKS.filter((track) =>
+	const visibleSuggestedTracks = ambienceTracks.filter((track) =>
 		suggestedAmbienceTrackIds.has(track.id),
 	);
 	const collapsedAmbienceTracks = selectedAmbienceTrack
@@ -317,7 +302,7 @@ export function VideoSetupForm({
 	return (
 		<div className="flex flex-col gap-8">
 			<div className="flex flex-col gap-2">
-				<Stepper steps={VIDEO_STEPS} activeIndex={stepperActiveIndex} />
+				<Stepper steps={copy.steps} activeIndex={stepperActiveIndex} />
 				<Typography variant="h2">{title}</Typography>
 				<Typography variant="sm" color="muted">
 					{subtitle}
@@ -326,36 +311,41 @@ export function VideoSetupForm({
 
 			<FormField
 				id="visual-style"
-				label="Vibe"
+				label={copy.videoSetup.vibeLabel}
 				action={
 					<Typography variant="sm" color="muted">
-						Ajoute une vibe forte pour guider le rendu et l'ambiance.
+						{copy.videoSetup.vibeHelp}
 					</Typography>
 				}
 			>
-				<div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-					{VISUAL_STYLE_OPTIONS.map((option) => (
-						<ToggleButton
-							key={option.id}
-							selected={isVibeSelected({
-								optionId: option.id,
-								currentVisualStyle: visualStyle,
-								hasSelectedVibe,
-								requireVibeSelection,
-							})}
-							disabled={isReadOnly}
-							onClick={() => handleVibeSelect(option.id)}
-							className="flex min-h-28 flex-col gap-2 p-4 text-left"
-						>
-							<div className="text-xl">{option.emoji}</div>
-							<div className="flex flex-col gap-0.5">
-								<span className="text-sm font-semibold">{option.label}</span>
-								<span className="text-xs leading-snug text-muted-foreground">
-									{option.description}
-								</span>
-							</div>
-						</ToggleButton>
-					))}
+					<div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+					{visualStyleOptions.map((option) => {
+						const optionId = normalizeVideoVisualStyle(option.id);
+						return (
+							<ToggleButton
+								key={option.id}
+								selected={isVibeSelected({
+									optionId,
+									currentVisualStyle: visualStyle,
+									hasSelectedVibe,
+									requireVibeSelection,
+								})}
+								disabled={isReadOnly}
+								onClick={() => handleVibeSelect(optionId)}
+								className="flex min-h-28 flex-col gap-2 p-4 text-left"
+							>
+								<div className="text-xl">{option.emoji}</div>
+								<div className="flex flex-col gap-0.5">
+									<span className="text-sm font-semibold">
+										{option.label}
+									</span>
+									<span className="text-xs leading-snug text-muted-foreground">
+										{option.description}
+									</span>
+								</div>
+							</ToggleButton>
+						);
+					})}
 				</div>
 				{vibeHelperText && !hasSelectedVibe ? (
 					<div className="mt-3 rounded-[calc(var(--radius)+4px)] border border-dashed border-border/70 bg-muted/20 p-3">
@@ -370,7 +360,7 @@ export function VideoSetupForm({
 				<div ref={postVibeFieldsRef} className={revealAnimationClassName}>
 					<FormField
 						id="prompt"
-						label="Ton idee"
+						label={copy.videoSetup.ideaLabel}
 						action={
 							<span className="text-xs text-muted-foreground">
 								{prompt.length}/500
@@ -390,18 +380,18 @@ export function VideoSetupForm({
 
 					<FormField
 						id="ambience-track"
-						label="Ambiance musicale"
+						label={copy.videoSetup.ambienceLabel}
 						action={
 							<Typography variant="sm" color="muted">
-								Optionnelle, choisie avant la generation finale
+								{copy.videoSetup.ambienceOptional}
 							</Typography>
 						}
 					>
 						<div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-[calc(var(--radius)+4px)] border border-dashed border-border/70 bg-muted/20 px-4 py-3">
 							<Typography variant="sm" color="muted">
 								{showAllAmbienceTracks
-									? "Explore toute la bibliotheque ou filtre par humeur, tag ou nom."
-									: "On affiche d'abord les recommandations les plus proches de ta vibe."}
+									? copy.videoSetup.ambienceLibraryHelperExpanded
+									: copy.videoSetup.ambienceLibraryHelperCollapsed}
 							</Typography>
 							<Button
 								type="button"
@@ -418,8 +408,8 @@ export function VideoSetupForm({
 								}}
 							>
 								{showAllAmbienceTracks
-									? "Masquer la bibliotheque"
-									: "Voir toutes les ambiances"}
+									? copy.videoSetup.hideLibrary
+									: copy.videoSetup.showAllAmbiences}
 							</Button>
 						</div>
 
@@ -429,7 +419,7 @@ export function VideoSetupForm({
 									value={ambienceSearchTerm}
 									onChange={(event) => setAmbienceSearchTerm(event.target.value)}
 									onClear={() => setAmbienceSearchTerm("")}
-									placeholder="Rechercher une ambiance, un tag, une humeur..."
+									placeholder={copy.videoSetup.searchAmbience}
 									disabled={isReadOnly}
 								/>
 							</div>
@@ -443,17 +433,21 @@ export function VideoSetupForm({
 								className="flex min-h-28 flex-col items-start justify-between gap-4 p-4 text-left"
 							>
 								<div className="flex flex-col gap-1">
-									<span className="text-sm font-semibold">Aucune ambiance</span>
+									<span className="text-sm font-semibold">
+										{copy.videoSetup.noAmbienceTitle}
+									</span>
 									<span className="text-xs leading-snug text-muted-foreground">
-										Video sans musique de fond pour garder un rendu sec.
+										{copy.videoSetup.noAmbienceDescription}
 									</span>
 								</div>
 								<div className="flex w-full items-center justify-between border-t border-border/60 pt-3">
 									<span className="text-xs text-muted-foreground">
-										Pas de player
+										{copy.videoSetup.noPlayer}
 									</span>
 									<span className="text-sm font-semibold">
-										{ambienceTrackId === null ? "Selectionne" : "Choisir"}
+										{ambienceTrackId === null
+											? copy.videoSetup.selected
+											: copy.videoSetup.choose}
 									</span>
 								</div>
 							</ToggleButton>
@@ -498,12 +492,13 @@ export function VideoSetupForm({
 													</span>
 													{isSuggested ? (
 														<Badge variant="successGlass" size="xs">
-															Suggere
+															{copy.videoSetup.suggested}
 														</Badge>
 													) : null}
 												</div>
 												<span className="text-xs leading-snug text-muted-foreground">
-													{track.description}
+													{copy.videoSetup.ambienceDescriptions[track.id] ??
+														track.description}
 												</span>
 												<div className="flex flex-wrap gap-1 pt-1">
 													{track.tags.slice(0, 4).map((tag) => (
@@ -533,8 +528,8 @@ export function VideoSetupForm({
 												}}
 												aria-label={
 													isPlaying
-														? `Mettre en pause ${track.label}`
-														: `Ecouter ${track.label}`
+														? `${copy.sceneEditor.stopListening} ${track.label}`
+														: `${copy.sceneEditor.listenVoice} ${track.label}`
 												}
 											>
 												{isPlaying ? (
@@ -551,10 +546,14 @@ export function VideoSetupForm({
 											className="flex w-full items-center justify-between rounded-t-none border-x-0 border-b-0 border-t border-border/60 px-4 py-3 text-left"
 										>
 											<span className="text-xs text-muted-foreground">
-												{isPlaying ? "Lecture..." : "Apercu"}
+												{isPlaying
+													? copy.videoSetup.listening
+													: copy.videoSetup.preview}
 											</span>
 											<span className="text-sm font-semibold">
-												{isSelected ? "Selectionne" : "Choisir"}
+												{isSelected
+													? copy.videoSetup.selected
+													: copy.videoSetup.choose}
 											</span>
 										</ToggleButton>
 									</div>
@@ -565,15 +564,14 @@ export function VideoSetupForm({
 						collapsedAmbienceTracks.length === 0 ? (
 							<div className="mt-3 rounded-[calc(var(--radius)+4px)] border border-border/70 bg-muted/20 p-3">
 								<Typography variant="sm" color="muted">
-									Aucune recommandation claire pour l'instant. Ouvre la
-									bibliotheque pour parcourir toutes les ambiances.
+									{copy.videoSetup.noRecommendation}
 								</Typography>
 							</div>
 						) : null}
 						{showAllAmbienceTracks && filteredAmbienceTracks.length === 0 ? (
 							<div className="mt-3 rounded-[calc(var(--radius)+4px)] border border-border/70 bg-muted/20 p-3">
 								<Typography variant="sm" color="muted">
-									Aucune ambiance ne correspond a "{ambienceSearchTerm}".
+									{copy.videoSetup.noSearchResultPrefix} "{ambienceSearchTerm}".
 								</Typography>
 							</div>
 						) : null}
@@ -581,17 +579,17 @@ export function VideoSetupForm({
 
 					<FormField
 						id="template"
-						label="Style d'image"
+						label={copy.videoSetup.imageStyleLabel}
 						action={
 							<Typography variant="sm" color="muted">
-								Change uniquement le rendu visuel global de l'image.
+								{copy.videoSetup.imageStyleHelp}
 							</Typography>
 						}
 					>
-						<div className="grid grid-cols-3 gap-3">
-							{TEMPLATE_META.map((item) => {
-								const Icon = TEMPLATE_ICONS[item.id];
-								return (
+							<div className="grid grid-cols-3 gap-3">
+								{templateMeta.map((item) => {
+									const Icon = TEMPLATE_ICONS[item.id];
+									return (
 									<ToggleButton
 										key={item.id}
 										selected={template === item.id}
@@ -609,16 +607,16 @@ export function VideoSetupForm({
 										>
 											<Icon className="h-4 w-4" />
 										</div>
-										<div className="flex flex-col gap-0.5">
-											<span className="text-sm font-semibold">
-												{item.label}
-											</span>
-											<span className="text-xs leading-snug text-muted-foreground">
-												{item.description}
-											</span>
-											<span className="mt-1 text-xs text-muted-foreground/70">
-												{item.example}
-											</span>
+											<div className="flex flex-col gap-0.5">
+												<span className="text-sm font-semibold">
+													{item.label}
+												</span>
+												<span className="text-xs leading-snug text-muted-foreground">
+													{item.description}
+												</span>
+												<span className="mt-1 text-xs text-muted-foreground/70">
+													{item.example}
+												</span>
 										</div>
 									</ToggleButton>
 								);
@@ -626,93 +624,15 @@ export function VideoSetupForm({
 						</div>
 					</FormField>
 
-					<FormField id="audio-mode" label="Mode audio">
-						<div className="grid grid-cols-2 gap-3">
-							{AUDIO_MODE_OPTIONS.map((option) => (
-								<ToggleButton
-									key={option.id}
-									selected={audioMode === option.id}
-									disabled={isReadOnly}
-									onClick={() => setAudioMode(option.id)}
-									className="flex flex-col gap-2 p-4 text-left"
-								>
-									<div className="text-xl">{option.emoji}</div>
-									<div className="flex flex-col gap-0.5">
-										<span className="text-sm font-semibold">
-											{option.label}
-										</span>
-										<span className="text-xs leading-snug text-muted-foreground">
-											{option.description}
-										</span>
-									</div>
-								</ToggleButton>
-							))}
-						</div>
-					</FormField>
-
-					<FormField id="character" label="Personnage central">
-						<div className="grid grid-cols-4 gap-2">
-							{CHARACTER_OPTIONS.map((option) => (
-								<ToggleButton
-									key={option.id}
-									selected={character === option.id}
-									disabled={isReadOnly}
-									onClick={() => setCharacter(option.id)}
-									className="flex flex-col items-center gap-1.5 p-3 text-center"
-								>
-									<span className="text-xl">{option.emoji}</span>
-									<span className="text-xs font-semibold leading-tight">
-										{option.label}
-									</span>
-									<span className="text-[10px] leading-tight text-muted-foreground">
-										{option.description}
-									</span>
-								</ToggleButton>
-							))}
-						</div>
-					</FormField>
-
-					{audioMode === "narration" ? (
-						<div className="space-y-5 rounded-[calc(var(--radius)+8px)] border border-[hsl(var(--linked-fields-border))] bg-[hsl(var(--linked-fields-bg))] p-4 sm:p-5 animate-in fade-in zoom-in-95 duration-200">
-							<div className="flex flex-col gap-2">
-								<span className="inline-flex w-fit items-center rounded-full border border-[hsl(var(--linked-fields-pill-border))] bg-[hsl(var(--linked-fields-pill-bg))] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[hsl(var(--linked-fields-pill-text))]">
-									Lie a narration
-								</span>
-								<Typography
-									variant="sm"
-									className="text-[hsl(var(--linked-fields-text))]"
-								>
-									Ces champs apparaissent uniquement quand la narration est
-									active.
-								</Typography>
-							</div>
-
-							<FormField id="language" label="Langue de la voix off">
-								<div className="flex gap-2">
-									{(["fr", "en"] as Language[]).map((lang) => {
-										return (
-											<ToggleButton
-												key={lang}
-												selected={language === lang}
-												disabled={isReadOnly}
-												onClick={() => setLanguage(lang)}
-												className="flex h-10 items-center gap-2 px-4 text-sm"
-											>
-												{lang === "fr" ? "🇫🇷 Francais" : "🇬🇧 English"}
-											</ToggleButton>
-										);
-									})}
-								</div>
-							</FormField>
-
-							<FormField id="tone" label="Ton">
-								<div className="grid grid-cols-3 gap-3">
-									{TONE_OPTIONS.map((option) => (
+					<FormField id="audio-mode" label={copy.videoSetup.audioModeLabel}>
+							<div className="grid grid-cols-2 gap-3">
+								{audioModeOptions.map((option) => {
+									return (
 										<ToggleButton
 											key={option.id}
-											selected={tone === option.id}
+											selected={audioMode === option.id}
 											disabled={isReadOnly}
-											onClick={() => setTone(option.id)}
+											onClick={() => setAudioMode(option.id)}
 											className="flex flex-col gap-2 p-4 text-left"
 										>
 											<div className="text-xl">{option.emoji}</div>
@@ -725,16 +645,101 @@ export function VideoSetupForm({
 												</span>
 											</div>
 										</ToggleButton>
-									))}
+									);
+								})}
+						</div>
+					</FormField>
+
+					<FormField id="character" label={copy.videoSetup.characterLabel}>
+							<div className="grid grid-cols-4 gap-2">
+								{characterOptions.map((option) => {
+									return (
+										<ToggleButton
+											key={option.id}
+											selected={character === option.id}
+											disabled={isReadOnly}
+											onClick={() => setCharacter(option.id)}
+											className="flex flex-col items-center gap-1.5 p-3 text-center"
+										>
+											<span className="text-xl">{option.emoji}</span>
+											<span className="text-xs font-semibold leading-tight">
+												{option.label}
+											</span>
+											<span className="text-[10px] leading-tight text-muted-foreground">
+												{option.description}
+											</span>
+										</ToggleButton>
+									);
+								})}
+						</div>
+					</FormField>
+
+					{audioMode === "narration" ? (
+						<div className="space-y-5 rounded-[calc(var(--radius)+8px)] border border-[hsl(var(--linked-fields-border))] bg-[hsl(var(--linked-fields-bg))] p-4 sm:p-5 animate-in fade-in zoom-in-95 duration-200">
+							<div className="flex flex-col gap-2">
+								<span className="inline-flex w-fit items-center rounded-full border border-[hsl(var(--linked-fields-pill-border))] bg-[hsl(var(--linked-fields-pill-bg))] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[hsl(var(--linked-fields-pill-text))]">
+									{copy.videoSetup.narrationSectionBadge}
+								</span>
+								<Typography
+									variant="sm"
+									className="text-[hsl(var(--linked-fields-text))]"
+								>
+									{copy.videoSetup.narrationSectionDescription}
+								</Typography>
+							</div>
+
+							<FormField id="language" label={copy.videoSetup.voiceLanguageLabel}>
+								<div className="flex gap-2">
+									{(["fr", "en"] as Language[]).map((lang) => {
+										return (
+											<ToggleButton
+												key={lang}
+												selected={language === lang}
+												disabled={isReadOnly}
+												onClick={() => setLanguage(lang)}
+												className="flex h-10 items-center gap-2 px-4 text-sm"
+											>
+												{lang === "fr"
+													? `🇫🇷 ${copy.videoSetup.languageOptions.fr}`
+													: `🇬🇧 ${copy.videoSetup.languageOptions.en}`}
+											</ToggleButton>
+										);
+									})}
+								</div>
+							</FormField>
+
+							<FormField id="tone" label={copy.videoSetup.toneLabel}>
+									<div className="grid grid-cols-3 gap-3">
+										{toneOptions.map((option) => {
+											return (
+												<ToggleButton
+													key={option.id}
+													selected={tone === option.id}
+													disabled={isReadOnly}
+													onClick={() => setTone(option.id)}
+													className="flex flex-col gap-2 p-4 text-left"
+												>
+													<div className="text-xl">{option.emoji}</div>
+													<div className="flex flex-col gap-0.5">
+														<span className="text-sm font-semibold">
+															{option.label}
+														</span>
+														<span className="text-xs leading-snug text-muted-foreground">
+															{option.description}
+														</span>
+													</div>
+												</ToggleButton>
+											);
+										})}
 								</div>
 							</FormField>
 
 							<FormField
 								id="subtitles"
-								label="Sous-titres"
+								label={copy.videoSetup.subtitlesLabel}
 								action={
 									<Typography variant="sm" color="muted">
-										Option sauvegardee sur la video
+										{copy.videoSetup.subtitlesSaved}
 									</Typography>
 								}
 							>
@@ -747,9 +752,11 @@ export function VideoSetupForm({
 									>
 										<MessageSquareText className="mt-0.5 h-4 w-4 shrink-0" />
 										<div className="flex flex-col gap-0.5">
-											<span className="text-sm font-semibold">Actives</span>
+											<span className="text-sm font-semibold">
+												{copy.videoSetup.subtitlesEnabled}
+											</span>
 											<span className="text-xs leading-snug text-muted-foreground">
-												Prepare des sous-titres synchronises dans le pipeline.
+												{copy.videoSetup.subtitlesEnabledDescription}
 											</span>
 										</div>
 									</ToggleButton>
@@ -761,9 +768,11 @@ export function VideoSetupForm({
 									>
 										<MessageSquareText className="mt-0.5 h-4 w-4 shrink-0" />
 										<div className="flex flex-col gap-0.5">
-											<span className="text-sm font-semibold">Desactives</span>
+											<span className="text-sm font-semibold">
+												{copy.videoSetup.subtitlesDisabled}
+											</span>
 											<span className="text-xs leading-snug text-muted-foreground">
-												Genere la video sans couche de sous-titres.
+												{copy.videoSetup.subtitlesDisabledDescription}
 											</span>
 										</div>
 									</ToggleButton>
@@ -774,10 +783,10 @@ export function VideoSetupForm({
 
 					<FormField
 						id="target-duration"
-						label="Duree cible"
+						label={copy.videoSetup.targetDurationLabel}
 						action={
 							<Typography variant="sm" color="muted">
-								· pense TikTok/Reels: 15 a 60 secondes
+								{copy.videoSetup.targetDurationHelp}
 							</Typography>
 						}
 					>
@@ -801,7 +810,7 @@ export function VideoSetupForm({
 			<div className="flex items-center justify-between border-t pt-2">
 				<div className="flex items-center gap-1.5 text-sm text-muted-foreground">
 					<Zap className="h-4 w-4 text-warning" />
-					<span>1 credit</span>
+					<span>{copy.videoSetup.creditLabel}</span>
 				</div>
 				<div className="flex items-center gap-2">
 					{secondaryAction}

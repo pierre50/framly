@@ -1,6 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 import { useUser } from "@/context/UserContext";
 import { usePrint } from "@/hooks/usePrint";
 import { cn } from "@/lib/utils";
@@ -19,12 +20,14 @@ interface PrintLayoutProps {
 export const PrintLayout = ({
 	children,
 	headerRight,
-	fileName = "Rapport_Framly",
+	fileName,
 	showDownloadButton = true,
 	className,
 }: PrintLayoutProps) => {
+	const { copy, language } = useLanguage();
 	const { plan } = useUser();
-	const { printRef, handlePrint, debugHTML } = usePrint(fileName);
+	const resolvedFileName = fileName ?? copy.app.ui.printLayout.defaultFileName;
+	const { printRef, handlePrint, debugHTML } = usePrint(resolvedFileName);
 
 	return (
 		<div>
@@ -33,10 +36,13 @@ export const PrintLayout = ({
 					<Brand />
 					<div className="text-right">
 						<Typography color="muted" bold>
-							{headerRight || "Rapport d'Expertise"}
+							{headerRight || copy.app.ui.printLayout.defaultHeader}
 						</Typography>
 						<Typography variant="sm" color="muted">
-							Généré le {new Date().toLocaleDateString("fr-FR")}
+							{copy.app.ui.printLayout.generatedOn}{" "}
+							{new Date().toLocaleDateString(
+								language === "en" ? "en-US" : "fr-FR",
+							)}
 						</Typography>
 					</div>
 				</div>
@@ -45,8 +51,7 @@ export const PrintLayout = ({
 
 				<div className="ds-print-footer print-only hidden w-full mt-12 border-t border-border pt-4">
 					<Typography variant="sm" color="muted" className="text-center block">
-						Framly © 2026 — Analyse de données certifiée. Ce document est une
-						estimation basée sur une analyse IA.
+						{copy.app.ui.printLayout.footerNotice}
 					</Typography>
 				</div>
 			</div>
@@ -59,7 +64,7 @@ export const PrintLayout = ({
 						leftIcon={Download}
 						onClick={() => handlePrint()}
 					>
-						Télécharger au format PDF
+						{copy.app.ui.printLayout.downloadPdf}
 					</Button>
 				</div>
 			)}

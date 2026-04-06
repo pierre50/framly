@@ -41,6 +41,9 @@ interface PlannedScene {
 	order: number;
 	duration: 5 | 7 | 10;
 	goal: string;
+	intent: string;
+	energy: string;
+	ambience: string;
 }
 
 type CanonicalVisualStyle = Exclude<
@@ -52,6 +55,9 @@ interface ParsedPlanScene {
 	order?: number;
 	duration?: number;
 	goal?: string;
+	intent?: string;
+	energy?: string;
+	ambience?: string;
 }
 
 interface ParsedPlanResponse {
@@ -370,6 +376,78 @@ function usesAtmosphericArc(visualStyle: CanonicalVisualStyle): boolean {
 	return !usesNarrativeArc(visualStyle);
 }
 
+function inferSceneIntent(goal: string, order: number, totalScenes: number): string {
+	const normalizedGoal = goal.toLowerCase();
+
+	if (order === 1) return "hook";
+	if (order === totalScenes) return "payoff";
+	if (normalizedGoal.includes("climax")) return "climax";
+	if (normalizedGoal.includes("conclusion")) return "payoff";
+	if (normalizedGoal.includes("setup")) return "setup";
+	if (normalizedGoal.includes("cause")) return "explanation";
+	if (normalizedGoal.includes("escalation")) return "escalation";
+	if (normalizedGoal.includes("distortion")) return "distortion";
+	if (normalizedGoal.includes("release")) return "release";
+	if (normalizedGoal.includes("exploration")) return "exploration";
+	return order < totalScenes / 2 ? "development" : "reveal";
+}
+
+function inferSceneEnergy(
+	visualStyle: CanonicalVisualStyle,
+	goal: string,
+	order: number,
+	totalScenes: number,
+): string {
+	const normalizedGoal = goal.toLowerCase();
+
+	if (usesAtmosphericArc(visualStyle)) {
+		if (order === 1) return "intriguing";
+		if (order === totalScenes) return "lingering";
+		if (normalizedGoal.includes("distortion")) return "unsettling";
+		return "hypnotic";
+	}
+
+	if (order === 1) return "urgent";
+	if (order === totalScenes) return "decisive";
+	if (normalizedGoal.includes("climax")) return "explosive";
+	if (normalizedGoal.includes("escalation")) return "rising";
+	if (normalizedGoal.includes("cause")) return "tense";
+	return "driven";
+}
+
+function inferSceneAmbience(
+	visualStyle: CanonicalVisualStyle,
+	intent: string,
+): string {
+	switch (visualStyle) {
+		case "what_if":
+			return intent === "hook"
+				? "immediate divergence from reality, high-contrast reveal, sharp thumbnail readability"
+				: "alternate-world logic made visible through strong environmental consequences";
+		case "dreamcore":
+			return "soft haze, pastel emptiness, nostalgic stillness, emotionally loaded silence";
+		case "liminal":
+			return "fluorescent quiet, empty transitional architecture, eerie familiarity, suspended time";
+		case "weirdcore":
+			return "broken symbolism, strange signage, uncanny childlike wrongness, coherent visual confusion";
+		case "analog_horror":
+			return "degraded media evidence, surveillance dread, ominous realism, threat barely visible";
+		case "archive_vhs":
+			return "dated documentary texture, recovered footage realism, archival wear, institutional unease";
+		case "ps2":
+			return "foggy retro 3D emptiness, low-poly nostalgia, explorable digital solitude";
+		case "disposable_film":
+			return "flash-lit candid realism, grain, imperfect memory, lived-in spontaneity";
+		case "editorial":
+			return "sculpted light, premium styling, strong silhouette, magazine-grade control";
+		case "none":
+		default:
+			return usesNarrativeArc(visualStyle)
+				? "clear readable tension, grounded realism, strong contrast, decisive visual storytelling"
+				: "readable atmosphere, clean depth, strong subject separation, emotionally coherent mood";
+	}
+}
+
 function resolveScenePlan(
 	visualStyle: CanonicalVisualStyle,
 	targetDurationSeconds?: TargetDurationOption,
@@ -436,16 +514,25 @@ function resolveScenePlan(
 		: atmosphericGoalSets;
 	const goals = goalsByStyle[durations.length] ?? goalsByStyle[4]!;
 
-	return durations.map((duration, index) => ({
-		order: index + 1,
-		duration,
-		goal: goals[index] ?? `Scene ${index + 1}`,
-	}));
+	return durations.map((duration, index) => {
+		const order = index + 1;
+		const goal = goals[index] ?? `Scene ${order}`;
+		const intent = inferSceneIntent(goal, order, durations.length);
+		return {
+			order,
+			duration,
+			goal,
+			intent,
+			energy: inferSceneEnergy(visualStyle, goal, order, durations.length),
+			ambience: inferSceneAmbience(visualStyle, intent),
+		};
+	});
 }
 
 function normalizePlannedScenes(
 	plan: ParsedPlanResponse | null | undefined,
 	fallbackPlan: PlannedScene[],
+	visualStyle: CanonicalVisualStyle,
 	targetDurationSeconds?: TargetDurationOption,
 ): PlannedScene[] {
 	const rawScenes = plan?.scenes;
@@ -466,6 +553,34 @@ function normalizePlannedScenes(
 						: index + 1,
 				duration,
 				goal: scene.goal?.trim() || fallbackPlan[index]?.goal || `Scene ${index + 1}`,
+				intent:
+					scene.intent?.trim() ||
+					fallbackPlan[index]?.intent ||
+					inferSceneIntent(
+						scene.goal?.trim() || `Scene ${index + 1}`,
+						index + 1,
+						rawScenes.length,
+					),
+				energy:
+					scene.energy?.trim() ||
+					fallbackPlan[index]?.energy ||
+					inferSceneEnergy(
+						visualStyle,
+						scene.goal?.trim() || `Scene ${index + 1}`,
+						index + 1,
+						rawScenes.length,
+					),
+				ambience:
+					scene.ambience?.trim() ||
+					fallbackPlan[index]?.ambience ||
+					inferSceneAmbience(
+						visualStyle,
+						inferSceneIntent(
+							scene.goal?.trim() || `Scene ${index + 1}`,
+							index + 1,
+							rawScenes.length,
+						),
+					),
 			};
 		})
 		.filter((scene) => scene.goal.length > 0);
@@ -683,10 +798,20 @@ OUTPUT:
   {
     "sceneCount": number,
     "scenes": [
-      { "order": 1, "duration": 5|7|10, "goal": "..." }
+      {
+        "order": 1,
+        "duration": 5|7|10,
+        "goal": "...",
+        "intent": "hook|setup|explanation|escalation|reveal|climax|payoff|exploration|distortion|release",
+        "energy": "...",
+        "ambience": "..."
+      }
     ]
   }
 - goal must describe what that scene is for, not the full narration
+- intent must describe the editorial function of the scene
+- energy must be short and immediately usable for pacing and camera behavior
+- ambience must describe the scene mood, lighting, texture, and world feeling in one short line
 - Keep goals concise and specific`;
 	const userPrompt = `${durationInstruction}
 
@@ -871,6 +996,7 @@ export async function decomposePrompt({
 	const plannedScenes = normalizePlannedScenes(
 		aiPlan,
 		fallbackPlan,
+		normalizedVisualStyle,
 		targetDurationSeconds,
 	);
 	const resolvedSceneCount = plannedScenes.length;
@@ -878,7 +1004,7 @@ export async function decomposePrompt({
 	const planInstructions = plannedScenes
 		.map(
 			(scene) =>
-				`- Scene ${scene.order}: ${scene.goal}, target duration ${scene.duration}s`,
+				`- Scene ${scene.order}: ${scene.goal}, target duration ${scene.duration}s, intent=${scene.intent}, energy=${scene.energy}, ambience=${scene.ambience}`,
 		)
 		.join("\n");
 	const narrativeStructureInstruction = usesNarrativeArc(normalizedVisualStyle)
@@ -919,6 +1045,8 @@ STEP 1 — NARRATIVE ARC:
 ${planInstructions}
 - Respect the target duration for each scene
 - Early scenes should hook fast, middle scenes should explain or escalate, final scene should land clearly
+- Treat intent, energy, and ambience as mandatory directing constraints, not optional inspiration
+- Keep the same world logic across scenes while letting the intensity progress
 
 ---
 
@@ -957,6 +1085,7 @@ STEP 3 — IMAGE PROMPTS:
 - Never use meta phrases like "main subject", "single decisive visual moment", "easy to read instantly", "vertical 9:16", "keyframe", or "negative space for captions"
 - Make the image instantly readable on a mobile screen
 - Treat each image as a production-ready keyframe for the exact scene beat
+- Make the scene intent, energy, and ambience instantly visible in the frame itself
 - Describe:
   1. the main subject
   2. the visible action
@@ -993,6 +1122,7 @@ ${VIDEO_PROMPT_FEW_SHOT}
 - Prefer one clean motion idea over multiple competing camera instructions
 - Use clear verbs like push in, whip pan, crane down, snap zoom, orbit, reveal, recoil, turn, collapse, enter
 - Make the motion feel physically filmable from the still image
+- The move must reflect the planned intent and energy of the scene
 - Max 24 words
 
 ---

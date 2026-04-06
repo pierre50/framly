@@ -2,22 +2,191 @@ import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import type { VideoVisualStyle } from "@framly/shared";
+import { normalizeVideoVisualStyle } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
+import { execa } from "execa";
 import ffmpegStatic from "ffmpeg-static";
 import ffmpeg from "fluent-ffmpeg";
 import { isFakeMode } from "../../ai/video/fakeMode";
 
 if (ffmpegStatic) ffmpeg.setFfmpegPath(ffmpegStatic);
 
-// ─── Download helper ──────────────────────────────────────────────────────────
+const OUTPUT_WIDTH = 720;
+const OUTPUT_HEIGHT = 1280;
+const OUTPUT_FPS = 24;
+
+interface AssemblyProfile {
+	sceneFadeSeconds: number;
+	subtitleMarginV: number;
+	subtitleFontSize: number;
+	subtitleMaxCharsPerLine: number;
+	ambienceVolumeWithNarration: number;
+	ambienceVolumeWithoutNarration: number;
+}
+
+const DEFAULT_PROFILE: AssemblyProfile = {
+	sceneFadeSeconds: 0.08,
+	subtitleMarginV: 120,
+	subtitleFontSize: 18,
+	subtitleMaxCharsPerLine: 26,
+	ambienceVolumeWithNarration: 0.14,
+	ambienceVolumeWithoutNarration: 0.32,
+};
+
+function buildFfmpegError(
+	stage: string,
+	err: Error,
+	stdout?: string,
+	stderr?: string,
+): Error {
+	const details = [stderr, stdout].find(
+		(value) => typeof value === "string" && value.trim().length > 0,
+	);
+	const message = details?.trim() || err.message || "Erreur ffmpeg inconnue";
+	return new Error(`${stage}: ${message}`);
+}
+
+function getAssemblyProfile(visualStyle?: VideoVisualStyle): AssemblyProfile {
+	switch (normalizeVideoVisualStyle(visualStyle)) {
+		case "dreamcore":
+		case "liminal":
+			return {
+				...DEFAULT_PROFILE,
+				sceneFadeSeconds: 0.18,
+				subtitleMarginV: 132,
+				ambienceVolumeWithNarration: 0.12,
+				ambienceVolumeWithoutNarration: 0.28,
+			};
+		case "analog_horror":
+		case "archive_vhs":
+			return {
+				...DEFAULT_PROFILE,
+				sceneFadeSeconds: 0.04,
+				subtitleFontSize: 17,
+				ambienceVolumeWithNarration: 0.1,
+				ambienceVolumeWithoutNarration: 0.24,
+			};
+		case "disposable_film":
+			return {
+				...DEFAULT_PROFILE,
+				sceneFadeSeconds: 0.06,
+				subtitleMarginV: 114,
+				ambienceVolumeWithNarration: 0.16,
+				ambienceVolumeWithoutNarration: 0.34,
+			};
+		case "editorial":
+			return {
+				...DEFAULT_PROFILE,
+				sceneFadeSeconds: 0.1,
+				subtitleMarginV: 126,
+				subtitleFontSize: 17,
+				ambienceVolumeWithNarration: 0.12,
+				ambienceVolumeWithoutNarration: 0.26,
+			};
+		case "what_if":
+		case "weirdcore":
+		case "ps2":
+		case "none":
+		default:
+			return DEFAULT_PROFILE;
+	}
+}
+
+function escapeFilterPath(filePath: string): string {
+	return filePath
+		.replace(/\\/g, "\\\\")
+		.replace(/:/g, "\\:")
+		.replace(/,/g, "\\,")
+		.replace(/\[/g, "\\[")
+		.replace(/\]/g, "\\]")
+		.replace(/'/g, "\\'");
+}
+
+function formatSrtTimestamp(totalSeconds: number): string {
+	const clamped = Math.max(0, totalSeconds);
+	const hours = Math.floor(clamped / 3600);
+	const minutes = Math.floor((clamped % 3600) / 60);
+	const seconds = Math.floor(clamped % 60);
+	const milliseconds = Math.round((clamped - Math.floor(clamped)) * 1000);
+
+	return [hours, minutes, seconds]
+		.map((value) => String(value).padStart(2, "0"))
+		.join(":")
+		.concat(`,${String(milliseconds).padStart(3, "0")}`);
+}
+
+function wrapSubtitleText(text: string, maxCharsPerLine: number): string {
+	const words = text
+		.replace(/\s+/g, " ")
+		.trim()
+		.split(" ")
+		.filter(Boolean);
+
+	if (words.length === 0) return "";
+
+	const lines: string[] = [];
+	let currentLine = "";
+
+	for (const word of words) {
+		const candidate = currentLine ? `${currentLine} ${word}` : word;
+		if (candidate.length <= maxCharsPerLine || !currentLine) {
+			currentLine = candidate;
+			continue;
+		}
+
+		lines.push(currentLine);
+		currentLine = word;
+
+		if (lines.length === 1) {
+			continue;
+		}
+	}
+
+	if (currentLine) lines.push(currentLine);
+	return lines.slice(0, 2).join("\n");
+}
+
+function buildSrtContent(
+	scenes: AssembleScene[],
+	profile: AssemblyProfile,
+): string {
+	let currentTime = 0;
+
+	return scenes
+		.map((scene, index) => {
+			const content = wrapSubtitleText(
+				scene.narration?.trim() || "",
+				profile.subtitleMaxCharsPerLine,
+			);
+			const sceneDuration = scene.duration;
+			const subtitleDuration = Math.max(
+				1.2,
+				Math.min(
+					sceneDuration - 0.08,
+					(scene.audioDurationSeconds ?? scene.duration) + 0.25,
+				),
+			);
+			const start = currentTime;
+			const end = currentTime + subtitleDuration;
+			currentTime += sceneDuration;
+
+			if (!content) return null;
+
+			return `${index + 1}
+${formatSrtTimestamp(start)} --> ${formatSrtTimestamp(end)}
+${content}
+`;
+		})
+		.filter(Boolean)
+		.join("\n");
+}
 
 async function downloadToTmp(url: string, dest: string): Promise<void> {
 	const res = await fetch(url);
 	if (!res.ok) throw new Error(`Failed to download ${url}: ${res.status}`);
 	await fs.writeFile(dest, Buffer.from(await res.arrayBuffer()));
 }
-
-// ─── Normalize clip (fake mode only) ─────────────────────────────────────────
 
 function normalizeClip(input: string, output: string): Promise<void> {
 	return new Promise((resolve, reject) => {
@@ -27,18 +196,18 @@ function normalizeClip(input: string, output: string): Promise<void> {
 				"-c:v libx264",
 				"-preset ultrafast",
 				"-crf 28",
-				"-vf scale=480:854,fps=24",
+				`-vf scale=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT},fps=${OUTPUT_FPS}`,
 				"-an",
 				"-movflags +faststart",
 			])
 			.output(output)
 			.on("end", () => resolve())
-			.on("error", (err) => reject(err))
+			.on("error", (err, stdout, stderr) =>
+				reject(buildFfmpegError("normalizeClip", err, stdout, stderr)),
+			)
 			.run();
 	});
 }
-
-// ─── Strip source audio ───────────────────────────────────────────────────────
 
 function stripAudioTrack(input: string, output: string): Promise<void> {
 	return new Promise((resolve, reject) => {
@@ -47,20 +216,18 @@ function stripAudioTrack(input: string, output: string): Promise<void> {
 			.outputOptions(["-map 0:v:0", "-c:v copy", "-an", "-movflags +faststart"])
 			.output(output)
 			.on("end", () => resolve())
-			.on("error", (err) => reject(err))
+			.on("error", (err, stdout, stderr) =>
+				reject(buildFfmpegError("stripAudioTrack", err, stdout, stderr)),
+			)
 			.run();
 	});
 }
-
-// ─── Merge narration onto muted video clip ───────────────────────────────────
-// -map : force la piste video du clip et la piste audio de narration
-// -shortest : coupe quand le plus court des deux se termine
-// → l'audio ne déborde jamais sur la scène suivante
 
 function mergeAudioToClip(
 	videoInput: string,
 	audioInput: string,
 	output: string,
+	sceneDuration: number,
 ): Promise<void> {
 	return new Promise((resolve, reject) => {
 		ffmpeg()
@@ -71,53 +238,169 @@ function mergeAudioToClip(
 				"-map 1:a:0",
 				"-c:v copy",
 				"-c:a aac",
-				"-shortest",
+				"-af",
+				`atrim=0:${sceneDuration},apad=pad_dur=${sceneDuration}`,
 				"-movflags +faststart",
 			])
 			.output(output)
 			.on("end", () => resolve())
-			.on("error", (err) => reject(err))
+			.on("error", (err, stdout, stderr) =>
+				reject(buildFfmpegError("mergeAudioToClip", err, stdout, stderr)),
+			)
 			.run();
 	});
 }
 
-// ─── FFmpeg concat ────────────────────────────────────────────────────────────
+function finishSceneClip(params: {
+	input: string;
+	output: string;
+	duration: number;
+	hasAudio: boolean;
+	profile: AssemblyProfile;
+	isFirst: boolean;
+	isLast: boolean;
+}): Promise<void> {
+	const { input, output, duration, hasAudio, profile, isFirst, isLast } = params;
+	const fadeSeconds =
+		duration > profile.sceneFadeSeconds * 2 ? profile.sceneFadeSeconds : 0;
+	const videoFilters = [
+		`scale=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT}:force_original_aspect_ratio=increase`,
+		`crop=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT}`,
+		`fps=${OUTPUT_FPS}`,
+		"format=yuv420p",
+	];
+
+	if (fadeSeconds > 0 && !isFirst) {
+		videoFilters.push(`fade=t=in:st=0:d=${fadeSeconds}`);
+	}
+
+	if (fadeSeconds > 0 && !isLast) {
+		videoFilters.push(
+			`fade=t=out:st=${Math.max(duration - fadeSeconds, 0)}:d=${fadeSeconds}`,
+		);
+	}
+
+	return new Promise((resolve, reject) => {
+		const command = ffmpeg().input(input);
+
+		if (!hasAudio) {
+			command
+				.input("anullsrc=channel_layout=stereo:sample_rate=48000")
+				.inputFormat("lavfi");
+		}
+
+		command
+			.outputOptions([
+				"-map 0:v:0",
+				hasAudio ? "-map 0:a:0" : "-map 1:a:0",
+				"-c:v libx264",
+				"-preset medium",
+				"-crf 22",
+				"-c:a aac",
+				"-b:a 160k",
+				"-ar 48000",
+				"-ac 2",
+				"-vf",
+				videoFilters.join(","),
+				...(hasAudio
+					? ["-af", `apad=pad_dur=${duration}`]
+					: []),
+				"-t",
+				String(duration),
+				"-movflags +faststart",
+			])
+			.output(output)
+			.on("end", () => resolve())
+			.on("error", (err, stdout, stderr) =>
+				reject(buildFfmpegError("finishSceneClip", err, stdout, stderr)),
+			)
+			.run();
+	});
+}
 
 function concatClips(listFile: string, output: string): Promise<void> {
 	return new Promise((resolve, reject) => {
 		ffmpeg()
 			.input(listFile)
 			.inputOptions(["-f concat", "-safe 0"])
-			.outputOptions(["-c copy", "-movflags +faststart"])
+			.outputOptions([
+				"-c:v libx264",
+				"-preset medium",
+				"-crf 22",
+				"-c:a aac",
+				"-b:a 160k",
+				"-ar 48000",
+				"-ac 2",
+				"-movflags +faststart",
+			])
 			.output(output)
 			.on("end", () => resolve())
-			.on("error", (err) => reject(err))
+			.on("error", (err, stdout, stderr) =>
+				reject(buildFfmpegError("concatClips", err, stdout, stderr)),
+			)
 			.run();
 	});
+}
+
+async function hasAudioStream(inputPath: string): Promise<boolean> {
+	if (!ffmpegStatic) {
+		throw new Error("FFmpeg binaire introuvable pour inspecter les streams");
+	}
+
+	const result = await execa(ffmpegStatic, ["-i", inputPath], {
+		reject: false,
+	});
+	const output = `${result.stdout}\n${result.stderr}`;
+
+	return /Stream #\d+:\d+(?:\[[^\]]+\])?(?:\([^)]+\))?: Audio:/i.test(output);
 }
 
 function attachBackgroundAudio(
 	videoInput: string,
 	ambienceInput: string,
 	output: string,
+	profile: AssemblyProfile,
 ): Promise<void> {
 	return new Promise((resolve, reject) => {
 		ffmpeg()
 			.input(videoInput)
 			.input(ambienceInput)
 			.inputOptions(["-stream_loop -1"])
+			.complexFilter(
+				[
+					{
+						filter: "volume",
+						options: profile.ambienceVolumeWithoutNarration,
+						inputs: "1:a",
+						outputs: "bg_volume",
+					},
+					{
+						filter: "lowpass",
+						options: "f=7000",
+						inputs: "bg_volume",
+						outputs: "bg_filtered",
+					},
+					{
+						filter: "loudnorm",
+						options: "I=-19:LRA=10:TP=-2",
+						inputs: "bg_filtered",
+						outputs: "bg",
+					},
+				],
+			)
 			.outputOptions([
 				"-map 0:v:0",
-				"-map 1:a:0",
+				"-map [bg]",
 				"-c:v copy",
 				"-c:a aac",
-				"-filter:a volume=1",
 				"-shortest",
 				"-movflags +faststart",
 			])
 			.output(output)
 			.on("end", () => resolve())
-			.on("error", (err) => reject(err))
+			.on("error", (err, stdout, stderr) =>
+				reject(buildFfmpegError("attachBackgroundAudio", err, stdout, stderr)),
+			)
 			.run();
 	});
 }
@@ -126,17 +409,72 @@ function mixBackgroundAudio(
 	videoInput: string,
 	ambienceInput: string,
 	output: string,
+	profile: AssemblyProfile,
 ): Promise<void> {
 	return new Promise((resolve, reject) => {
 		ffmpeg()
 			.input(videoInput)
 			.input(ambienceInput)
 			.inputOptions(["-stream_loop -1"])
-			.complexFilter([
-				"[0:a]volume=1[voice]",
-				"[1:a]volume=0.22[bg]",
-				"[voice][bg]amix=inputs=2:duration=first:dropout_transition=2:weights=1 1:normalize=0[mix]",
-			])
+			.complexFilter(
+				[
+					{
+						filter: "highpass",
+						options: "f=120",
+						inputs: "0:a",
+						outputs: "voice_highpass",
+					},
+					{
+						filter: "lowpass",
+						options: "f=9000",
+						inputs: "voice_highpass",
+						outputs: "voice_lowpass",
+					},
+					{
+						filter: "acompressor",
+						options: "threshold=-18dB:ratio=2.5:attack=12:release=120",
+						inputs: "voice_lowpass",
+						outputs: "voice",
+					},
+					{
+						filter: "asplit",
+						options: "2",
+						inputs: "voice",
+						outputs: ["voice_duck", "voice_mix"],
+					},
+					{
+						filter: "volume",
+						options: profile.ambienceVolumeWithNarration,
+						inputs: "1:a",
+						outputs: "bg_volume",
+					},
+					{
+						filter: "lowpass",
+						options: "f=6500",
+						inputs: "bg_volume",
+						outputs: "bg",
+					},
+					{
+						filter: "sidechaincompress",
+						options: "threshold=0.03:ratio=12:attack=20:release=250",
+						inputs: ["bg", "voice_duck"],
+						outputs: "ducked",
+					},
+					{
+						filter: "amix",
+						options:
+							"inputs=2:duration=first:dropout_transition=2:weights='1 1':normalize=0",
+						inputs: ["voice_mix", "ducked"],
+						outputs: "mix_pre_norm",
+					},
+					{
+						filter: "loudnorm",
+						options: "I=-16:LRA=9:TP=-1.5",
+						inputs: "mix_pre_norm",
+						outputs: "mix",
+					},
+				],
+			)
 			.outputOptions([
 				"-map 0:v:0",
 				"-map [mix]",
@@ -147,17 +485,57 @@ function mixBackgroundAudio(
 			])
 			.output(output)
 			.on("end", () => resolve())
-			.on("error", (err) => reject(err))
+			.on("error", (err, stdout, stderr) =>
+				reject(buildFfmpegError("mixBackgroundAudio", err, stdout, stderr)),
+			)
 			.run();
 	});
 }
 
-// ─── Main ─────────────────────────────────────────────────────────────────────
+function burnSubtitles(
+	videoInput: string,
+	subtitleFile: string,
+	output: string,
+	profile: AssemblyProfile,
+): Promise<void> {
+	return new Promise((resolve, reject) => {
+		const subtitleFilter = `subtitles='${escapeFilterPath(
+			subtitleFile,
+		)}':force_style='FontName=Arial,FontSize=${profile.subtitleFontSize},PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=0,Alignment=2,MarginV=${profile.subtitleMarginV}'`;
+
+		ffmpeg()
+			.input(videoInput)
+			.outputOptions([
+				"-vf",
+				subtitleFilter,
+				"-c:v libx264",
+				"-preset medium",
+				"-crf 22",
+				"-c:a copy",
+				"-movflags +faststart",
+			])
+			.output(output)
+			.on("end", () => resolve())
+			.on("error", (err, stdout, stderr) =>
+				reject(buildFfmpegError("burnSubtitles", err, stdout, stderr)),
+			)
+			.run();
+	});
+}
 
 export interface AssembleScene {
 	videoUrl: string;
 	audioUrl: string | null;
 	order: number;
+	narration: string;
+	duration: 5 | 7 | 10;
+	audioDurationSeconds?: number | null;
+}
+
+interface AssembleOptions {
+	ambienceUrl?: string | null;
+	subtitleEnabled?: boolean;
+	visualStyle?: VideoVisualStyle;
 }
 
 export async function assembleAndStore(
@@ -165,13 +543,13 @@ export async function assembleAndStore(
 	videoId: string,
 	userId: string,
 	scenes: AssembleScene[],
-	ambienceUrl: string | null = null,
+	options: AssembleOptions = {},
 ): Promise<string> {
 	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), `framly-${videoId}-`));
 	const fakeMode = isFakeMode(fastify.config.FAKE_DATA);
+	const profile = getAssemblyProfile(options.visualStyle);
 
 	try {
-		// 1. Download video clips (parallel)
 		const rawClipPaths = await Promise.all(
 			scenes.map(async (scene, i) => {
 				const dest = path.join(tmpDir, `raw_${i}.mp4`);
@@ -183,14 +561,13 @@ export async function assembleAndStore(
 			}),
 		);
 
-		// 2. Normalize clips in fake mode
 		const normalizedClipPaths = fakeMode
 			? await Promise.all(
-					rawClipPaths.map(async (p, i) => {
+					rawClipPaths.map(async (clipPath, i) => {
 						const normalized = path.join(tmpDir, `norm_${i}.mp4`);
 						fastify.log.info(`🔧 Normalizing clip ${i}...`);
 						const start = Date.now();
-						await normalizeClip(p, normalized);
+						await normalizeClip(clipPath, normalized);
 						fastify.log.info(
 							`✅ Clip ${i} normalized in ${Date.now() - start}ms`,
 						);
@@ -199,7 +576,6 @@ export async function assembleAndStore(
 				)
 			: rawClipPaths;
 
-		// 3. Strip source audio from every clip so only narration remains later
 		const mutedClipPaths = await Promise.all(
 			normalizedClipPaths.map(async (clipPath, i) => {
 				const mutedPath = path.join(tmpDir, `muted_${i}.mp4`);
@@ -213,69 +589,122 @@ export async function assembleAndStore(
 			}),
 		);
 
-		// 4. Download narration files + merge narration onto each muted clip
-		const finalClipPaths = await Promise.all(
+		const mergedClipPaths = await Promise.all(
 			scenes.map(async (scene, i) => {
 				const videoPath = mutedClipPaths[i] as string;
 
 				if (!scene.audioUrl) return videoPath;
 
 				const audioPath = path.join(tmpDir, `audio_${i}.mp3`);
-				const mergedPath = path.join(tmpDir, `scene_${i}.mp4`);
+				const mergedPath = path.join(tmpDir, `merged_${i}.mp4`);
 
 				fastify.log.info(`⬇️  Downloading audio ${i}...`);
 				await downloadToTmp(scene.audioUrl, audioPath);
 
 				fastify.log.info(`🔀 Merging audio onto clip ${i}...`);
 				const start = Date.now();
-				await mergeAudioToClip(videoPath, audioPath, mergedPath);
+				await mergeAudioToClip(videoPath, audioPath, mergedPath, scene.duration);
 				fastify.log.info(`✅ Clip ${i} merged in ${Date.now() - start}ms`);
 
 				return mergedPath;
 			}),
 		);
 
-		// 5. Build concat list file
+		const finishedClipPaths = await Promise.all(
+			mergedClipPaths.map(async (clipPath, i) => {
+				const finishedPath = path.join(tmpDir, `scene_${i}.mp4`);
+				fastify.log.info(`✨ Finishing clip ${i}...`);
+				const start = Date.now();
+				await finishSceneClip({
+					input: clipPath,
+					output: finishedPath,
+					duration: scenes[i]!.duration,
+					hasAudio: Boolean(scenes[i]!.audioUrl),
+					profile,
+					isFirst: i === 0,
+					isLast: i === mergedClipPaths.length - 1,
+				});
+				fastify.log.info(`✅ Clip ${i} finished in ${Date.now() - start}ms`);
+				return finishedPath;
+			}),
+		);
+
 		const listPath = path.join(tmpDir, "list.txt");
 		await fs.writeFile(
 			listPath,
-			finalClipPaths.map((p) => `file '${p}'`).join("\n"),
+			finishedClipPaths.map((clipPath) => `file '${clipPath}'`).join("\n"),
 		);
 
-		// 6. Concat
-		const outputPath = path.join(tmpDir, "final.mp4");
+		const concatenatedPath = path.join(tmpDir, "final_concat.mp4");
 		fastify.log.info("🎬 Starting FFmpeg concat...");
-		const ffmpegStart = Date.now();
-		await concatClips(listPath, outputPath);
-		fastify.log.info(`✅ FFmpeg concat done in ${Date.now() - ffmpegStart}ms`);
+		const concatStart = Date.now();
+		await concatClips(listPath, concatenatedPath);
+		fastify.log.info(`✅ FFmpeg concat done in ${Date.now() - concatStart}ms`);
 
-		const hasNarration = scenes.some((scene) => !!scene.audioUrl);
-		const finalOutputPath =
-			ambienceUrl && scenes.length > 0
-				? path.join(tmpDir, "final_with_ambience.mp4")
-				: outputPath;
+		let workingOutputPath = concatenatedPath;
 
-		if (ambienceUrl) {
+		if (options.ambienceUrl) {
 			const ambiencePath = path.join(tmpDir, "ambience.mp3");
+			const ambienceOutputPath = path.join(tmpDir, "final_with_ambience.mp4");
+			const hasNarration = scenes.some((scene) => !!scene.audioUrl);
+
 			fastify.log.info("⬇️  Downloading ambience track...");
-			await downloadToTmp(ambienceUrl, ambiencePath);
+			await downloadToTmp(options.ambienceUrl, ambiencePath);
 
 			fastify.log.info("🎵 Mixing ambience onto final video...");
 			const mixStart = Date.now();
-			if (hasNarration) {
-				await mixBackgroundAudio(outputPath, ambiencePath, finalOutputPath);
+			const finalVideoHasAudio = await hasAudioStream(workingOutputPath);
+			if (hasNarration && finalVideoHasAudio) {
+				await mixBackgroundAudio(
+					workingOutputPath,
+					ambiencePath,
+					ambienceOutputPath,
+					profile,
+				);
 			} else {
-				await attachBackgroundAudio(outputPath, ambiencePath, finalOutputPath);
+				if (hasNarration && !finalVideoHasAudio) {
+					fastify.log.warn(
+						"Final concatenated video has no audio stream despite narration metadata; attaching ambience without ducking.",
+					);
+				}
+				await attachBackgroundAudio(
+					workingOutputPath,
+					ambiencePath,
+					ambienceOutputPath,
+					profile,
+				);
 			}
 			fastify.log.info(`✅ Ambience mixed in ${Date.now() - mixStart}ms`);
+			workingOutputPath = ambienceOutputPath;
 		}
 
-		// 7. Upload via stream — pas de readFile, RAM quasi nulle
+		if (options.subtitleEnabled) {
+			const subtitlePath = path.join(tmpDir, "captions.srt");
+			const subtitledOutputPath = path.join(tmpDir, "final_subtitled.mp4");
+			const srtContent = buildSrtContent(scenes, profile);
+
+			if (srtContent.trim().length > 0) {
+				fastify.log.info("📝 Burning subtitles into final video...");
+				await fs.writeFile(subtitlePath, srtContent);
+				const subtitleStart = Date.now();
+				await burnSubtitles(
+					workingOutputPath,
+					subtitlePath,
+					subtitledOutputPath,
+					profile,
+				);
+				fastify.log.info(
+					`✅ Subtitles burned in ${Date.now() - subtitleStart}ms`,
+				);
+				workingOutputPath = subtitledOutputPath;
+			}
+		}
+
 		const storagePath = `${userId}/${videoId}/final.mp4`;
 
 		const { error: uploadError } = await fastify.supabase.storage
 			.from("videos")
-			.upload(storagePath, createReadStream(finalOutputPath), {
+			.upload(storagePath, createReadStream(workingOutputPath), {
 				contentType: "video/mp4",
 				upsert: true,
 				duplex: "half",
@@ -283,7 +712,6 @@ export async function assembleAndStore(
 
 		if (uploadError) throw uploadError;
 
-		// 8. Get public URL
 		const { data: urlData } = fastify.supabase.storage
 			.from("videos")
 			.getPublicUrl(storagePath);
