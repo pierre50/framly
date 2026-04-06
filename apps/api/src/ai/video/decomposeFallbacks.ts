@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { DecomposedScene } from "@framly/shared";
 import type { CanonicalVisualStyle, PlannedScene } from "./decomposeRules";
+import {
+	buildTransformFallbackScene,
+	detectTransformProfile,
+} from "./transformProfiles";
 
 export interface FakeSceneContent {
 	narration: string;
@@ -523,6 +527,19 @@ export function buildFallbackSceneContent(
 
 	if (topicKey === "construction_pool") {
 		return buildFakeConstructionPoolScene(scene, style);
+	}
+
+	if (
+		visualStyle === "construction" ||
+		visualStyle === "before_after" ||
+		visualStyle === "restoration" ||
+		visualStyle === "makeover"
+	) {
+		return buildTransformFallbackScene(
+			detectTransformProfile(prompt),
+			scene,
+			style,
+		);
 	}
 
 	return buildStyleFallbackScene(prompt, scene, style, visualStyle);

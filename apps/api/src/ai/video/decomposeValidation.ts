@@ -1,5 +1,6 @@
 import type { VideoVisualStyle } from "@framly/shared";
 import type { CanonicalVisualStyle } from "./decomposeRules";
+import { detectTransformProfile } from "./transformProfiles";
 
 interface SceneLike {
 	narration?: string | null;
@@ -36,12 +37,53 @@ function isThinImagePrompt(prompt?: string | null): boolean {
 	return cleaned.split(/\s+/).filter(Boolean).length < 18;
 }
 
+function hasWeakTransformVideoPrompt(videoPrompt: string): boolean {
+	return [
+		"absurd context",
+		"emptiness",
+		"subject stares",
+		"turns away",
+		"unblinking",
+		"static shot",
+	].some((token) => videoPrompt.includes(token));
+}
+
+function violatesTransformLexicon(
+	profile: ReturnType<typeof detectTransformProfile>,
+	text: string,
+): boolean {
+	switch (profile) {
+		case "pool":
+			return !/\b(pool|piscine|excavator|excavation|pit|rebar|formwork|plumbing|shell|coping|deck|water|backyard|terrassement)\b/i.test(
+				text,
+			);
+		case "interior_room":
+			return !/\b(room|bedroom|chambre|wall|floor|trim|paint|window|lighting|furnishing|renovation)\b/i.test(
+				text,
+			);
+		case "kitchen":
+			return !/\b(kitchen|cuisine|cabinet|countertop|backsplash|appliance|island|sink)\b/i.test(
+				text,
+			);
+		case "bathroom":
+			return !/\b(bathroom|salle de bain|tile|shower|vanity|fixture|waterproof|mirror)\b/i.test(
+				text,
+			);
+		case "generic_build":
+		default:
+			return !/\b(build|renovation|chantier|materials|tools|transformation|construction)\b/i.test(
+				text,
+			);
+	}
+}
+
 export function violatesTypeQuality(
 	visualStyle: CanonicalVisualStyle,
 	scene: SceneLike | undefined,
 ): boolean {
 	const imagePrompt = scene?.imagePrompt?.toLowerCase() ?? "";
 	const narration = scene?.narration?.toLowerCase() ?? "";
+	const videoPrompt = scene?.videoPrompt?.toLowerCase() ?? "";
 
 	if (!scene) return true;
 	if (!normalizeSceneNarration(scene.narration)) return true;
@@ -49,12 +91,26 @@ export function violatesTypeQuality(
 
 	switch (visualStyle) {
 		case "construction":
-			return [
-				"liminal",
-				"dreamcore",
-				"impossible staircase",
-				"empty indoor swimming pool",
-			].some((token) => imagePrompt.includes(token));
+		case "before_after":
+		case "restoration":
+		case "makeover": {
+			const profile = detectTransformProfile(
+				`${scene.narration ?? ""} ${scene.imagePrompt ?? ""}`,
+			);
+			return (
+				[
+					"liminal",
+					"dreamcore",
+					"impossible staircase",
+					"empty indoor swimming pool",
+				].some((token) => imagePrompt.includes(token)) ||
+				hasWeakTransformVideoPrompt(videoPrompt) ||
+				violatesTransformLexicon(
+					profile,
+					`${narration} ${imagePrompt} ${videoPrompt}`,
+				)
+			);
+		}
 		case "historical":
 			return (
 				["fantasy", "epic ancient", "mythic"].some((token) =>

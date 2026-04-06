@@ -73,7 +73,8 @@ function toDecomposedScene(scene: Video["scenes"][number]): DecomposedScene {
 
 function getUnlockedStep(
 	video: Video,
-	hasPendingAudioReady: boolean,
+	hasNarration: boolean,
+	isScenesStepReady: boolean,
 ): Exclude<VideoStep, 0> {
 	if (video.status === "done") return 5;
 	if (video.status === "assembling") return 4;
@@ -118,7 +119,12 @@ function getUnlockedStep(
 		return 2;
 	}
 
-	return hasPendingAudioReady ? 2 : 1;
+	if (!hasNarration) {
+		const hasExplicitlyValidatedScenes = (video.lastVisitedStep ?? 1) >= 2;
+		return isScenesStepReady && hasExplicitlyValidatedScenes ? 2 : 1;
+	}
+
+	return isScenesStepReady ? 2 : 1;
 }
 
 function getViewMode(
@@ -690,6 +696,9 @@ export default function VideoPage({
 		? (pendingScenes ?? video.scenes.map(toDecomposedScene))
 		: [];
 	const hasNarration = video ? video.audioMode !== "none" : true;
+	const missingPendingNarrationCount = editableScenes.filter(
+		(scene) => scene.narration.trim().length === 0,
+	).length;
 	const audioGeneratingIds = new Set(
 		video?.scenes
 			.filter((scene) => scene.status === "generating_audio")
@@ -698,11 +707,13 @@ export default function VideoPage({
 	for (const sceneId of optimisticAudioGeneratingIds) {
 		audioGeneratingIds.add(sceneId);
 	}
-	const allPendingAudioReady =
-		!hasNarration ||
-		(editableScenes.length > 0 &&
-			editableScenes.every((scene) => !!scene.audioUrl));
-	const projectStep = video ? getUnlockedStep(video, allPendingAudioReady) : 1;
+	const isPendingScenesStepReady = hasNarration
+		? editableScenes.length > 0 &&
+			editableScenes.every((scene) => !!scene.audioUrl)
+		: editableScenes.length > 0 && missingPendingNarrationCount === 0;
+	const projectStep = video
+		? getUnlockedStep(video, hasNarration, isPendingScenesStepReady)
+		: 1;
 	const viewMode = getViewMode(
 		displayStep,
 		projectStep as Exclude<VideoStep, 0>,
@@ -947,8 +958,9 @@ export default function VideoPage({
 					isReviewMode={isReviewMode}
 					isGeneratingAllAudio={isGeneratingAllAudio}
 					isCancellingGeneration={isCancellingGeneration}
+					missingNarrationCount={missingPendingNarrationCount}
 					missingAudioCount={effectiveMissingPendingAudioCount}
-					allAudioReady={allPendingAudioReady}
+					isStepReady={isPendingScenesStepReady}
 					onBack={handleBack}
 					onContinue={() => setDisplayStep(2)}
 					onCancelGeneration={

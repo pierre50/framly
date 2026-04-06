@@ -48,7 +48,7 @@ Le flow principal:
 - piste d'ambiance optionnelle: preset musical choisi avant generation, puis reutilise a l'assemblage final
 - UX ambiance musicale: l'UI montre d'abord `Aucune ambiance` + les suggestions, puis ouvre la bibliotheque complete avec recherche
 - langue: `fr` active, `en` affiche encore "Bientot" dans l'UI
-- sous-titres: toggle stocke en base et incrustation finale geree par l'assemblage quand l'option est active
+- sous-titres: toggle stocke en base et incrustation finale geree par l'assemblage quand l'option est active, y compris en mode sans narration audio si les scenes contiennent du texte
 
 ### Parcours video reel dans l'UI
 Le wizard video n'est plus seulement "prompt -> magie noire". Il est semi-guide:
@@ -61,7 +61,7 @@ Le wizard video n'est plus seulement "prompt -> magie noire". Il est semi-guide:
 
 Important:
 - si `audioMode = narration`, la revue des scenes inclut la generation et la validation des voix
-- si `audioMode = none`, l'utilisateur saute de fait la narration et passe directement aux images
+- si `audioMode = none`, l'etape `Scenes` reste une etape de validation obligatoire du texte de scene / narration, sans generation de voix, et ne doit pas etre consideree comme validee automatiquement juste apres la decomposition
 - les etapes aval sont lancees explicitement par l'utilisateur
 - l'app memorise la derniere etape visitee pour reprendre un projet
 - en cas d'echec d'assemblage, l'utilisateur peut maintenant relancer l'assemblage directement depuis l'etape `Assemblage`
@@ -197,6 +197,8 @@ Points notables:
 - la decomposition injecte aussi maintenant un petit "continuity pack" par type dans le prompt systeme (elements obligatoires, elements interdits, template image, template video), et applique un controle qualite post-generation pour faire retomber certaines scenes trop faibles ou hors-type sur un fallback specialise
 - la logique de decompose commence aussi a etre redecoupee dans `apps/api/src/ai/video` avec des modules dedies pour les regles de type/decomposition, les fallbacks specialises, et la validation post-generation, afin de sortir progressivement `decomposePrompt.ts` du role de gros fichier monolithique
 - le gros bloc legacy de regles/plans/fallbacks a maintenant ete retire du chemin principal de `decomposePrompt.ts`; les erreurs TypeScript restantes cote API sont a ce stade hors de ce fichier (`generateVideo.ts`, `assemble.service.ts`)
+- la famille `Transform` commence aussi a etre geree via des sous-profils de transformation reutilisables (`pool`, `interior_room`, `kitchen`, `bathroom`, `generic_build`) pour mieux verrouiller les etapes, le lexique, et surtout les fallback prompts image/video sur des cas comme piscine aujourd'hui ou renovation de chambre demain
+- le planner de base de `Transform` est maintenant aussi "scene-count aware" via ces sous-profils: il compresse ou detaille les etapes (`site prep`, `excavation`, `structure`, `finishing`, `reveal`, etc.) selon le nombre de scenes disponibles au lieu de repartir d'un canevas narratif trop generique
 
 Implementation:
 - `apps/api/src/ai/video/decomposePrompt.ts`

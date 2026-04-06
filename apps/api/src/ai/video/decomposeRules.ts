@@ -7,6 +7,11 @@ import type {
 	VideoTone,
 	VideoVisualStyle,
 } from "@framly/shared";
+import {
+	detectTransformProfile,
+	getTransformContinuityPack,
+	resolveTransformScenePlan,
+} from "./transformProfiles";
 
 export type CanonicalVisualStyle = Exclude<
 	VideoVisualStyle,
@@ -546,10 +551,24 @@ function inferSceneAmbience(
 }
 
 export function resolveScenePlan(
+	prompt: string,
 	visualStyle: CanonicalVisualStyle,
 	targetDurationSeconds?: TargetDurationOption,
 	sceneCount?: SceneCountOption,
 ): PlannedScene[] {
+	if (
+		visualStyle === "construction" ||
+		visualStyle === "before_after" ||
+		visualStyle === "restoration" ||
+		visualStyle === "makeover"
+	) {
+		return resolveTransformScenePlan(
+			detectTransformProfile(prompt),
+			targetDurationSeconds,
+			sceneCount,
+		);
+	}
+
 	const presetDurations: Record<TargetDurationOption, Array<5 | 7 | 10>> = {
 		15: [5, 5, 5],
 		30: [5, 5, 7, 7, 5],
@@ -758,30 +777,18 @@ export function normalizePlannedScenes(
 }
 
 export function buildPromptContinuityPack(
+	prompt: string,
 	visualStyle: CanonicalVisualStyle,
 ): PromptContinuityPack {
 	switch (visualStyle) {
 		case "construction":
-			return {
-				continuityFocus:
-					"Keep the same residential site, pool footprint, house context, and build progression coherent across every scene.",
-				requiredElements: [
-					"one clear construction stage per scene",
-					"visible tools, materials, or site markers",
-					"backyard or residential context staying recognizable",
-					"physical before-to-after progression",
-				],
-				forbiddenElements: [
-					"liminal emptiness",
-					"dreamcore atmosphere",
-					"abandoned indoor pool imagery",
-					"impossible architecture or surreal stairs",
-				],
-				imageTemplate:
-					"camera angle + construction stage + visible action + site continuity details + materials/tools + grounded realism",
-				videoTemplate:
-					"one clear chantier move tied to a real build action or reveal of physical progress",
-			};
+		case "before_after":
+		case "restoration":
+		case "makeover":
+			return getTransformContinuityPack(
+				detectTransformProfile(prompt),
+				visualStyle,
+			);
 		case "historical":
 			return {
 				continuityFocus:

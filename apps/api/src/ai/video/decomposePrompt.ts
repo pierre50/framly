@@ -673,9 +673,11 @@ export async function decomposePrompt({
 	const audioModeInstruction = RULE_AUDIO_MODE_INSTRUCTION[audioMode];
 	const presetInstruction = RULE_PRESET_INSTRUCTION[normalizedVisualStyle];
 	const continuityPack = buildPromptContinuityPackFromRules(
+		prompt,
 		normalizedVisualStyle,
 	);
 	const fallbackPlan = resolveScenePlanFromRules(
+		prompt,
 		normalizedVisualStyle,
 		targetDurationSeconds,
 		sceneCount,

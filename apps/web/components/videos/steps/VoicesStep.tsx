@@ -17,8 +17,9 @@ interface VoicesStepProps {
 	isReviewMode: boolean;
 	isGeneratingAllAudio: boolean;
 	isCancellingGeneration?: boolean;
+	missingNarrationCount: number;
 	missingAudioCount: number;
-	allAudioReady: boolean;
+	isStepReady: boolean;
 	onBack: () => void;
 	onContinue: () => void;
 	onCancelGeneration?: () => void;
@@ -36,8 +37,9 @@ export function VoicesStep({
 	isReviewMode,
 	isGeneratingAllAudio,
 	isCancellingGeneration = false,
+	missingNarrationCount,
 	missingAudioCount,
-	allAudioReady,
+	isStepReady,
 	onBack,
 	onContinue,
 	onCancelGeneration,
@@ -83,7 +85,11 @@ export function VoicesStep({
 			{!hasNarration ? (
 				<VideoPhaseNotice tone="success">
 					<Typography variant="sm" color="muted">
-						{copy.voicesStep.noNarrationNotice}
+						{missingNarrationCount > 0
+							? copy.voicesStep.noNarrationPendingNotice(
+									missingNarrationCount,
+								)
+							: copy.voicesStep.noNarrationNotice}
 					</Typography>
 				</VideoPhaseNotice>
 			) : missingAudioCount > 0 ? (
@@ -133,7 +139,7 @@ export function VoicesStep({
 				}
 				continueLabel={isReviewMode ? undefined : copy.voicesStep.continue}
 				continueDisabled={
-					isReviewMode ? undefined : !allAudioReady || isGeneratingAllAudio
+					isReviewMode ? undefined : !isStepReady || isGeneratingAllAudio
 				}
 				onContinue={isReviewMode ? undefined : onContinue}
 			/>

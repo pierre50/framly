@@ -186,6 +186,7 @@ export type VideoUiCopy = {
 	};
 	voicesStep: {
 		noNarrationNotice: string;
+		noNarrationPendingNotice: (count: number) => string;
 		generateMissing: (count: number) => string;
 		waitingNotice: string;
 		readyNotice: string;
@@ -603,6 +604,8 @@ const fr: VideoUiCopy = {
 	voicesStep: {
 		noNarrationNotice:
 			"Ce projet est en mode sans narration. Vérifie les scènes, puis passe directement aux images.",
+		noNarrationPendingNotice: (count) =>
+			`${count} scene${count > 1 ? "s" : ""} doi${count > 1 ? "vent" : "t"} encore etre validee${count > 1 ? "s" : ""} avant de passer aux images.`,
 		generateMissing: (count) => `Générer les ${count} voix manquantes`,
 		waitingNotice:
 			"La suite reste manuelle : on attend que toutes les voix soient prêtes avant de lancer les images.",
@@ -1024,6 +1027,8 @@ const en: VideoUiCopy = {
 	voicesStep: {
 		noNarrationNotice:
 			"This project is in no-narration mode. Review the scenes, then go straight to images.",
+		noNarrationPendingNotice: (count) =>
+			`${count} scene${count > 1 ? "s still need" : " still needs"} validation before moving on to images.`,
 		generateMissing: (count) => `Generate ${count} missing voices`,
 		waitingNotice:
 			"The rest stays manual: we wait until every voice is ready before starting images.",

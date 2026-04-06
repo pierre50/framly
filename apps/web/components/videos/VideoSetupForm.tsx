@@ -236,12 +236,6 @@ export function VideoSetupForm({
 		requireVibeSelection,
 	]);
 
-	useEffect(() => {
-		if (audioMode === "none" && subtitleEnabled) {
-			setSubtitleEnabled(false);
-		}
-	}, [audioMode, subtitleEnabled]);
-
 	useEffect(
 		() => () => {
 			for (const audio of Object.values(audioRefs.current)) {
@@ -775,53 +769,53 @@ export function VideoSetupForm({
 									})}
 								</div>
 							</FormField>
-
-							<FormField
-								id="subtitles"
-								label={copy.videoSetup.subtitlesLabel}
-								action={
-									<Typography variant="sm" color="muted">
-										{copy.videoSetup.subtitlesSaved}
-									</Typography>
-								}
-							>
-								<div className="grid grid-cols-2 gap-3">
-									<ToggleButton
-										selected={subtitleEnabled}
-										disabled={isReadOnly}
-										onClick={() => setSubtitleEnabled(true)}
-										className="flex items-start gap-3 p-4 text-left"
-									>
-										<MessageSquareText className="mt-0.5 h-4 w-4 shrink-0" />
-										<div className="flex flex-col gap-0.5">
-											<span className="text-sm font-semibold">
-												{copy.videoSetup.subtitlesEnabled}
-											</span>
-											<span className="text-xs leading-snug text-muted-foreground">
-												{copy.videoSetup.subtitlesEnabledDescription}
-											</span>
-										</div>
-									</ToggleButton>
-									<ToggleButton
-										selected={!subtitleEnabled}
-										disabled={isReadOnly}
-										onClick={() => setSubtitleEnabled(false)}
-										className="flex items-start gap-3 p-4 text-left"
-									>
-										<MessageSquareText className="mt-0.5 h-4 w-4 shrink-0" />
-										<div className="flex flex-col gap-0.5">
-											<span className="text-sm font-semibold">
-												{copy.videoSetup.subtitlesDisabled}
-											</span>
-											<span className="text-xs leading-snug text-muted-foreground">
-												{copy.videoSetup.subtitlesDisabledDescription}
-											</span>
-										</div>
-									</ToggleButton>
-								</div>
-							</FormField>
 						</div>
 					) : null}
+
+					<FormField
+						id="subtitles"
+						label={copy.videoSetup.subtitlesLabel}
+						action={
+							<Typography variant="sm" color="muted">
+								{copy.videoSetup.subtitlesSaved}
+							</Typography>
+						}
+					>
+						<div className="grid grid-cols-2 gap-3">
+							<ToggleButton
+								selected={subtitleEnabled}
+								disabled={isReadOnly}
+								onClick={() => setSubtitleEnabled(true)}
+								className="flex items-start gap-3 p-4 text-left"
+							>
+								<MessageSquareText className="mt-0.5 h-4 w-4 shrink-0" />
+								<div className="flex flex-col gap-0.5">
+									<span className="text-sm font-semibold">
+										{copy.videoSetup.subtitlesEnabled}
+									</span>
+									<span className="text-xs leading-snug text-muted-foreground">
+										{copy.videoSetup.subtitlesEnabledDescription}
+									</span>
+								</div>
+							</ToggleButton>
+							<ToggleButton
+								selected={!subtitleEnabled}
+								disabled={isReadOnly}
+								onClick={() => setSubtitleEnabled(false)}
+								className="flex items-start gap-3 p-4 text-left"
+							>
+								<MessageSquareText className="mt-0.5 h-4 w-4 shrink-0" />
+								<div className="flex flex-col gap-0.5">
+									<span className="text-sm font-semibold">
+										{copy.videoSetup.subtitlesDisabled}
+									</span>
+									<span className="text-xs leading-snug text-muted-foreground">
+										{copy.videoSetup.subtitlesDisabledDescription}
+									</span>
+								</div>
+							</ToggleButton>
+						</div>
+					</FormField>
 
 					<FormField
 						id="target-duration"
