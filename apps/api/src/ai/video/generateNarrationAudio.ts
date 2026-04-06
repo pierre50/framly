@@ -25,6 +25,14 @@ type FalLanguageBoost =
 	| "Portuguese"
 	| "auto";
 
+interface FalVoiceProfile {
+	speed: number;
+	voicePitch: number;
+	modifyPitch: number;
+	modifyTimbre: number;
+	modifyIntensity: number;
+}
+
 const TONE_VOICE: Record<VideoTone, SpeechCreateParams["voice"]> = {
 	humor: "onyx",
 	serious: "onyx",
@@ -38,6 +46,54 @@ const TONE_SPEED: Record<VideoTone, number> = {
 };
 
 const DEFAULT_VOICE: SpeechCreateParams["voice"] = "onyx";
+
+const FAL_FRENCH_VOICE_PROFILE: Record<VideoTone, FalVoiceProfile> = {
+	humor: {
+		speed: 1,
+		voicePitch: -1,
+		modifyPitch: -4,
+		modifyTimbre: -6,
+		modifyIntensity: 8,
+	},
+	serious: {
+		speed: 0.96,
+		voicePitch: -1,
+		modifyPitch: -5,
+		modifyTimbre: -8,
+		modifyIntensity: 0,
+	},
+	dramatic: {
+		speed: 0.92,
+		voicePitch: -2,
+		modifyPitch: -6,
+		modifyTimbre: -10,
+		modifyIntensity: 10,
+	},
+};
+
+const FAL_DEFAULT_VOICE_PROFILE: Record<VideoTone, FalVoiceProfile> = {
+	humor: {
+		speed: 1.02,
+		voicePitch: 0,
+		modifyPitch: -3,
+		modifyTimbre: -4,
+		modifyIntensity: 10,
+	},
+	serious: {
+		speed: 0.98,
+		voicePitch: 0,
+		modifyPitch: -4,
+		modifyTimbre: -5,
+		modifyIntensity: 0,
+	},
+	dramatic: {
+		speed: 0.93,
+		voicePitch: -1,
+		modifyPitch: -5,
+		modifyTimbre: -7,
+		modifyIntensity: 12,
+	},
+};
 
 /**
  * Génère l'audio de narration d'une scène via OpenAI TTS.
@@ -90,21 +146,26 @@ async function generateFalNarrationAudio(
 	fal.config({ credentials: apiKey });
 
 	const formatted = formatForFalTTS(narration);
+	const resolvedTone = tone ?? "serious";
+	const profile =
+		language === "fr"
+			? FAL_FRENCH_VOICE_PROFILE[resolvedTone]
+			: FAL_DEFAULT_VOICE_PROFILE[resolvedTone];
 	const result = await fal.subscribe(FAL_TTS_MODEL, {
 		input: {
 			prompt: formatted,
 			output_format: "url",
 			language_boost: mapFalLanguageBoost(language),
 			voice_setting: {
-				speed: tone ? TONE_SPEED[tone] : 1.1,
-				emotion: mapFalEmotion(tone),
-				pitch: -4,
+				speed: profile.speed,
+				emotion: mapFalEmotion(resolvedTone),
+				pitch: profile.voicePitch,
 				english_normalization: language === "en",
 			},
 			voice_modify: {
-				pitch: -12,
-				timbre: -20,
-				intensity: tone === "dramatic" ? 10 : 0,
+				pitch: profile.modifyPitch,
+				timbre: profile.modifyTimbre,
+				intensity: profile.modifyIntensity,
 			},
 		},
 	});

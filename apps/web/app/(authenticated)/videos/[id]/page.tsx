@@ -2,6 +2,7 @@
 
 import {
 	type DecomposedScene,
+	getDefaultToneForVisualStyle,
 	getVideoUiCopy,
 	normalizeVideoVisualStyle,
 	type TargetDurationOption,
@@ -73,7 +74,7 @@ function toDecomposedScene(scene: Video["scenes"][number]): DecomposedScene {
 function getUnlockedStep(
 	video: Video,
 	hasPendingAudioReady: boolean,
-): VideoStep {
+): Exclude<VideoStep, 0> {
 	if (video.status === "done") return 5;
 	if (video.status === "assembling") return 4;
 	if (
@@ -908,8 +909,8 @@ export default function VideoPage({
 						targetDurationSeconds: inferTargetDurationSeconds(video),
 						language: video.language || "fr",
 						character: video.character || "none",
-						tone: video.tone || "humor",
 						visualStyle: normalizeVideoVisualStyle(video.visualStyle),
+						tone: video.tone || getDefaultToneForVisualStyle(video.visualStyle),
 						audioMode: video.audioMode || "narration",
 						subtitleEnabled: video.subtitleEnabled ?? false,
 						ambienceTrackId: video.ambienceTrackId ?? null,

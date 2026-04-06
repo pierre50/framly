@@ -1,6 +1,7 @@
 import type {
 	LegacyVideoVisualStyle,
 	VideoAudioMode,
+	VideoCategory,
 	VideoCharacter,
 	VideoTemplate,
 	VideoTone,
@@ -22,8 +23,8 @@ type TemplateOption = {
 	id: VideoTemplate;
 };
 
-type ToneOption = {
-	id: VideoTone;
+type CategoryOption = {
+	id: VideoCategory;
 	emoji: string;
 };
 
@@ -65,8 +66,30 @@ export const VIDEO_TEMPLATE_STYLES: Record<VideoTemplate, string> = {
 
 export const VIDEO_VISUAL_STYLE_STYLES: Record<VideoVisualStyle, string> = {
 	none: "instantly readable short-form composition, clean focal hierarchy, grounded visual logic, mobile-first clarity",
+	historical:
+		"historically grounded short-form storytelling, precise period details, cause-and-consequence readability, documentary clarity",
+	science:
+		"clear educational visualization, grounded cause-and-effect logic, readable mechanisms, premium explainer framing",
+	documentary:
+		"documentary realism, observational framing, clear environmental context, grounded visual evidence",
+	construction:
+		"physical build progression, grounded chantier realism, visible materials and tools, before-to-after readability",
+	before_after:
+		"high-contrast transformation storytelling, clear initial state versus final reveal, instantly readable progression",
+	restoration:
+		"craft-focused restoration detail, aged materials, visible repair stages, tactile before-and-after contrast",
+	makeover:
+		"premium makeover reveal, aspirational transformation, polished lifestyle realism, satisfying visual upgrade",
 	what_if:
 		"clear alternate-history hook, high-contrast visual premise, immediate divergence from reality, thumbnail-friendly readability",
+	mashup:
+		"unexpected world collision, readable absurd contrast, one strong impossible concept, viral short-form clarity",
+	absurd:
+		"bold absurd premise, instantly readable surreal contrast, compact comedic escalation, mobile-first clarity",
+	body: "immersive body-state storytelling, sensory emphasis, grounded physical signals, internal experience made visible",
+	mental:
+		"subjective mental-state storytelling, emotional atmosphere, perception shifts, grounded but immersive mood",
+	pov: "first-person immersion, direct experiential framing, subjective camera logic, visceral short-form readability",
 	dreamcore:
 		"dreamcore nostalgia, pastel emptiness, soft haze, abandoned leisure spaces, poetic liminal beauty",
 	liminal:
@@ -95,15 +118,29 @@ export const VIDEO_VISUAL_STYLE_STYLES: Record<VideoVisualStyle, string> = {
 export const VIDEO_GENERATION_CANCEL_REQUESTED =
 	"__video_generation_cancel_requested__";
 
-export const TONE_OPTIONS: readonly ToneOption[] = [
-	{ id: "humor", emoji: "😂" },
-	{ id: "serious", emoji: "📚" },
-	{ id: "dramatic", emoji: "🔥" },
+export const VIDEO_CATEGORY_OPTIONS: readonly CategoryOption[] = [
+	{ id: "explain", emoji: "📚" },
+	{ id: "transform", emoji: "🏗️" },
+	{ id: "atmosphere", emoji: "🌫️" },
+	{ id: "concept", emoji: "🧠" },
+	{ id: "feel", emoji: "🫀" },
 ];
 
 export const VISUAL_STYLE_OPTIONS: readonly VisualStyleOption[] = [
 	{ id: "none", emoji: "✨" },
+	{ id: "historical", emoji: "🏛️" },
+	{ id: "science", emoji: "🧪" },
+	{ id: "documentary", emoji: "🎥" },
+	{ id: "construction", emoji: "🏗️" },
+	{ id: "before_after", emoji: "↔️" },
+	{ id: "restoration", emoji: "🛠️" },
+	{ id: "makeover", emoji: "🪄" },
 	{ id: "what_if", emoji: "🧠" },
+	{ id: "mashup", emoji: "⚡" },
+	{ id: "absurd", emoji: "🤯" },
+	{ id: "body", emoji: "🫀" },
+	{ id: "mental", emoji: "🫥" },
+	{ id: "pov", emoji: "👁️" },
 	{ id: "dreamcore", emoji: "🌙" },
 	{ id: "liminal", emoji: "🚪" },
 	{ id: "weirdcore", emoji: "🌀" },
@@ -114,7 +151,7 @@ export const VISUAL_STYLE_OPTIONS: readonly VisualStyleOption[] = [
 	{ id: "editorial", emoji: "🧷" },
 ];
 
-export function getVibeDefaults(
+export function getVisualStyleDefaults(
 	visualStyle: VideoVisualStyle | null | undefined,
 ): Partial<{
 	audioMode: VideoAudioMode;
@@ -124,11 +161,41 @@ export function getVibeDefaults(
 	const normalizedStyle = normalizeVideoVisualStyle(visualStyle);
 
 	switch (normalizedStyle) {
+		case "historical":
+			return { audioMode: "narration", character: "none", tone: "serious" };
+		case "science":
+			return {
+				audioMode: "narration",
+				character: "scientist",
+				tone: "serious",
+			};
+		case "documentary":
+			return { audioMode: "narration", character: "none", tone: "serious" };
+		case "construction":
+		case "before_after":
+		case "restoration":
+		case "makeover":
+			return { audioMode: "narration", character: "none", tone: "serious" };
 		case "what_if":
 			return {
 				audioMode: "narration",
 				character: "everyman",
 				tone: "serious",
+			};
+		case "mashup":
+		case "absurd":
+			return {
+				audioMode: "narration",
+				character: "skeleton",
+				tone: "humor",
+			};
+		case "body":
+		case "mental":
+		case "pov":
+			return {
+				audioMode: "narration",
+				character: "none",
+				tone: "dramatic",
 			};
 		case "dreamcore":
 		case "liminal":
@@ -290,19 +357,61 @@ export function getTemplateMeta(language: AppLanguage) {
 	}));
 }
 
-export function getToneOptions(language: AppLanguage) {
+export function getVideoCategoryOptions(language: AppLanguage) {
 	const copy = getVideoUiCopy(language);
 
-	return TONE_OPTIONS.map((option) => ({
+	return VIDEO_CATEGORY_OPTIONS.map((option) => ({
 		...option,
-		...copy.videoSetup.tones[option.id],
+		...copy.videoSetup.categories[option.id],
 	}));
 }
 
-export function getVisualStyleOptions(language: AppLanguage) {
+export function getVisualStyleCategory(
+	visualStyle: VideoVisualStyle | null | undefined,
+): VideoCategory | null {
+	switch (normalizeVideoVisualStyle(visualStyle)) {
+		case "none":
+			return null;
+		case "historical":
+		case "science":
+		case "documentary":
+			return "explain";
+		case "construction":
+		case "before_after":
+		case "restoration":
+		case "makeover":
+			return "transform";
+		case "dreamcore":
+		case "liminal":
+		case "weirdcore":
+		case "analog_horror":
+		case "archive_vhs":
+		case "ps2":
+		case "disposable_film":
+		case "editorial":
+			return "atmosphere";
+		case "what_if":
+		case "mashup":
+		case "absurd":
+			return "concept";
+		case "body":
+		case "mental":
+		case "pov":
+			return "feel";
+		default:
+			return null;
+	}
+}
+
+export function getVisualStyleOptions(
+	language: AppLanguage,
+	category?: VideoCategory | null,
+) {
 	const copy = getVideoUiCopy(language);
 
-	return VISUAL_STYLE_OPTIONS.map((option) => ({
+	return VISUAL_STYLE_OPTIONS.filter((option) =>
+		category ? getVisualStyleCategory(option.id) === category : true,
+	).map((option) => ({
 		...option,
 		...copy.videoSetup.visualStyles[normalizeVideoVisualStyle(option.id)],
 	}));
@@ -345,7 +454,19 @@ export function normalizeVideoVisualStyle(
 		case "surreal":
 			return "weirdcore";
 		case "none":
+		case "historical":
+		case "science":
+		case "documentary":
+		case "construction":
+		case "before_after":
+		case "restoration":
+		case "makeover":
 		case "what_if":
+		case "mashup":
+		case "absurd":
+		case "body":
+		case "mental":
+		case "pov":
 		case "dreamcore":
 		case "liminal":
 		case "weirdcore":
@@ -358,6 +479,12 @@ export function normalizeVideoVisualStyle(
 		default:
 			return "none";
 	}
+}
+
+export function getDefaultToneForVisualStyle(
+	visualStyle: VideoVisualStyle | null | undefined,
+): VideoTone {
+	return getVisualStyleDefaults(visualStyle).tone ?? "serious";
 }
 
 function normalizeAmbienceText(value: string): string {
@@ -427,6 +554,21 @@ export function getSuggestedAmbienceTrackIds(params: {
 		preferredTags.add("soft");
 	}
 
+	if (["historical", "science", "documentary"].includes(normalizedStyle)) {
+		preferredTags.add("clean");
+		preferredTags.add("background");
+	}
+
+	if (
+		["construction", "before_after", "restoration", "makeover"].includes(
+			normalizedStyle,
+		)
+	) {
+		preferredTags.add("clean");
+		preferredTags.add("cinematic");
+		preferredTags.add("build");
+	}
+
 	if (normalizedStyle === "liminal") {
 		preferredTags.add("liminal");
 		preferredTags.add("ambient");
@@ -459,6 +601,16 @@ export function getSuggestedAmbienceTrackIds(params: {
 		preferredTags.add("indie");
 		preferredTags.add("nostalgic");
 		preferredTags.add("night");
+	}
+
+	if (["what_if", "mashup", "absurd"].includes(normalizedStyle)) {
+		preferredTags.add("hook");
+		preferredTags.add("moving");
+	}
+
+	if (["body", "mental", "pov"].includes(normalizedStyle)) {
+		preferredTags.add("emotive");
+		preferredTags.add("introspective");
 	}
 
 	if (normalizedStyle === "editorial" || params.template === "cinema") {

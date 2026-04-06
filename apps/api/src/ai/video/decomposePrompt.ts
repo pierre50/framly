@@ -16,7 +16,10 @@ import {
 } from "@framly/shared";
 import OpenAI from "openai";
 import { isFakeMode } from "./fakeMode";
-import { resolveImagePrompt, resolveVideoPrompt } from "../../services/video/scenePrompts";
+import {
+	resolveImagePrompt,
+	resolveVideoPrompt,
+} from "../../services/video/scenePrompts";
 
 interface DecomposeResult {
 	scenes: DecomposedScene[];
@@ -177,12 +180,64 @@ AUDIO MODE: NO NARRATION
 `,
 };
 
-const PRESET_INSTRUCTION: Record<Exclude<VideoVisualStyle, "readable" | "cinematic" | "dream" | "surreal">, string> = {
+const PRESET_INSTRUCTION: Record<
+	Exclude<VideoVisualStyle, "readable" | "cinematic" | "dream" | "surreal">,
+	string
+> = {
 	none: `
 PRESET: NONE
 
 - Follow the user's prompt directly
 - Do not impose a niche aesthetic unless the prompt explicitly asks for one
+`,
+	historical: `
+PRESET: HISTORICAL EXPLAINER
+
+- Favor concrete actors, places, dates, institutions, and mechanisms
+- Build a clean educational progression rather than abstract summary
+- Keep every beat legible for short-form history content
+`,
+	science: `
+PRESET: SCIENCE EXPLAINER
+
+- Favor mechanism, cause-and-effect, and concrete visible symptoms or reactions
+- Make each scene unlock one clear step in the explanation
+- Keep the language accessible without becoming vague
+`,
+	documentary: `
+PRESET: DOCUMENTARY
+
+- Favor grounded observational realism and believable environments
+- Show evidence, process, or consequence instead of overselling spectacle
+- Keep the progression factual, visual, and concrete
+`,
+	construction: `
+PRESET: CONSTRUCTION / BUILD
+
+- Favor real physical progression across scenes
+- Show the project moving through clear stages: site, build, finishing, reveal
+- Prioritize environment continuity, tools, materials, and visible chantier logic
+`,
+	before_after: `
+PRESET: BEFORE / AFTER
+
+- Build around a sharp visual contrast between the starting state and the transformed result
+- Make the transition stages easy to read, not overly abstract
+- Land the final scene on a satisfying reveal
+`,
+	restoration: `
+PRESET: RESTORATION
+
+- Favor worn materials, repair steps, and tactile improvement
+- Show damage, intervention, and renewed state with visible contrast
+- Keep the craft details grounded and satisfying
+`,
+	makeover: `
+PRESET: MAKEOVER
+
+- Favor aspirational transformation, polished reveal, and premium clarity
+- Move quickly from ordinary or dated to upgraded and visually satisfying
+- Keep the final payoff strong and instantly shareable
 `,
 	what_if: `
 PRESET: WHAT IF
@@ -190,6 +245,41 @@ PRESET: WHAT IF
 - Frame the concept as an alternate reality or sharp hypothetical divergence
 - The opening must make the changed premise obvious immediately
 - Favor strong before/after contrast, surprising consequence, and clear visual payoff
+`,
+	mashup: `
+PRESET: MASHUP
+
+- Combine two worlds, eras, or logics in one instantly readable premise
+- The opening must make the collision obvious immediately
+- Keep the absurdity coherent enough to read fast on mobile
+`,
+	absurd: `
+PRESET: ABSURD
+
+- Favor one bold ridiculous premise over many weak weird details
+- The first scene must be immediately surprising and visually clear
+- Keep the humor compact, visual, and easy to understand
+`,
+	body: `
+PRESET: BODY / PHYSICAL FEELING
+
+- Favor bodily signals, weakness, tension, pain, hunger, dizziness, or altered energy
+- Make the viewer feel the physical state through concrete symptoms and imagery
+- Keep the progression embodied, not abstract
+`,
+	mental: `
+PRESET: MENTAL / INNER STATE
+
+- Favor perception shifts, isolation, stress, dread, or dissociation made visible
+- Let the scenes move through emotional or mental escalation
+- Keep the imagery readable and emotionally coherent
+`,
+	pov: `
+PRESET: POV / IMMERSION
+
+- Make the viewer feel dropped directly into the experience
+- Favor immediate framing, direct sensory cues, and a strong present-tense beat
+- Keep the progression subjective but clear
 `,
 	dreamcore: `
 PRESET: DREAMCORE
@@ -267,7 +357,11 @@ const CHARACTER_DESCRIPTION: Record<VideoCharacter, string | null> = {
 		"CHARACTER SHEET. Identity: the same medieval knight in every scene. Age: adult male. Build: strong upright bearing, heroic but realistic proportions. Armor and clothing: always the same historically grounded polished plate armor over chainmail with a dark surcoat, battle-worn but noble. Head: face visible when possible, otherwise the same matching helmet. Style: historical medieval realism, strong heroic silhouette. Non-negotiable consistency: keep the same armor language, surcoat, realistic materials, and overall knight silhouette in every scene. Forbidden variations: do not turn him into a fantasy paladin, do not add glowing magic effects, oversized weapons, decorative fantasy armor, or non-medieval design elements",
 };
 
-const MODERN_CHARACTERS = new Set<VideoCharacter>(["everyman", "scientist", "astronaut"]);
+const MODERN_CHARACTERS = new Set<VideoCharacter>([
+	"everyman",
+	"scientist",
+	"astronaut",
+]);
 
 const CAMERA_ANGLES = [
 	"extreme close-up on face, eyes sharp",
@@ -316,7 +410,7 @@ function buildCharacterInstruction(
 	tone: VideoTone,
 ): string {
 	if (!characterDesc) {
-		return 'NO CENTRAL CHARACTER: each scene must still have a strong visual subject, but do NOT introduce a human, person, presenter, swimmer, diver, silhouette, or figure as the main focus. Prefer architecture, objects, landscapes, symbols, or empty liminal space as the dominant focal point.';
+		return "NO CENTRAL CHARACTER: each scene must still have a strong visual subject, but do NOT introduce a human, person, presenter, swimmer, diver, silhouette, or figure as the main focus. Prefer architecture, objects, landscapes, symbols, or empty liminal space as the dominant focal point.";
 	}
 
 	const historicalTopic = isHistoricalTopic(prompt);
@@ -366,7 +460,19 @@ const FAL_TEXT_MODEL = "anthropic/claude-3.5-sonnet";
 
 function usesNarrativeArc(visualStyle: CanonicalVisualStyle): boolean {
 	return (
+		visualStyle === "historical" ||
+		visualStyle === "science" ||
+		visualStyle === "documentary" ||
+		visualStyle === "construction" ||
+		visualStyle === "before_after" ||
+		visualStyle === "restoration" ||
+		visualStyle === "makeover" ||
 		visualStyle === "what_if" ||
+		visualStyle === "mashup" ||
+		visualStyle === "absurd" ||
+		visualStyle === "body" ||
+		visualStyle === "mental" ||
+		visualStyle === "pov" ||
 		visualStyle === "analog_horror" ||
 		visualStyle === "archive_vhs"
 	);
@@ -376,7 +482,11 @@ function usesAtmosphericArc(visualStyle: CanonicalVisualStyle): boolean {
 	return !usesNarrativeArc(visualStyle);
 }
 
-function inferSceneIntent(goal: string, order: number, totalScenes: number): string {
+function inferSceneIntent(
+	goal: string,
+	order: number,
+	totalScenes: number,
+): string {
 	const normalizedGoal = goal.toLowerCase();
 
 	if (order === 1) return "hook";
@@ -420,10 +530,38 @@ function inferSceneAmbience(
 	intent: string,
 ): string {
 	switch (visualStyle) {
+		case "historical":
+			return "grounded historical detail, concrete stakes, period clarity, educational momentum";
+		case "science":
+			return "clear mechanism visualization, readable cause and effect, grounded educational clarity";
+		case "documentary":
+			return "observational realism, concrete evidence, believable environment, factual momentum";
+		case "construction":
+			return intent === "hook"
+				? "clear chantier starting state, visible stakes, strong before-build readability"
+				: "grounded physical progression, tools, materials, site continuity, satisfying build logic";
+		case "before_after":
+			return intent === "hook"
+				? "obvious starting state, strong room or object identity, clear transformation setup"
+				: "high-contrast transformation beats, satisfying visual upgrade, readable before-and-after logic";
+		case "restoration":
+			return "aged materials, tactile repair detail, visible wear turning into renewed craft";
+		case "makeover":
+			return "premium aspirational styling, clean upgrade, polished reveal energy";
 		case "what_if":
 			return intent === "hook"
 				? "immediate divergence from reality, high-contrast reveal, sharp thumbnail readability"
 				: "alternate-world logic made visible through strong environmental consequences";
+		case "mashup":
+			return "impossible crossover made instantly readable through one strong world collision";
+		case "absurd":
+			return "bold absurd premise, punchy visual contrast, readable comedic escalation";
+		case "body":
+			return "physical distress or sensation made visible through body signals, weakness, tension, or altered energy";
+		case "mental":
+			return "subjective perception, emotional drift, dissociation or dread made visually coherent";
+		case "pov":
+			return "direct first-person immersion, immediate sensory framing, present-tense experience";
 		case "dreamcore":
 			return "soft haze, pastel emptiness, nostalgic stillness, emotionally loaded silence";
 		case "liminal":
@@ -466,7 +604,14 @@ function resolveScenePlan(
 		3: ["Hook", "Cause", "Conclusion"],
 		4: ["Hook", "Setup", "Escalation", "Conclusion"],
 		5: ["Hook", "Setup", "Escalation", "Climax", "Conclusion"],
-		6: ["Hook", "Setup", "Escalation 1", "Escalation 2", "Climax", "Conclusion"],
+		6: [
+			"Hook",
+			"Setup",
+			"Escalation 1",
+			"Escalation 2",
+			"Climax",
+			"Conclusion",
+		],
 		7: [
 			"Hook",
 			"Setup",
@@ -505,8 +650,10 @@ function resolveScenePlan(
 	const fallbackCount = sceneCount ?? 4;
 	const durations =
 		(targetDurationSeconds ? presetDurations[targetDurationSeconds] : null) ??
-		Array.from({ length: fallbackCount }, (_, index) =>
-			(index === 0 || index === fallbackCount - 1 ? 5 : 7) as 5 | 7 | 10,
+		Array.from(
+			{ length: fallbackCount },
+			(_, index) =>
+				(index === 0 || index === fallbackCount - 1 ? 5 : 7) as 5 | 7 | 10,
 		);
 
 	const goalsByStyle = usesNarrativeArc(visualStyle)
@@ -544,7 +691,7 @@ function normalizePlannedScenes(
 			const duration: 5 | 7 | 10 =
 				scene.duration === 5 || scene.duration === 7 || scene.duration === 10
 					? scene.duration
-					: fallbackPlan[index]?.duration ?? 5;
+					: (fallbackPlan[index]?.duration ?? 5);
 
 			return {
 				order:
@@ -552,7 +699,10 @@ function normalizePlannedScenes(
 						? scene.order
 						: index + 1,
 				duration,
-				goal: scene.goal?.trim() || fallbackPlan[index]?.goal || `Scene ${index + 1}`,
+				goal:
+					scene.goal?.trim() ||
+					fallbackPlan[index]?.goal ||
+					`Scene ${index + 1}`,
 				intent:
 					scene.intent?.trim() ||
 					fallbackPlan[index]?.intent ||
@@ -587,7 +737,10 @@ function normalizePlannedScenes(
 
 	if (!normalized.length) return fallbackPlan;
 
-	const totalDuration = normalized.reduce((sum, scene) => sum + scene.duration, 0);
+	const totalDuration = normalized.reduce(
+		(sum, scene) => sum + scene.duration,
+		0,
+	);
 	const targetDuration = targetDurationSeconds ?? totalDuration;
 
 	if (Math.abs(totalDuration - targetDuration) > 5) {
@@ -899,7 +1052,9 @@ async function generateJsonText(params: {
 	}
 
 	if (!openaiApiKey) {
-		throw new Error("OPENAI_API_KEY manquante pour la décomposition des scènes");
+		throw new Error(
+			"OPENAI_API_KEY manquante pour la décomposition des scènes",
+		);
 	}
 
 	const openai = new OpenAI({ apiKey: openaiApiKey });
@@ -1173,7 +1328,11 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 
 	const scenes: DecomposedScene[] = plannedScenes.map((plannedScene, index) => {
 		const s = parsed.scenes?.[index];
-		const fallbackScene = buildFallbackSceneContent(prompt, plannedScene, style);
+		const fallbackScene = buildFallbackSceneContent(
+			prompt,
+			plannedScene,
+			style,
+		);
 		const narration = s?.narration?.trim() || fallbackScene.narration;
 		const order = typeof s?.order === "number" ? s.order : plannedScene.order;
 		const duration: 5 | 7 | 10 =

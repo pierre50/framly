@@ -3,6 +3,7 @@
 import type {
 	TargetDurationOption,
 	VideoAudioMode,
+	VideoCategory,
 	VideoCharacter,
 	VideoTemplate,
 	VideoTone,
@@ -13,10 +14,12 @@ import {
 	getAmbienceTracks,
 	getAudioModeOptions,
 	getCharacterOptions,
+	getDefaultToneForVisualStyle,
 	getSuggestedAmbienceTrackIds,
 	getTemplateMeta,
-	getToneOptions,
-	getVibeDefaults,
+	getVideoCategoryOptions,
+	getVisualStyleCategory,
+	getVisualStyleDefaults,
 	getVisualStyleOptions,
 	normalizeVideoVisualStyle,
 	TARGET_DURATION_OPTIONS,
@@ -53,13 +56,13 @@ const TEMPLATE_ICONS: Record<VideoTemplate, React.ElementType> = {
 	anime: Sword,
 };
 
-function isVibeSelected(params: {
+function isTypeSelected(params: {
 	optionId: VideoVisualStyle;
 	currentVisualStyle: VideoVisualStyle;
-	hasSelectedVibe: boolean;
-	requireVibeSelection: boolean;
+	hasSelectedType: boolean;
+	requireTypeSelection: boolean;
 }): boolean {
-	if (params.requireVibeSelection && !params.hasSelectedVibe) {
+	if (params.requireTypeSelection && !params.hasSelectedType) {
 		return false;
 	}
 
@@ -110,10 +113,9 @@ export function VideoSetupForm({
 	const copy = getVideoUiCopy(appLanguage);
 	const ambienceTracks = getAmbienceTracks(appLanguage);
 	const audioModeOptions = getAudioModeOptions(appLanguage);
+	const categoryOptions = getVideoCategoryOptions(appLanguage);
 	const characterOptions = getCharacterOptions(appLanguage);
 	const templateMeta = getTemplateMeta(appLanguage);
-	const toneOptions = getToneOptions(appLanguage);
-	const visualStyleOptions = getVisualStyleOptions(appLanguage);
 	const [prompt, setPrompt] = useState(initialValues.prompt);
 	const [template, setTemplate] = useState<VideoTemplate>(
 		initialValues.template,
@@ -128,6 +130,10 @@ export function VideoSetupForm({
 	const [visualStyle, setVisualStyle] = useState<VideoVisualStyle>(
 		normalizeVideoVisualStyle(initialValues.visualStyle),
 	);
+	const [selectedCategory, setSelectedCategory] =
+		useState<VideoCategory | null>(
+			getVisualStyleCategory(initialValues.visualStyle),
+		);
 	const [audioMode, setAudioMode] = useState<VideoAudioMode>(
 		initialValues.audioMode,
 	);
@@ -140,15 +146,22 @@ export function VideoSetupForm({
 	const [showAllAmbienceTracks, setShowAllAmbienceTracks] = useState(false);
 	const [ambienceSearchTerm, setAmbienceSearchTerm] = useState("");
 	const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
-	const [hasSelectedVibe, setHasSelectedVibe] = useState(!requireVibeSelection);
+	const [hasSelectedType, setHasSelectedType] = useState(
+		!requireVibeSelection ||
+			normalizeVideoVisualStyle(initialValues.visualStyle) !== "none",
+	);
 	const audioRefs = useRef<Record<string, HTMLAudioElement | null>>({});
-	const postVibeFieldsRef = useRef<HTMLDivElement | null>(null);
+	const postTypeFieldsRef = useRef<HTMLDivElement | null>(null);
 	const shouldAutoScrollRef = useRef(false);
 	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
+	const visualStyleOptions = getVisualStyleOptions(
+		appLanguage,
+		selectedCategory,
+	);
 	const promptPlaceholder =
 		copy.videoSetup.promptPlaceholders[normalizedVisualStyle];
-	const vibeHelperText = requireVibeSelection
-		? copy.videoSetup.vibeHelperText
+	const typeHelperText = requireVibeSelection
+		? copy.videoSetup.typeHelperText
 		: null;
 	const revealAnimationClassName =
 		"space-y-8 animate-in fade-in slide-in-from-top-2 duration-300";
@@ -163,7 +176,7 @@ export function VideoSetupForm({
 	const selectedAmbienceTrack =
 		ambienceTrackId === null
 			? null
-			: ambienceTracks.find((track) => track.id === ambienceTrackId) ?? null;
+			: (ambienceTracks.find((track) => track.id === ambienceTrackId) ?? null);
 	const ambienceSearch = ambienceSearchTerm.trim().toLowerCase();
 	const filteredAmbienceTracks = showAllAmbienceTracks
 		? ambienceTracks.filter((track) => {
@@ -194,14 +207,21 @@ export function VideoSetupForm({
 		setTargetDurationSeconds(initialValues.targetDurationSeconds);
 		setLanguage(initialValues.language);
 		setCharacter(initialValues.character);
-		setTone(initialValues.tone);
+		setTone(
+			initialValues.tone ??
+				getDefaultToneForVisualStyle(initialValues.visualStyle),
+		);
 		setVisualStyle(normalizeVideoVisualStyle(initialValues.visualStyle));
+		setSelectedCategory(getVisualStyleCategory(initialValues.visualStyle));
 		setAudioMode(initialValues.audioMode);
 		setSubtitleEnabled(initialValues.subtitleEnabled);
 		setAmbienceTrackId(initialValues.ambienceTrackId);
 		setShowAllAmbienceTracks(false);
 		setAmbienceSearchTerm("");
-		setHasSelectedVibe(!requireVibeSelection);
+		setHasSelectedType(
+			!requireVibeSelection ||
+				normalizeVideoVisualStyle(initialValues.visualStyle) !== "none",
+		);
 	}, [
 		initialValues.prompt,
 		initialValues.template,
@@ -232,19 +252,19 @@ export function VideoSetupForm({
 	);
 
 	useEffect(() => {
-		if (!shouldAutoScrollRef.current || !hasSelectedVibe) {
+		if (!shouldAutoScrollRef.current || !hasSelectedType) {
 			return;
 		}
 
 		shouldAutoScrollRef.current = false;
 
 		requestAnimationFrame(() => {
-			postVibeFieldsRef.current?.scrollIntoView({
+			postTypeFieldsRef.current?.scrollIntoView({
 				behavior: "smooth",
 				block: "start",
 			});
 		});
-	}, [hasSelectedVibe]);
+	}, [hasSelectedType]);
 
 	async function toggleTrackPreview(trackId: string) {
 		const nextAudio = audioRefs.current[trackId];
@@ -271,10 +291,21 @@ export function VideoSetupForm({
 		}
 	}
 
-	function handleVibeSelect(nextVisualStyle: VideoVisualStyle) {
+	function handleCategorySelect(nextCategory: VideoCategory) {
+		setSelectedCategory(nextCategory);
+		if (getVisualStyleCategory(visualStyle) === nextCategory) {
+			setHasSelectedType(true);
+			return;
+		}
+
+		setHasSelectedType(false);
+		setVisualStyle("none");
+	}
+
+	function handleTypeSelect(nextVisualStyle: VideoVisualStyle) {
 		const normalizedNextVisualStyle =
 			normalizeVideoVisualStyle(nextVisualStyle);
-		const defaults = getVibeDefaults(normalizedNextVisualStyle);
+		const defaults = getVisualStyleDefaults(normalizedNextVisualStyle);
 		const nextTone = defaults.tone ?? tone;
 		const nextSuggestedTrackIds = getSuggestedAmbienceTrackIds({
 			prompt,
@@ -285,16 +316,17 @@ export function VideoSetupForm({
 
 		shouldAutoScrollRef.current = requireVibeSelection;
 		setVisualStyle(normalizedNextVisualStyle);
-		setHasSelectedVibe(true);
+		setSelectedCategory(getVisualStyleCategory(normalizedNextVisualStyle));
+		setHasSelectedType(true);
 		if (defaults.audioMode) setAudioMode(defaults.audioMode);
 		if (defaults.character) setCharacter(defaults.character);
 		if (defaults.tone) setTone(defaults.tone);
 		setAmbienceTrackId(nextSuggestedTrackIds[0] ?? null);
 	}
 
-	const shouldShowPostVibeFields = hasSelectedVibe;
+	const shouldShowPostTypeFields = hasSelectedType;
 	const canSubmit =
-		(!requireVibeSelection || hasSelectedVibe) &&
+		(!requireVibeSelection || hasSelectedType) &&
 		prompt.trim().length >= 10 &&
 		!isLoading &&
 		!isReadOnly;
@@ -310,54 +342,86 @@ export function VideoSetupForm({
 			</div>
 
 			<FormField
-				id="visual-style"
-				label={copy.videoSetup.vibeLabel}
+				id="video-category"
+				label={copy.videoSetup.categoryLabel}
 				action={
 					<Typography variant="sm" color="muted">
-						{copy.videoSetup.vibeHelp}
+						{copy.videoSetup.categoryHelp}
 					</Typography>
 				}
 			>
-					<div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-					{visualStyleOptions.map((option) => {
-						const optionId = normalizeVideoVisualStyle(option.id);
-						return (
-							<ToggleButton
-								key={option.id}
-								selected={isVibeSelected({
-									optionId,
-									currentVisualStyle: visualStyle,
-									hasSelectedVibe,
-									requireVibeSelection,
-								})}
-								disabled={isReadOnly}
-								onClick={() => handleVibeSelect(optionId)}
-								className="flex min-h-28 flex-col gap-2 p-4 text-left"
-							>
-								<div className="text-xl">{option.emoji}</div>
-								<div className="flex flex-col gap-0.5">
-									<span className="text-sm font-semibold">
-										{option.label}
-									</span>
-									<span className="text-xs leading-snug text-muted-foreground">
-										{option.description}
-									</span>
-								</div>
-							</ToggleButton>
-						);
-					})}
+				<div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+					{categoryOptions.map((option) => (
+						<ToggleButton
+							key={option.id}
+							selected={selectedCategory === option.id}
+							disabled={isReadOnly}
+							onClick={() => handleCategorySelect(option.id)}
+							className="flex min-h-24 flex-col gap-2 p-4 text-left"
+						>
+							<div className="text-xl">{option.emoji}</div>
+							<div className="flex flex-col gap-0.5">
+								<span className="text-sm font-semibold">{option.label}</span>
+								<span className="text-xs leading-snug text-muted-foreground">
+									{option.description}
+								</span>
+							</div>
+						</ToggleButton>
+					))}
 				</div>
-				{vibeHelperText && !hasSelectedVibe ? (
-					<div className="mt-3 rounded-[calc(var(--radius)+4px)] border border-dashed border-border/70 bg-muted/20 p-3">
-						<Typography variant="sm" color="muted">
-							{vibeHelperText}
-						</Typography>
-					</div>
-				) : null}
 			</FormField>
 
-			{shouldShowPostVibeFields ? (
-				<div ref={postVibeFieldsRef} className={revealAnimationClassName}>
+			{selectedCategory ? (
+				<FormField
+					id="visual-style"
+					label={copy.videoSetup.typeLabel}
+					action={
+						<Typography variant="sm" color="muted">
+							{copy.videoSetup.typeHelp}
+						</Typography>
+					}
+				>
+					<div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+						{visualStyleOptions.map((option) => {
+							const optionId = normalizeVideoVisualStyle(option.id);
+							return (
+								<ToggleButton
+									key={option.id}
+									selected={isTypeSelected({
+										optionId,
+										currentVisualStyle: visualStyle,
+										hasSelectedType,
+										requireTypeSelection: requireVibeSelection,
+									})}
+									disabled={isReadOnly}
+									onClick={() => handleTypeSelect(optionId)}
+									className="flex min-h-28 flex-col gap-2 p-4 text-left"
+								>
+									<div className="text-xl">{option.emoji}</div>
+									<div className="flex flex-col gap-0.5">
+										<span className="text-sm font-semibold">
+											{option.label}
+										</span>
+										<span className="text-xs leading-snug text-muted-foreground">
+											{option.description}
+										</span>
+									</div>
+								</ToggleButton>
+							);
+						})}
+					</div>
+					{typeHelperText && !hasSelectedType ? (
+						<div className="mt-3 rounded-[calc(var(--radius)+4px)] border border-dashed border-border/70 bg-muted/20 p-3">
+							<Typography variant="sm" color="muted">
+								{typeHelperText}
+							</Typography>
+						</div>
+					) : null}
+				</FormField>
+			) : null}
+
+			{shouldShowPostTypeFields ? (
+				<div ref={postTypeFieldsRef} className={revealAnimationClassName}>
 					<FormField
 						id="prompt"
 						label={copy.videoSetup.ideaLabel}
@@ -417,7 +481,9 @@ export function VideoSetupForm({
 							<div className="mb-3">
 								<SearchInput
 									value={ambienceSearchTerm}
-									onChange={(event) => setAmbienceSearchTerm(event.target.value)}
+									onChange={(event) =>
+										setAmbienceSearchTerm(event.target.value)
+									}
 									onClear={() => setAmbienceSearchTerm("")}
 									placeholder={copy.videoSetup.searchAmbience}
 									disabled={isReadOnly}
@@ -560,8 +626,7 @@ export function VideoSetupForm({
 								);
 							})}
 						</div>
-						{!showAllAmbienceTracks &&
-						collapsedAmbienceTracks.length === 0 ? (
+						{!showAllAmbienceTracks && collapsedAmbienceTracks.length === 0 ? (
 							<div className="mt-3 rounded-[calc(var(--radius)+4px)] border border-border/70 bg-muted/20 p-3">
 								<Typography variant="sm" color="muted">
 									{copy.videoSetup.noRecommendation}
@@ -586,10 +651,10 @@ export function VideoSetupForm({
 							</Typography>
 						}
 					>
-							<div className="grid grid-cols-3 gap-3">
-								{templateMeta.map((item) => {
-									const Icon = TEMPLATE_ICONS[item.id];
-									return (
+						<div className="grid grid-cols-3 gap-3">
+							{templateMeta.map((item) => {
+								const Icon = TEMPLATE_ICONS[item.id];
+								return (
 									<ToggleButton
 										key={item.id}
 										selected={template === item.id}
@@ -607,16 +672,16 @@ export function VideoSetupForm({
 										>
 											<Icon className="h-4 w-4" />
 										</div>
-											<div className="flex flex-col gap-0.5">
-												<span className="text-sm font-semibold">
-													{item.label}
-												</span>
-												<span className="text-xs leading-snug text-muted-foreground">
-													{item.description}
-												</span>
-												<span className="mt-1 text-xs text-muted-foreground/70">
-													{item.example}
-												</span>
+										<div className="flex flex-col gap-0.5">
+											<span className="text-sm font-semibold">
+												{item.label}
+											</span>
+											<span className="text-xs leading-snug text-muted-foreground">
+												{item.description}
+											</span>
+											<span className="mt-1 text-xs text-muted-foreground/70">
+												{item.example}
+											</span>
 										</div>
 									</ToggleButton>
 								);
@@ -625,52 +690,52 @@ export function VideoSetupForm({
 					</FormField>
 
 					<FormField id="audio-mode" label={copy.videoSetup.audioModeLabel}>
-							<div className="grid grid-cols-2 gap-3">
-								{audioModeOptions.map((option) => {
-									return (
-										<ToggleButton
-											key={option.id}
-											selected={audioMode === option.id}
-											disabled={isReadOnly}
-											onClick={() => setAudioMode(option.id)}
-											className="flex flex-col gap-2 p-4 text-left"
-										>
-											<div className="text-xl">{option.emoji}</div>
-											<div className="flex flex-col gap-0.5">
-												<span className="text-sm font-semibold">
-													{option.label}
-												</span>
-												<span className="text-xs leading-snug text-muted-foreground">
-													{option.description}
-												</span>
-											</div>
-										</ToggleButton>
-									);
-								})}
+						<div className="grid grid-cols-2 gap-3">
+							{audioModeOptions.map((option) => {
+								return (
+									<ToggleButton
+										key={option.id}
+										selected={audioMode === option.id}
+										disabled={isReadOnly}
+										onClick={() => setAudioMode(option.id)}
+										className="flex flex-col gap-2 p-4 text-left"
+									>
+										<div className="text-xl">{option.emoji}</div>
+										<div className="flex flex-col gap-0.5">
+											<span className="text-sm font-semibold">
+												{option.label}
+											</span>
+											<span className="text-xs leading-snug text-muted-foreground">
+												{option.description}
+											</span>
+										</div>
+									</ToggleButton>
+								);
+							})}
 						</div>
 					</FormField>
 
 					<FormField id="character" label={copy.videoSetup.characterLabel}>
-							<div className="grid grid-cols-4 gap-2">
-								{characterOptions.map((option) => {
-									return (
-										<ToggleButton
-											key={option.id}
-											selected={character === option.id}
-											disabled={isReadOnly}
-											onClick={() => setCharacter(option.id)}
-											className="flex flex-col items-center gap-1.5 p-3 text-center"
-										>
-											<span className="text-xl">{option.emoji}</span>
-											<span className="text-xs font-semibold leading-tight">
-												{option.label}
-											</span>
-											<span className="text-[10px] leading-tight text-muted-foreground">
-												{option.description}
-											</span>
-										</ToggleButton>
-									);
-								})}
+						<div className="grid grid-cols-4 gap-2">
+							{characterOptions.map((option) => {
+								return (
+									<ToggleButton
+										key={option.id}
+										selected={character === option.id}
+										disabled={isReadOnly}
+										onClick={() => setCharacter(option.id)}
+										className="flex flex-col items-center gap-1.5 p-3 text-center"
+									>
+										<span className="text-xl">{option.emoji}</span>
+										<span className="text-xs font-semibold leading-tight">
+											{option.label}
+										</span>
+										<span className="text-[10px] leading-tight text-muted-foreground">
+											{option.description}
+										</span>
+									</ToggleButton>
+								);
+							})}
 						</div>
 					</FormField>
 
@@ -688,7 +753,10 @@ export function VideoSetupForm({
 								</Typography>
 							</div>
 
-							<FormField id="language" label={copy.videoSetup.voiceLanguageLabel}>
+							<FormField
+								id="language"
+								label={copy.videoSetup.voiceLanguageLabel}
+							>
 								<div className="flex gap-2">
 									{(["fr", "en"] as Language[]).map((lang) => {
 										return (
@@ -705,32 +773,6 @@ export function VideoSetupForm({
 											</ToggleButton>
 										);
 									})}
-								</div>
-							</FormField>
-
-							<FormField id="tone" label={copy.videoSetup.toneLabel}>
-									<div className="grid grid-cols-3 gap-3">
-										{toneOptions.map((option) => {
-											return (
-												<ToggleButton
-													key={option.id}
-													selected={tone === option.id}
-													disabled={isReadOnly}
-													onClick={() => setTone(option.id)}
-													className="flex flex-col gap-2 p-4 text-left"
-												>
-													<div className="text-xl">{option.emoji}</div>
-													<div className="flex flex-col gap-0.5">
-														<span className="text-sm font-semibold">
-															{option.label}
-														</span>
-														<span className="text-xs leading-snug text-muted-foreground">
-															{option.description}
-														</span>
-													</div>
-												</ToggleButton>
-											);
-										})}
 								</div>
 							</FormField>
 

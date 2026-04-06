@@ -1,9 +1,9 @@
 import type {
 	SceneStatus,
 	VideoAudioMode,
+	VideoCategory,
 	VideoCharacter,
 	VideoTemplate,
-	VideoTone,
 	VideoVisualStyle,
 } from "../types/video.js";
 import type { AppLanguage } from "./web.js";
@@ -112,9 +112,11 @@ export type VideoUiCopy = {
 		generatedVoiceHint: string;
 	};
 	videoSetup: {
-		vibeLabel: string;
-		vibeHelp: string;
-		vibeHelperText: string;
+		categoryLabel: string;
+		categoryHelp: string;
+		typeLabel: string;
+		typeHelp: string;
+		typeHelperText: string;
 		ideaLabel: string;
 		ambienceLabel: string;
 		ambienceOptional: string;
@@ -140,7 +142,6 @@ export type VideoUiCopy = {
 		narrationSectionBadge: string;
 		narrationSectionDescription: string;
 		voiceLanguageLabel: string;
-		toneLabel: string;
 		subtitlesLabel: string;
 		subtitlesSaved: string;
 		subtitlesEnabled: string;
@@ -155,6 +156,7 @@ export type VideoUiCopy = {
 			string
 		>;
 		languageOptions: Record<"fr" | "en", string>;
+		categories: Record<VideoCategory, OptionCopy>;
 		visualStyles: Record<
 			Exclude<VideoVisualStyle, "readable" | "cinematic" | "dream" | "surreal">,
 			OptionCopy
@@ -162,7 +164,6 @@ export type VideoUiCopy = {
 		templates: Record<VideoTemplate, TemplateCopy>;
 		audioModes: Record<VideoAudioMode, OptionCopy>;
 		characters: Record<VideoCharacter, OptionCopy>;
-		tones: Record<VideoTone, OptionCopy>;
 		ambienceDescriptions: Record<string, string>;
 	};
 	videoStepFooter: { editPrompt: string; back: string };
@@ -332,15 +333,18 @@ const fr: VideoUiCopy = {
 			"Clique sur le bouton audio a gauche pour ecouter la voix generee.",
 	},
 	videoSetup: {
-		vibeLabel: "Vibe",
-		vibeHelp: "Ajoute une vibe forte pour guider le rendu et l'ambiance.",
-		vibeHelperText:
-			'Choisis une vibe, meme "Aucune", pour afficher la suite des reglages.',
+		categoryLabel: "Categorie",
+		categoryHelp: "Choisis la famille editoriale de la video.",
+		typeLabel: "Type",
+		typeHelp:
+			"Choisis le traitement principal a l'interieur de cette categorie.",
+		typeHelperText:
+			"Choisis d'abord une categorie puis un type pour afficher la suite des reglages.",
 		ideaLabel: "Ton idee",
 		ambienceLabel: "Ambiance musicale",
 		ambienceOptional: "Optionnelle, choisie avant la generation finale",
 		ambienceLibraryHelperCollapsed:
-			"On affiche d'abord les recommandations les plus proches de ta vibe.",
+			"On affiche d'abord les recommandations les plus proches du type choisi.",
 		ambienceLibraryHelperExpanded:
 			"Explore toute la bibliotheque ou filtre par humeur, tag ou nom.",
 		hideLibrary: "Masquer la bibliotheque",
@@ -366,7 +370,6 @@ const fr: VideoUiCopy = {
 		narrationSectionDescription:
 			"Ces champs apparaissent uniquement quand la narration est active.",
 		voiceLanguageLabel: "Langue de la voix off",
-		toneLabel: "Ton",
 		subtitlesLabel: "Sous-titres",
 		subtitlesSaved: "Option sauvegardee sur la video",
 		subtitlesEnabled: "Actives",
@@ -379,7 +382,23 @@ const fr: VideoUiCopy = {
 		creditLabel: "5 credits",
 		promptPlaceholders: {
 			none: "Ex : Explique pourquoi la chute de Rome a change le monde en 60 secondes...",
+			historical:
+				"Ex : Explique moi les raisons de la chute de l'empire romain",
+			science:
+				"Ex : Explique ce qu'il se passe dans le corps apres 48h sans dormir",
+			documentary: "Ex : Pourquoi certaines villes resistent mieux aux seismes",
+			construction:
+				"Ex : Construction d'une piscine enterree a partir d'un terrain plat",
+			before_after: "Ex : Avant / apres renovation complete d'un vieux salon",
+			restoration: "Ex : Restauration d'une vieille voiture abandonnee",
+			makeover:
+				"Ex : Transformation d'une petite salle de bain en style luxe minimal",
 			what_if: "Ex : Et si Paris etait sous l'eau ?",
+			mashup: "Ex : Un squelette debarque en Egypte antique avec un glock",
+			absurd: "Ex : Napoleon essaye de survivre dans un studio parisien",
+			body: "Ex : Ce qu'on ressent quand on a pas mange pendant 3 mois",
+			mental: "Ex : La sensation d'etre seul trop longtemps",
+			pov: "Ex : POV tu te reveilles dans une ecole vide a 5h du matin",
 			dreamcore: "Ex : Piscine vide, escalier impossible",
 			liminal: "Ex : Couloir d'hotel sans fin",
 			weirdcore: "Ex : Salle de classe avec panneaux absurdes",
@@ -390,14 +409,84 @@ const fr: VideoUiCopy = {
 			editorial: "Ex : Silhouette chic dans une station-service vide",
 		},
 		languageOptions: { fr: "Francais", en: "English" },
+		categories: {
+			explain: {
+				label: "Expliquer",
+				description: "Comprendre un sujet, une cause ou un mecanisme",
+			},
+			transform: {
+				label: "Transformer",
+				description: "Montrer une progression physique ou un avant / apres",
+			},
+			atmosphere: {
+				label: "Atmosphere",
+				description: "Installer une ambiance, un lieu, une texture",
+			},
+			concept: {
+				label: "Concept",
+				description: "Idee virale, collision d'univers, hypothese forte",
+			},
+			feel: {
+				label: "Ressenti",
+				description: "Faire vivre une sensation ou un etat interieur",
+			},
+		},
 		visualStyles: {
 			none: {
-				label: "Aucune",
-				description: "Pas de vibe imposee, on suit surtout ton brief",
+				label: "General",
+				description: "Explication claire sans traitement impose trop fort",
+			},
+			historical: {
+				label: "Historique",
+				description: "Causes, dates, acteurs, mecanismes lisibles",
+			},
+			science: {
+				label: "Science",
+				description: "Vulgarisation claire, logique, pedagogique",
+			},
+			documentary: {
+				label: "Documentaire",
+				description: "Observation concrete, ton ancre dans le reel",
+			},
+			construction: {
+				label: "Travaux",
+				description: "Chantier, progression physique, etapes visibles",
+			},
+			before_after: {
+				label: "Avant / Apres",
+				description: "Transformation lisible, contraste debut / fin",
+			},
+			restoration: {
+				label: "Restoration",
+				description: "Reparation, remise en etat, matieres et detail",
+			},
+			makeover: {
+				label: "Makeover",
+				description: "Upgrade visuel, reveal premium, transformation propre",
 			},
 			what_if: {
 				label: "What If",
 				description: "Hypothese virale, divergence claire, hook rapide",
+			},
+			mashup: {
+				label: "Mashup",
+				description: "Collision d'univers ou d'epoques, contraste fort",
+			},
+			absurd: {
+				label: "Absurd",
+				description: "Premisse absurde, energie virale, surprise immediate",
+			},
+			body: {
+				label: "Body",
+				description: "Sensations physiques, effets sur le corps, immersion",
+			},
+			mental: {
+				label: "Mental",
+				description: "Etat interieur, perception, spirale emotionnelle",
+			},
+			pov: {
+				label: "POV",
+				description: "Tu vis la scene de l'interieur, en experience directe",
 			},
 			dreamcore: {
 				label: "Dreamcore",
@@ -468,17 +557,6 @@ const fr: VideoUiCopy = {
 			scientist: { label: "Scientifique", description: "Educatif" },
 			astronaut: { label: "Astronaute", description: "Futuriste" },
 			knight: { label: "Chevalier", description: "Medieval" },
-		},
-		tones: {
-			humor: { label: "Humour", description: "Absurde, moderne, decale" },
-			serious: {
-				label: "Serieux",
-				description: "Factuel, historique, sans blague",
-			},
-			dramatic: {
-				label: "Dramatique",
-				description: "Intense, narratif, cinematographique",
-			},
 		},
 		ambienceDescriptions: {
 			"limanal-voicemod": "Ambiance etrange, lente, presque vide",
@@ -672,14 +750,17 @@ const en: VideoUiCopy = {
 	},
 	videoSetup: {
 		...fr.videoSetup,
-		vibeHelp: "Add a strong vibe to guide the final look and atmosphere.",
-		vibeHelperText:
-			'Choose a vibe, even "None", to reveal the rest of the settings.',
+		categoryLabel: "Category",
+		categoryHelp: "Choose the editorial family of the video.",
+		typeLabel: "Type",
+		typeHelp: "Choose the main treatment inside that category.",
+		typeHelperText:
+			"Choose a category, then a type, to reveal the rest of the settings.",
 		ideaLabel: "Your idea",
 		ambienceLabel: "Music ambience",
 		ambienceOptional: "Optional, chosen before final generation",
 		ambienceLibraryHelperCollapsed:
-			"We first show the recommendations closest to your vibe.",
+			"We first show the recommendations closest to your selected type.",
 		ambienceLibraryHelperExpanded:
 			"Explore the full library or filter by mood, tag, or name.",
 		hideLibrary: "Hide library",
@@ -705,7 +786,6 @@ const en: VideoUiCopy = {
 		narrationSectionDescription:
 			"These fields only appear when narration is enabled.",
 		voiceLanguageLabel: "Voice-over language",
-		toneLabel: "Tone",
 		subtitlesLabel: "Subtitles",
 		subtitlesSaved: "Option saved on the video",
 		subtitlesEnabled: "Enabled",
@@ -719,7 +799,20 @@ const en: VideoUiCopy = {
 		languageOptions: { fr: "French", en: "English" },
 		promptPlaceholders: {
 			none: "Ex: Explain why the fall of Rome changed the world in 60 seconds...",
+			historical: "Ex: Explain the reasons behind the fall of the Roman Empire",
+			science: "Ex: Explain what happens in the body after 48h without sleep",
+			documentary: "Ex: Why some cities resist earthquakes better than others",
+			construction:
+				"Ex: Construction of an in-ground pool starting from a flat yard",
+			before_after: "Ex: Before / after renovation of an old living room",
+			restoration: "Ex: Full restoration of an abandoned classic car",
+			makeover: "Ex: Turn a tiny bathroom into a minimal luxury makeover",
 			what_if: "Ex: What if Paris was underwater?",
+			mashup: "Ex: A skeleton arrives in ancient Egypt with a Glock",
+			absurd: "Ex: Napoleon trying to survive in a tiny Paris studio",
+			body: "Ex: What it feels like when you have not eaten for 3 months",
+			mental: "Ex: The feeling of being alone for far too long",
+			pov: "Ex: POV you wake up inside an empty school at 5 AM",
 			dreamcore: "Ex: Empty pool, impossible staircase",
 			liminal: "Ex: Endless hotel corridor",
 			weirdcore: "Ex: Classroom with absurd signs",
@@ -729,14 +822,85 @@ const en: VideoUiCopy = {
 			disposable_film: "Ex: Flash photos from a strange night",
 			editorial: "Ex: Chic silhouette in an empty gas station",
 		},
+		categories: {
+			explain: {
+				label: "Explain",
+				description: "Understand a topic, a cause, or a mechanism",
+			},
+			transform: {
+				label: "Transform",
+				description: "Show physical progression or a before / after",
+			},
+			atmosphere: {
+				label: "Atmosphere",
+				description: "Build a mood, a place, a texture",
+			},
+			concept: {
+				label: "Concept",
+				description: "Viral idea, world collision, sharp hypothesis",
+			},
+			feel: {
+				label: "Feel",
+				description: "Make an inner state or sensation felt",
+			},
+		},
 		visualStyles: {
 			none: {
-				label: "None",
-				description: "No forced vibe, we mostly follow your brief",
+				label: "General",
+				description: "Clear explanation without a heavy imposed treatment",
+			},
+			historical: {
+				label: "Historical",
+				description: "Dates, actors, causes, and concrete mechanisms",
+			},
+			science: {
+				label: "Science",
+				description: "Clear educational logic, readable mechanisms",
+			},
+			documentary: {
+				label: "Documentary",
+				description: "Observed reality, grounded evidence, real-world framing",
+			},
+			construction: {
+				label: "Construction",
+				description:
+					"Visible build stages, chantier realism, physical progress",
+			},
+			before_after: {
+				label: "Before / After",
+				description: "Clear transformation between start and finish",
+			},
+			restoration: {
+				label: "Restoration",
+				description: "Repair, recovery, materials, tactile progression",
+			},
+			makeover: {
+				label: "Makeover",
+				description: "Polished upgrade, premium reveal, visual improvement",
 			},
 			what_if: {
 				label: "What If",
 				description: "Viral hypothesis, clear divergence, quick hook",
+			},
+			mashup: {
+				label: "Mashup",
+				description: "World or era collision, impossible contrast",
+			},
+			absurd: {
+				label: "Absurd",
+				description: "Wild premise, fast surprise, strong viral energy",
+			},
+			body: {
+				label: "Body",
+				description: "Physical sensation, body signals, immersive effects",
+			},
+			mental: {
+				label: "Mental",
+				description: "Inner state, perception shift, emotional spiral",
+			},
+			pov: {
+				label: "POV",
+				description: "First-person experience, direct subjective immersion",
 			},
 			dreamcore: {
 				label: "Dreamcore",
@@ -807,17 +971,6 @@ const en: VideoUiCopy = {
 			scientist: { label: "Scientist", description: "Educational" },
 			astronaut: { label: "Astronaut", description: "Futuristic" },
 			knight: { label: "Knight", description: "Medieval" },
-		},
-		tones: {
-			humor: { label: "Humor", description: "Absurd, modern, offbeat" },
-			serious: {
-				label: "Serious",
-				description: "Factual, historical, no jokes",
-			},
-			dramatic: {
-				label: "Dramatic",
-				description: "Intense, narrative, cinematic",
-			},
 		},
 		ambienceDescriptions: {
 			"limanal-voicemod": "Strange, slow, almost empty atmosphere",

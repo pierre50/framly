@@ -1,5 +1,11 @@
 export type VideoTemplate = "educatif" | "cinema" | "anime";
 export type VideoTone = "humor" | "serious" | "dramatic";
+export type VideoCategory =
+	| "explain"
+	| "transform"
+	| "atmosphere"
+	| "concept"
+	| "feel";
 export type LegacyVideoVisualStyle =
 	| "readable"
 	| "cinematic"
@@ -7,7 +13,19 @@ export type LegacyVideoVisualStyle =
 	| "surreal";
 export type VideoVisualStyle =
 	| "none"
+	| "historical"
+	| "science"
+	| "documentary"
+	| "construction"
+	| "before_after"
+	| "restoration"
+	| "makeover"
 	| "what_if"
+	| "mashup"
+	| "absurd"
+	| "body"
+	| "mental"
+	| "pov"
 	| "dreamcore"
 	| "liminal"
 	| "weirdcore"

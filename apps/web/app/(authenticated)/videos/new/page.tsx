@@ -1,11 +1,7 @@
 "use client";
 
-import type {
-	TargetDurationOption,
-	VideoCharacter,
-	VideoTone,
-} from "@framly/shared";
-import { getVideoUiCopy } from "@framly/shared";
+import type { TargetDurationOption, VideoCharacter } from "@framly/shared";
+import { getDefaultToneForVisualStyle, getVideoUiCopy } from "@framly/shared";
 import { useSearchParams } from "next/navigation";
 import { useCreateVideo } from "@/components/dashboard/hooks/useCreateVideo";
 import {
@@ -29,8 +25,8 @@ export default function NewVideoPage() {
 		targetDurationSeconds: 30 as TargetDurationOption,
 		language: "fr",
 		character: "none" as VideoCharacter,
-		tone: "serious" as VideoTone,
 		visualStyle: "none",
+		tone: getDefaultToneForVisualStyle("none"),
 		audioMode: "narration",
 		subtitleEnabled: false,
 		ambienceTrackId: null,

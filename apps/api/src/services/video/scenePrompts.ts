@@ -41,10 +41,31 @@ const DEFAULT_IMAGE_STYLE =
 	"vertical 9:16 frame, instantly readable mobile composition, dominant foreground subject, strong contrast, clean background separation";
 
 const DEFAULT_VIDEO_PROMPTS: Record<VideoVisualStyle, string> = {
-	none:
-		"Clear readable camera move, direct push in or reveal, one strong visual action, preserve clarity and make the beat instantly understandable",
+	none: "Clear readable camera move, direct push in or reveal, one strong visual action, preserve clarity and make the beat instantly understandable",
+	historical:
+		"Decisive documentary-style camera move, reveal the key historical beat clearly, keep the action grounded and readable",
+	science:
+		"Clear explanatory camera move, reveal the mechanism in one clean visual beat, keep the action concrete and easy to understand",
+	documentary:
+		"Observational documentary camera move, grounded motion, one clear reveal or action inside a believable real environment",
+	construction:
+		"Grounded chantier camera move, one visible construction action or progression beat, keep tools, materials, and spatial change readable",
+	before_after:
+		"Transformation-first camera move, reveal the contrast between initial state and upgraded result in one clean satisfying beat",
+	restoration:
+		"Detail-focused restoration camera move, show one tactile repair or renewal action clearly, keep the material transformation readable",
+	makeover:
+		"Premium reveal camera move, showcase the upgrade with one clean satisfying transformation beat and polished pacing",
 	what_if:
 		"Hook-first camera move revealing the alternate reality immediately, fast push in or reveal shot, make the changed world obvious in seconds",
+	mashup:
+		"Fast readable reveal of the impossible crossover, keep one absurd contrast central and visually understandable at a glance",
+	absurd:
+		"Sharp comedic reveal move, escalate the absurd premise with one clear action or reaction, keep the beat instantly readable",
+	body: "Immersive camera move showing one clear bodily signal or physical response, make the sensation feel direct and grounded",
+	mental:
+		"Subjective immersive camera move, reveal the emotional or perceptual shift through one clear visual beat without losing readability",
+	pov: "First-person-feeling camera move, direct experiential reveal, keep the action visceral, immediate, and easy to follow",
 	dreamcore:
 		"Slow hypnotic drift through the empty space, soft parallax, floating dust or reflections, preserve the stillness while the world feels gently unreal",
 	liminal:
@@ -55,8 +76,7 @@ const DEFAULT_VIDEO_PROMPTS: Record<VideoVisualStyle, string> = {
 		"Archival-feeling camera move, surveillance or handheld unease, subtle glitch energy, reveal the threat slowly like disturbing found footage",
 	archive_vhs:
 		"Documentary-style camera move, recovered-tape energy, slight broadcast or VHS imperfection, reveal the scene like a real archived recording",
-	ps2:
-		"Old-game-style camera drift, simple readable move through foggy 3D space, emphasize nostalgic emptiness and uncanny level design",
+	ps2: "Old-game-style camera drift, simple readable move through foggy 3D space, emphasize nostalgic emptiness and uncanny level design",
 	disposable_film:
 		"Quick candid handheld move, flash-photo energy, raw lived-in motion, preserve imperfections and spontaneous memory feeling",
 	editorial:
@@ -198,12 +218,7 @@ function extractVisualFragments(
 	const fragments: string[] = [];
 
 	if (
-		hasAnyKeyword(context, [
-			"piscine",
-			"pool",
-			"swimming pool",
-			"natation",
-		])
+		hasAnyKeyword(context, ["piscine", "pool", "swimming pool", "natation"])
 	) {
 		fragments.push(
 			"an empty indoor swimming pool with faded turquoise tiles and stainless steel rails",
@@ -221,20 +236,23 @@ function extractVisualFragments(
 	}
 
 	if (
-		hasAnyKeyword(context, [
-			"liminal",
-			"vide",
-			"empty",
-			"abandon",
-			"vacant",
-		])
+		hasAnyKeyword(context, ["liminal", "vide", "empty", "abandon", "vacant"])
 	) {
 		fragments.push(
 			"liminal emptiness, abandoned leisure-center stillness, echoing silence",
 		);
 	}
 
-	if (hasAnyKeyword(context, ["eau", "water", "immobile", "calm", "calme", "still"])) {
+	if (
+		hasAnyKeyword(context, [
+			"eau",
+			"water",
+			"immobile",
+			"calm",
+			"calme",
+			"still",
+		])
+	) {
 		fragments.push(
 			"mirror-still water with faint reflections and almost no ripple",
 		);
@@ -256,12 +274,18 @@ function extractVisualFragments(
 		);
 	}
 
-	if (hasAnyKeyword(context, ["saturation", "ecrasant", "washed", "bleached"])) {
+	if (
+		hasAnyKeyword(context, ["saturation", "ecrasant", "washed", "bleached"])
+	) {
 		fragments.push("washed pastel colors and slightly overexposed highlights");
 	}
 
-	if (hasAnyKeyword(context, ["durable", "lingering", "lasting", "dream lasts"])) {
-		fragments.push("a suspended sense of time that feels like the dream never ends");
+	if (
+		hasAnyKeyword(context, ["durable", "lingering", "lasting", "dream lasts"])
+	) {
+		fragments.push(
+			"a suspended sense of time that feels like the dream never ends",
+		);
 	}
 
 	if (normalizedStyle === "what_if") {
@@ -319,7 +343,9 @@ function extractVisualFragments(
 	}
 
 	if (options?.prohibitHumanPresence) {
-		fragments.push("no people, no figure, no swimmer, architecture as the only focus");
+		fragments.push(
+			"no people, no figure, no swimmer, architecture as the only focus",
+		);
 	}
 
 	return fragments;
@@ -420,7 +446,13 @@ function buildDetailedImagePrompt(
 		visualStyle?: VideoVisualStyle;
 	},
 ): string {
-	return buildNaturalImagePrompt(subject, style, character, extraContext, options);
+	return buildNaturalImagePrompt(
+		subject,
+		style,
+		character,
+		extraContext,
+		options,
+	);
 }
 
 function isHistoricalTopic(text: string): boolean {
@@ -473,7 +505,9 @@ function inferHistoricalAnchor(text: string): string | null {
 	return null;
 }
 
-function buildCharacterConstraint(character: VideoCharacter | undefined): string | null {
+function buildCharacterConstraint(
+	character: VideoCharacter | undefined,
+): string | null {
 	if (!character || character === "none") return null;
 
 	const description = CHARACTER_DESCRIPTION[character];
@@ -508,7 +542,12 @@ function enrichImagePrompt(
 	);
 	const historicalAnchor = inferHistoricalAnchor(contextText);
 
-	return [prompt, characterConstraint, historicalCharacterConstraint, historicalAnchor]
+	return [
+		prompt,
+		characterConstraint,
+		historicalCharacterConstraint,
+		historicalAnchor,
+	]
 		.filter(Boolean)
 		.join(" ");
 }
@@ -517,7 +556,10 @@ function sanitizeNoCharacterPrompt(prompt: string): string {
 	let sanitized = prompt;
 
 	for (const pattern of HUMAN_SUBJECT_CLAUSE_PATTERNS) {
-		sanitized = sanitized.replace(pattern, "an empty scene with no human presence");
+		sanitized = sanitized.replace(
+			pattern,
+			"an empty scene with no human presence",
+		);
 	}
 
 	sanitized = sanitized
@@ -599,9 +641,7 @@ function resolveStyleString(options?: {
 
 	const parts = [
 		options?.template ? VIDEO_TEMPLATE_STYLES[options.template] : null,
-		VIDEO_VISUAL_STYLE_STYLES[
-			normalizeVideoVisualStyle(options?.visualStyle)
-		],
+		VIDEO_VISUAL_STYLE_STYLES[normalizeVideoVisualStyle(options?.visualStyle)],
 	].filter(Boolean);
 
 	return parts.join(", ") || DEFAULT_IMAGE_STYLE;
@@ -661,7 +701,10 @@ export function resolveImagePrompt(
 		return buildNoCharacterImagePrompt(scene, options);
 	}
 
-	if (isPromptTooThin(cleanedPrompt) || isPromptGenericPlaceholder(cleanedPrompt)) {
+	if (
+		isPromptTooThin(cleanedPrompt) ||
+		isPromptGenericPlaceholder(cleanedPrompt)
+	) {
 		const style = resolveStyleString(options);
 		const character =
 			options?.character && options.character !== "none"

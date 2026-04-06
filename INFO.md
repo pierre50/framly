@@ -36,10 +36,14 @@ Le flow principal:
 ### Ce que l'utilisateur peut configurer aujourd'hui
 - template: `educatif`, `cinema`, `anime`
 - duree cible: `15`, `30`, `45`, `60` secondes
+- categorie de contenu dans l'UI setup: `explain`, `transform`, `atmosphere`, `concept`, `feel`
+- type de video persiste via `visualStyle`, avec notamment:
+  `none`, `historical`, `science`, `documentary`, `construction`, `before_after`, `restoration`, `makeover`, `what_if`, `mashup`, `absurd`, `body`, `mental`, `pov`, `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
 - personnage central: `none`, `everyman`, `skeleton`, `napoleon`, `samurai`, `scientist`, `astronaut`, `knight`
-- ton: `humor`, `serious`, `dramatic`
-- style visuel: `none`, `what_if`, `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
+- ton: encore stocke et utilise cote pipeline (`humor`, `serious`, `dramatic`), mais n'est plus expose comme choix principal dans le setup; il est maintenant derive du type choisi
+- l'ancien concept de "vibe" plate a ete remplace dans l'UI par `categorie -> type`
 - compat legacy cote types/back: `readable`, `cinematic`, `dream`, `surreal` sont encore normalises et supportes
+- la contrainte SQL `videos.visual_style` a ete etendue pour accepter les nouveaux types categories (`historical`, `construction`, `mashup`, `body`, etc.)
 - mode audio: `narration` ou `none`
 - piste d'ambiance optionnelle: preset musical choisi avant generation, puis reutilise a l'assemblage final
 - UX ambiance musicale: l'UI montre d'abord `Aucune ambiance` + les suggestions, puis ouvre la bibliotheque complete avec recherche
@@ -61,14 +65,16 @@ Important:
 - les etapes aval sont lancees explicitement par l'utilisateur
 - l'app memorise la derniere etape visitee pour reprendre un projet
 - en cas d'echec d'assemblage, l'utilisateur peut maintenant relancer l'assemblage directement depuis l'etape `Assemblage`
-- le setup applique aussi des presets contextuels via la vibe choisie, y compris une ambiance musicale suggeree
+- le setup applique aussi des presets contextuels via le `type` choisi, y compris une ambiance musicale suggeree
 
 ### UX setup actuelle
 Le setup n'est plus un formulaire plat. Il guide deja assez fortement la creation:
 
-- selection de la vibe en premier
-- reveal progressif des reglages apres la vibe
-- placeholder du prompt adapte au style choisi
+- selection de la categorie en premier
+- selection du type juste apres la categorie
+- reveal progressif des reglages apres le type
+- placeholder du prompt adapte au type choisi
+- le ton n'est plus selectionne manuellement dans l'UI; il est derive du type
 - bloc "Ambiance musicale" compacte par defaut
 - affichage initial de `Aucune ambiance` + recommandations
 - ouverture de la bibliotheque complete via un CTA dedie
@@ -175,10 +181,11 @@ Chaque scene contient notamment:
 - `duration`
 
 Points notables:
-- la decomposition tient compte du template, du ton, du style visuel, du personnage, de la langue et du mode audio
+- la decomposition tient compte du template, du ton derive, du type (`visualStyle`), du personnage, de la langue et du mode audio
+- le setup produit maintenant un cadrage editorial plus explicite via `categorie -> type`, sans ajouter de champ libre supplementaire
 - la duree totale cible influence le plan des scenes
 - le prompt engineering pousse des narrations concretes, visuelles et compatibles short-form
-- les scenes suivent une progression explicite `hook -> developpement -> payoff` ou un arc atmospherique selon le preset
+- les scenes suivent une progression explicite `hook -> developpement -> payoff` ou un arc atmospherique selon le type choisi
 - chaque scene est maintenant davantage dirigee comme un beat de reel avec une intention, une energie et une ambiance explicites
 - les prompts image sont pousses vers des keyframes plus productibles: action lisible, details concrets, sujet dominant, ancrage d'epoque ou de lieu si pertinent
 - les prompts video sont volontairement courts et centres sur un seul mouvement filmable avec un beat clair
@@ -205,6 +212,10 @@ Implementation:
 - `apps/api/src/services/video/audio.service.ts`
 - `apps/api/src/services/video/narrationCalibration.service.ts`
 - `apps/api/src/services/jobs/videoWorker.ts`
+
+Note audio provider:
+- le provider audio reste selectionnable via `AUDIO_PROVIDER`
+- le profil FAL FR a ete retune pour rester plutot masculin / grave tout en reduisant les deformations trop aggressives de pitch / timbre
 
 ### 3. Images
 Chaque scene produit une image verticale a partir de son prompt image enrichi.
