@@ -277,6 +277,8 @@ Le wizard sait:
 - aligner le titre et les erreurs visibles sur l'etape affichee: un echec d'assemblage ne doit pas faire passer `Videos` pour une generation encore en cours ni polluer les etapes precedentes avec son erreur
 - ne plus auto-renvoyer vers `Video ready` quand l'utilisateur consulte `Assembly` apres une video deja finalisee; l'auto-ouverture de l'etape finale ne doit se produire qu'a la vraie fin d'un assemblage en cours
 - expliciter visuellement le mode consultation dans le header quand l'utilisateur navigue vers une etape precedente, afin de distinguer l'etape affichee de l'etape active reelle du projet
+- depuis `Video ready`, `Back` ouvre directement la revue de `Videos` plutot qu'un ecran `Assembly` peu utile quand la video finale existe deja
+- l'etape finale n'affiche plus un bloc dedie `Voir les scenes`; la consultation detaillee repasse par la navigation du wizard
 - basculer automatiquement vers la video finale quand l'assemblage est termine
 
 Implementation:

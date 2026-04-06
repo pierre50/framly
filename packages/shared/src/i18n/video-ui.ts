@@ -210,7 +210,6 @@ export type VideoUiCopy = {
 		assemblyFailedDescription: string;
 		assembling: string;
 		retryAssembly: string;
-		viewScenes: (count: number) => string;
 	};
 };
 
@@ -551,7 +550,6 @@ const fr: VideoUiCopy = {
 			"Les scenes sont generees mais la video finale n'a pas pu etre assemblee.",
 		assembling: "Assemblage...",
 		retryAssembly: "Reessayer l'assemblage",
-		viewScenes: (count) => `Voir les ${count} scenes`,
 	},
 };
 
@@ -891,7 +889,6 @@ const en: VideoUiCopy = {
 			"The scenes were generated but the final video could not be assembled.",
 		assembling: "Assembling...",
 		retryAssembly: "Retry assembly",
-		viewScenes: (count) => `View ${count} scenes`,
 	},
 };
 

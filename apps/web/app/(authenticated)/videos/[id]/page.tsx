@@ -34,6 +34,7 @@ import { useVideoPolling } from "@/hooks/useVideoPolling";
 import { apiClient } from "@/lib/api-client";
 
 type VideoStep = 0 | 1 | 2 | 3 | 4 | 5;
+type WizardViewMode = "active" | "review";
 const TARGET_DURATION_PRESETS: TargetDurationOption[] = [15, 30, 45, 60];
 
 function inferTargetDurationSeconds(video: Video): TargetDurationOption {
@@ -117,6 +118,35 @@ function getUnlockedStep(
 	}
 
 	return hasPendingAudioReady ? 2 : 1;
+}
+
+function getViewMode(
+	viewedStep: VideoStep,
+	projectStep: Exclude<VideoStep, 0>,
+): WizardViewMode {
+	return viewedStep < projectStep ? "review" : "active";
+}
+
+function getPreviousViewedStep(params: {
+	currentStep: VideoStep;
+	projectStep: Exclude<VideoStep, 0>;
+	hasFinalVideo: boolean;
+}): VideoStep {
+	const { currentStep, projectStep, hasFinalVideo } = params;
+
+	if (currentStep === 5 && projectStep === 5 && hasFinalVideo) {
+		return 3;
+	}
+
+	if (currentStep === 4 && projectStep === 5 && hasFinalVideo) {
+		return 3;
+	}
+
+	if (currentStep <= 1) {
+		return 0;
+	}
+
+	return (currentStep - 1) as VideoStep;
 }
 
 function getStepMeta(
@@ -647,11 +677,11 @@ export default function VideoPage({
 
 	function handleBack() {
 		setDisplayStep((currentStep) => {
-			if (currentStep <= 1) {
-				return 0;
-			}
-
-			return Math.max(1, currentStep - 1) as VideoStep;
+			return getPreviousViewedStep({
+				currentStep,
+				projectStep,
+				hasFinalVideo: Boolean(video?.finalVideoUrl),
+			});
 		});
 	}
 
@@ -671,14 +701,19 @@ export default function VideoPage({
 		!hasNarration ||
 		(editableScenes.length > 0 &&
 			editableScenes.every((scene) => !!scene.audioUrl));
-	const unlockedStep = video ? getUnlockedStep(video, allPendingAudioReady) : 1;
+	const projectStep = video ? getUnlockedStep(video, allPendingAudioReady) : 1;
+	const viewMode = getViewMode(
+		displayStep,
+		projectStep as Exclude<VideoStep, 0>,
+	);
+	const isReviewMode = viewMode === "review";
 
 	useEffect(() => {
-		if (displayStep === 0) return;
+		if (displayStep === 0 || isReviewMode) return;
 		setLastVisitedStep(
 			(current) => Math.max(current, displayStep) as Exclude<VideoStep, 0>,
 		);
-	}, [displayStep]);
+	}, [displayStep, isReviewMode]);
 
 	useEffect(() => {
 		if (!video || hydratedStepVideoIdRef.current === video.id) return;
@@ -686,18 +721,18 @@ export default function VideoPage({
 		persistedLastVisitedStepRef.current = video.lastVisitedStep;
 		skipNextStepPersistRef.current = true;
 		setDisplayStep(
-			Math.min(video.lastVisitedStep, unlockedStep) as Exclude<VideoStep, 0>,
+			Math.min(video.lastVisitedStep, projectStep) as Exclude<VideoStep, 0>,
 		);
-	}, [unlockedStep, video]);
+	}, [projectStep, video]);
 
 	useEffect(() => {
 		setDisplayStep((currentStep) => {
 			if (currentStep === 0) return currentStep;
 			if (currentStep === 4 && isStartingAssembly) return currentStep;
 			if (currentStep === 4 && video?.status === "error") return currentStep;
-			return Math.min(currentStep, unlockedStep) as VideoStep;
+			return Math.min(currentStep, projectStep) as VideoStep;
 		});
-	}, [isStartingAssembly, unlockedStep, video?.status]);
+	}, [isStartingAssembly, projectStep, video?.status]);
 
 	useEffect(() => {
 		if (!video || hydratedStepVideoIdRef.current !== video.id) {
@@ -803,7 +838,7 @@ export default function VideoPage({
 		},
 	);
 	const currentStepMeta = getStepMeta(
-		unlockedStep,
+		projectStep,
 		video.status,
 		hasNarration,
 		copy,
@@ -814,7 +849,6 @@ export default function VideoPage({
 			videosReady,
 		},
 	);
-	const isReviewMode = displayStep < unlockedStep;
 	const isPromptReviewMode = displayStep === 0 && lastVisitedStep >= 1;
 
 	function handleImagePromptChange(index: number, value: string) {
@@ -890,10 +924,10 @@ export default function VideoPage({
 					submitLoadingLabel={copy.page.regeneratingScenes}
 					isLoading={isDecomposing}
 					isReadOnly={isPromptReviewMode}
-					stepperActiveIndex={isPromptReviewMode ? unlockedStep : 0}
+					stepperActiveIndex={isPromptReviewMode ? projectStep : 0}
 					secondaryAction={
 						isPromptReviewMode ? (
-							<Button onClick={() => setDisplayStep(unlockedStep)}>
+							<Button onClick={() => setDisplayStep(projectStep)}>
 								{copy.page.returnToCurrentStep}
 							</Button>
 						) : undefined
@@ -922,7 +956,7 @@ export default function VideoPage({
 							: undefined
 					}
 					onGenerateAllAudio={handleGenerateAllAudio}
-					onResumeCurrentStep={() => setDisplayStep(unlockedStep)}
+					onResumeCurrentStep={() => setDisplayStep(projectStep)}
 					onChangeScene={updatePendingScene}
 					onGenerateAudio={handleGenerateAudio}
 				/>
@@ -955,7 +989,7 @@ export default function VideoPage({
 								: undefined
 					}
 					onGenerateMissingImages={handleGenerateMissingImages}
-					onResumeCurrentStep={() => setDisplayStep(unlockedStep)}
+					onResumeCurrentStep={() => setDisplayStep(projectStep)}
 					onImagePromptChange={handleImagePromptChange}
 					onRegenerationStart={handleRegenerationStart}
 					onRegenerationEnd={handleRegenerationEnd}
@@ -991,7 +1025,7 @@ export default function VideoPage({
 								: undefined
 					}
 					onGenerateMissingVideos={handleGenerateMissingVideos}
-					onResumeCurrentStep={() => setDisplayStep(unlockedStep)}
+					onResumeCurrentStep={() => setDisplayStep(projectStep)}
 					onVideoPromptChange={handleVideoPromptChange}
 					onRegenerationStart={handleRegenerationStart}
 					onRegenerationEnd={handleRegenerationEnd}
@@ -1010,7 +1044,7 @@ export default function VideoPage({
 					isReviewMode={isReviewMode}
 					onBack={handleBack}
 					onOpenFinalVideo={() => setDisplayStep(5)}
-					onResumeCurrentStep={() => setDisplayStep(unlockedStep)}
+					onResumeCurrentStep={() => setDisplayStep(projectStep)}
 					onRetryAssembly={handleRetryAssembly}
 				/>
 			);
@@ -1019,14 +1053,10 @@ export default function VideoPage({
 			body = (
 				<FinalVideoStep
 					video={video}
-					videoId={id}
 					isRetryingAssembly={isRetryingAssembly}
 					onBack={handleBack}
 					onNewVideo={() => router.push("/videos/new")}
 					onRetryAssembly={handleRetryAssembly}
-					onRegenerationStart={handleRegenerationStart}
-					onRegenerationEnd={handleRegenerationEnd}
-					onPreview={openPreview}
 				/>
 			);
 			break;
