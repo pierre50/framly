@@ -136,6 +136,19 @@ GOOD:
 "Les frontières s'étendent sur des milliers de kilomètres. L'armée ne suffit plus. Les invasions passent."
 `;
 
+const SCENE_CONTINUITY_RULES = `
+SCENE CONTINUITY RULES (CRITICAL):
+
+- The scenes must feel connected, not like interchangeable examples
+- Scene 1 must hook immediately with the clearest surprising fact, tension, or visual contradiction
+- Each next scene must add a NEW beat:
+  cause, proof, escalation, contrast, consequence, or payoff
+- Do not restate the same idea with different wording
+- The final scene must resolve, reframe, or land with a memorable takeaway
+- Build visible progression across scenes:
+  tighter stakes, clearer mechanism, stronger evidence, or more intense atmosphere
+`;
+
 const LANGUAGE_INSTRUCTION: Record<VideoLanguage, string> = {
 	fr: "Write the narration in French. Write image prompts and video prompts in English.",
 	en: "Write narration, image prompts, and video prompts in English.",
@@ -655,6 +668,9 @@ PLANNING RULES:
 - Give more time to the densest explanatory beat
 - Make the last scene land with a clear conclusion or payoff
 - Prefer fewer scenes for simple topics, more scenes for broad topics
+- Avoid structures where two adjacent scenes do the same job
+- If the topic is explanatory, make sure the middle scenes each unlock a distinct mechanism or consequence
+- If the topic is atmospheric, make each scene shift the space, tension, or emotional temperature
 - ${
 		narrativeArc
 			? "Use a clear story arc with hook -> development -> payoff. For explanatory or historical topics, organize around cause -> escalation -> consequence."
@@ -911,10 +927,17 @@ ${NARRATION_FEW_SHOT}
 
 ${GLOBAL_NARRATION_RULES}
 
+${SCENE_CONTINUITY_RULES}
+
 Additional rules:
 - No filler
 - Each scene adds new information
 - Keep it concrete and understandable
+- Make the first line of scene 1 feel immediately scroll-stopping
+- Prefer direct statements over intro phrases or throat-clearing
+- Avoid generic openings like "Voici", "Imagine", "Dans cette scène", "On voit"
+- If the topic is historical or factual, anchor scenes with named actors, places, dates, institutions, or concrete mechanisms whenever possible
+- If the tone is humor, keep the joke compact and built on a real contrast, not random chaos
 
 ${narrativeStructureInstruction}
 
@@ -933,6 +956,7 @@ STEP 3 — IMAGE PROMPTS:
 - Write an actual image-generation prompt, not prompt-writing instructions
 - Never use meta phrases like "main subject", "single decisive visual moment", "easy to read instantly", "vertical 9:16", "keyframe", or "negative space for captions"
 - Make the image instantly readable on a mobile screen
+- Treat each image as a production-ready keyframe for the exact scene beat
 - Describe:
   1. the main subject
   2. the visible action
@@ -940,6 +964,7 @@ STEP 3 — IMAGE PROMPTS:
   4. 2 or 3 concrete background details
   5. lighting and emotional atmosphere
 - Use strong visual nouns and verbs, not generic summaries
+- Name specific objects, materials, places, or symbols instead of vague labels like "chaos", "energy", "tension", or "dramatic scene"
 - Prioritize one dominant focal point over overall complexity
 - Keep the subject large, clear, and identifiable within the vertical frame
 - Leave some negative space so captions can sit without covering the key action
@@ -948,6 +973,8 @@ STEP 3 — IMAGE PROMPTS:
 - For historical topics with a modern character, keep the modern character outside the historical action itself
 - For historical topics, use historically grounded architecture, clothing, props, and geography tied to the subject
 - Avoid fantasy scale, anonymous desert ruins, pseudo-biblical robes, or imagery that could fit any random ancient civilization
+- Avoid generic stock-photo phrasing such as "person standing", "dramatic background", "cinematic atmosphere", or "epic composition" unless followed by concrete specifics
+- Freeze one decisive instant with a readable action or reaction
 - End EXACTLY with: "${style}"
 - Vertical 9:16
 - This is a still image prompt, so describe a frozen instant, not camera motion
@@ -963,6 +990,9 @@ ${VIDEO_PROMPT_FEW_SHOT}
 - Favor movement that feels strong in short-form vertical video
 - Avoid slow neutral drift unless the scene is intentionally reflective
 - The shot should have an obvious visual beat or reveal
+- Prefer one clean motion idea over multiple competing camera instructions
+- Use clear verbs like push in, whip pan, crane down, snap zoom, orbit, reveal, recoil, turn, collapse, enter
+- Make the motion feel physically filmable from the still image
 - Max 24 words
 
 ---
@@ -972,6 +1002,7 @@ OUTPUT RULES:
 - Each scene must include: order, narration, imagePrompt, videoPrompt, duration
 - imagePrompt must be substantially more detailed than the narration
 - Avoid repeating the same wording across scenes
+- Before finalizing, self-check that every scene has a distinct purpose, distinct visual beat, and distinct narration beat
 
 Return JSON with ${resolvedSceneCount} scenes.`;
 

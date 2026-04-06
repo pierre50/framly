@@ -37,6 +37,7 @@ import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { Textarea } from "@/components/ui/Textarea";
 import { ToggleButton } from "@/components/ui/ToggleButton";
 import { Typography } from "@/components/ui/Typography";
@@ -152,6 +153,8 @@ export function VideoSetupForm({
 	const [ambienceTrackId, setAmbienceTrackId] = useState<string | null>(
 		initialValues.ambienceTrackId,
 	);
+	const [showAllAmbienceTracks, setShowAllAmbienceTracks] = useState(false);
+	const [ambienceSearchTerm, setAmbienceSearchTerm] = useState("");
 	const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
 	const [hasSelectedVibe, setHasSelectedVibe] = useState(!requireVibeSelection);
 	const audioRefs = useRef<Record<string, HTMLAudioElement | null>>({});
@@ -172,6 +175,33 @@ export function VideoSetupForm({
 			tone,
 		}),
 	);
+	const selectedAmbienceTrack =
+		ambienceTrackId === null
+			? null
+			: AMBIENCE_TRACKS.find((track) => track.id === ambienceTrackId) ?? null;
+	const ambienceSearch = ambienceSearchTerm.trim().toLowerCase();
+	const filteredAmbienceTracks = showAllAmbienceTracks
+		? AMBIENCE_TRACKS.filter((track) => {
+				if (!ambienceSearch) return true;
+
+				return (
+					track.label.toLowerCase().includes(ambienceSearch) ||
+					track.description.toLowerCase().includes(ambienceSearch) ||
+					track.tags.some((tag) => tag.toLowerCase().includes(ambienceSearch))
+				);
+			})
+		: [];
+	const visibleSuggestedTracks = AMBIENCE_TRACKS.filter((track) =>
+		suggestedAmbienceTrackIds.has(track.id),
+	);
+	const collapsedAmbienceTracks = selectedAmbienceTrack
+		? [
+				...visibleSuggestedTracks,
+				...(!suggestedAmbienceTrackIds.has(selectedAmbienceTrack.id)
+					? [selectedAmbienceTrack]
+					: []),
+			]
+		: visibleSuggestedTracks;
 
 	useEffect(() => {
 		setPrompt(initialValues.prompt);
@@ -184,6 +214,8 @@ export function VideoSetupForm({
 		setAudioMode(initialValues.audioMode);
 		setSubtitleEnabled(initialValues.subtitleEnabled);
 		setAmbienceTrackId(initialValues.ambienceTrackId);
+		setShowAllAmbienceTracks(false);
+		setAmbienceSearchTerm("");
 		setHasSelectedVibe(!requireVibeSelection);
 	}, [
 		initialValues.prompt,
@@ -365,6 +397,44 @@ export function VideoSetupForm({
 							</Typography>
 						}
 					>
+						<div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-[calc(var(--radius)+4px)] border border-dashed border-border/70 bg-muted/20 px-4 py-3">
+							<Typography variant="sm" color="muted">
+								{showAllAmbienceTracks
+									? "Explore toute la bibliotheque ou filtre par humeur, tag ou nom."
+									: "On affiche d'abord les recommandations les plus proches de ta vibe."}
+							</Typography>
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={() => {
+									setShowAllAmbienceTracks((current) => {
+										const nextValue = !current;
+										if (!nextValue) {
+											setAmbienceSearchTerm("");
+										}
+										return nextValue;
+									});
+								}}
+							>
+								{showAllAmbienceTracks
+									? "Masquer la bibliotheque"
+									: "Voir toutes les ambiances"}
+							</Button>
+						</div>
+
+						{showAllAmbienceTracks ? (
+							<div className="mb-3">
+								<SearchInput
+									value={ambienceSearchTerm}
+									onChange={(event) => setAmbienceSearchTerm(event.target.value)}
+									onClear={() => setAmbienceSearchTerm("")}
+									placeholder="Rechercher une ambiance, un tag, une humeur..."
+									disabled={isReadOnly}
+								/>
+							</div>
+						) : null}
+
 						<div className="grid gap-3 md:grid-cols-2">
 							<ToggleButton
 								selected={ambienceTrackId === null}
@@ -388,7 +458,10 @@ export function VideoSetupForm({
 								</div>
 							</ToggleButton>
 
-							{AMBIENCE_TRACKS.map((track) => {
+							{(showAllAmbienceTracks
+								? filteredAmbienceTracks
+								: collapsedAmbienceTracks
+							).map((track) => {
 								const isSelected = ambienceTrackId === track.id;
 								const isPlaying = playingTrackId === track.id;
 								const isSuggested = suggestedAmbienceTrackIds.has(track.id);
@@ -488,6 +561,22 @@ export function VideoSetupForm({
 								);
 							})}
 						</div>
+						{!showAllAmbienceTracks &&
+						collapsedAmbienceTracks.length === 0 ? (
+							<div className="mt-3 rounded-[calc(var(--radius)+4px)] border border-border/70 bg-muted/20 p-3">
+								<Typography variant="sm" color="muted">
+									Aucune recommandation claire pour l'instant. Ouvre la
+									bibliotheque pour parcourir toutes les ambiances.
+								</Typography>
+							</div>
+						) : null}
+						{showAllAmbienceTracks && filteredAmbienceTracks.length === 0 ? (
+							<div className="mt-3 rounded-[calc(var(--radius)+4px)] border border-border/70 bg-muted/20 p-3">
+								<Typography variant="sm" color="muted">
+									Aucune ambiance ne correspond a "{ambienceSearchTerm}".
+								</Typography>
+							</div>
+						) : null}
 					</FormField>
 
 					<FormField

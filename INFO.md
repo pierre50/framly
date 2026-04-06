@@ -14,7 +14,7 @@ Le produit vivant dans le code n'est plus un prototype flou: le coeur video est 
 - assemblage final en MP4
 - polling, reprise du wizard, regeneration scene par scene et annulation des jobs
 
-`INFO.md` ci-dessous decrit l'etat reel du repo au 2026-04-05.
+`INFO.md` ci-dessous decrit l'etat reel du repo au 2026-04-06.
 
 ---
 
@@ -37,9 +37,11 @@ Le flow principal:
 - duree cible: `15`, `30`, `45`, `60` secondes
 - personnage central: `none`, `everyman`, `skeleton`, `napoleon`, `samurai`, `scientist`, `astronaut`, `knight`
 - ton: `humor`, `serious`, `dramatic`
-- style visuel: `readable`, `cinematic`, `dream`, `surreal`
+- style visuel: `none`, `what_if`, `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
+- compat legacy cote types/back: `readable`, `cinematic`, `dream`, `surreal` sont encore normalises et supportes
 - mode audio: `narration` ou `none`
 - piste d'ambiance optionnelle: preset musical choisi avant generation, puis reutilise a l'assemblage final
+- UX ambiance musicale: l'UI montre d'abord `Aucune ambiance` + les suggestions, puis ouvre la bibliotheque complete avec recherche
 - langue: `fr` active, `en` affiche encore "Bientot" dans l'UI
 - sous-titres: toggle stocke en base, mais pas encore de pipeline visible de sous-titrage dans l'assemblage
 
@@ -57,6 +59,18 @@ Important:
 - si `audioMode = none`, l'utilisateur saute de fait la narration et passe directement aux images
 - les etapes aval sont lancees explicitement par l'utilisateur
 - l'app memorise la derniere etape visitee pour reprendre un projet
+- le setup applique aussi des presets contextuels via la vibe choisie, y compris une ambiance musicale suggeree
+
+### UX setup actuelle
+Le setup n'est plus un formulaire plat. Il guide deja assez fortement la creation:
+
+- selection de la vibe en premier
+- reveal progressif des reglages apres la vibe
+- placeholder du prompt adapte au style choisi
+- bloc "Ambiance musicale" compacte par defaut
+- affichage initial de `Aucune ambiance` + recommandations
+- ouverture de la bibliotheque complete via un CTA dedie
+- recherche locale par nom, description ou tags dans la bibliotheque
 
 ---
 
@@ -66,6 +80,7 @@ Important:
 - `apps/web`
 - Next.js App Router
 - auth guard global + providers utilisateur/videos
+- systeme de composants UI interne (`Button`, `ToggleButton`, `SearchInput`, `Badge`, etc.)
 
 Pages majeures:
 - `apps/web/app/(marketing)/page.tsx`
@@ -104,7 +119,10 @@ Fichiers centraux:
 ## Pipeline video reel
 
 ### 1. Decomposition
-Le prompt est envoye a OpenAI pour produire des scenes structurees.
+La decomposition se fait maintenant en 2 passes:
+
+1. planification IA du nombre de scenes, de leur duree (`5`, `7`, `10`) et de leur role
+2. generation des scenes structurees a partir de ce plan
 
 Chaque scene contient notamment:
 - `id`
@@ -118,6 +136,9 @@ Points notables:
 - la decomposition tient compte du template, du ton, du style visuel, du personnage, de la langue et du mode audio
 - la duree totale cible influence le plan des scenes
 - le prompt engineering pousse des narrations concretes, visuelles et compatibles short-form
+- les scenes suivent une progression explicite `hook -> developpement -> payoff` ou un arc atmospherique selon le preset
+- les prompts image sont pousses vers des keyframes plus productibles: action lisible, details concrets, sujet dominant, ancrage d'epoque ou de lieu si pertinent
+- les prompts video sont volontairement courts et centres sur un seul mouvement filmable avec un beat clair
 
 Implementation:
 - `apps/api/src/ai/video/decomposePrompt.ts`
@@ -180,6 +201,24 @@ Le service:
 
 Implementation:
 - `apps/api/src/services/video/assemble.service.ts`
+
+### 5.b. Suggestions d'ambiance musicale
+Le repo embarque un petit systeme de recommandation heuristique pour la musique d'ambiance.
+
+Le moteur:
+- normalise le texte du prompt et le contexte de creation
+- prend en compte `visualStyle`, `template` et `tone`
+- derive une liste de tags preferes
+- score les pistes disponibles
+- remonte les 3 meilleures suggestions
+
+Ce systeme sert a deux endroits:
+- preselection potentielle lors du choix d'une vibe
+- mise en avant des cartes `Suggere` dans le setup
+
+Implementation:
+- `packages/shared/src/constants/video.ts`
+- `apps/web/components/videos/VideoSetupForm.tsx`
 
 ### 6. Polling et reprise
 Le front poll toutes les 2 secondes tant qu'une generation active est detectee.
@@ -266,6 +305,7 @@ Migrations correspondantes:
 - style visuel supplementaire
 - mode sans narration
 - piste d'ambiance optionnelle mixee au rendu final
+- recommandations musicales + bibliotheque filtrable dans le setup
 - memorisation de la derniere etape visitee
 - annulation de generation
 - regeneration scene par scene plus poussee
