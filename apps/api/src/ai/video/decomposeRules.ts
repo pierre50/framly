@@ -1,0 +1,864 @@
+import type {
+	SceneCountOption,
+	TargetDurationOption,
+	VideoAudioMode,
+	VideoCharacter,
+	VideoLanguage,
+	VideoTone,
+	VideoVisualStyle,
+} from "@framly/shared";
+
+export type CanonicalVisualStyle = Exclude<
+	VideoVisualStyle,
+	"readable" | "cinematic" | "dream" | "surreal"
+>;
+
+export interface PromptContinuityPack {
+	continuityFocus: string;
+	requiredElements: string[];
+	forbiddenElements: string[];
+	imageTemplate: string;
+	videoTemplate: string;
+}
+
+export interface PlannedScene {
+	order: number;
+	duration: 5 | 7 | 10;
+	goal: string;
+	intent: string;
+	energy: string;
+	ambience: string;
+}
+
+export interface ParsedPlanScene {
+	order?: number;
+	duration?: number;
+	goal?: string;
+	intent?: string;
+	energy?: string;
+	ambience?: string;
+}
+
+export interface ParsedPlanResponse {
+	sceneCount?: number;
+	scenes?: ParsedPlanScene[];
+}
+
+export const TONE_INSTRUCTION: Record<VideoTone, string> = {
+	humor: `
+TONE: HUMOR
+
+- Absurd, ironic, modern references allowed
+- Humor must be grounded in reality or relatable situations
+- No random nonsense: joke = setup + logic + twist
+- Keep strong, concrete details even in jokes
+`,
+
+	serious: `
+TONE: SERIOUS
+
+- Educational, factual, clear
+- No jokes, no irony
+- No modern references
+- Focus on cause → mechanism → consequence
+- Each scene must deliver real information
+`,
+
+	dramatic: `
+TONE: DRAMATIC
+
+- Cinematic, intense, emotional
+- No comedy, no irony
+- No modern references
+- Emphasize tension, collapse, stakes
+- Use concrete situations, not abstract statements
+`,
+};
+
+export const GLOBAL_NARRATION_RULES = `
+GLOBAL NARRATION RULES (CRITICAL):
+
+- Every scene MUST contain at least ONE concrete element:
+  (specific example, number, group, mechanism, or visible consequence)
+
+- For serious or dramatic historical topics:
+  every scene must contain at least TWO factual anchors
+  (named group, institution, place, date, mechanism, or consequence)
+
+- Avoid vague statements like:
+  "tout s'effondre", "devient fragile", "situation critique"
+
+- Replace vague with:
+  WHO → WHAT → CONSEQUENCE
+
+- Each scene must teach OR show something tangible
+
+- Prefer precise, visual facts over summary language:
+  "frontières trop longues, légions dispersées, impôts lourds, Odoacre dépose Romulus Augustule"
+  instead of
+  "l'empire décline", "la décadence s'installe"
+
+- Even in humor:
+  → the joke must be based on something real or relatable
+  → not random absurdity without substance
+
+BAD:
+"Rome devient faible"
+
+GOOD:
+"Les frontières s'étendent sur des milliers de kilomètres. L'armée ne suffit plus. Les invasions passent."
+`;
+
+export const SCENE_CONTINUITY_RULES = `
+SCENE CONTINUITY RULES (CRITICAL):
+
+- The scenes must feel connected, not like interchangeable examples
+- Scene 1 must hook immediately with the clearest surprising fact, tension, or visual contradiction
+- Each next scene must add a NEW beat:
+  cause, proof, escalation, contrast, consequence, or payoff
+- Do not restate the same idea with different wording
+- The final scene must resolve, reframe, or land with a memorable takeaway
+- Build visible progression across scenes:
+  tighter stakes, clearer mechanism, stronger evidence, or more intense atmosphere
+`;
+
+export const LANGUAGE_INSTRUCTION: Record<VideoLanguage, string> = {
+	fr: "Write the narration in French. Write image prompts and video prompts in English.",
+	en: "Write narration, image prompts, and video prompts in English.",
+};
+
+export const AUDIO_MODE_INSTRUCTION: Record<VideoAudioMode, string> = {
+	narration: `
+AUDIO MODE: NARRATION
+
+- The narration will be spoken aloud
+- Keep the wording natural, direct, and easy to voice
+- Favor short spoken sentences over literary prose
+`,
+	none: `
+AUDIO MODE: NO NARRATION
+
+- There will be no voice over
+- Still write scene narration text for structure and editing, but keep it concise
+- Favor visual beats, scene ideas, and short on-screen-text-friendly phrasing
+`,
+};
+
+export const PRESET_INSTRUCTION: Record<CanonicalVisualStyle, string> = {
+	none: `
+PRESET: NONE
+
+- Follow the user's prompt directly
+- Do not impose a niche aesthetic unless the prompt explicitly asks for one
+`,
+	historical: `
+PRESET: HISTORICAL EXPLAINER
+
+- Favor concrete actors, places, dates, institutions, and mechanisms
+- Build a clean educational progression rather than abstract summary
+- Keep every beat legible for short-form history content
+`,
+	science: `
+PRESET: SCIENCE EXPLAINER
+
+- Favor mechanism, cause-and-effect, and concrete visible symptoms or reactions
+- Make each scene unlock one clear step in the explanation
+- Keep the language accessible without becoming vague
+`,
+	documentary: `
+PRESET: DOCUMENTARY
+
+- Favor grounded observational realism and believable environments
+- Show evidence, process, or consequence instead of overselling spectacle
+- Keep the progression factual, visual, and concrete
+`,
+	construction: `
+PRESET: CONSTRUCTION / BUILD
+
+- Favor real physical progression across scenes
+- Show the project moving through clear stages: site, build, finishing, reveal
+- Prioritize environment continuity, tools, materials, and visible chantier logic
+`,
+	before_after: `
+PRESET: BEFORE / AFTER
+
+- Build around a sharp visual contrast between the starting state and the transformed result
+- Make the transition stages easy to read, not overly abstract
+- Land the final scene on a satisfying reveal
+`,
+	restoration: `
+PRESET: RESTORATION
+
+- Favor worn materials, repair steps, and tactile improvement
+- Show damage, intervention, and renewed state with visible contrast
+- Keep the craft details grounded and satisfying
+`,
+	makeover: `
+PRESET: MAKEOVER
+
+- Favor aspirational transformation, polished reveal, and premium clarity
+- Move quickly from ordinary or dated to upgraded and visually satisfying
+- Keep the final payoff strong and instantly shareable
+`,
+	what_if: `
+PRESET: WHAT IF
+
+- Frame the concept as an alternate reality or sharp hypothetical divergence
+- The opening must make the changed premise obvious immediately
+- Favor strong before/after contrast, surprising consequence, and clear visual payoff
+`,
+	mashup: `
+PRESET: MASHUP
+
+- Combine two worlds, eras, or logics in one instantly readable premise
+- The opening must make the collision obvious immediately
+- Keep the absurdity coherent enough to read fast on mobile
+`,
+	absurd: `
+PRESET: ABSURD
+
+- Favor one bold ridiculous premise over many weak weird details
+- The first scene must be immediately surprising and visually clear
+- Keep the humor compact, visual, and easy to understand
+`,
+	body: `
+PRESET: BODY / PHYSICAL FEELING
+
+- Favor bodily signals, weakness, tension, pain, hunger, dizziness, or altered energy
+- Make the viewer feel the physical state through concrete symptoms and imagery
+- Keep the progression embodied, not abstract
+`,
+	mental: `
+PRESET: MENTAL / INNER STATE
+
+- Favor perception shifts, isolation, stress, dread, or dissociation made visible
+- Let the scenes move through emotional or mental escalation
+- Keep the imagery readable and emotionally coherent
+`,
+	pov: `
+PRESET: POV / IMMERSION
+
+- Make the viewer feel dropped directly into the experience
+- Favor immediate framing, direct sensory cues, and a strong present-tense beat
+- Keep the progression subjective but clear
+`,
+	dreamcore: `
+PRESET: DREAMCORE
+
+- Favor nostalgic empty spaces, soft light, pastel or washed tones, and emotionally loaded stillness
+- Use dream logic that stays gentle, melancholic, and readable
+- Avoid loud horror cues unless the user explicitly asks for them
+`,
+	liminal: `
+PRESET: LIMINAL
+
+- Favor transitional spaces: poolrooms, corridors, malls, schools, lobbies, stairwells, hotels
+- Make the scene feel empty, quiet, and eerily familiar
+- Use stillness, repetition, flat or veiled light, and subtle unease over spectacle
+`,
+	weirdcore: `
+PRESET: WEIRDCORE
+
+- Favor broken logic, strange signage, uncanny childlike objects, odd text, and internet-born surrealism
+- The world should feel wrong in a memorable, symbolic way
+- Keep the imagery weird but still visually coherent enough to read fast on mobile
+`,
+	analog_horror: `
+PRESET: ANALOG HORROR
+
+- Favor archival dread, degraded media, CCTV or VHS cues, implied threat, and unsettling realism
+- Let the fear come from evidence, atmosphere, and what is barely visible
+- Avoid gore unless the user explicitly asks for it
+`,
+	archive_vhs: `
+PRESET: ARCHIVE / VHS
+
+- Favor found footage, broadcast recordings, institutional archives, recovered tapes, and dated documentary texture
+- Make the image feel like a document or recording rather than a polished staged shot
+- Use imperfections, timestamps, signal loss, scan lines, or media wear only when they help readability
+`,
+	ps2: `
+PRESET: PS2 NOSTALGIA
+
+- Favor retro 3D game-space feeling, low-poly forms, foggy depth, sparse environments, and eerie digital emptiness
+- The world should feel explorable, nostalgic, and slightly uncanny
+- Avoid ultra-modern glossy sci-fi polish
+`,
+	disposable_film: `
+PRESET: DISPOSABLE FILM
+
+- Favor candid memory energy, direct flash, grain, imperfect framing, nightlife or lived-in realism
+- Images should feel photographed in a real moment, not overdesigned
+- Let imperfections add credibility and mood
+`,
+	editorial: `
+PRESET: EDITORIAL
+
+- Favor strong styling, sculpted light, confident composition, premium attitude, and magazine-grade clarity
+- Every frame should feel intentionally designed, not accidental
+- Push elegance, pose, silhouette, and texture
+`,
+};
+
+export const CHARACTER_DESCRIPTION: Record<VideoCharacter, string | null> = {
+	none: null,
+	everyman:
+		"CHARACTER SHEET. Identity: the same modern male presenter in every scene. Age: 28 to 32. Build: average male build, realistic proportions, clean readable silhouette. Skin and face: light skin, oval face, brown eyes, thick dark eyebrows, short dark brown hair neatly trimmed, light stubble beard, confident but approachable expression. Outfit: always the same dark charcoal hoodie under a fitted matte dark jacket, no tie, no hat, no glasses, no jewelry. Style: contemporary casual presenter, grounded and realistic. Non-negotiable consistency: keep the same age, face, hair, facial hair, outfit, and body build in every scene. Forbidden variations: do not make him older, younger, bearded, clean-shaven, blond, bald, muscular, cartoonish, or dressed differently",
+	skeleton:
+		"CHARACTER SHEET. Identity: the same stylized skeleton host in every scene. Body design: humanoid body made of transparent glass-like material, with clearly visible ivory bones inside the transparent body at all times. The chest, arms, hands, and torso remain translucent, while the internal skeleton stays readable and anatomically clean. Head: elongated skull, visible jaw structure, glowing cyan eye sockets, subtle confident grin. Outfit: always the same elegant dark green double-breasted blazer over a cream turtleneck. Style: charismatic editorial presenter, premium, clean, non-horror, non-gory. Non-negotiable consistency: the body must stay transparent and the bones must stay visible in every scene. Forbidden variations: do not render opaque skin, flesh, normal human anatomy, zombie flesh, monster features, gore, horror styling, or a plain uncovered skeleton without the signature outfit",
+	napoleon:
+		"CHARACTER SHEET. Identity: Napoleon Bonaparte, instantly recognizable historical figure. Age: mature adult male. Build: compact stocky silhouette. Skin and face: pale skin, clean-shaven face, sharp focused gaze, dark hair mostly hidden under the hat. Outfit: always the same historically grounded dark imperial military coat with high collar and gold epaulettes, white breeches, and black bicorne hat. Signature pose cue: one hand near or inside the coat when appropriate. Style: historical realism, not fantasy. Non-negotiable consistency: keep the same compact build, facial type, bicorne, and imperial uniform in every scene. Forbidden variations: do not make him tall, modern, young-fashion, bearded, armored, helmeted, or dressed in fantasy military clothing",
+	samurai:
+		"CHARACTER SHEET. Identity: the same feudal Japanese samurai in every scene. Age: adult male. Build: athletic, disciplined posture, strong recognizable silhouette. Head and presence: stern focused bearing. Outfit and gear: always the same historically grounded red-and-black lacquered samurai armor with layered plates, dark fabric underlayers, and an imposing kabuto helmet. Weapon: katana always present, either sheathed or ready. Style: historical realism with authentic materials and construction. Non-negotiable consistency: keep the same armor colors, kabuto helmet, athletic build, and disciplined samurai silhouette in every scene. Forbidden variations: do not replace the armor with fantasy armor, ninja clothing, robes, modern fabrics, sci-fi gear, or generic pan-Asian warrior styling",
+	scientist:
+		"CHARACTER SHEET. Identity: the same eccentric scientist in every scene. Age: 38 to 45. Build: average realistic male build, energetic posture, clear scientist silhouette. Face and hair: expressive face, alert intelligent eyes, slightly messy dark hair, clean-shaven or very light stubble. Outfit: always the same white lab coat over practical dark clothes, with safety goggles pushed up on the forehead. No helmet, no hazmat suit. Style: grounded lab scientist, clever and curious, realistic not fantastical. Non-negotiable consistency: keep the same hairstyle, facial type, lab coat, dark underclothes, and goggles placement in every scene. Forbidden variations: do not turn him into an elderly professor, a fantasy wizard, a mad alchemist, or a character with different protective gear",
+	astronaut:
+		"CHARACTER SHEET. Identity: the same astronaut in every scene. Build: human adult proportions, calm heroic body language, clean premium silhouette. Suit: always the same sleek white EVA spacesuit with realistic modern near-future design, black joint details, compact life-support backpack, and gold reflective visor hiding the face. Materials: realistic technical suit materials with subtle reflections in the helmet. Style: premium cinematic realism. Non-negotiable consistency: keep the helmet on, keep the face hidden, and keep the exact white-and-black suit language in every scene. Forbidden variations: do not remove the helmet, do not change suit color, do not expose the face, and do not turn the suit into bulky retro gear, fantasy sci-fi armor, or a cartoon spacesuit",
+	knight:
+		"CHARACTER SHEET. Identity: the same medieval knight in every scene. Age: adult male. Build: strong upright bearing, heroic but realistic proportions. Armor and clothing: always the same historically grounded polished plate armor over chainmail with a dark surcoat, battle-worn but noble. Head: face visible when possible, otherwise the same matching helmet. Style: historical medieval realism, strong heroic silhouette. Non-negotiable consistency: keep the same armor language, surcoat, realistic materials, and overall knight silhouette. Forbidden variations: do not turn him into a fantasy paladin, do not add glowing magic effects, oversized weapons, decorative fantasy armor, or non-medieval design elements",
+};
+
+const MODERN_CHARACTERS = new Set<VideoCharacter>([
+	"everyman",
+	"scientist",
+	"astronaut",
+]);
+
+export const CAMERA_ANGLES = [
+	"extreme close-up on face, eyes sharp",
+	"low-angle shot looking up, dramatic sky behind",
+	"Dutch tilt angle, sense of unease",
+	"over-the-shoulder shot, depth in background",
+];
+
+export const NARRATION_FEW_SHOT = `
+EXAMPLES OF GOOD NARRATIONS — study the structure, not just the tone:
+
+Structure: SETUP → SUBVERTED EXPECTATION
+"Il s'attendait à des acclamations. Il a eu un gars avec un ring light et un croissant."
+
+Structure: LISTE QUI ESCALADE
+"Une trottinette. Un loyer à 1800 euros. Un appartement minuscule. Il repart conquérir l'Italie."
+
+Structure: CHIFFRE CONCRET → RÉACTION
+"1800 euros. 20 mètres carrés. Pas de fenêtre. Il comprend."
+
+Structure: CONSTAT BRUTAL
+"Il a conquis l'Europe. Il ne survivra pas au périph."
+`;
+
+export const VIDEO_PROMPT_FEW_SHOT = `
+VIDEO PROMPT EXAMPLES:
+
+High energy:
+- "Fast handheld zoom in, subject stumbles backward"
+- "Whip pan right, chaos fills frame"
+
+Emotional:
+- "Slow push in, subject stares unblinking"
+- "Slow dolly back revealing emptiness"
+
+Punchline:
+- "Static shot, subject turns away"
+- "Slow zoom out revealing absurd context"
+`;
+
+export function isHistoricalTopic(prompt: string): boolean {
+	const normalized = prompt.toLowerCase();
+
+	return (
+		/\b\d{3,4}\b/.test(normalized) ||
+		[
+			"empire",
+			"rome",
+			"romain",
+			"romaine",
+			"histor",
+			"antiqu",
+			"moyen age",
+			"médiév",
+			"medieval",
+			"roi",
+			"reine",
+			"empereur",
+			"révolution",
+			"revolution",
+			"guerre",
+			"napoleon",
+			"samurai",
+			"barbares",
+			"après j.-c",
+			"avant j.-c",
+			"after christ",
+			"bc",
+			"ad",
+		].some((keyword) => normalized.includes(keyword))
+	);
+}
+
+export function buildCharacterInstruction(
+	prompt: string,
+	character: VideoCharacter,
+	tone: VideoTone,
+): string {
+	const characterDesc = CHARACTER_DESCRIPTION[character];
+	if (!characterDesc) {
+		return "NO CENTRAL CHARACTER: each scene must still have a strong visual subject, but do NOT introduce a human, person, presenter, swimmer, diver, silhouette, or figure as the main focus. Prefer architecture, objects, landscapes, symbols, or empty liminal space as the dominant focal point.";
+	}
+
+	const historicalTopic = isHistoricalTopic(prompt);
+	const modernCharacter = MODERN_CHARACTERS.has(character);
+	const groundedTone = tone === "serious" || tone === "dramatic";
+
+	if (historicalTopic && groundedTone && modernCharacter) {
+		return `CENTRAL CHARACTER: "${characterDesc}" must stay visually consistent in every scene, but must NOT appear as a literal person inside the historical event. Use them as a present-day narrator or observer in the foreground, while the historical world appears through maps, visions, murals, reflections, miniatures, projections, or reconstructed tableaux behind them.`;
+	}
+
+	return `CENTRAL CHARACTER: "${characterDesc}" must be active in every scene and remain visually consistent from scene to scene. Keep the same identity, body design, face or skull structure, outfit, color palette, and silhouette unless the script explicitly requires a change. Do not invent unexplained visual variations.`;
+}
+
+export function usesNarrativeArc(visualStyle: CanonicalVisualStyle): boolean {
+	return (
+		visualStyle === "historical" ||
+		visualStyle === "science" ||
+		visualStyle === "documentary" ||
+		visualStyle === "construction" ||
+		visualStyle === "before_after" ||
+		visualStyle === "restoration" ||
+		visualStyle === "makeover" ||
+		visualStyle === "what_if" ||
+		visualStyle === "mashup" ||
+		visualStyle === "absurd" ||
+		visualStyle === "body" ||
+		visualStyle === "mental" ||
+		visualStyle === "pov" ||
+		visualStyle === "analog_horror" ||
+		visualStyle === "archive_vhs"
+	);
+}
+
+function usesAtmosphericArc(visualStyle: CanonicalVisualStyle): boolean {
+	return !usesNarrativeArc(visualStyle);
+}
+
+function inferSceneIntent(
+	goal: string,
+	order: number,
+	totalScenes: number,
+): string {
+	const normalizedGoal = goal.toLowerCase();
+
+	if (order === 1) return "hook";
+	if (order === totalScenes) return "payoff";
+	if (normalizedGoal.includes("climax")) return "climax";
+	if (normalizedGoal.includes("conclusion")) return "payoff";
+	if (normalizedGoal.includes("setup")) return "setup";
+	if (normalizedGoal.includes("cause")) return "explanation";
+	if (normalizedGoal.includes("escalation")) return "escalation";
+	if (normalizedGoal.includes("distortion")) return "distortion";
+	if (normalizedGoal.includes("release")) return "release";
+	if (normalizedGoal.includes("exploration")) return "exploration";
+	return order < totalScenes / 2 ? "development" : "reveal";
+}
+
+function inferSceneEnergy(
+	visualStyle: CanonicalVisualStyle,
+	goal: string,
+	order: number,
+	totalScenes: number,
+): string {
+	const normalizedGoal = goal.toLowerCase();
+
+	if (usesAtmosphericArc(visualStyle)) {
+		if (order === 1) return "intriguing";
+		if (order === totalScenes) return "lingering";
+		if (normalizedGoal.includes("distortion")) return "unsettling";
+		return "hypnotic";
+	}
+
+	if (order === 1) return "urgent";
+	if (order === totalScenes) return "decisive";
+	if (normalizedGoal.includes("climax")) return "explosive";
+	if (normalizedGoal.includes("escalation")) return "rising";
+	if (normalizedGoal.includes("cause")) return "tense";
+	return "driven";
+}
+
+function inferSceneAmbience(
+	visualStyle: CanonicalVisualStyle,
+	intent: string,
+): string {
+	switch (visualStyle) {
+		case "historical":
+			return "grounded historical detail, concrete stakes, period clarity, educational momentum";
+		case "science":
+			return "clear mechanism visualization, readable cause and effect, grounded educational clarity";
+		case "documentary":
+			return "observational realism, concrete evidence, believable environment, factual momentum";
+		case "construction":
+			return intent === "hook"
+				? "clear chantier starting state, visible stakes, strong before-build readability"
+				: "grounded physical progression, tools, materials, site continuity, satisfying build logic";
+		case "before_after":
+			return intent === "hook"
+				? "obvious starting state, strong room or object identity, clear transformation setup"
+				: "high-contrast transformation beats, satisfying visual upgrade, readable before-and-after logic";
+		case "restoration":
+			return "aged materials, tactile repair detail, visible wear turning into renewed craft";
+		case "makeover":
+			return "premium aspirational styling, clean upgrade, polished reveal energy";
+		case "what_if":
+			return intent === "hook"
+				? "immediate divergence from reality, high-contrast reveal, sharp thumbnail readability"
+				: "alternate-world logic made visible through strong environmental consequences";
+		case "mashup":
+			return "impossible crossover made instantly readable through one strong world collision";
+		case "absurd":
+			return "bold absurd premise, punchy visual contrast, readable comedic escalation";
+		case "body":
+			return "physical distress or sensation made visible through body signals, weakness, tension, or altered energy";
+		case "mental":
+			return "subjective perception, emotional drift, dissociation or dread made visually coherent";
+		case "pov":
+			return "direct first-person immersion, immediate sensory framing, present-tense experience";
+		case "dreamcore":
+			return "soft haze, pastel emptiness, nostalgic stillness, emotionally loaded silence";
+		case "liminal":
+			return "fluorescent quiet, empty transitional architecture, eerie familiarity, suspended time";
+		case "weirdcore":
+			return "broken symbolism, strange signage, uncanny childlike wrongness, coherent visual confusion";
+		case "analog_horror":
+			return "degraded media evidence, surveillance dread, ominous realism, threat barely visible";
+		case "archive_vhs":
+			return "dated documentary texture, recovered footage realism, archival wear, institutional unease";
+		case "ps2":
+			return "foggy retro 3D emptiness, low-poly nostalgia, explorable digital solitude";
+		case "disposable_film":
+			return "flash-lit candid realism, grain, imperfect memory, lived-in spontaneity";
+		case "editorial":
+			return "sculpted light, premium styling, strong silhouette, magazine-grade control";
+		case "none":
+		default:
+			return usesNarrativeArc(visualStyle)
+				? "clear readable tension, grounded realism, strong contrast, decisive visual storytelling"
+				: "readable atmosphere, clean depth, strong subject separation, emotionally coherent mood";
+	}
+}
+
+export function resolveScenePlan(
+	visualStyle: CanonicalVisualStyle,
+	targetDurationSeconds?: TargetDurationOption,
+	sceneCount?: SceneCountOption,
+): PlannedScene[] {
+	const presetDurations: Record<TargetDurationOption, Array<5 | 7 | 10>> = {
+		15: [5, 5, 5],
+		30: [5, 5, 7, 7, 5],
+		45: [5, 7, 10, 7, 10, 5],
+		60: [5, 7, 10, 10, 10, 10, 7],
+	};
+
+	const narrativeGoalSets: Record<number, string[]> = {
+		1: ["Single decisive beat"],
+		2: ["Hook", "Conclusion"],
+		3: ["Hook", "Cause", "Conclusion"],
+		4: ["Hook", "Setup", "Escalation", "Conclusion"],
+		5: ["Hook", "Setup", "Escalation", "Climax", "Conclusion"],
+		6: [
+			"Hook",
+			"Setup",
+			"Escalation 1",
+			"Escalation 2",
+			"Climax",
+			"Conclusion",
+		],
+		7: [
+			"Hook",
+			"Setup",
+			"Escalation 1",
+			"Escalation 2",
+			"Escalation 3",
+			"Climax",
+			"Conclusion",
+		],
+	};
+	const atmosphericGoalSets: Record<number, string[]> = {
+		1: ["Single striking atmosphere"],
+		2: ["Entrance", "Afterglow"],
+		3: ["Threshold", "Drift", "Release"],
+		4: ["Entrance", "Exploration", "Distortion", "Release"],
+		5: ["Entrance", "Exploration", "Deepening", "Distortion", "Release"],
+		6: [
+			"Entrance",
+			"Exploration",
+			"Deepening 1",
+			"Deepening 2",
+			"Distortion",
+			"Release",
+		],
+		7: [
+			"Entrance",
+			"Exploration",
+			"Deepening 1",
+			"Deepening 2",
+			"Deepening 3",
+			"Distortion",
+			"Release",
+		],
+	};
+
+	const fallbackCount = sceneCount ?? 4;
+	const durations =
+		(targetDurationSeconds ? presetDurations[targetDurationSeconds] : null) ??
+		Array.from(
+			{ length: fallbackCount },
+			(_, index) =>
+				(index === 0 || index === fallbackCount - 1 ? 5 : 7) as 5 | 7 | 10,
+		);
+
+	const goalsByStyle = usesNarrativeArc(visualStyle)
+		? narrativeGoalSets
+		: atmosphericGoalSets;
+	const goals = goalsByStyle[durations.length] ?? goalsByStyle[4]!;
+
+	return durations.map((duration, index) => {
+		const order = index + 1;
+		const goal = goals[index] ?? `Scene ${order}`;
+		const intent = inferSceneIntent(goal, order, durations.length);
+		return {
+			order,
+			duration,
+			goal,
+			intent,
+			energy: inferSceneEnergy(visualStyle, goal, order, durations.length),
+			ambience: inferSceneAmbience(visualStyle, intent),
+		};
+	});
+}
+
+export function getPlanningBiasInstruction(
+	visualStyle: CanonicalVisualStyle,
+): string {
+	switch (visualStyle) {
+		case "historical":
+			return "For historical explainers, prefer actor -> cause -> escalation -> consequence -> takeaway.";
+		case "science":
+			return "For science explainers, prefer symptom or hook -> mechanism -> consequence -> takeaway.";
+		case "documentary":
+			return "For documentary topics, prefer real-world observation -> process -> proof -> payoff.";
+		case "construction":
+			return "For construction topics, prefer initial site -> groundwork -> build structure -> finishing -> final reveal.";
+		case "before_after":
+			return "For before/after topics, prefer ugly or plain initial state -> key transformation beats -> satisfying final contrast.";
+		case "restoration":
+			return "For restoration topics, prefer damaged state -> repair detail -> renewal -> final restored object.";
+		case "makeover":
+			return "For makeover topics, prefer ordinary state -> upgrade beats -> polished final reveal.";
+		case "what_if":
+			return "For what-if topics, open immediately on the changed premise, then escalate the visible consequences.";
+		case "mashup":
+			return "For mashups, make the impossible crossover obvious immediately, then escalate the collision cleanly.";
+		case "absurd":
+			return "For absurd topics, use setup -> escalation -> punchline rather than explanatory beats.";
+		case "body":
+			return "For body-feeling topics, move through concrete physical symptoms and visible bodily consequences.";
+		case "mental":
+			return "For mental-state topics, move through perception shifts, isolation, emotional escalation, or dissociation.";
+		case "pov":
+			return "For POV topics, make each beat feel immediate, sensory, and directly experienced by the viewer.";
+		case "dreamcore":
+		case "liminal":
+		case "weirdcore":
+		case "analog_horror":
+		case "archive_vhs":
+		case "ps2":
+		case "disposable_film":
+		case "editorial":
+			return "For atmospheric topics, use spatial progression, reveal, distortion, or emotional temperature change.";
+		case "none":
+		default:
+			return "Prefer the clearest short-form progression for the user's prompt.";
+	}
+}
+
+export function normalizePlannedScenes(
+	plan: ParsedPlanResponse | null | undefined,
+	fallbackPlan: PlannedScene[],
+	visualStyle: CanonicalVisualStyle,
+	targetDurationSeconds?: TargetDurationOption,
+): PlannedScene[] {
+	const rawScenes = plan?.scenes;
+	if (!rawScenes?.length) return fallbackPlan;
+
+	const normalized = rawScenes
+		.slice(0, 7)
+		.map((scene, index) => {
+			const duration: 5 | 7 | 10 =
+				scene.duration === 5 || scene.duration === 7 || scene.duration === 10
+					? scene.duration
+					: (fallbackPlan[index]?.duration ?? 5);
+
+			return {
+				order:
+					typeof scene.order === "number" && scene.order > 0
+						? scene.order
+						: index + 1,
+				duration,
+				goal:
+					scene.goal?.trim() ||
+					fallbackPlan[index]?.goal ||
+					`Scene ${index + 1}`,
+				intent:
+					scene.intent?.trim() ||
+					fallbackPlan[index]?.intent ||
+					inferSceneIntent(
+						scene.goal?.trim() || `Scene ${index + 1}`,
+						index + 1,
+						rawScenes.length,
+					),
+				energy:
+					scene.energy?.trim() ||
+					fallbackPlan[index]?.energy ||
+					inferSceneEnergy(
+						visualStyle,
+						scene.goal?.trim() || `Scene ${index + 1}`,
+						index + 1,
+						rawScenes.length,
+					),
+				ambience:
+					scene.ambience?.trim() ||
+					fallbackPlan[index]?.ambience ||
+					inferSceneAmbience(
+						visualStyle,
+						inferSceneIntent(
+							scene.goal?.trim() || `Scene ${index + 1}`,
+							index + 1,
+							rawScenes.length,
+						),
+					),
+			};
+		})
+		.filter((scene) => scene.goal.length > 0);
+
+	if (!normalized.length) return fallbackPlan;
+
+	const totalDuration = normalized.reduce(
+		(sum, scene) => sum + scene.duration,
+		0,
+	);
+	const targetDuration = targetDurationSeconds ?? totalDuration;
+
+	if (Math.abs(totalDuration - targetDuration) > 5) {
+		return fallbackPlan;
+	}
+
+	return normalized.map((scene, index) => ({
+		...scene,
+		order: index + 1,
+	}));
+}
+
+export function buildPromptContinuityPack(
+	visualStyle: CanonicalVisualStyle,
+): PromptContinuityPack {
+	switch (visualStyle) {
+		case "construction":
+			return {
+				continuityFocus:
+					"Keep the same residential site, pool footprint, house context, and build progression coherent across every scene.",
+				requiredElements: [
+					"one clear construction stage per scene",
+					"visible tools, materials, or site markers",
+					"backyard or residential context staying recognizable",
+					"physical before-to-after progression",
+				],
+				forbiddenElements: [
+					"liminal emptiness",
+					"dreamcore atmosphere",
+					"abandoned indoor pool imagery",
+					"impossible architecture or surreal stairs",
+				],
+				imageTemplate:
+					"camera angle + construction stage + visible action + site continuity details + materials/tools + grounded realism",
+				videoTemplate:
+					"one clear chantier move tied to a real build action or reveal of physical progress",
+			};
+		case "historical":
+			return {
+				continuityFocus:
+					"Keep era, geography, institutions, architecture, and material culture anchored to the exact historical context across scenes.",
+				requiredElements: [
+					"named actor, place, institution, or date when relevant",
+					"historically grounded props and architecture",
+					"clear causal progression scene to scene",
+				],
+				forbiddenElements: [
+					"fantasy scale",
+					"generic ancient desert ruins",
+					"pseudo-biblical costumes",
+					"vague collapse language without specifics",
+				],
+				imageTemplate:
+					"camera angle + named historical beat + exact era/world details + 2 concrete props/background clues + grounded atmosphere",
+				videoTemplate:
+					"one documentary-feeling move revealing the next concrete historical mechanism or consequence",
+			};
+		case "body":
+		case "mental":
+		case "pov":
+			return {
+				continuityFocus:
+					"Keep the same bodily or perceptual experience intensifying coherently from scene to scene.",
+				requiredElements: [
+					"one dominant symptom, sensation, or perception shift per scene",
+					"clear escalation of intensity",
+					"subjective but readable imagery",
+				],
+				forbiddenElements: [
+					"generic explainer abstractions",
+					"random surreal clutter",
+					"too many simultaneous sensations in one scene",
+				],
+				imageTemplate:
+					"camera angle + one dominant symptom or perception shift + direct sensory clue + readable environment support + grounded emotional atmosphere",
+				videoTemplate:
+					"one immersive move that makes the viewer feel the next bodily or perceptual beat directly",
+			};
+		default:
+			return {
+				continuityFocus:
+					"Keep the same world logic, subject identity, and escalation coherent across scenes.",
+				requiredElements: [
+					"one dominant beat per scene",
+					"clear scene-to-scene progression",
+				],
+				forbiddenElements: ["generic filler", "contradictory imagery"],
+				imageTemplate:
+					"camera angle + dominant subject + visible action + clear environment + concrete details + mood",
+				videoTemplate: "one clear camera move tied to the scene beat",
+			};
+	}
+}
+
+export function buildSceneContinuityContext(
+	plannedScenes: PlannedScene[],
+	index: number,
+	visualStyle: CanonicalVisualStyle,
+): string {
+	const current = plannedScenes[index];
+	if (!current) return "";
+
+	const previousGoal = index > 0 ? plannedScenes[index - 1]?.goal : null;
+	const nextGoal =
+		index < plannedScenes.length - 1 ? plannedScenes[index + 1]?.goal : null;
+
+	return [
+		`Current scene goal: ${current.goal}.`,
+		`Current intent: ${current.intent}.`,
+		`Current ambience: ${current.ambience}.`,
+		previousGoal ? `Previous scene: ${previousGoal}.` : null,
+		nextGoal ? `Next scene: ${nextGoal}.` : null,
+		`Type progression bias: ${getPlanningBiasInstruction(visualStyle)}`,
+	]
+		.filter(Boolean)
+		.join(" ");
+}

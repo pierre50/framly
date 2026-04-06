@@ -1,3 +1,4 @@
+import "dotenv/config";
 import "@/types/fastify";
 
 import fastifyCookie from "@fastify/cookie";
@@ -20,8 +21,13 @@ import supabasePlugin from "@/plugins/supabase";
 import { apiRoutes } from "@/routes/api";
 import { initializeVideoQueue } from "@/services/jobs/videoQueue";
 import { setupVideoWorker } from "@/services/jobs/videoWorker";
-import { DEFAULT_COOKIE_OPTIONS } from "./config/cookies";
+import { getDefaultCookieOptions } from "./config/cookies";
 import { envOptions } from "./config/env";
+import {
+	getAllowedOrigins,
+	getTrustedProxyConfig,
+	isAllowedOrigin,
+} from "./config/security";
 import { sessionHook } from "./hooks/session";
 import { stripeWebhook } from "./webhooks/stripe.webhook";
 
@@ -30,7 +36,7 @@ import { stripeWebhook } from "./webhooks/stripe.webhook";
 const fastify: FastifyInstance = Fastify({
 	logger: true,
 	bodyLimit: 1048576,
-	trustProxy: true,
+	trustProxy: getTrustedProxyConfig(process.env.TRUST_PROXY),
 });
 
 // ===== DÉMARRAGE =====
@@ -51,7 +57,7 @@ const start = async (): Promise<void> => {
 
 		await fastify.register(fastifyCookie, {
 			secret: fastify.config.COOKIE_SECRET,
-			parseOptions: DEFAULT_COOKIE_OPTIONS,
+			parseOptions: getDefaultCookieOptions(fastify.config.NODE_ENV),
 		});
 
 		await fastify.register(helmet, {
@@ -73,12 +79,15 @@ const start = async (): Promise<void> => {
 			},
 		});
 
+		const allowedOrigins = new Set(
+			getAllowedOrigins(fastify.config.FRONTEND_URL),
+		);
+
 		await fastify.register(rateLimit, {
 			max: 100,
 			timeWindow: "1 minute",
-			allowList: ["/health"],
 			redis,
-			skipOnError: true,
+			skipOnError: false,
 		});
 
 		await fastify.register(multipart, {
@@ -97,7 +106,9 @@ const start = async (): Promise<void> => {
 		await fastify.register(cors, {
 			origin:
 				fastify.config.NODE_ENV === "production"
-					? ["https://www.framly.fr", "https://framly.fr"]
+					? (origin, callback) => {
+							callback(null, isAllowedOrigin(origin, allowedOrigins));
+						}
 					: true,
 			methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 			allowedHeaders: ["Content-Type", "Authorization"],
@@ -134,10 +145,18 @@ const start = async (): Promise<void> => {
 		// ===== ROUTES =====
 
 		// Health check
-		fastify.get("/health", async () => ({
-			status: "OK",
-			timestamp: new Date().toISOString(),
-		}));
+		fastify.get(
+			"/health",
+			{
+				config: {
+					rateLimit: false,
+				},
+			},
+			async () => ({
+				status: "OK",
+				timestamp: new Date().toISOString(),
+			}),
+		);
 
 		// API routes
 		await fastify.register(stripeWebhook, { prefix: "/api/webhooks" });

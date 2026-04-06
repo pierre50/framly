@@ -15,7 +15,35 @@ import {
 	type VideoVisualStyle,
 } from "@framly/shared";
 import OpenAI from "openai";
+import {
+	AUDIO_MODE_INSTRUCTION as RULE_AUDIO_MODE_INSTRUCTION,
+	buildCharacterInstruction as buildCharacterInstructionFromRules,
+	buildPromptContinuityPack as buildPromptContinuityPackFromRules,
+	buildSceneContinuityContext,
+	CAMERA_ANGLES as RULE_CAMERA_ANGLES,
+	getPlanningBiasInstruction as getPlanningBiasInstructionFromRules,
+	GLOBAL_NARRATION_RULES as RULE_GLOBAL_NARRATION_RULES,
+	LANGUAGE_INSTRUCTION as RULE_LANGUAGE_INSTRUCTION,
+	NARRATION_FEW_SHOT as RULE_NARRATION_FEW_SHOT,
+	normalizePlannedScenes as normalizePlannedScenesFromRules,
+	PRESET_INSTRUCTION as RULE_PRESET_INSTRUCTION,
+	type ParsedPlanResponse,
+	resolveScenePlan as resolveScenePlanFromRules,
+	SCENE_CONTINUITY_RULES as RULE_SCENE_CONTINUITY_RULES,
+	TONE_INSTRUCTION as RULE_TONE_INSTRUCTION,
+	type CanonicalVisualStyle,
+	usesNarrativeArc as usesNarrativeArcFromRules,
+	VIDEO_PROMPT_FEW_SHOT as RULE_VIDEO_PROMPT_FEW_SHOT,
+} from "./decomposeRules";
+import {
+	buildFakeDecomposition as buildFakeDecompositionFromFallbacks,
+	buildFallbackSceneContent as buildFallbackSceneContentFromFallbacks,
+} from "./decomposeFallbacks";
 import { isFakeMode } from "./fakeMode";
+import {
+	normalizeSceneNarration as normalizeSceneNarrationFromValidation,
+	violatesTypeQuality as violatesTypeQualityFromValidation,
+} from "./decomposeValidation";
 import {
 	resolveImagePrompt,
 	resolveVideoPrompt,
@@ -40,44 +68,10 @@ interface ParsedDecomposeResponse {
 	scenes?: ParsedScene[];
 }
 
-interface PlannedScene {
-	order: number;
-	duration: 5 | 7 | 10;
-	goal: string;
-	intent: string;
-	energy: string;
-	ambience: string;
-}
-
-type CanonicalVisualStyle = Exclude<
-	VideoVisualStyle,
-	"readable" | "cinematic" | "dream" | "surreal"
->;
-
-interface ParsedPlanScene {
-	order?: number;
-	duration?: number;
-	goal?: string;
-	intent?: string;
-	energy?: string;
-	ambience?: string;
-}
-
-interface ParsedPlanResponse {
-	sceneCount?: number;
-	scenes?: ParsedPlanScene[];
-}
-
 interface FalAnyLLMResponse {
 	output?: string;
 	text?: string;
 	response?: string;
-}
-
-interface FakeSceneContent {
-	narration: string;
-	imagePrompt: string;
-	videoPrompt: string;
 }
 
 const TONE_INSTRUCTION: Record<VideoTone, string> = {
@@ -458,442 +452,6 @@ Punchline:
 
 const FAL_TEXT_MODEL = "anthropic/claude-3.5-sonnet";
 
-function usesNarrativeArc(visualStyle: CanonicalVisualStyle): boolean {
-	return (
-		visualStyle === "historical" ||
-		visualStyle === "science" ||
-		visualStyle === "documentary" ||
-		visualStyle === "construction" ||
-		visualStyle === "before_after" ||
-		visualStyle === "restoration" ||
-		visualStyle === "makeover" ||
-		visualStyle === "what_if" ||
-		visualStyle === "mashup" ||
-		visualStyle === "absurd" ||
-		visualStyle === "body" ||
-		visualStyle === "mental" ||
-		visualStyle === "pov" ||
-		visualStyle === "analog_horror" ||
-		visualStyle === "archive_vhs"
-	);
-}
-
-function usesAtmosphericArc(visualStyle: CanonicalVisualStyle): boolean {
-	return !usesNarrativeArc(visualStyle);
-}
-
-function inferSceneIntent(
-	goal: string,
-	order: number,
-	totalScenes: number,
-): string {
-	const normalizedGoal = goal.toLowerCase();
-
-	if (order === 1) return "hook";
-	if (order === totalScenes) return "payoff";
-	if (normalizedGoal.includes("climax")) return "climax";
-	if (normalizedGoal.includes("conclusion")) return "payoff";
-	if (normalizedGoal.includes("setup")) return "setup";
-	if (normalizedGoal.includes("cause")) return "explanation";
-	if (normalizedGoal.includes("escalation")) return "escalation";
-	if (normalizedGoal.includes("distortion")) return "distortion";
-	if (normalizedGoal.includes("release")) return "release";
-	if (normalizedGoal.includes("exploration")) return "exploration";
-	return order < totalScenes / 2 ? "development" : "reveal";
-}
-
-function inferSceneEnergy(
-	visualStyle: CanonicalVisualStyle,
-	goal: string,
-	order: number,
-	totalScenes: number,
-): string {
-	const normalizedGoal = goal.toLowerCase();
-
-	if (usesAtmosphericArc(visualStyle)) {
-		if (order === 1) return "intriguing";
-		if (order === totalScenes) return "lingering";
-		if (normalizedGoal.includes("distortion")) return "unsettling";
-		return "hypnotic";
-	}
-
-	if (order === 1) return "urgent";
-	if (order === totalScenes) return "decisive";
-	if (normalizedGoal.includes("climax")) return "explosive";
-	if (normalizedGoal.includes("escalation")) return "rising";
-	if (normalizedGoal.includes("cause")) return "tense";
-	return "driven";
-}
-
-function inferSceneAmbience(
-	visualStyle: CanonicalVisualStyle,
-	intent: string,
-): string {
-	switch (visualStyle) {
-		case "historical":
-			return "grounded historical detail, concrete stakes, period clarity, educational momentum";
-		case "science":
-			return "clear mechanism visualization, readable cause and effect, grounded educational clarity";
-		case "documentary":
-			return "observational realism, concrete evidence, believable environment, factual momentum";
-		case "construction":
-			return intent === "hook"
-				? "clear chantier starting state, visible stakes, strong before-build readability"
-				: "grounded physical progression, tools, materials, site continuity, satisfying build logic";
-		case "before_after":
-			return intent === "hook"
-				? "obvious starting state, strong room or object identity, clear transformation setup"
-				: "high-contrast transformation beats, satisfying visual upgrade, readable before-and-after logic";
-		case "restoration":
-			return "aged materials, tactile repair detail, visible wear turning into renewed craft";
-		case "makeover":
-			return "premium aspirational styling, clean upgrade, polished reveal energy";
-		case "what_if":
-			return intent === "hook"
-				? "immediate divergence from reality, high-contrast reveal, sharp thumbnail readability"
-				: "alternate-world logic made visible through strong environmental consequences";
-		case "mashup":
-			return "impossible crossover made instantly readable through one strong world collision";
-		case "absurd":
-			return "bold absurd premise, punchy visual contrast, readable comedic escalation";
-		case "body":
-			return "physical distress or sensation made visible through body signals, weakness, tension, or altered energy";
-		case "mental":
-			return "subjective perception, emotional drift, dissociation or dread made visually coherent";
-		case "pov":
-			return "direct first-person immersion, immediate sensory framing, present-tense experience";
-		case "dreamcore":
-			return "soft haze, pastel emptiness, nostalgic stillness, emotionally loaded silence";
-		case "liminal":
-			return "fluorescent quiet, empty transitional architecture, eerie familiarity, suspended time";
-		case "weirdcore":
-			return "broken symbolism, strange signage, uncanny childlike wrongness, coherent visual confusion";
-		case "analog_horror":
-			return "degraded media evidence, surveillance dread, ominous realism, threat barely visible";
-		case "archive_vhs":
-			return "dated documentary texture, recovered footage realism, archival wear, institutional unease";
-		case "ps2":
-			return "foggy retro 3D emptiness, low-poly nostalgia, explorable digital solitude";
-		case "disposable_film":
-			return "flash-lit candid realism, grain, imperfect memory, lived-in spontaneity";
-		case "editorial":
-			return "sculpted light, premium styling, strong silhouette, magazine-grade control";
-		case "none":
-		default:
-			return usesNarrativeArc(visualStyle)
-				? "clear readable tension, grounded realism, strong contrast, decisive visual storytelling"
-				: "readable atmosphere, clean depth, strong subject separation, emotionally coherent mood";
-	}
-}
-
-function resolveScenePlan(
-	visualStyle: CanonicalVisualStyle,
-	targetDurationSeconds?: TargetDurationOption,
-	sceneCount?: SceneCountOption,
-): PlannedScene[] {
-	const presetDurations: Record<TargetDurationOption, Array<5 | 7 | 10>> = {
-		15: [5, 5, 5],
-		30: [5, 5, 7, 7, 5],
-		45: [5, 7, 10, 7, 10, 5],
-		60: [5, 7, 10, 10, 10, 10, 7],
-	};
-
-	const narrativeGoalSets: Record<number, string[]> = {
-		1: ["Single decisive beat"],
-		2: ["Hook", "Conclusion"],
-		3: ["Hook", "Cause", "Conclusion"],
-		4: ["Hook", "Setup", "Escalation", "Conclusion"],
-		5: ["Hook", "Setup", "Escalation", "Climax", "Conclusion"],
-		6: [
-			"Hook",
-			"Setup",
-			"Escalation 1",
-			"Escalation 2",
-			"Climax",
-			"Conclusion",
-		],
-		7: [
-			"Hook",
-			"Setup",
-			"Escalation 1",
-			"Escalation 2",
-			"Escalation 3",
-			"Climax",
-			"Conclusion",
-		],
-	};
-	const atmosphericGoalSets: Record<number, string[]> = {
-		1: ["Single striking atmosphere"],
-		2: ["Entrance", "Afterglow"],
-		3: ["Threshold", "Drift", "Release"],
-		4: ["Entrance", "Exploration", "Distortion", "Release"],
-		5: ["Entrance", "Exploration", "Deepening", "Distortion", "Release"],
-		6: [
-			"Entrance",
-			"Exploration",
-			"Deepening 1",
-			"Deepening 2",
-			"Distortion",
-			"Release",
-		],
-		7: [
-			"Entrance",
-			"Exploration",
-			"Deepening 1",
-			"Deepening 2",
-			"Deepening 3",
-			"Distortion",
-			"Release",
-		],
-	};
-
-	const fallbackCount = sceneCount ?? 4;
-	const durations =
-		(targetDurationSeconds ? presetDurations[targetDurationSeconds] : null) ??
-		Array.from(
-			{ length: fallbackCount },
-			(_, index) =>
-				(index === 0 || index === fallbackCount - 1 ? 5 : 7) as 5 | 7 | 10,
-		);
-
-	const goalsByStyle = usesNarrativeArc(visualStyle)
-		? narrativeGoalSets
-		: atmosphericGoalSets;
-	const goals = goalsByStyle[durations.length] ?? goalsByStyle[4]!;
-
-	return durations.map((duration, index) => {
-		const order = index + 1;
-		const goal = goals[index] ?? `Scene ${order}`;
-		const intent = inferSceneIntent(goal, order, durations.length);
-		return {
-			order,
-			duration,
-			goal,
-			intent,
-			energy: inferSceneEnergy(visualStyle, goal, order, durations.length),
-			ambience: inferSceneAmbience(visualStyle, intent),
-		};
-	});
-}
-
-function normalizePlannedScenes(
-	plan: ParsedPlanResponse | null | undefined,
-	fallbackPlan: PlannedScene[],
-	visualStyle: CanonicalVisualStyle,
-	targetDurationSeconds?: TargetDurationOption,
-): PlannedScene[] {
-	const rawScenes = plan?.scenes;
-	if (!rawScenes?.length) return fallbackPlan;
-
-	const normalized = rawScenes
-		.slice(0, 7)
-		.map((scene, index) => {
-			const duration: 5 | 7 | 10 =
-				scene.duration === 5 || scene.duration === 7 || scene.duration === 10
-					? scene.duration
-					: (fallbackPlan[index]?.duration ?? 5);
-
-			return {
-				order:
-					typeof scene.order === "number" && scene.order > 0
-						? scene.order
-						: index + 1,
-				duration,
-				goal:
-					scene.goal?.trim() ||
-					fallbackPlan[index]?.goal ||
-					`Scene ${index + 1}`,
-				intent:
-					scene.intent?.trim() ||
-					fallbackPlan[index]?.intent ||
-					inferSceneIntent(
-						scene.goal?.trim() || `Scene ${index + 1}`,
-						index + 1,
-						rawScenes.length,
-					),
-				energy:
-					scene.energy?.trim() ||
-					fallbackPlan[index]?.energy ||
-					inferSceneEnergy(
-						visualStyle,
-						scene.goal?.trim() || `Scene ${index + 1}`,
-						index + 1,
-						rawScenes.length,
-					),
-				ambience:
-					scene.ambience?.trim() ||
-					fallbackPlan[index]?.ambience ||
-					inferSceneAmbience(
-						visualStyle,
-						inferSceneIntent(
-							scene.goal?.trim() || `Scene ${index + 1}`,
-							index + 1,
-							rawScenes.length,
-						),
-					),
-			};
-		})
-		.filter((scene) => scene.goal.length > 0);
-
-	if (!normalized.length) return fallbackPlan;
-
-	const totalDuration = normalized.reduce(
-		(sum, scene) => sum + scene.duration,
-		0,
-	);
-	const targetDuration = targetDurationSeconds ?? totalDuration;
-
-	if (Math.abs(totalDuration - targetDuration) > 5) {
-		return fallbackPlan;
-	}
-
-	return normalized.map((scene, index) => ({
-		...scene,
-		order: index + 1,
-	}));
-}
-
-function inferTopicKey(prompt: string): "rome" | "generic" {
-	const normalized = prompt.toLowerCase();
-	if (
-		normalized.includes("empire romain") ||
-		normalized.includes("rome") ||
-		normalized.includes("romain")
-	) {
-		return "rome";
-	}
-
-	return "generic";
-}
-
-function buildFakeRomeScene(
-	scene: PlannedScene,
-	style: string,
-): FakeSceneContent {
-	const romeByOrder: Record<number, FakeSceneContent> = {
-		1: {
-			narration:
-				"Au Ve siècle, l'Empire romain paraît immense. Mais ses frontières sont trop longues pour être défendues partout à la fois.",
-			imagePrompt:
-				"Low-angle shot of a weathered Roman frontier outpost overlooking a vast frozen river, exhausted legionaries scanning the horizon while distant barbarian silhouettes gather beyond the mist, cracked shields, wind-torn standards, winter light, looming danger, photorealistic, cinematic color grading (teal & orange), shallow depth of field, anamorphic lens flare, film grain",
-			videoPrompt:
-				"Slow push in toward the frontier tower, legionaries bracing as silhouettes emerge through the fog",
-		},
-		2: {
-			narration:
-				"Les légions manquent d'hommes. Les provinces sont loin, les renforts arrivent trop tard, et chaque brèche encourage de nouvelles invasions.",
-			imagePrompt:
-				"Over-the-shoulder shot of a Roman general studying a giant campaign map inside a dim command tent, missing troop markers, messengers rushing in, mud-stained armor, flickering firelight, strained faces, sense of overstretch and panic, photorealistic, cinematic color grading (teal & orange), shallow depth of field, anamorphic lens flare, film grain",
-			videoPrompt:
-				"Slow dolly back from the map table, messengers rushing as the general realizes the lines are collapsing",
-		},
-		3: {
-			narration:
-				"Pendant ce temps, l'Empire s'affaiblit de l'intérieur. Crises politiques, impôts lourds et économie fragile sapent l'autorité de Rome.",
-			imagePrompt:
-				"Dutch tilt shot inside a crowded Roman street where tax collectors confront exhausted citizens, shuttered market stalls, anxious faces, imperial banners hanging limp, marble facades stained with smoke, tense dusk atmosphere, photorealistic, cinematic color grading (teal & orange), shallow depth of field, anamorphic lens flare, film grain",
-			videoPrompt:
-				"Handheld drift through the crowded street, citizens recoiling while tax collectors push forward",
-		},
-		4: {
-			narration:
-				"Les peuples barbares s'installent dans l'Empire et prennent de plus en plus de pouvoir. Rome ne contrôle déjà plus vraiment l'Occident.",
-			imagePrompt:
-				"Over-the-shoulder shot from a Roman palace balcony overlooking foreign warbands entering an imperial city, mixed standards, uneasy senators watching, guarded gates, torchlight reflecting on wet stone, authority visibly slipping away, photorealistic, cinematic color grading (teal & orange), shallow depth of field, anamorphic lens flare, film grain",
-			videoPrompt:
-				"Slow crane down from the balcony as armed groups fill the city streets below",
-		},
-		5: {
-			narration:
-				"En 476, le chef germain Odoacre dépose Romulus Augustule, dernier empereur d'Occident. C'est la chute symbolique de l'Empire romain d'Occident.",
-			imagePrompt:
-				"Extreme close-up on an abandoned imperial crown beside a broken scepter in a silent throne room, Odoacer standing in shadow near cracked marble columns, drifting dust, extinguished braziers, cold finality in the air, photorealistic, cinematic color grading (teal & orange), shallow depth of field, anamorphic lens flare, film grain",
-			videoPrompt:
-				"Slow zoom out from the fallen crown, revealing the empty throne and Odoacer in shadow",
-		},
-		6: {
-			narration:
-				"L'Empire d'Orient survit encore, mais l'Occident, lui, a cédé. Rome tombe moins en un jour qu'après des décennies d'usure.",
-			imagePrompt:
-				"Wide cinematic shot of ruined Roman monuments fading into dawn while surviving eastern banners glow faintly in the far distance, collapsed statues, drifting ash, empty forum, melancholy end-of-era atmosphere, photorealistic, cinematic color grading (teal & orange), shallow depth of field, anamorphic lens flare, film grain",
-			videoPrompt:
-				"Slow dolly back across the ruined forum as dawn light reveals the scale of the loss",
-		},
-		7: {
-			narration:
-				"La chute de Rome n'est pas un accident soudain. C'est l'effet cumulé d'un empire trop vaste, trop fragile et trop divisé pour tenir.",
-			imagePrompt:
-				"Low-angle shot of colossal cracked Roman statues towering over a deserted forum, fractured maps and broken shields scattered across wet stone, storm clouds parting above the ruins, visual summary of imperial collapse, photorealistic, cinematic color grading (teal & orange), shallow depth of field, anamorphic lens flare, film grain",
-			videoPrompt:
-				"Slow pull back from the broken statues, revealing the empty forum and shattered symbols of empire",
-		},
-	};
-
-	return (
-		romeByOrder[scene.order] ?? {
-			narration:
-				"Rome s'affaiblit progressivement. Frontières, crises internes et invasions finissent par faire tomber l'Empire d'Occident.",
-			imagePrompt: `Over-the-shoulder shot of a collapsing Roman world with military pressure, political tension, and visible imperial decline, ${style}`,
-			videoPrompt: "Slow zoom out revealing the scale of imperial collapse",
-		}
-	);
-}
-
-function buildGenericFakeScene(
-	prompt: string,
-	scene: PlannedScene,
-	style: string,
-): FakeSceneContent {
-	const baseSubject = prompt.trim() || "the topic";
-
-	return {
-		narration:
-			scene.order === 1
-				? `Voici l'idée clé pour comprendre ${baseSubject}. La première scène pose immédiatement l'enjeu principal.`
-				: scene.goal.toLowerCase().includes("conclusion")
-					? `Au final, ${baseSubject} s'explique par une suite logique de causes et de conséquences.`
-					: `Cette étape développe ${baseSubject} avec un angle plus concret et un mécanisme visible.`,
-		imagePrompt: `Over-the-shoulder shot illustrating ${baseSubject} through a dramatic frozen moment, clear foreground subject, layered background details, cinematic tension, ${style}`,
-		videoPrompt:
-			scene.order === 1
-				? "Slow push in toward the subject as the central stakes become clear"
-				: "Slow dolly back revealing the broader context around the subject",
-	};
-}
-
-function buildFallbackSceneContent(
-	prompt: string,
-	scene: PlannedScene,
-	style: string,
-): FakeSceneContent {
-	const topicKey = inferTopicKey(prompt);
-
-	return topicKey === "rome"
-		? buildFakeRomeScene(scene, style)
-		: buildGenericFakeScene(prompt, scene, style);
-}
-
-function buildFakeDecomposition(params: {
-	prompt: string;
-	style: string;
-	plannedScenes: PlannedScene[];
-}): DecomposedScene[] {
-	const { prompt, style, plannedScenes } = params;
-
-	return plannedScenes.map((scene) => {
-		const content = buildFallbackSceneContent(prompt, scene, style);
-
-		return {
-			id: randomUUID(),
-			order: scene.order,
-			narration: content.narration,
-			imagePrompt: content.imagePrompt,
-			videoPrompt: content.videoPrompt,
-			duration: scene.duration,
-		};
-	});
-}
-
 async function planScenesWithAI(params: {
 	prompt: string;
 	languageInstruction: string;
@@ -916,7 +474,7 @@ async function planScenesWithAI(params: {
 		openaiApiKey,
 		falApiKey,
 	} = params;
-	const narrativeArc = usesNarrativeArc(visualStyle);
+	const narrativeArc = usesNarrativeArcFromRules(visualStyle);
 
 	const durationInstruction = targetDurationSeconds
 		? `Target total duration: ${targetDurationSeconds} seconds.`
@@ -939,6 +497,7 @@ PLANNING RULES:
 - Avoid structures where two adjacent scenes do the same job
 - If the topic is explanatory, make sure the middle scenes each unlock a distinct mechanism or consequence
 - If the topic is atmospheric, make each scene shift the space, tension, or emotional temperature
+- ${getPlanningBiasInstructionFromRules(visualStyle)}
 - ${
 		narrativeArc
 			? "Use a clear story arc with hook -> development -> payoff. For explanatory or historical topics, organize around cause -> escalation -> consequence."
@@ -1109,30 +668,32 @@ export async function decomposePrompt({
 	]
 		.filter(Boolean)
 		.join(", ");
-	const langInstruction = LANGUAGE_INSTRUCTION[language];
-	const characterDesc = CHARACTER_DESCRIPTION[character];
-	const toneInstruction = TONE_INSTRUCTION[tone];
-	const audioModeInstruction = AUDIO_MODE_INSTRUCTION[audioMode];
-	const presetInstruction = PRESET_INSTRUCTION[normalizedVisualStyle];
-	const fallbackPlan = resolveScenePlan(
+	const langInstruction = RULE_LANGUAGE_INSTRUCTION[language];
+	const toneInstruction = RULE_TONE_INSTRUCTION[tone];
+	const audioModeInstruction = RULE_AUDIO_MODE_INSTRUCTION[audioMode];
+	const presetInstruction = RULE_PRESET_INSTRUCTION[normalizedVisualStyle];
+	const continuityPack = buildPromptContinuityPackFromRules(
+		normalizedVisualStyle,
+	);
+	const fallbackPlan = resolveScenePlanFromRules(
 		normalizedVisualStyle,
 		targetDurationSeconds,
 		sceneCount,
 	);
-	const characterInstruction = buildCharacterInstruction(
+	const characterInstruction = buildCharacterInstructionFromRules(
 		prompt,
 		character,
-		characterDesc,
 		tone,
 	);
 
 	if (isFakeMode(fakeData)) {
 		await new Promise((r) => setTimeout(r, 1000));
 		return {
-			scenes: buildFakeDecomposition({
+			scenes: buildFakeDecompositionFromFallbacks({
 				prompt,
 				style,
 				plannedScenes: fallbackPlan,
+				visualStyle: normalizedVisualStyle,
 			}),
 		};
 	}
@@ -1148,28 +709,30 @@ export async function decomposePrompt({
 		openaiApiKey,
 		falApiKey,
 	});
-	const plannedScenes = normalizePlannedScenes(
+	const plannedScenes = normalizePlannedScenesFromRules(
 		aiPlan,
 		fallbackPlan,
 		normalizedVisualStyle,
 		targetDurationSeconds,
 	);
 	const resolvedSceneCount = plannedScenes.length;
-	const cameraExamples = CAMERA_ANGLES.join(" / ");
+	const cameraExamples = RULE_CAMERA_ANGLES.join(" / ");
 	const planInstructions = plannedScenes
 		.map(
 			(scene) =>
 				`- Scene ${scene.order}: ${scene.goal}, target duration ${scene.duration}s, intent=${scene.intent}, energy=${scene.energy}, ambience=${scene.ambience}`,
 		)
 		.join("\n");
-	const narrativeStructureInstruction = usesNarrativeArc(normalizedVisualStyle)
+	const narrativeStructureInstruction = usesNarrativeArcFromRules(
+		normalizedVisualStyle,
+	)
 		? `STRUCTURE:
 CAUSE -> MECHANISM -> CONSEQUENCE`
 		: `STRUCTURE:
 ATMOSPHERE -> SPATIAL DETAIL -> EMOTIONAL SHIFT`;
 	const toneSpecificNarrationRules =
 		tone === "serious" || tone === "dramatic"
-			? usesNarrativeArc(normalizedVisualStyle)
+			? usesNarrativeArcFromRules(normalizedVisualStyle)
 				? `If tone is serious or dramatic:
 - No modern references
 - Stay grounded
@@ -1193,6 +756,12 @@ ${presetInstruction}
 
 ${characterInstruction}
 
+TYPE-SPECIFIC DIRECTION:
+- ${getPlanningBiasInstructionFromRules(normalizedVisualStyle)}
+- Continuity focus: ${continuityPack.continuityFocus}
+- Required elements: ${continuityPack.requiredElements.join("; ")}
+- Forbidden elements: ${continuityPack.forbiddenElements.join("; ")}
+
 ---
 
 STEP 1 — NARRATIVE ARC:
@@ -1206,11 +775,11 @@ ${planInstructions}
 ---
 
 STEP 2 — NARRATION:
-${NARRATION_FEW_SHOT}
+${RULE_NARRATION_FEW_SHOT}
 
-${GLOBAL_NARRATION_RULES}
+${RULE_GLOBAL_NARRATION_RULES}
 
-${SCENE_CONTINUITY_RULES}
+${RULE_SCENE_CONTINUITY_RULES}
 
 Additional rules:
 - No filler
@@ -1259,6 +828,7 @@ STEP 3 — IMAGE PROMPTS:
 - Avoid fantasy scale, anonymous desert ruins, pseudo-biblical robes, or imagery that could fit any random ancient civilization
 - Avoid generic stock-photo phrasing such as "person standing", "dramatic background", "cinematic atmosphere", or "epic composition" unless followed by concrete specifics
 - Freeze one decisive instant with a readable action or reaction
+- Use this image template: ${continuityPack.imageTemplate}
 - End EXACTLY with: "${style}"
 - Vertical 9:16
 - This is a still image prompt, so describe a frozen instant, not camera motion
@@ -1266,7 +836,7 @@ STEP 3 — IMAGE PROMPTS:
 ---
 
 STEP 4 — VIDEO PROMPTS:
-${VIDEO_PROMPT_FEW_SHOT}
+${RULE_VIDEO_PROMPT_FEW_SHOT}
 
 - Match scene energy
 - Describe a specific camera move tied to the scene action
@@ -1278,6 +848,7 @@ ${VIDEO_PROMPT_FEW_SHOT}
 - Use clear verbs like push in, whip pan, crane down, snap zoom, orbit, reveal, recoil, turn, collapse, enter
 - Make the motion feel physically filmable from the still image
 - The move must reflect the planned intent and energy of the scene
+- Use this video template: ${continuityPack.videoTemplate}
 - Max 24 words
 
 ---
@@ -1318,27 +889,47 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 
 	if (!parsed) {
 		return {
-			scenes: buildFakeDecomposition({
+			scenes: buildFakeDecompositionFromFallbacks({
 				prompt,
 				style,
 				plannedScenes,
+				visualStyle: normalizedVisualStyle,
 			}),
 		};
 	}
 
 	const scenes: DecomposedScene[] = plannedScenes.map((plannedScene, index) => {
 		const s = parsed.scenes?.[index];
-		const fallbackScene = buildFallbackSceneContent(
+		const fallbackScene = buildFallbackSceneContentFromFallbacks(
 			prompt,
 			plannedScene,
 			style,
+			normalizedVisualStyle,
 		);
-		const narration = s?.narration?.trim() || fallbackScene.narration;
+		const sceneContinuityContext = buildSceneContinuityContext(
+			plannedScenes,
+			index,
+			normalizedVisualStyle,
+		);
 		const order = typeof s?.order === "number" ? s.order : plannedScene.order;
 		const duration: 5 | 7 | 10 =
 			s?.duration === 5 || s?.duration === 7 || s?.duration === 10
 				? s.duration
 				: plannedScene.duration;
+		const useFallbackForQuality = violatesTypeQualityFromValidation(
+			normalizedVisualStyle,
+			s,
+		);
+		const narration = useFallbackForQuality
+			? fallbackScene.narration
+			: (normalizeSceneNarrationFromValidation(s?.narration) ??
+				fallbackScene.narration);
+		const selectedImagePrompt = useFallbackForQuality
+			? fallbackScene.imagePrompt
+			: (s?.imagePrompt ?? fallbackScene.imagePrompt);
+		const selectedVideoPrompt = useFallbackForQuality
+			? fallbackScene.videoPrompt
+			: (s?.videoPrompt ?? fallbackScene.videoPrompt);
 
 		return {
 			id: randomUUID(),
@@ -1347,13 +938,18 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 			imagePrompt: resolveImagePrompt(
 				{
 					narration,
-					imagePrompt: s?.imagePrompt ?? fallbackScene.imagePrompt,
+					imagePrompt: selectedImagePrompt,
 				},
-				{ style, character, visualStyle, sourcePrompt: prompt },
+				{
+					style,
+					character,
+					visualStyle,
+					sourcePrompt: `${prompt}. ${sceneContinuityContext}`,
+				},
 			),
 			videoPrompt: resolveVideoPrompt(
 				{
-					videoPrompt: s?.videoPrompt ?? fallbackScene.videoPrompt,
+					videoPrompt: selectedVideoPrompt,
 				},
 				{ visualStyle: normalizedVisualStyle },
 			),

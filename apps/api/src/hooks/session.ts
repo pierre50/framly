@@ -1,6 +1,6 @@
 import { STORAGE_KEYS } from "@framly/shared";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { DEFAULT_COOKIE_OPTIONS } from "@/config/cookies";
+import { getDefaultCookieOptions } from "@/config/cookies";
 
 /**
  * Hook pour gérer les sessions anonymes/authentifiées
@@ -18,7 +18,11 @@ export async function sessionHook(
 
 	if (!sessionId) {
 		sessionId = crypto.randomUUID();
-		reply.setCookie(STORAGE_KEYS.SESSION_ID, sessionId, DEFAULT_COOKIE_OPTIONS);
+		reply.setCookie(
+			STORAGE_KEYS.SESSION_ID,
+			sessionId,
+			getDefaultCookieOptions(request.server.config.NODE_ENV),
+		);
 	}
 
 	request.sessionId = sessionId;

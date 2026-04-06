@@ -31,31 +31,42 @@ export async function contactRoutes(fastify: FastifyInstance) {
 	 * ✅ Validation Zod
 	 * ✅ Rate limiting recommandé (1 par IP par 5 min)
 	 */
-	fastify.post<{ Body: ContactInput }>("/contact", async (request, reply) => {
-		const validation = contactSchema.safeParse(request.body);
+	fastify.post<{ Body: ContactInput }>(
+		"/contact",
+		{
+			config: {
+				rateLimit: {
+					max: 3,
+					timeWindow: "15 minutes",
+				},
+			},
+		},
+		async (request, reply) => {
+			const validation = contactSchema.safeParse(request.body);
 
-		if (!validation.success) {
-			return reply.status(400).send({
-				success: false,
-				message: "Erreur de validation",
-				errors: validation.error.flatten().fieldErrors,
-			});
-		}
+			if (!validation.success) {
+				return reply.status(400).send({
+					success: false,
+					message: "Erreur de validation",
+					errors: validation.error.flatten().fieldErrors,
+				});
+			}
 
-		try {
-			await mailService.sendContactEmail(validation.data);
+			try {
+				await mailService.sendContactEmail(validation.data);
 
-			return reply.status(200).send({
-				success: true,
-				data: { message: "Message envoyé avec succès." },
-			});
-		} catch (error) {
-			fastify.log.error(error);
+				return reply.status(200).send({
+					success: true,
+					data: { message: "Message envoyé avec succès." },
+				});
+			} catch (error) {
+				fastify.log.error(error);
 
-			return reply.status(500).send({
-				success: false,
-				message: "Erreur lors de l'envoi du message. Veuillez réessayer.",
-			});
-		}
-	});
+				return reply.status(500).send({
+					success: false,
+					message: "Erreur lors de l'envoi du message. Veuillez réessayer.",
+				});
+			}
+		},
+	);
 }

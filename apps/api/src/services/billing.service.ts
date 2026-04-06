@@ -1,4 +1,8 @@
-import { CREDIT_PACKS, type UserProfile } from "@framly/shared";
+import {
+	CREDIT_PACKS,
+	SUBSCRIPTION_PLANS,
+	type UserProfile,
+} from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import Stripe from "stripe";
 import { mapToCamel } from "@/utils/mapping";
@@ -48,10 +52,12 @@ export class BillingService {
 			metadata: { user_id: userId },
 		});
 
-		await this.fastify.supabase
+		const { error: updateError } = await this.fastify.supabase
 			.from("profiles")
 			.update({ stripe_customer_id: customer.id })
 			.eq("id", userId);
+
+		if (updateError) throw updateError;
 
 		this.fastify.log.info(
 			`✅ Customer Stripe ${customer.id} créé pour ${userId}`,
@@ -69,13 +75,16 @@ export class BillingService {
 		userId: string,
 		isSubscription: boolean,
 	): Promise<string> {
+		const normalizedPriceId = isSubscription
+			? this.getAllowedSubscriptionPriceId(priceId)
+			: this.getAllowedCreditPackId(priceId);
 		const successUrl = `${this.fastify.config.FRONTEND_URL}/settings/pricing?success=true`;
 		const cancelUrl = `${this.fastify.config.FRONTEND_URL}/settings/pricing?canceled=true`;
 
 		const session = isSubscription
 			? await this.stripe.checkout.sessions.create({
 					customer: customerId,
-					line_items: [{ price: priceId, quantity: 1 }],
+					line_items: [{ price: normalizedPriceId, quantity: 1 }],
 					mode: "subscription",
 					allow_promotion_codes: true,
 					success_url: successUrl,
@@ -88,7 +97,11 @@ export class BillingService {
 						metadata: { user_id: userId },
 					},
 				})
-			: await this.createCreditPackCheckoutSession(customerId, priceId, userId);
+			: await this.createCreditPackCheckoutSession(
+					customerId,
+					normalizedPriceId,
+					userId,
+				);
 
 		if (!session.url) {
 			throw new Error("URL Stripe introuvable");
@@ -173,5 +186,31 @@ export class BillingService {
 				cancel_at_period_end: true,
 			});
 		}
+	}
+
+	private getAllowedSubscriptionPriceId(priceId: string): string {
+		const plan = SUBSCRIPTION_PLANS.find(
+			(subscriptionPlan) => subscriptionPlan.stripePriceId === priceId,
+		);
+
+		if (!plan) {
+			throw Object.assign(new Error("Abonnement Stripe invalide"), {
+				statusCode: 400,
+			});
+		}
+
+		return plan.stripePriceId;
+	}
+
+	private getAllowedCreditPackId(packId: string): string {
+		const pack = CREDIT_PACKS.find((creditPack) => creditPack.id === packId);
+
+		if (!pack) {
+			throw Object.assign(new Error("Pack de crédits invalide"), {
+				statusCode: 400,
+			});
+		}
+
+		return pack.id;
 	}
 }

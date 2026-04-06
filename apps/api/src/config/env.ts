@@ -38,6 +38,7 @@ export const envSchema = {
 		RESEND_API_KEY: { type: "string" },
 		JWT_SECRET: { type: "string" },
 		COOKIE_SECRET: { type: "string" },
+		TRUST_PROXY: { type: "string", default: "loopback, linklocal, uniquelocal" },
 		FAKE_DATA: { type: "string", default: "false" },
 		LOW_QUALITY: { type: "string", default: "false" },
 		TEXT_PROVIDER: {

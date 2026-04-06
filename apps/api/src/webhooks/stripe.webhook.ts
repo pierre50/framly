@@ -46,48 +46,23 @@ export async function stripeWebhook(fastify: FastifyInstance) {
 		creditsAmount: number,
 		stripePaymentIntentId: string,
 	) => {
-		const { data: existingTransaction } = await fastify.supabase
-			.from("credit_transactions")
-			.select("id")
-			.eq("stripe_payment_intent_id", stripePaymentIntentId)
-			.maybeSingle();
+		const { data, error } = await fastify.supabase.rpc(
+			"grant_purchased_credits",
+			{
+				p_user_id: userId,
+				p_credits_amount: creditsAmount,
+				p_stripe_payment_intent_id: stripePaymentIntentId,
+			},
+		);
 
-		if (existingTransaction) {
+		if (error) throw error;
+
+		if (!data) {
 			fastify.log.info(
 				`ℹ️ Achat Stripe ${stripePaymentIntentId} deja traite pour ${userId}`,
 			);
 			return;
 		}
-
-		const { data: profile, error: profileError } = await fastify.supabase
-			.from("profiles")
-			.select("credits")
-			.eq("id", userId)
-			.single();
-
-		if (profileError || !profile) {
-			throw profileError ?? new Error("Profil introuvable");
-		}
-
-		const nextCredits = (profile.credits ?? 0) + creditsAmount;
-
-		const { error: updateError } = await fastify.supabase
-			.from("profiles")
-			.update({ credits: nextCredits })
-			.eq("id", userId);
-
-		if (updateError) throw updateError;
-
-		const { error: transactionError } = await fastify.supabase
-			.from("credit_transactions")
-			.insert({
-				user_id: userId,
-				amount: creditsAmount,
-				reason: "stripe_purchase",
-				stripe_payment_intent_id: stripePaymentIntentId,
-			});
-
-		if (transactionError) throw transactionError;
 
 		fastify.log.info(
 			`✅ ${creditsAmount} credits ajoutes pour ${userId} via ${stripePaymentIntentId}`,

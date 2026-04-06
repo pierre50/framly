@@ -19,17 +19,31 @@ const OUTPUT_FPS = 24;
 interface AssemblyProfile {
 	sceneFadeSeconds: number;
 	subtitleMarginV: number;
+	subtitleMarginH: number;
 	subtitleFontSize: number;
 	subtitleMaxCharsPerLine: number;
+	subtitleOutline: number;
+	subtitleShadow: number;
+	subtitleBold: boolean;
+	subtitleSpacing: number;
+	subtitleBorderStyle: 1 | 3;
+	subtitleBackColour: string;
 	ambienceVolumeWithNarration: number;
 	ambienceVolumeWithoutNarration: number;
 }
 
 const DEFAULT_PROFILE: AssemblyProfile = {
 	sceneFadeSeconds: 0.08,
-	subtitleMarginV: 120,
-	subtitleFontSize: 18,
-	subtitleMaxCharsPerLine: 26,
+	subtitleMarginV: 150,
+	subtitleMarginH: 64,
+	subtitleFontSize: 22,
+	subtitleMaxCharsPerLine: 22,
+	subtitleOutline: 1.6,
+	subtitleShadow: 0,
+	subtitleBold: true,
+	subtitleSpacing: 0.4,
+	subtitleBorderStyle: 3,
+	subtitleBackColour: "&H4D000000",
 	ambienceVolumeWithNarration: 0.14,
 	ambienceVolumeWithoutNarration: 0.32,
 };
@@ -54,7 +68,7 @@ function getAssemblyProfile(visualStyle?: VideoVisualStyle): AssemblyProfile {
 			return {
 				...DEFAULT_PROFILE,
 				sceneFadeSeconds: 0.18,
-				subtitleMarginV: 132,
+				subtitleMarginV: 162,
 				ambienceVolumeWithNarration: 0.12,
 				ambienceVolumeWithoutNarration: 0.28,
 			};
@@ -63,7 +77,9 @@ function getAssemblyProfile(visualStyle?: VideoVisualStyle): AssemblyProfile {
 			return {
 				...DEFAULT_PROFILE,
 				sceneFadeSeconds: 0.04,
-				subtitleFontSize: 17,
+				subtitleFontSize: 20,
+				subtitleBorderStyle: 1,
+				subtitleOutline: 2.8,
 				ambienceVolumeWithNarration: 0.1,
 				ambienceVolumeWithoutNarration: 0.24,
 			};
@@ -71,7 +87,7 @@ function getAssemblyProfile(visualStyle?: VideoVisualStyle): AssemblyProfile {
 			return {
 				...DEFAULT_PROFILE,
 				sceneFadeSeconds: 0.06,
-				subtitleMarginV: 114,
+				subtitleMarginV: 142,
 				ambienceVolumeWithNarration: 0.16,
 				ambienceVolumeWithoutNarration: 0.34,
 			};
@@ -79,8 +95,10 @@ function getAssemblyProfile(visualStyle?: VideoVisualStyle): AssemblyProfile {
 			return {
 				...DEFAULT_PROFILE,
 				sceneFadeSeconds: 0.1,
-				subtitleMarginV: 126,
-				subtitleFontSize: 17,
+				subtitleMarginV: 154,
+				subtitleFontSize: 21,
+				subtitleBorderStyle: 1,
+				subtitleOutline: 2.4,
 				ambienceVolumeWithNarration: 0.12,
 				ambienceVolumeWithoutNarration: 0.26,
 			};
@@ -121,7 +139,16 @@ function wrapSubtitleText(text: string, maxCharsPerLine: number): string {
 		.replace(/\s+/g, " ")
 		.trim()
 		.split(" ")
-		.filter(Boolean);
+		.filter(Boolean)
+		.flatMap((word) => {
+			if (word.length <= maxCharsPerLine) return [word];
+
+			const chunks: string[] = [];
+			for (let index = 0; index < word.length; index += maxCharsPerLine) {
+				chunks.push(word.slice(index, index + maxCharsPerLine));
+			}
+			return chunks;
+		});
 
 	if (words.length === 0) return "";
 
@@ -147,39 +174,218 @@ function wrapSubtitleText(text: string, maxCharsPerLine: number): string {
 	return lines.slice(0, 2).join("\n");
 }
 
+interface SubtitleBeat {
+	text: string;
+	weight: number;
+}
+
+function stripOuterPunctuation(word: string): string {
+	return word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+}
+
+function endsWithHardPause(word: string): boolean {
+	return /[.!?:;]$/.test(word);
+}
+
+function endsWithSoftPause(word: string): boolean {
+	return /[,]$/.test(word);
+}
+
+function isLightConnectorWord(word: string): boolean {
+	const normalized = stripOuterPunctuation(word).toLowerCase();
+	return [
+		"a",
+		"à",
+		"au",
+		"aux",
+		"and",
+		"de",
+		"des",
+		"du",
+		"en",
+		"et",
+		"in",
+		"la",
+		"le",
+		"les",
+		"of",
+		"ou",
+		"the",
+		"to",
+		"un",
+		"une",
+	].includes(normalized);
+}
+
+function estimateWordWeight(word: string): number {
+	const normalized = stripOuterPunctuation(word);
+
+	if (!normalized) return 0.6;
+
+	let weight = 1;
+	if (normalized.length >= 7) weight += 0.2;
+	if (/\d/.test(normalized)) weight += 0.15;
+	if (!isLightConnectorWord(normalized)) weight += 0.1;
+	if (endsWithHardPause(word)) weight += 0.15;
+	if (endsWithSoftPause(word)) weight += 0.05;
+
+	return weight;
+}
+
+function splitNarrationIntoSubtitleBeats(
+	text: string,
+	profile: AssemblyProfile,
+): SubtitleBeat[] {
+	const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+
+	if (words.length === 0) return [];
+
+	const beats: SubtitleBeat[] = [];
+	let currentWords: string[] = [];
+	let currentWeight = 0;
+
+	const flush = () => {
+		if (currentWords.length === 0) return;
+		beats.push({
+			text: wrapSubtitleText(currentWords.join(" "), profile.subtitleMaxCharsPerLine),
+			weight: Math.max(currentWeight, 0.8),
+		});
+		currentWords = [];
+		currentWeight = 0;
+	};
+
+	for (const word of words) {
+		const candidateWords = [...currentWords, word];
+		const candidateText = candidateWords.join(" ");
+		const wrappedCandidate = wrapSubtitleText(
+			candidateText,
+			profile.subtitleMaxCharsPerLine,
+		);
+		const candidateLineCount = wrappedCandidate
+			.split("\n")
+			.filter(Boolean).length;
+		const shouldBreakBeforeWord =
+			currentWords.length >= 4 ||
+			(currentWords.length >= 2 &&
+				(candidateLineCount > 2 || candidateText.length > profile.subtitleMaxCharsPerLine * 1.55));
+
+		if (shouldBreakBeforeWord) {
+			flush();
+		}
+
+		currentWords.push(word);
+		currentWeight += estimateWordWeight(word);
+
+		const shouldBreakAfterWord =
+			currentWords.length >= 4 ||
+			(currentWords.length >= 3 &&
+				(endsWithHardPause(word) ||
+					(endsWithSoftPause(word) && !isLightConnectorWord(word))));
+
+		if (shouldBreakAfterWord) {
+			flush();
+		}
+	}
+
+	flush();
+
+	if (beats.length <= 1) return beats;
+
+	const merged: SubtitleBeat[] = [];
+
+	for (const beat of beats) {
+		const beatWordCount = beat.text.replace(/\n/g, " ").split(" ").filter(Boolean).length;
+		const previous = merged.at(-1);
+		if (
+			previous &&
+			beatWordCount === 1 &&
+			previous.text.replace(/\n/g, " ").split(" ").filter(Boolean).length <= 3
+		) {
+			previous.text = wrapSubtitleText(
+				`${previous.text.replace(/\n/g, " ")} ${beat.text.replace(/\n/g, " ")}`,
+				profile.subtitleMaxCharsPerLine,
+			);
+			previous.weight += beat.weight;
+			continue;
+		}
+
+		merged.push({ ...beat });
+	}
+
+	return merged;
+}
+
 function buildSrtContent(
 	scenes: AssembleScene[],
 	profile: AssemblyProfile,
 ): string {
 	let currentTime = 0;
+	let subtitleIndex = 1;
+	const entries: string[] = [];
 
-	return scenes
-		.map((scene, index) => {
-			const content = wrapSubtitleText(
-				scene.narration?.trim() || "",
-				profile.subtitleMaxCharsPerLine,
-			);
-			const sceneDuration = scene.duration;
-			const subtitleDuration = Math.max(
-				1.2,
-				Math.min(
-					sceneDuration - 0.08,
-					(scene.audioDurationSeconds ?? scene.duration) + 0.25,
-				),
-			);
-			const start = currentTime;
-			const end = currentTime + subtitleDuration;
-			currentTime += sceneDuration;
+	for (const scene of scenes) {
+		const sceneStart = currentTime;
+		const sceneDuration = scene.duration;
+		const sceneVisibleDuration = Math.max(
+			1.2,
+			Math.min(
+				sceneDuration - 0.08,
+				(scene.audioDurationSeconds ?? scene.duration) + 0.25,
+			),
+		);
+		const beats = splitNarrationIntoSubtitleBeats(scene.narration?.trim() || "", profile);
 
-			if (!content) return null;
+		if (beats.length > 0) {
+			const minBeatDuration = Math.min(0.9, sceneVisibleDuration / beats.length);
+			const baseAllocatedDuration = minBeatDuration * beats.length;
+			const flexibleDuration = Math.max(sceneVisibleDuration - baseAllocatedDuration, 0);
+			const totalWeight = beats.reduce((sum, beat) => sum + beat.weight, 0);
+			let beatStart = sceneStart;
 
-			return `${index + 1}
-${formatSrtTimestamp(start)} --> ${formatSrtTimestamp(end)}
-${content}
-`;
-		})
-		.filter(Boolean)
-		.join("\n");
+			beats.forEach((beat, beatIndex) => {
+				const extraDuration =
+					totalWeight > 0 ? (flexibleDuration * beat.weight) / totalWeight : 0;
+				const beatDuration = minBeatDuration + extraDuration;
+				const beatEnd =
+					beatIndex === beats.length - 1
+						? sceneStart + sceneVisibleDuration
+						: Math.min(beatStart + beatDuration, sceneStart + sceneVisibleDuration);
+
+				entries.push(`${subtitleIndex}
+${formatSrtTimestamp(beatStart)} --> ${formatSrtTimestamp(beatEnd)}
+${beat.text}
+`);
+				subtitleIndex += 1;
+				beatStart = beatEnd;
+			});
+		}
+
+		currentTime += sceneDuration;
+	}
+
+	return entries.join("\n");
+}
+
+function buildSubtitleStyle(profile: AssemblyProfile): string {
+	return [
+		`PlayResX=${OUTPUT_WIDTH}`,
+		`PlayResY=${OUTPUT_HEIGHT}`,
+		"FontName=Arial",
+		`FontSize=${profile.subtitleFontSize}`,
+		`Bold=${profile.subtitleBold ? 1 : 0}`,
+		"PrimaryColour=&H00FFFFFF",
+		`BackColour=${profile.subtitleBackColour}`,
+		"OutlineColour=&H00000000",
+		`BorderStyle=${profile.subtitleBorderStyle}`,
+		`Outline=${profile.subtitleOutline}`,
+		`Shadow=${profile.subtitleShadow}`,
+		`Spacing=${profile.subtitleSpacing}`,
+		"Alignment=2",
+		"WrapStyle=2",
+		`MarginL=${profile.subtitleMarginH}`,
+		`MarginR=${profile.subtitleMarginH}`,
+		`MarginV=${profile.subtitleMarginV}`,
+	].join(",");
 }
 
 async function downloadToTmp(url: string, dest: string): Promise<void> {
@@ -501,7 +707,7 @@ function burnSubtitles(
 	return new Promise((resolve, reject) => {
 		const subtitleFilter = `subtitles='${escapeFilterPath(
 			subtitleFile,
-		)}':force_style='FontName=Arial,FontSize=${profile.subtitleFontSize},PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=0,Alignment=2,MarginV=${profile.subtitleMarginV}'`;
+		)}':force_style='${buildSubtitleStyle(profile)}'`;
 
 		ffmpeg()
 			.input(videoInput)

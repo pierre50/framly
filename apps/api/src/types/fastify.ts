@@ -23,6 +23,7 @@ interface EnvConfig {
 	RESEND_API_KEY: string;
 	JWT_SECRET: string;
 	COOKIE_SECRET: string;
+	TRUST_PROXY: string;
 	FAKE_DATA: string;
 	LOW_QUALITY: string;
 	TEXT_PROVIDER: "fal" | "openai";

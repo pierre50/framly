@@ -206,6 +206,12 @@ export type VideoUiCopy = {
 	};
 	finalVideoStep: {
 		newVideo: string;
+		share: string;
+		sharing: string;
+		shareCopied: string;
+		shareUnavailable: string;
+		shareTitle: string;
+		shareDescription: string;
 		download: string;
 		assemblyFailed: string;
 		assemblyFailedDescription: string;
@@ -215,47 +221,47 @@ export type VideoUiCopy = {
 };
 
 const fr: VideoUiCopy = {
-	steps: ["Prompt", "Scenes", "Images", "Videos", "Assemblage"],
+	steps: ["Prompt", "Scènes", "Images", "Vidéos", "Assemblage"],
 	page: {
-		newVideoTitle: "Nouvelle video",
+		newVideoTitle: "Nouvelle vidéo",
 		newVideoSubtitle:
 			"Ajoute une vibe forte pour guider le rendu et l'ambiance.",
-		generateScenes: "Generer les scenes",
-		generatingScenes: "Generation des scenes...",
+		generateScenes: "Générer les scènes",
+		generatingScenes: "Génération des scènes...",
 		editBriefTitle: "Modifie ton brief",
 		editBriefReviewSubtitle:
-			"Voici le brief de depart de ce projet. Tu consultes le prompt initial sans changer l'etape en cours.",
+			"Voici le brief de départ de ce projet. Tu consultes le prompt initial sans changer l'étape en cours.",
 		editBriefRegenerateSubtitle:
-			"Regenere les scenes sur ce meme projet, sans creer une nouvelle video.",
-		regenerateScenes: "Regenerer les scenes",
-		regeneratingScenes: "Generation des scenes...",
-		returnToCurrentStep: "Revenir a l'etape en cours",
+			"Régénère les scènes sur ce même projet, sans créer une nouvelle vidéo.",
+		regenerateScenes: "Régénérer les scènes",
+		regeneratingScenes: "Génération des scènes...",
+		returnToCurrentStep: "Revenir à l'étape en cours",
 		reviewModeNotice: (stepTitle) =>
-			`Mode consultation. L'etape active du projet est : ${stepTitle}.`,
-		loadVideoError: "Impossible de charger la video",
+			`Mode consultation. L'étape active du projet est : ${stepTitle}.`,
+		loadVideoError: "Impossible de charger la vidéo",
 		cancellationPending:
-			"Annulation en cours. On termine proprement ce qui est deja parti.",
+			"Annulation en cours. On termine proprement ce qui est déjà parti.",
 		stepMeta: {
-			scenesAndVoices: "Scenes et voix",
-			scenesOnly: "Scenes",
+			scenesAndVoices: "Scènes et voix",
+			scenesOnly: "Scènes",
 			scenesAndVoicesSubtitle:
-				"Valide chaque scene avec sa voix avant de lancer les images.",
-			scenesOnlySubtitle: "Relis les scenes puis lance directement les images.",
-			imagesReady: "Images pretes",
-			generatingImages: "Generation des images...",
-			preparingImages: "Preparation des images...",
-			imagesGenerated: (ready, total) => `${ready}/${total} images generees`,
-			videosReady: "Videos pretes",
-			generatingVideos: "Generation des videos...",
-			videosGenerated: (ready, total) => `${ready}/${total} videos pretes`,
-			assemblyDone: "Assemblage termine",
+				"Valide chaque scène avec sa voix avant de lancer les images.",
+			scenesOnlySubtitle: "Relis les scènes puis lance directement les images.",
+			imagesReady: "Images prêtes",
+			generatingImages: "Génération des images...",
+			preparingImages: "Préparation des images...",
+			imagesGenerated: (ready, total) => `${ready}/${total} images générées`,
+			videosReady: "Vidéos prêtes",
+			generatingVideos: "Génération des vidéos...",
+			videosGenerated: (ready, total) => `${ready}/${total} vidéos prêtes`,
+			assemblyDone: "Assemblage terminé",
 			assemblyInProgress: "Assemblage en cours...",
-			assemblyFailed: "Assemblage echoue",
-			finalVideoAvailable: "La video finale est disponible.",
-			assemblingScenes: "On assemble tes scenes en une video finale.",
+			assemblyFailed: "Assemblage échoué",
+			finalVideoAvailable: "La vidéo finale est disponible.",
+			assemblingScenes: "On assemble tes scènes en une vidéo finale.",
 			assemblyFailedSubtitle:
-				"L'assemblage a echoue. Verifie l'erreur et relance une tentative.",
-			videoReady: "Video prete",
+				"L'assemblage a échoué. Vérifie l'erreur et relance une tentative.",
+			videoReady: "Vidéo prête",
 		},
 		toasts: {
 			generateVoiceError: "Impossible de generer cette voix.",
@@ -275,7 +281,7 @@ const fr: VideoUiCopy = {
 			retryAssemblyError: "Impossible de relancer l'assemblage.",
 		},
 	},
-	stepper: { completed: "Complete", current: "En cours", upcoming: "A venir" },
+	stepper: { completed: "Complété", current: "En cours", upcoming: "À venir" },
 	favoriteButton: {
 		add: "Ajouter aux favoris",
 		remove: "Retirer des favoris",
@@ -284,63 +290,63 @@ const fr: VideoUiCopy = {
 		pending: "En attente",
 		generating_audio: "Voix en cours...",
 		generating_image: "Image en cours...",
-		generating_video: "Video en cours...",
-		done: "Prete",
+		generating_video: "Vidéo en cours...",
+		done: "Prête",
 		error: "Erreur",
 	},
-	sceneItemHeader: { scenePrefix: "Scene" },
+	sceneItemHeader: { scenePrefix: "Scène" },
 	scenePreview: {
-		sceneLabelPrefix: "Scene",
-		viewVideo: "Voir la video",
+		sceneLabelPrefix: "Scène",
+		viewVideo: "Voir la vidéo",
 		viewImage: "Voir l'image",
 		viewClip: "Voir le clip",
-		previewTitlePrefix: "Preview :",
-		mediaPreview: "Preview media",
+		previewTitlePrefix: "Aperçu :",
+		mediaPreview: "Aperçu média",
 	},
 	sceneCard: {
-		regenerateImageError: "Impossible de regenerer l'image.",
-		regenerateVideoError: "Impossible de regenerer la video.",
-		regenerateImage: "Regenerer l'image",
-		regenerateVideo: "Regenerer la video",
+		regenerateImageError: "Impossible de régénérer l'image.",
+		regenerateVideoError: "Impossible de régénérer la vidéo.",
+		regenerateImage: "Régénérer l'image",
+		regenerateVideo: "Régénérer la vidéo",
 	},
 	sceneGenerationCard: {
-		regenerateImage: "Regenerer l'image",
-		generateImage: "Generer l'image",
-		regenerateVideo: "Regenerer la video",
-		generateVideo: "Generer la video",
-		generateImageFirstError: "Genere d'abord l'image de cette scene.",
-		imageGenerateError: "Impossible de generer cette image.",
-		videoGenerateError: "Impossible de generer cette video.",
+		regenerateImage: "Régénérer l'image",
+		generateImage: "Générer l'image",
+		regenerateVideo: "Régénérer la vidéo",
+		generateVideo: "Générer la vidéo",
+		generateImageFirstError: "Génère d'abord l'image de cette scène.",
+		imageGenerateError: "Impossible de générer cette image.",
+		videoGenerateError: "Impossible de générer cette vidéo.",
 		imagePromptLabel: "Prompt image",
 		videoPromptLabel: "Prompt video",
-		imagePromptPlaceholder: "Decris l'image a generer...",
-		videoPromptPlaceholder: "Decris l'animation a generer...",
+		imagePromptPlaceholder: "Décris l'image à générer...",
+		videoPromptPlaceholder: "Décris l'animation à générer...",
 		narrationLabel: "Narration",
 	},
 	sceneEditor: {
 		scriptValidation: "Validation du script",
-		sceneReview: "Relecture de la scene",
+		sceneReview: "Relecture de la scène",
 		narrationPlaceholder: "Texte de narration...",
-		sceneDescriptionPlaceholder: "Description de la scene...",
+		sceneDescriptionPlaceholder: "Description de la scène...",
 		noVoiceHelper:
-			"Cette scene n'aura pas de voix off. Tu peux ajuster le texte et la duree avant de lancer les images.",
-		stopListening: "Arreter l'ecoute",
-		listenVoice: "Ecouter la voix",
-		generating: "Generation...",
-		generateVoice: "Generer la voix",
+			"Cette scène n'aura pas de voix off. Tu peux ajuster le texte et la durée avant de lancer les images.",
+		stopListening: "Arrêter l'écoute",
+		listenVoice: "Écouter la voix",
+		generating: "Génération...",
+		generateVoice: "Générer la voix",
 		cancel: "Annuler",
 		generatedVoiceHint:
-			"Clique sur le bouton audio a gauche pour ecouter la voix generee.",
+			"Clique sur le bouton audio à gauche pour écouter la voix générée.",
 	},
 	videoSetup: {
-		categoryLabel: "Categorie",
-		categoryHelp: "Choisis la famille editoriale de la video.",
+		categoryLabel: "Catégorie",
+		categoryHelp: "Choisis la famille éditoriale de la vidéo.",
 		typeLabel: "Type",
 		typeHelp:
 			"Choisis le traitement principal a l'interieur de cette categorie.",
 		typeHelperText:
 			"Choisis d'abord une categorie puis un type pour afficher la suite des reglages.",
-		ideaLabel: "Ton idee",
+		ideaLabel: "Ton idée",
 		ambienceLabel: "Ambiance musicale",
 		ambienceOptional: "Optionnelle, choisie avant la generation finale",
 		ambienceLibraryHelperCollapsed:
@@ -354,11 +360,11 @@ const fr: VideoUiCopy = {
 		noAmbienceDescription:
 			"Video sans musique de fond pour garder un rendu sec.",
 		noPlayer: "Pas de player",
-		selected: "Selectionne",
+		selected: "Sélectionné",
 		choose: "Choisir",
-		suggested: "Suggere",
+		suggested: "Suggéré",
 		listening: "Lecture...",
-		preview: "Apercu",
+		preview: "Aperçu",
 		noRecommendation:
 			"Aucune recommandation claire pour l'instant. Ouvre la bibliotheque pour parcourir toutes les ambiances.",
 		noSearchResultPrefix: "Aucune ambiance ne correspond a",
@@ -371,13 +377,13 @@ const fr: VideoUiCopy = {
 			"Ces champs apparaissent uniquement quand la narration est active.",
 		voiceLanguageLabel: "Langue de la voix off",
 		subtitlesLabel: "Sous-titres",
-		subtitlesSaved: "Option sauvegardee sur la video",
-		subtitlesEnabled: "Actives",
+		subtitlesSaved: "Option sauvegardée sur la vidéo",
+		subtitlesEnabled: "Activés",
 		subtitlesEnabledDescription:
-			"Prepare des sous-titres synchronises dans le pipeline.",
-		subtitlesDisabled: "Desactivees",
-		subtitlesDisabledDescription: "Genere la video sans couche de sous-titres.",
-		targetDurationLabel: "Duree cible",
+			"Prépare des sous-titres synchronisés dans le pipeline.",
+		subtitlesDisabled: "Désactivés",
+		subtitlesDisabledDescription: "Génère la vidéo sans couche de sous-titres.",
+		targetDurationLabel: "Durée cible",
 		targetDurationHelp: "· pense TikTok/Reels : 15 a 60 secondes",
 		creditLabel: "5 credits",
 		promptPlaceholders: {
@@ -408,7 +414,7 @@ const fr: VideoUiCopy = {
 			disposable_film: "Ex : Photos flash d'une nuit etrange",
 			editorial: "Ex : Silhouette chic dans une station-service vide",
 		},
-		languageOptions: { fr: "Francais", en: "English" },
+		languageOptions: { fr: "Français", en: "English" },
 		categories: {
 			explain: {
 				label: "Expliquer",
@@ -541,7 +547,7 @@ const fr: VideoUiCopy = {
 		audioModes: {
 			narration: {
 				label: "Narration",
-				description: "Voix off generee scene par scene",
+				description: "Voix off générée scène par scène",
 			},
 			none: {
 				label: "Sans narration",
@@ -576,58 +582,65 @@ const fr: VideoUiCopy = {
 	},
 	videoStepFooter: { editPrompt: "Modifier le prompt", back: "Retour" },
 	imagesStep: {
-		generateMissing: (count) => `Generer les ${count} images manquantes`,
+		generateMissing: (count) => `Générer les ${count} images manquantes`,
 		notice: "Lance en un clic toutes les scenes encore sans image.",
 		readyNotice:
 			"Regenerer seulement les images a corriger puis lance les videos.",
 		errorNotice:
-			"Toutes les scenes ont echoue. Corrige un prompt puis relance scene par scene.",
-		resumeCurrentStep: "Revenir a l'etape en cours",
+			"Toutes les scènes ont échoué. Corrige un prompt puis relance scène par scène.",
+		resumeCurrentStep: "Revenir à l'étape en cours",
 		cancel: "Annuler",
 		continue: "Valider et continuer",
 	},
 	videosStep: {
-		generateMissing: (count) => `Generer les ${count} videos manquantes`,
-		notice: "Lance en un clic toutes les scenes encore sans video.",
-		readyNotice: "Previsualise les clips avant de lancer l'assemblage.",
-		resumeCurrentStep: "Revenir a l'etape en cours",
+		generateMissing: (count) => `Générer les ${count} vidéos manquantes`,
+		notice: "Lance en un clic toutes les scènes encore sans vidéo.",
+		readyNotice: "Prévisualise les clips avant de lancer l'assemblage.",
+		resumeCurrentStep: "Revenir à l'étape en cours",
 		cancel: "Annuler",
 		continue: "Valider et continuer",
 	},
 	voicesStep: {
 		noNarrationNotice:
-			"Ce projet est en mode sans narration. Verifie les scenes, puis passe directement aux images.",
-		generateMissing: (count) => `Generer les ${count} voix manquantes`,
+			"Ce projet est en mode sans narration. Vérifie les scènes, puis passe directement aux images.",
+		generateMissing: (count) => `Générer les ${count} voix manquantes`,
 		waitingNotice:
-			"La suite reste manuelle : on attend que toutes les voix soient pretes avant de lancer les images.",
+			"La suite reste manuelle : on attend que toutes les voix soient prêtes avant de lancer les images.",
 		readyNotice:
 			"Toutes les voix sont valides. Tu peux lancer les images quand tu veux.",
-		resumeCurrentStep: "Revenir a l'etape en cours",
+		resumeCurrentStep: "Revenir à l'étape en cours",
 		cancel: "Annuler",
 		continue: "Valider et continuer",
 	},
 	assemblyStep: {
 		inProgress:
 			"L'assemblage est en cours. Le polling reste actif uniquement pendant cette phase.",
-		doneTitle: "Assemblage termine",
+		doneTitle: "Assemblage terminé",
 		doneDescription:
-			"La video finale est prete, tu peux revenir dessus quand tu veux.",
-		failedTitle: "Assemblage echoue",
+			"La vidéo finale est prête, tu peux revenir dessus quand tu veux.",
+		failedTitle: "Assemblage échoué",
 		failedDescription:
 			"L'assemblage a plante. Tu peux le relancer directement ici pour debloquer le debug.",
 		retry: "Recommencer l'assemblage",
 		retrying: "Nouvelle tentative d'assemblage...",
 		debugRetry: "Relancer l'assemblage",
-		openVideo: "Voir la video",
+		openVideo: "Voir la vidéo",
 	},
 	finalVideoStep: {
-		newVideo: "Nouvelle video",
-		download: "Telecharger",
-		assemblyFailed: "Assemblage echoue",
+		newVideo: "Nouvelle vidéo",
+		share: "Partager",
+		sharing: "Partage...",
+		shareCopied: "Lien copié. Tu peux le coller dans TikTok, Reels ou Shorts.",
+		shareUnavailable:
+			"Le partage direct n'est pas disponible ici. Tu peux télécharger la vidéo ou copier le lien depuis un navigateur compatible.",
+		shareTitle: "Vidéo Framly prête à partager",
+		shareDescription: "Partage cette video sur TikTok, Reels ou Shorts.",
+		download: "Télécharger",
+		assemblyFailed: "Assemblage échoué",
 		assemblyFailedDescription:
-			"Les scenes sont generees mais la video finale n'a pas pu etre assemblee.",
+			"Les scènes sont générées mais la vidéo finale n'a pas pu être assemblée.",
 		assembling: "Assemblage...",
-		retryAssembly: "Reessayer l'assemblage",
+		retryAssembly: "Réessayer l'assemblage",
 	},
 };
 
@@ -1036,6 +1049,14 @@ const en: VideoUiCopy = {
 	},
 	finalVideoStep: {
 		newVideo: "New video",
+		share: "Share",
+		sharing: "Sharing...",
+		shareCopied:
+			"Link copied. You can paste it into TikTok, Reels, or Shorts.",
+		shareUnavailable:
+			"Direct sharing is not available here. You can download the video or copy the link from a compatible browser.",
+		shareTitle: "Framly video ready to share",
+		shareDescription: "Share this video to TikTok, Reels, or Shorts.",
 		download: "Download",
 		assemblyFailed: "Assembly failed",
 		assemblyFailedDescription:

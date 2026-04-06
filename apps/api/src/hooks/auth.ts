@@ -1,5 +1,28 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 
+function parseJwtClaims(token: string): { iat?: number; exp?: number } {
+	const [, payload] = token.split(".");
+
+	if (!payload) {
+		return {};
+	}
+
+	try {
+		const decodedPayload = JSON.parse(
+			Buffer.from(payload, "base64url").toString("utf8"),
+		) as { iat?: number; exp?: number };
+
+		return {
+			iat:
+				typeof decodedPayload.iat === "number" ? decodedPayload.iat : undefined,
+			exp:
+				typeof decodedPayload.exp === "number" ? decodedPayload.exp : undefined,
+		};
+	} catch {
+		return {};
+	}
+}
+
 /**
  * Hook Hybride : Tente d'identifier l'utilisateur mais ne bloque pas.
  * Utile pour les routes accessibles aux invités (Projects).
@@ -22,6 +45,7 @@ export const optionalAuthenticate = async (
 			data: { user },
 			error,
 		} = await request.server.supabase.auth.getUser(token);
+		const { iat, exp } = parseJwtClaims(token);
 
 		// Si on trouve un user, on le met dans la requête
 		if (!error && user) {
@@ -29,6 +53,8 @@ export const optionalAuthenticate = async (
 				id: user.id,
 				email: user.email ?? "",
 				role: "user",
+				iat,
+				exp,
 			};
 		}
 	} catch (_err) {

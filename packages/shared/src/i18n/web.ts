@@ -1,9 +1,9 @@
 const frCopy = {
 	app: {
 		metadata: {
-			title: "Framly | Studio de videos courtes generees par IA",
+			title: "Framly | Studio de vidéos courtes générées par IA",
 			description:
-				"Creez des videos courtes a partir d'un simple prompt. Framly genere les scenes, la voix off, les images, les clips et l'assemblage final.",
+				"Créez des vidéos courtes à partir d'un simple prompt. Framly génère les scènes, la voix off, les images, les clips et l'assemblage final.",
 		},
 		betaBanner: {
 			message:
@@ -42,15 +42,15 @@ const frCopy = {
 			printLayout: {
 				defaultFileName: "rapport-framly",
 				defaultHeader: "Rapport d'expertise",
-				generatedOn: "Genere le",
+				generatedOn: "Généré le",
 				footerNotice:
-					"Framly © 2026 - Analyse de donnees certifiee. Ce document est une estimation basee sur une analyse IA.",
-				downloadPdf: "Telecharger au format PDF",
+					"Framly © 2026 - Analyse de données certifiée. Ce document est une estimation basée sur une analyse IA.",
+				downloadPdf: "Télécharger au format PDF",
 			},
 		},
 		context: {
 			videos: {
-				deleteSuccess: "Video supprimee",
+				deleteSuccess: "Vidéo supprimée",
 				deleteError: "Echec de la suppression",
 				favoriteUpdateError: "Impossible de mettre a jour le favori",
 			},
@@ -151,7 +151,7 @@ const frCopy = {
 			confirmPassword: "Confirmation",
 			confirmPasswordPlaceholder: "Retapez votre mot de passe",
 			passwordMismatch: "Les mots de passe ne correspondent pas",
-			submit: "Creer mon compte",
+			submit: "Créer mon compte",
 		},
 		verifyEmail: {
 			title: "Verifiez vos emails",
@@ -217,16 +217,16 @@ const frCopy = {
 		},
 		videoListArchived: {
 			noErrorTitle: "Aucune erreur",
-			noErrorDescription: "Toutes vos videos ont ete generees avec succes.",
+			noErrorDescription: "Toutes vos vidéos ont été générées avec succès.",
 			errorCountSuffix: "en erreur",
 			errorDescription:
-				"Ces generations ont echoue. Vous pouvez les supprimer ou relancer.",
+				"Ces générations ont échoué. Vous pouvez les supprimer ou relancer.",
 		},
 		navUser: {
 			defaultUser: "Utilisateur",
-			settings: "Parametres",
+			settings: "Paramètres",
 			contactUs: "Nous contacter",
-			logout: "Se deconnecter",
+			logout: "Se déconnecter",
 		},
 		videoItem: {
 			templateLabels: {
@@ -237,11 +237,11 @@ const frCopy = {
 			statusLabels: {
 				pending: "En attente",
 				generating_audio: "Voix...",
-				audio_ready: "Voix pretes",
+				audio_ready: "Voix prêtes",
 				generating_images: "Images...",
-				images_ready: "Images pretes",
+				images_ready: "Images prêtes",
 				generating_videos: "Videos...",
-				videos_ready: "Videos pretes",
+				videos_ready: "Vidéos prêtes",
 				assembling: "Finalisation...",
 				done: "Terminee",
 				error: "Erreur",
@@ -262,7 +262,7 @@ const frCopy = {
 				stateTitle: "Aucune video pour le moment",
 				stateDescription:
 					"Commence par un premier sujet. En quelques etapes, tu obtiens un script, des scenes et une video finalisee.",
-				action: "Creer ma premiere video",
+				action: "Créer ma première vidéo",
 			},
 			overview: {
 				badge: "Vue d'ensemble",
@@ -287,7 +287,7 @@ const frCopy = {
 				nextActions: {
 					title: "A faire maintenant",
 					description: "Les raccourcis les plus utiles pour avancer vite.",
-					newVideoTitle: "Creer une nouvelle video",
+					newVideoTitle: "Créer une nouvelle vidéo",
 					newVideoDescription:
 						"Pars d'un prompt et genere une nouvelle structure de scenes.",
 					newVideoAction: "Nouveau projet",
@@ -303,7 +303,7 @@ const frCopy = {
 	videos: {
 		list: {
 			title: "Mes videos",
-			subtitle: "Retrouvez et gerez l'ensemble de vos videos generees.",
+			subtitle: "Retrouvez et gérez l'ensemble de vos vidéos générées.",
 			tabs: {
 				all: "Toutes",
 				favorites: "Favoris",
@@ -336,13 +336,13 @@ const frCopy = {
 	},
 	settings: {
 		layout: {
-			title: "Parametres du compte",
+			title: "Paramètres du compte",
 			subtitle: "Gerez vos preferences et votre compte",
 			logout: "Deconnexion",
 			tabs: {
 				profile: "Profil",
 				billing: "Facturation",
-				security: "Securite",
+				security: "Sécurité",
 			},
 		},
 		profile: {
@@ -481,7 +481,7 @@ const frCopy = {
 				buttonText: "Supprimer mon compte",
 				dialogTitle: "Suppression definitive du compte",
 				dialogDescription:
-					"Etes-vous sur ? Cette action supprimera votre profil, vos videos et vos credits restants.",
+					"Êtes-vous sûr ? Cette action supprimera votre profil, vos vidéos et vos crédits restants.",
 				confirmHintPrefix: "Pour confirmer, veuillez saisir",
 				confirmLabel: "Confirmation de securite",
 				confirmMismatch: "Le texte ne correspond pas",
@@ -490,7 +490,7 @@ const frCopy = {
 			},
 			changePassword: {
 				trigger: "Modifier le mot de passe",
-				title: "Securite",
+				title: "Sécurité",
 				description: "Modifiez votre mot de passe pour securiser votre acces.",
 				currentPassword: "Mot de passe actuel",
 				newPassword: "Nouveau mot de passe",
@@ -513,10 +513,10 @@ const frCopy = {
 		},
 		page: {
 			emailTitle: "Email",
-			responseTitle: "Reponse",
+			responseTitle: "Réponse",
 			responseDelay: "24-48h ouvres",
 			faqTitle: "FAQ",
-			faqDescription: "Consultez nos reponses",
+			faqDescription: "Consultez nos réponses",
 			formTitle: "Envoyez-nous un message",
 			defaultSubject: "Support Framly",
 		},
@@ -550,7 +550,7 @@ const frCopy = {
 				{ name: "FAQ", href: "/faq" },
 			],
 			login: "Connexion",
-			createVideo: "Creer une video",
+			createVideo: "Créer une vidéo",
 			menuAriaLabel: "Menu",
 		},
 		hero: {
@@ -603,9 +603,9 @@ const frCopy = {
 					description: "Pour les univers pop culture et gaming.",
 				},
 			],
-			primaryCta: "Creer ma premiere video",
+			primaryCta: "Créer ma première vidéo",
 			secondaryCta: "Voir les tarifs",
-			previewTitle: "Apercu de generation",
+			previewTitle: "Aperçu de génération",
 			previewBadge: "En quelques etapes",
 			workflowSteps: [
 				{
@@ -643,7 +643,7 @@ const frCopy = {
 			description:
 				"Framly vous aide a produire plus vite des videos courtes structurees, avec un vrai suivi de progression jusqu'au MP4 final.",
 			stats: [
-				{ value: "3 Offertes", label: "Generations Test" },
+				{ value: "3 Offertes", label: "Générations test" },
 				{ value: "Studio Complet", label: "Scenes, Audio, Video" },
 				{ value: "Sans CB", label: "Pour Decouvrir" },
 			],
@@ -668,10 +668,10 @@ const frCopy = {
 				},
 			],
 			email: "Email",
-			response: "Reponse",
+			response: "Réponse",
 			responseDelay: "Sous 24-48h",
 			formTitle: "Envoyez-moi un message",
-			formDescription: "On revient vers vous avec une reponse personnalisee.",
+			formDescription: "On revient vers vous avec une réponse personnalisée.",
 			defaultSubject: "Assistance Framly",
 		},
 		features: {
@@ -734,7 +734,7 @@ const frCopy = {
 					titleHighlight: "avant production.",
 					description:
 						"Framly prepare la narration, les prompts d'image et la duree de chaque scene. Vous pouvez ajuster avant de lancer la generation des medias.",
-					cardTitle: "Scenes generees",
+					cardTitle: "Scènes générées",
 					cardItems: [
 						"Hook d'ouverture",
 						"Explication principale",
@@ -777,15 +777,15 @@ const frCopy = {
 			],
 			dashboard: [
 				{ label: "Dashboard", href: "/dashboard" },
-				{ label: "Parametres", href: "/settings" },
+				{ label: "Paramètres", href: "/settings" },
 				{ label: "Aide", href: "/support" },
 			],
 		},
 		legal: [
 			{ label: "FAQ", href: "/faq" },
-			{ label: "Confidentialite", href: "/privacy" },
+			{ label: "Confidentialité", href: "/privacy" },
 			{ label: "CGU / CGV", href: "/terms" },
-			{ label: "Mentions Legales", href: "/mentions" },
+			{ label: "Mentions légales", href: "/mentions" },
 		],
 		descriptions: {
 			marketing:
@@ -810,14 +810,14 @@ const frCopy = {
 			noResultPrefix: "Aucun resultat pour",
 			tryAnotherSearch: "Essayez une autre recherche ou",
 			contactUs: "contactez-nous",
-			alertTitle: "Vous ne trouvez pas votre reponse ?",
+			alertTitle: "Vous ne trouvez pas votre réponse ?",
 			alertDescription:
 				"Nous pouvons vous aider sur le produit, votre compte ou votre abonnement.",
 			alertCta: "Contacter l'equipe",
 			categories: [
 				{
 					id: "getting-started",
-					title: "Demarrage",
+					title: "Démarrage",
 					questions: [
 						{
 							id: "what-is-framly",
@@ -863,7 +863,7 @@ const frCopy = {
 						},
 						{
 							id: "voiceover",
-							question: "La voix off est-elle generee automatiquement ?",
+							question: "La voix off est-elle générée automatiquement ?",
 							answer:
 								"Oui. La voix off fait partie du workflow natif du studio. Elle est preparee scene par scene pour rester coherente avec le rythme, la structure et le message de votre video.",
 						},
@@ -993,7 +993,7 @@ const frCopy = {
 					],
 				},
 				data: {
-					title: "5. Donnees et Confidentialite",
+					title: "5. Données et Confidentialité",
 					items: [
 						"Vos donnees sont chiffrees et securisees.",
 						"Nous respectons le RGPD et la confidentialite de vos donnees.",
@@ -1024,10 +1024,10 @@ const frCopy = {
 			metadataTitle: "Politique de confidentialite | Framly",
 			lastUpdateLabel: "Derniere mise a jour :",
 			lastUpdate: "13 mars 2026",
-			title: "Politique de Confidentialite",
+			title: "Politique de Confidentialité",
 			pillars: {
 				security: {
-					title: "Securite",
+					title: "Sécurité",
 					description: "Chiffrement de vos documents et donnees.",
 				},
 				privacy: {
@@ -1129,7 +1129,7 @@ const frCopy = {
 					outroPrefix: "Pour exercer ces droits, contactez-nous a",
 				},
 				security: {
-					title: "8. Securite des donnees",
+					title: "8. Sécurité des données",
 					items: [
 						"Chiffrement des flux reseau.",
 						"Authentification securisee et controle d'acces.",
@@ -1147,7 +1147,7 @@ const frCopy = {
 			metadataTitle: "Mentions legales | Framly",
 			lastUpdateLabel: "Derniere mise a jour :",
 			lastUpdate: "13 mars 2026",
-			title: "Mentions Legales",
+			title: "Mentions légales",
 			pillars: {
 				editor: { title: "Editeur", description: "Pierre Nicolas, particulier." },
 				hosting: { title: "Hebergement", description: "Vercel Inc (Frontend)." },
@@ -1752,6 +1752,306 @@ const enOverrides = {
 			faqDescription: "Read our answers",
 			formTitle: "Send us a message",
 			defaultSubject: "Framly support",
+		},
+	},
+	public: {
+		terms: {
+			metadataTitle: "Terms of Service | Framly",
+			lastUpdateLabel: "Last updated:",
+			lastUpdate: "March 13, 2026",
+			title: "Terms of Service",
+			pillars: {
+				service: { title: "Service", description: "Informational AI analysis." },
+				payment: { title: "Payment", description: "Securely processed by Stripe." },
+				liability: {
+					title: "Liability",
+					description: "The user remains solely responsible.",
+				},
+			},
+			buttons: {
+				startFree: "Start for free",
+				switchToPrefix: "Upgrade to",
+			},
+			sections: {
+				service: {
+					title: "1. Scope of the service",
+					paragraphs: [
+						"Framly provides an AI-based quote analysis and renovation budget estimation tool. Results are informational only and do not replace legal or professional advice.",
+						"The user remains solely responsible for any decisions made based on the analyses provided.",
+					],
+				},
+				plans: {
+					title: "2. Plans and limits",
+				},
+				projects: {
+					title: "3. Project management",
+					items: [
+						"The analysis counter applies to simulations and quote analyses, whether a project is archived or not.",
+						"You can reactivate an archived project at any time.",
+						"Deleting a project is permanent. Data cannot be recovered afterward.",
+					],
+				},
+				billing: {
+					title: "4. Billing",
+					items: [
+						"You can cancel your subscription at any time from your user space.",
+						"All payments are processed by Stripe, our trusted payment partner.",
+					],
+				},
+				data: {
+					title: "5. Data and privacy",
+					items: [
+						"Your data is encrypted and secured.",
+						"We comply with GDPR and respect the confidentiality of your data.",
+						"You may request access to, correction of, or deletion of your data at any time.",
+						"Analysis data may be used in anonymized form to improve our services.",
+					],
+				},
+				liability: {
+					title: "6. Limitation of liability",
+					intro:
+						"Framly provides analyses for informational purposes only. Results do not constitute:",
+					items: [
+						"Legal or accounting advice",
+						"Professional expertise",
+						"A guarantee of compliance",
+					],
+					outro:
+						"The user is solely responsible for their decisions and for how they use the results. Framly disclaims any liability for harm or financial loss.",
+				},
+				changes: {
+					title: "7. Changes to the terms",
+					paragraph:
+						"We reserve the right to modify these terms at any time. Changes will be notified by email to affected users.",
+				},
+			},
+		},
+		privacy: {
+			metadataTitle: "Privacy Policy | Framly",
+			lastUpdateLabel: "Last updated:",
+			lastUpdate: "March 13, 2026",
+			title: "Privacy Policy",
+			pillars: {
+				security: {
+					title: "Security",
+					description: "Encryption for your documents and data.",
+				},
+				privacy: {
+					title: "Privacy",
+					description: "Your data is never resold.",
+				},
+				rgpd: {
+					title: "GDPR",
+					description: "Full compliance with EU standards.",
+				},
+			},
+			sections: {
+				collection: {
+					title: "1. Data collection",
+					intro:
+						"As part of your use of Framly, we collect the following information:",
+					items: [
+						"Account information through secure authentication.",
+						"Prompts, scenes, generation preferences, and media produced in your workspace.",
+						"Technical data required to operate the service.",
+						"Payment information processed through Stripe.",
+					],
+				},
+				usage: {
+					title: "2. Use of data",
+					intro: "Your data is used exclusively to:",
+					items: [
+						"Operate the video studio and generate your content.",
+						"Provide product support and service emails.",
+						"Improve the reliability, security, and performance of the product.",
+						"Meet our legal and contractual obligations.",
+					],
+				},
+				processing: {
+					title: "3. Content processing",
+					blocks: [
+						{
+							title: "Video generations",
+							description:
+								"Your prompts, scenes, voices, images, and clips are processed to produce the final video in your user workspace.",
+						},
+						{
+							title: "Support and operations",
+							description:
+								"Some technical data may be consulted to diagnose a bug, secure the platform, or respond to a support request.",
+						},
+					],
+				},
+				providers: {
+					title: "4. Sharing with third-party providers",
+					intro: "We use the following trusted providers:",
+					items: [
+						"Supabase: secure data storage and authentication.",
+						"Stripe: payment processing.",
+						"Resend: transactional emails and support messages.",
+						"OpenAI: AI processing for certain product features.",
+					],
+					alert:
+						"We limit data sharing to what is strictly necessary to operate the service.",
+				},
+				retention: {
+					title: "5. Retention period",
+					items: [
+						{
+							label: "User account",
+							desc: "Stored for as long as your account remains active.",
+						},
+						{
+							label: "Videos and generations",
+							desc: "Stored in your workspace until deletion or account closure.",
+						},
+						{
+							label: "Technical logs",
+							desc: "Stored for a limited period for security and debugging purposes.",
+						},
+					],
+				},
+				cookies: {
+					title: "6. Cookies and tracking",
+					intro: "We use essential cookies only to:",
+					items: [
+						"Maintain your login session.",
+						"Remember certain product preferences.",
+						"Measure overall site usage through limited analytics tools.",
+					],
+					outro:
+						"No advertising cookies are used to profile users.",
+				},
+				rights: {
+					title: "7. Your rights (GDPR)",
+					intro: "You have the following rights regarding your data:",
+					items: [
+						"Right of access.",
+						"Right to rectification.",
+						"Right to erasure.",
+						"Right to portability.",
+						"Right to object in cases provided by law.",
+					],
+					outroPrefix: "To exercise these rights, contact us at",
+				},
+				security: {
+					title: "8. Data security",
+					items: [
+						"Encrypted network traffic.",
+						"Secure authentication and access control.",
+						"Secure storage of your application data.",
+						"Ongoing security monitoring and improvement.",
+					],
+				},
+				contact: {
+					prefix: "A question about your privacy?",
+					link: "Contact us",
+				},
+			},
+		},
+		mentions: {
+			metadataTitle: "Legal Notice | Framly",
+			lastUpdateLabel: "Last updated:",
+			lastUpdate: "March 13, 2026",
+			title: "Legal Notice",
+			pillars: {
+				editor: { title: "Publisher", description: "Pierre Nicolas, individual owner." },
+				hosting: { title: "Hosting", description: "Vercel Inc (Frontend)." },
+				contact: { title: "Contact" },
+			},
+			providers: [
+				{
+					label: "Frontend",
+					value: "Vercel Inc, 340 S Lemon Ave, Walnut, CA 91789, USA",
+				},
+				{
+					label: "Backend & Data",
+					value: "Supabase (PostgREST), Dublin, Ireland",
+				},
+				{
+					label: "Payments",
+					value: "Stripe Inc, San Francisco, USA",
+				},
+				{
+					label: "Emails",
+					value: "Resend, San Francisco, USA",
+				},
+				{
+					label: "AI analysis",
+					value: "OpenAI, San Francisco, USA",
+				},
+			],
+			sections: {
+				siteEdition: {
+					title: "1. Site publisher",
+					description:
+						"Framly is published by Pierre Nicolas, acting as an individual owner, based in France.",
+					emailLabel: "Email:",
+				},
+				hosting: {
+					title: "2. Hosting and providers",
+					description:
+						"The site is hosted and operated with the following providers:",
+				},
+				intellectualProperty: {
+					title: "3. Intellectual property",
+					paragraphs: [
+						"All content published on the Framly website (texts, logos, images, algorithms, source code) is the exclusive property of Pierre Nicolas.",
+						"Any reproduction, adaptation, or use without prior written authorization is prohibited.",
+						"Users are authorized to use the service within the scope of the applicable terms.",
+					],
+				},
+				liability: {
+					title: "4. Limitation of liability",
+					intro:
+						'Framly is provided "as is" without warranty of any kind. Pierre Nicolas disclaims any liability in the event of:',
+					items: [
+						"Service unavailability or interruption.",
+						"Errors or inaccuracies in AI generations or processing.",
+						"Loss or alteration of data.",
+						"Direct or indirect damages related to the use of the service.",
+					],
+					outro:
+						"The results provided remain informational and do not replace legal, financial, or professional advice.",
+				},
+				terms: {
+					title: "5. Terms of use",
+					paragraphs: [
+						"Access to and use of the site are subject to the general terms published on the site.",
+						"The user agrees to comply with applicable laws and not to use the service for illegal purposes.",
+					],
+				},
+				personalData: {
+					title: "6. Personal data",
+					paragraphs: [
+						"Personal data processing is governed by the privacy policy available on the site.",
+						"You have the right to access, correct, and delete your data in accordance with GDPR.",
+					],
+				},
+				law: {
+					title: "7. Applicable law",
+					paragraphs: [
+						"These legal notices are governed by French law.",
+						"In the event of a dispute, the competent courts may be seized in accordance with applicable law.",
+					],
+				},
+				changes: {
+					title: "8. Changes",
+					paragraphs: [
+						"Pierre Nicolas reserves the right to modify these legal notices at any time.",
+						"Continued use of the site after a change constitutes acceptance of the updated notices.",
+					],
+				},
+				abuse: {
+					title: "9. Abuse reporting",
+					paragraph:
+						"If you notice illegal content or a rights violation, please report it to",
+				},
+				contact: {
+					prefix: "A question about your privacy?",
+					link: "Contact us",
+				},
+			},
 		},
 	},
 	contactForm: {

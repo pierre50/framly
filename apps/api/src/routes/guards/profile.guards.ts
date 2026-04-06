@@ -93,16 +93,21 @@ export function validateSensitiveOperation(
 
 	const tokenIssuedAt = request.user.iat;
 
-	if (tokenIssuedAt) {
-		const ageInSeconds = Math.floor(Date.now() / 1000) - tokenIssuedAt;
-		const maxAgeSeconds = 5 * 60;
+	if (!tokenIssuedAt) {
+		throw reply.status(401).send({
+			message:
+				"Session invalide pour les opérations sensibles. Veuillez vous reconnecter.",
+		});
+	}
 
-		if (ageInSeconds > maxAgeSeconds) {
-			throw reply.status(401).send({
-				message:
-					"Session expirée pour les opérations sensibles. Veuillez vous reconnecter.",
-			});
-		}
+	const ageInSeconds = Math.floor(Date.now() / 1000) - tokenIssuedAt;
+	const maxAgeSeconds = 5 * 60;
+
+	if (ageInSeconds > maxAgeSeconds) {
+		throw reply.status(401).send({
+			message:
+				"Session expirée pour les opérations sensibles. Veuillez vous reconnecter.",
+		});
 	}
 
 	return userId;

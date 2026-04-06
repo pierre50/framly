@@ -65,6 +65,7 @@ Important:
 - les etapes aval sont lancees explicitement par l'utilisateur
 - l'app memorise la derniere etape visitee pour reprendre un projet
 - en cas d'echec d'assemblage, l'utilisateur peut maintenant relancer l'assemblage directement depuis l'etape `Assemblage`
+- quand la video finale est prete, l'etape finale propose a la fois le telechargement et un CTA de partage natif (Web Share API avec fallback copie du lien) pour accelerer la publication vers TikTok, Reels ou Shorts
 - le setup applique aussi des presets contextuels via le `type` choisi, y compris une ambiance musicale suggeree
 
 ### UX setup actuelle
@@ -189,6 +190,13 @@ Points notables:
 - chaque scene est maintenant davantage dirigee comme un beat de reel avec une intention, une energie et une ambiance explicites
 - les prompts image sont pousses vers des keyframes plus productibles: action lisible, details concrets, sujet dominant, ancrage d'epoque ou de lieu si pertinent
 - les prompts video sont volontairement courts et centres sur un seul mouvement filmable avec un beat clair
+- le fallback a ete etendu pour mieux couvrir certains cas "produit" forts, notamment les prompts de construction de piscine, afin d'eviter les scenes generiques si la generation structuree echoue
+- le fallback narratif / image / video est maintenant davantage specialise par type (`historical`, `science`, `construction`, `body`, `what_if`, `dreamcore`, etc.) au lieu de retomber trop vite sur un canevas generique
+- la resolution finale des prompts image / video applique maintenant un nettoyage plus strict des clauses generiques ou polluantes, avec des garde-fous supplementaires pour eviter les contaminations de style sur certains types sensibles comme `construction`
+- les garde-fous visuels commencent a etre centralises dans des regles declaratives par type (indices positifs, contraintes negatives, politique de presence humaine) plutot que d'etre disperses uniquement via des heuristiques ad hoc
+- la decomposition injecte aussi maintenant un petit "continuity pack" par type dans le prompt systeme (elements obligatoires, elements interdits, template image, template video), et applique un controle qualite post-generation pour faire retomber certaines scenes trop faibles ou hors-type sur un fallback specialise
+- la logique de decompose commence aussi a etre redecoupee dans `apps/api/src/ai/video` avec des modules dedies pour les regles de type/decomposition, les fallbacks specialises, et la validation post-generation, afin de sortir progressivement `decomposePrompt.ts` du role de gros fichier monolithique
+- le gros bloc legacy de regles/plans/fallbacks a maintenant ete retire du chemin principal de `decomposePrompt.ts`; les erreurs TypeScript restantes cote API sont a ce stade hors de ce fichier (`generateVideo.ts`, `assemble.service.ts`)
 
 Implementation:
 - `apps/api/src/ai/video/decomposePrompt.ts`
@@ -251,7 +259,7 @@ Le service:
 - peut ajouter une piste d'ambiance de fond en boucle sur le rendu final
 - mixe cette ambience sous la narration quand il y a une voix off, ou l'attache seule sinon
 - applique un finishing plus TikTok-ready: re-encodage uniforme, cuts/fades legers selon le preset, mix voix/ambience plus propre
-- peut incruster les sous-titres directement dans la video finale quand `subtitleEnabled` est actif
+- peut incruster les sous-titres directement dans la video finale quand `subtitleEnabled` est actif, avec wrapping en 2 lignes, marges de securite, preset visuel plus proche des captions CapCut et segmentation courte repartie sur la duree de narration de chaque scene
 - concatene le tout en MP4
 - stocke le rendu final dans Supabase Storage
 
@@ -415,11 +423,12 @@ Exemple:
 `packages/shared` reste un package fourre-tout avec types, pricing et constantes diverses melanges.
 
 ### 4. Sous-titres pas encore visibles de bout en bout
-`subtitleEnabled` existe en UI, types et base, et l'assemblage peut maintenant incruster les sous-titres dans le rendu final. Le vrai sujet restant est plutot la qualite UX de bout en bout et la validation produit, pas l'absence de pipeline.
+`subtitleEnabled` existe en UI, types et base, et l'assemblage peut maintenant incruster les sous-titres dans le rendu final avec une zone de securite horizontale, un hard-wrap des mots trop longs, un preset visuel plus "short-form captions" et un decoupage en petits segments cales sur la duree de narration. Le vrai sujet restant est plutot la qualite UX de bout en bout et la validation produit, pas l'absence de pipeline.
 
 ### 5. Quelques zones produit sont en transition
 - `en` est encore bloque cote UI
 - certains composants/settings semblent avoir evolue plus vite que le contexte utilisateur ou certains textes
+- les pages legales publiques (`/terms`, `/privacy`, `/mentions`) ont maintenant une copie EN dediee, mais les metadata restent encore resolvees depuis la copie FR statique au build
 - la logique d'abonnement existe encore, mais n'est pas encore le parcours billing principal du studio
 
 ### 6. Securite / coherence credits

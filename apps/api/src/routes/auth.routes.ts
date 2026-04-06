@@ -81,6 +81,14 @@ export async function authRoutes(fastify: FastifyInstance) {
 	 */
 	fastify.post<{ Body: z.infer<typeof signInSchema> }>(
 		"/signin",
+		{
+			config: {
+				rateLimit: {
+					max: 10,
+					timeWindow: "15 minutes",
+				},
+			},
+		},
 		async (request, reply) => {
 			const validation = signInSchema.safeParse(request.body);
 
@@ -115,6 +123,14 @@ export async function authRoutes(fastify: FastifyInstance) {
 	 */
 	fastify.post<{ Body: z.infer<typeof forgotPasswordSchema> }>(
 		"/forgot-password",
+		{
+			config: {
+				rateLimit: {
+					max: 5,
+					timeWindow: "15 minutes",
+				},
+			},
+		},
 		async (request, reply) => {
 			const validation = forgotPasswordSchema.safeParse(request.body);
 
@@ -126,9 +142,10 @@ export async function authRoutes(fastify: FastifyInstance) {
 			}
 
 			try {
-				const origin = request.headers.origin || fastify.config.FRONTEND_URL;
-
-				await authService.sendResetPasswordEmail(validation.data.email, origin);
+				await authService.sendResetPasswordEmail(
+					validation.data.email,
+					fastify.config.FRONTEND_URL,
+				);
 
 				return reply.status(200).send({
 					success: true,
@@ -153,6 +170,14 @@ export async function authRoutes(fastify: FastifyInstance) {
 	 */
 	fastify.post<{ Body: z.infer<typeof resetPasswordSchema> }>(
 		"/reset-password",
+		{
+			config: {
+				rateLimit: {
+					max: 10,
+					timeWindow: "15 minutes",
+				},
+			},
+		},
 		async (request, reply) => {
 			const validation = resetPasswordSchema.safeParse(request.body);
 
@@ -212,6 +237,14 @@ export async function authRoutes(fastify: FastifyInstance) {
 	 */
 	fastify.post<{ Body: z.infer<typeof forgotPasswordSchema> }>(
 		"/resend-verification-email",
+		{
+			config: {
+				rateLimit: {
+					max: 5,
+					timeWindow: "15 minutes",
+				},
+			},
+		},
 		async (request, reply) => {
 			const validation = forgotPasswordSchema.safeParse(request.body);
 
@@ -223,9 +256,10 @@ export async function authRoutes(fastify: FastifyInstance) {
 			}
 
 			try {
-				const origin = request.headers.origin || fastify.config.FRONTEND_URL;
-
-				await authService.sendVerificationEmail(validation.data.email, origin);
+				await authService.sendVerificationEmail(
+					validation.data.email,
+					fastify.config.FRONTEND_URL,
+				);
 
 				return reply.status(200).send({
 					success: true,
@@ -243,12 +277,10 @@ export async function authRoutes(fastify: FastifyInstance) {
 	/**
 	 * GET /auth/google - Initier la connexion Google
 	 */
-	fastify.get("/google", async (request, reply) => {
-		const origin = request.headers.origin || fastify.config.FRONTEND_URL;
-
+	fastify.get("/google", async (_request, reply) => {
 		const rootUrl = "https://accounts.google.com/o/oauth2/v2/auth";
 		const options = {
-			redirect_uri: `${origin}/auth/session`,
+			redirect_uri: `${fastify.config.FRONTEND_URL}/auth/session`,
 			client_id: fastify.config.GOOGLE_CLIENT_ID,
 			access_type: "offline",
 			response_type: "code",

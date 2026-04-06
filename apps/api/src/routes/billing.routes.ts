@@ -94,6 +94,21 @@ export async function billingRoutes(fastify: FastifyInstance) {
 			} catch (error) {
 				fastify.log.error(error);
 
+				if (
+					error &&
+					typeof error === "object" &&
+					"statusCode" in error &&
+					(error as { statusCode?: unknown }).statusCode === 400
+				) {
+					return reply.status(400).send({
+						success: false,
+						message:
+							error instanceof Error
+								? error.message
+								: "Paramètres de paiement invalides",
+					});
+				}
+
 				if (isStripeInvalidRequest(error)) {
 					return reply.status(400).send({
 						success: false,
@@ -140,6 +155,21 @@ export async function billingRoutes(fastify: FastifyInstance) {
 			return reply.status(201).send({ success: true, data: { url } });
 		} catch (error) {
 			fastify.log.error(error);
+
+			if (
+				error &&
+				typeof error === "object" &&
+				"statusCode" in error &&
+				(error as { statusCode?: unknown }).statusCode === 400
+			) {
+				return reply.status(400).send({
+					success: false,
+					message:
+						error instanceof Error
+							? error.message
+							: "Paramètres de paiement invalides",
+				});
+			}
 
 			if (isStripeInvalidRequest(error)) {
 				return reply.status(400).send({

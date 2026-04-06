@@ -13,6 +13,18 @@ interface ScenePromptInput {
 	videoPrompt?: string | null;
 }
 
+type CanonicalVisualStyle = Exclude<
+	VideoVisualStyle,
+	"readable" | "cinematic" | "dream" | "surreal"
+>;
+
+interface VisualStyleRule {
+	enforceNoHumans?: boolean;
+	positiveImageHints?: string[];
+	negativeImagePatterns?: RegExp[];
+	contextKeywords?: string[];
+}
+
 const CHARACTER_DESCRIPTION: Record<VideoCharacter, string | null> = {
 	none: null,
 	everyman:
@@ -135,6 +147,161 @@ const META_PROMPT_CLAUSE_PATTERNS = [
 	/\bkeep one dominant focal point\b/i,
 ];
 
+const BANNED_IMAGE_PROMPT_PATTERNS = [
+	/\bvoici l['’]idee cle\b/i,
+	/\bcette etape developpe\b/i,
+	/\bau final\b/i,
+	/\bthe project consists of\b/i,
+	/\ble projet consiste\b/i,
+	/\bla premiere scene\b/i,
+];
+
+const CONSTRUCTION_CONFLICT_PATTERNS = [
+	/\bempty indoor swimming pool\b/i,
+	/\bliminal emptiness\b/i,
+	/\babandoned leisure-center stillness\b/i,
+	/\bechoing silence\b/i,
+	/\bimpossible staircase\b/i,
+	/\bdreamcore atmosphere\b/i,
+	/\bsoft haze\b/i,
+	/\bslightly unreal geometry\b/i,
+	/\bmirror-still water with faint reflections and almost no ripple\b/i,
+	/\bsoft diffused daylight filtering through frosted skylights\b/i,
+];
+
+const VIDEO_VISUAL_STYLE_RULES: Partial<
+	Record<CanonicalVisualStyle, VisualStyleRule>
+> = {
+	none: {
+		enforceNoHumans: true,
+	},
+	historical: {
+		positiveImageHints: [
+			"historically grounded architecture, props, clothing, and material culture tied to the exact era",
+		],
+	},
+	science: {
+		positiveImageHints: [
+			"a clear visible mechanism, concrete bodily or physical cause and effect, and educational readability",
+		],
+	},
+	documentary: {
+		positiveImageHints: [
+			"observational realism, believable environment detail, and grounded documentary clarity",
+		],
+	},
+	construction: {
+		positiveImageHints: [
+			"visible construction stages, grounded materials, chantier tools, and clear site continuity",
+		],
+		negativeImagePatterns: CONSTRUCTION_CONFLICT_PATTERNS,
+		contextKeywords: [
+			"construction",
+			"chantier",
+			"travaux",
+			"renovation",
+			"restoration",
+			"makeover",
+			"before after",
+			"avant apres",
+			"terrassement",
+			"excavation",
+			"bassin",
+		],
+	},
+	before_after: {
+		positiveImageHints: [
+			"clear transformation contrast between the initial state and the finished upgraded result",
+		],
+	},
+	restoration: {
+		positiveImageHints: [
+			"aged materials, repair detail, tactile restoration progress, and visible renewal",
+		],
+	},
+	makeover: {
+		positiveImageHints: [
+			"polished visual upgrade, premium reveal energy, and a satisfying transformed final state",
+		],
+	},
+	what_if: {
+		positiveImageHints: [
+			"a clearly altered reality with one immediate visual divergence from the normal world",
+		],
+	},
+	mashup: {
+		positiveImageHints: [
+			"one impossible but readable collision of worlds, eras, or symbols",
+		],
+	},
+	absurd: {
+		positiveImageHints: [
+			"one bold ridiculous visual contradiction that stays easy to understand at a glance",
+		],
+	},
+	body: {
+		positiveImageHints: [
+			"visible bodily stress, physical weakness, survival signals, or medical realism made easy to read",
+		],
+	},
+	mental: {
+		positiveImageHints: [
+			"subjective perception shifts, emotional unease, isolation, or mental strain made visually coherent",
+		],
+	},
+	pov: {
+		positiveImageHints: [
+			"direct experiential framing, immediate sensory detail, and first-person-feeling immersion",
+		],
+	},
+	dreamcore: {
+		enforceNoHumans: true,
+		positiveImageHints: [
+			"pastel nostalgia, dreamy emptiness, soft blur, emotionally loaded stillness",
+		],
+	},
+	liminal: {
+		enforceNoHumans: true,
+		positiveImageHints: [
+			"transitional architecture, eerie silence, flat artificial light, unsettling normality",
+		],
+	},
+	weirdcore: {
+		enforceNoHumans: true,
+		positiveImageHints: [
+			"strange signage, childlike unease, broken spatial logic, internet-born surrealism",
+		],
+	},
+	analog_horror: {
+		enforceNoHumans: true,
+		positiveImageHints: [
+			"degraded analog media texture, surveillance dread, ominous archival atmosphere",
+		],
+	},
+	archive_vhs: {
+		enforceNoHumans: true,
+		positiveImageHints: [
+			"dated documentary texture, recovered recording feel, VHS or broadcast wear, found-footage credibility",
+		],
+	},
+	ps2: {
+		enforceNoHumans: true,
+		positiveImageHints: [
+			"PS2-era nostalgia, low-poly geometry, foggy digital depth, retro game-space emptiness",
+		],
+	},
+	disposable_film: {
+		positiveImageHints: [
+			"direct flash feel, candid framing, grain, imperfect memory texture, lived-in realism",
+		],
+	},
+	editorial: {
+		positiveImageHints: [
+			"intentional styling, sculpted light, premium composition, fashion-image precision",
+		],
+	},
+};
+
 const HUMAN_SUBJECT_CLAUSE_PATTERNS = [
 	/\b(?:a|an|the)\s+(?:solitary|lone|single)?\s*(?:diver|swimmer|person|human figure|figure|man|woman|boy|girl|presenter|host|observer|narrator)\b[^,.;]*/gi,
 	/\bwith\s+(?:a|an|the)\s+(?:solitary|lone|single)?\s*(?:diver|swimmer|person|human figure|figure|man|woman|boy|girl|presenter|host|observer|narrator)\b[^,.;]*/gi,
@@ -162,6 +329,16 @@ function cleanPrompt(value?: string | null): string | null {
 	return trimmed ? trimmed : null;
 }
 
+function normalizeNarrationText(text?: string | null): string | null {
+	const cleaned = cleanPrompt(text);
+	if (!cleaned) return null;
+
+	return cleaned
+		.replace(/\s+/g, " ")
+		.replace(/\s+([,.;!?])/g, "$1")
+		.trim();
+}
+
 function pickCameraAngle(seed: string): string {
 	const value = seed
 		.split("")
@@ -173,12 +350,39 @@ function hasAnyKeyword(text: string, keywords: string[]): boolean {
 	return keywords.some((keyword) => text.includes(keyword));
 }
 
+function hasKeywordRegex(text: string, patterns: RegExp[]): boolean {
+	return patterns.some((pattern) => pattern.test(text));
+}
+
+function getVisualStyleRule(
+	visualStyle?: VideoVisualStyle,
+): VisualStyleRule | undefined {
+	const normalizedStyle = normalizeVideoVisualStyle(visualStyle);
+	return VIDEO_VISUAL_STYLE_RULES[normalizedStyle];
+}
+
+function shouldEnforceNoCharacterAbsence(
+	visualStyle?: VideoVisualStyle,
+): boolean {
+	return Boolean(getVisualStyleRule(visualStyle)?.enforceNoHumans);
+}
+
 function cleanFragment(fragment: string): string {
 	return fragment
 		.trim()
 		.replace(/^[,.;:\s]+/, "")
 		.replace(/[.]+$/g, "")
 		.replace(/\s{2,}/g, " ");
+}
+
+function filterPromptClauses(clauses: string[]): string[] {
+	return clauses.filter((clause) => {
+		if (!clause) return false;
+		if (isMetaPromptClause(clause)) return false;
+		return !BANNED_IMAGE_PROMPT_PATTERNS.some((pattern) =>
+			pattern.test(clause),
+		);
+	});
 }
 
 function dedupeClauses(fragments: (string | null | undefined)[]): string[] {
@@ -215,28 +419,55 @@ function extractVisualFragments(
 		[options?.sourcePrompt, subject].filter(Boolean).join(" "),
 	);
 	const normalizedStyle = normalizeVideoVisualStyle(options?.visualStyle);
+	const styleRule = getVisualStyleRule(normalizedStyle);
 	const fragments: string[] = [];
+	const isConstructionContext =
+		normalizedStyle === "construction" ||
+		hasAnyKeyword(context, styleRule?.contextKeywords ?? []);
 
 	if (
 		hasAnyKeyword(context, ["piscine", "pool", "swimming pool", "natation"])
 	) {
 		fragments.push(
-			"an empty indoor swimming pool with faded turquoise tiles and stainless steel rails",
+			isConstructionContext
+				? "a residential backyard construction site with marked soil, excavation lines, rebar, concrete forms, and a future in-ground pool taking shape"
+				: "an empty indoor swimming pool with faded turquoise tiles and stainless steel rails",
 		);
 	}
 
 	if (hasAnyKeyword(context, ["escalier", "stair", "stairs", "ladder"])) {
-		fragments.push(
-			"an impossible staircase folding back into itself above the waterline",
-		);
+		if (
+			!isConstructionContext &&
+			(normalizedStyle === "dreamcore" ||
+				normalizedStyle === "liminal" ||
+				normalizedStyle === "weirdcore")
+		) {
+			fragments.push(
+				"an impossible staircase folding back into itself above the waterline",
+			);
+		}
 	}
 
-	if (hasAnyKeyword(context, ["dreamcore", "dream", "reve", "onir", "oneir"])) {
+	if (
+		hasKeywordRegex(context, [
+			/\bdreamcore\b/i,
+			/\bdream\b/i,
+			/\breve\b/i,
+			/\bonir(?:ique)?\b/i,
+			/\boneir(?:ic)?\b/i,
+		])
+	) {
 		fragments.push("dreamcore atmosphere, soft haze, slightly unreal geometry");
 	}
 
 	if (
-		hasAnyKeyword(context, ["liminal", "vide", "empty", "abandon", "vacant"])
+		hasKeywordRegex(context, [
+			/\bliminal\b/i,
+			/\bempty\b/i,
+			/\babandon(?:ed)?\b/i,
+			/\bvacant\b/i,
+			/\bvide\b/i,
+		])
 	) {
 		fragments.push(
 			"liminal emptiness, abandoned leisure-center stillness, echoing silence",
@@ -288,59 +519,7 @@ function extractVisualFragments(
 		);
 	}
 
-	if (normalizedStyle === "what_if") {
-		fragments.push(
-			"a clearly altered reality with one immediate visual divergence from the normal world",
-		);
-	}
-
-	if (normalizedStyle === "dreamcore") {
-		fragments.push(
-			"pastel nostalgia, dreamy emptiness, soft blur, emotionally loaded stillness",
-		);
-	}
-
-	if (normalizedStyle === "liminal") {
-		fragments.push(
-			"transitional architecture, eerie silence, flat artificial light, unsettling normality",
-		);
-	}
-
-	if (normalizedStyle === "weirdcore") {
-		fragments.push(
-			"strange signage, childlike unease, broken spatial logic, internet-born surrealism",
-		);
-	}
-
-	if (normalizedStyle === "analog_horror") {
-		fragments.push(
-			"degraded analog media texture, surveillance dread, ominous archival atmosphere",
-		);
-	}
-
-	if (normalizedStyle === "archive_vhs") {
-		fragments.push(
-			"dated documentary texture, recovered recording feel, VHS or broadcast wear, found-footage credibility",
-		);
-	}
-
-	if (normalizedStyle === "ps2") {
-		fragments.push(
-			"PS2-era nostalgia, low-poly geometry, foggy digital depth, retro game-space emptiness",
-		);
-	}
-
-	if (normalizedStyle === "disposable_film") {
-		fragments.push(
-			"direct flash feel, candid framing, grain, imperfect memory texture, lived-in realism",
-		);
-	}
-
-	if (normalizedStyle === "editorial") {
-		fragments.push(
-			"intentional styling, sculpted light, premium composition, fashion-image precision",
-		);
-	}
+	fragments.push(...(styleRule?.positiveImageHints ?? []));
 
 	if (options?.prohibitHumanPresence) {
 		fragments.push(
@@ -369,18 +548,73 @@ function buildNaturalImagePrompt(
 		: cleanedSubject;
 	const fragments = dedupeClauses([
 		`${cameraAngle} of ${baseSubject}`,
-		...extractVisualFragments(cleanedSubject, {
-			sourcePrompt: options?.sourcePrompt,
-			visualStyle: options?.visualStyle,
-			prohibitHumanPresence: options?.prohibitHumanPresence,
-		}),
-		...splitIntoClauses(extraContext ?? "")
-			.filter((clause) => !isMetaPromptClause(clause))
-			.map(cleanFragment),
+		...filterPromptClauses(
+			extractVisualFragments(cleanedSubject, {
+				sourcePrompt: options?.sourcePrompt,
+				visualStyle: options?.visualStyle,
+				prohibitHumanPresence: options?.prohibitHumanPresence,
+			}),
+		),
+		...filterPromptClauses(
+			splitIntoClauses(extraContext ?? "")
+				.filter((clause) => !isMetaPromptClause(clause))
+				.map(cleanFragment),
+		),
 		style,
 	]);
 
 	return fragments.join(", ");
+}
+
+function sanitizeGeneratedImagePrompt(
+	prompt?: string | null,
+	options?: {
+		visualStyle?: VideoVisualStyle;
+		enforceNoCharacter?: boolean;
+	},
+): string | null {
+	const cleaned = cleanPrompt(prompt);
+	if (!cleaned) return null;
+
+	let clauses = filterPromptClauses(
+		splitIntoClauses(cleaned).map(cleanFragment),
+	).filter(Boolean);
+
+	const normalizedStyle = normalizeVideoVisualStyle(options?.visualStyle);
+	const styleRule = getVisualStyleRule(normalizedStyle);
+
+	if (styleRule?.negativeImagePatterns?.length) {
+		clauses = clauses.filter(
+			(clause) =>
+				!styleRule.negativeImagePatterns?.some((pattern) =>
+					pattern.test(clause),
+				),
+		);
+	}
+
+	if (!options?.enforceNoCharacter) {
+		clauses = clauses.filter(
+			(clause) =>
+				!normalizeConceptText(clause).includes("no people") &&
+				!normalizeConceptText(clause).includes("no person") &&
+				!normalizeConceptText(clause).includes("no human figure") &&
+				!normalizeConceptText(clause).includes("empty scene"),
+		);
+	}
+
+	if (!clauses.length) return null;
+
+	return dedupeClauses(clauses).join(", ");
+}
+
+function sanitizeGeneratedVideoPrompt(prompt?: string | null): string | null {
+	const cleaned = cleanPrompt(prompt);
+	if (!cleaned) return null;
+
+	return cleaned
+		.replace(/\s+/g, " ")
+		.replace(/\s+([,.;!?])/g, "$1")
+		.trim();
 }
 
 function isPromptTooThin(prompt: string): boolean {
@@ -532,6 +766,7 @@ function enrichImagePrompt(
 	options?: {
 		character?: VideoCharacter;
 		sourcePrompt?: string | null;
+		visualStyle?: VideoVisualStyle;
 	},
 ): string {
 	const contextText = [options?.sourcePrompt, prompt].filter(Boolean).join(" ");
@@ -673,7 +908,9 @@ function buildFallbackImagePrompt(
 	return buildDetailedImagePrompt(subject, style, character, extraContext, {
 		sourcePrompt: options?.sourcePrompt,
 		visualStyle: options?.visualStyle,
-		prohibitHumanPresence: options?.character === "none",
+		prohibitHumanPresence:
+			options?.character === "none" &&
+			shouldEnforceNoCharacterAbsence(options?.visualStyle),
 	});
 }
 
@@ -687,8 +924,13 @@ export function resolveImagePrompt(
 		sourcePrompt?: string | null;
 	},
 ): string {
-	const enforceNoCharacter = options?.character === "none";
-	const cleanedPrompt = cleanPrompt(scene.imagePrompt);
+	const enforceNoCharacter =
+		options?.character === "none" &&
+		shouldEnforceNoCharacterAbsence(options?.visualStyle);
+	const cleanedPrompt = sanitizeGeneratedImagePrompt(scene.imagePrompt, {
+		visualStyle: options?.visualStyle,
+		enforceNoCharacter,
+	});
 
 	if (!cleanedPrompt) {
 		const fallbackPrompt = buildFallbackImagePrompt(scene.narration, options);
@@ -747,7 +989,7 @@ export function resolveVideoPrompt(
 	},
 ): string {
 	return (
-		cleanPrompt(scene.videoPrompt) ??
+		sanitizeGeneratedVideoPrompt(scene.videoPrompt) ??
 		DEFAULT_VIDEO_PROMPTS[normalizeVideoVisualStyle(options?.visualStyle)]
 	);
 }

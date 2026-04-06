@@ -4,6 +4,15 @@ import { Resend } from "resend";
 
 // ─── Layout ──────────────────────────────────────────────────────────────────
 
+function escapeHtml(value: string): string {
+	return value
+		.replaceAll("&", "&amp;")
+		.replaceAll("<", "&lt;")
+		.replaceAll(">", "&gt;")
+		.replaceAll('"', "&quot;")
+		.replaceAll("'", "&#39;");
+}
+
 function buildEmail(content: string, title?: string): string {
 	return `
 		<!DOCTYPE html>
@@ -82,18 +91,22 @@ export class MailService {
 		subject: string;
 	}) {
 		const { email, name, message, subject } = payload;
+		const safeEmail = escapeHtml(email);
+		const safeName = escapeHtml(name);
+		const safeMessage = escapeHtml(message);
+		const safeSubject = escapeHtml(subject);
 
 		await this.resend.emails.send({
 			from: "Contact Framly <noreply@framly.fr>",
 			to: APP_CONFIG.SUPPORT_EMAIL,
 			replyTo: email,
-			subject: `[Contact] ${subject}`,
+			subject: `[Contact] ${safeSubject}`,
 			html: buildEmail(
 				`
-				<p><strong>De :</strong> ${name} (${email})</p>
-				<p><strong>Sujet :</strong> ${subject}</p>
+				<p><strong>De :</strong> ${safeName} (${safeEmail})</p>
+				<p><strong>Sujet :</strong> ${safeSubject}</p>
 				<div class="box">
-					<p style="white-space: pre-wrap; margin: 0;">${message}</p>
+					<p style="white-space: pre-wrap; margin: 0;">${safeMessage}</p>
 				</div>
 			`,
 				"Nouveau message de contact",
@@ -119,13 +132,15 @@ export class MailService {
 	}
 
 	async sendWelcomeEmail(email: string, firstName: string) {
+		const safeFirstName = escapeHtml(firstName);
+
 		await this.resend.emails.send({
 			from: "Framly <noreply@framly.fr>",
 			to: email,
 			subject: "Bienvenue sur Framly 👋",
 			html: buildEmail(
 				`
-				<p>Merci de vous être inscrit, <strong>${firstName}</strong> !</p>
+				<p>Merci de vous être inscrit, <strong>${safeFirstName}</strong> !</p>
 				<p>Framly analyse vos devis travaux grâce à l'IA — vérification légale, détection des anomalies de prix, comparaison automatique entre plusieurs devis.</p>
 				<p>Vous bénéficiez de <strong>3 analyses gratuites</strong> pour commencer.</p>
 				${cta("Lancer ma première analyse", "https://www.framly.fr/dashboard")}
@@ -149,15 +164,17 @@ export class MailService {
 		projectId: string;
 	}) {
 		const { email, firstName, projectName, projectId } = payload;
+		const safeFirstName = escapeHtml(firstName);
+		const safeProjectName = escapeHtml(projectName);
 
 		await this.resend.emails.send({
 			from: "Framly <noreply@framly.fr>",
 			to: email,
-			subject: `Votre analyse est prête — ${projectName}`,
+			subject: `Votre analyse est prête — ${safeProjectName}`,
 			html: buildEmail(
 				`
-				<p>Bonjour <strong>${firstName}</strong>,</p>
-				<p>L'analyse de votre projet <strong>${projectName}</strong> vient d'être finalisée.</p>
+				<p>Bonjour <strong>${safeFirstName}</strong>,</p>
+				<p>L'analyse de votre projet <strong>${safeProjectName}</strong> vient d'être finalisée.</p>
 				<p>Score global, points forts, alertes détectées, conformité légale — tout est disponible dans votre tableau de bord.</p>
 				${cta("Voir mon analyse", `https://www.framly.fr/projects/${projectId}`)}
 				<p class="small">Si vous n'êtes pas à l'origine de cette analyse, contactez-nous à ${APP_CONFIG.SUPPORT_EMAIL}.</p>
