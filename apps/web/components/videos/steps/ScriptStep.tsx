@@ -9,7 +9,7 @@ import { VideoPhaseNotice } from "@/components/videos/VideoPhaseNotice";
 import { useLanguage } from "@/context/LanguageContext";
 import { VideoStepFooter } from "./VideoStepFooter";
 
-interface VoicesStepProps {
+interface ScriptStepProps {
 	scenes: DecomposedScene[];
 	hasNarration: boolean;
 	generatingIds: Set<string>;
@@ -29,7 +29,7 @@ interface VoicesStepProps {
 	onGenerateAudio: (index: number) => void;
 }
 
-export function VoicesStep({
+export function ScriptStep({
 	scenes,
 	hasNarration,
 	generatingIds,
@@ -47,7 +47,7 @@ export function VoicesStep({
 	onResumeCurrentStep,
 	onChangeScene,
 	onGenerateAudio,
-}: VoicesStepProps) {
+}: ScriptStepProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
 

@@ -4,8 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import type { VideoVisualStyle } from "@framly/shared";
 import { normalizeVideoVisualStyle } from "@framly/shared";
-import type { FastifyInstance } from "fastify";
 import { execa } from "execa";
+import type { FastifyInstance } from "fastify";
 import ffmpegStatic from "ffmpeg-static";
 import ffmpeg from "fluent-ffmpeg";
 import { isFakeMode } from "../../ai/video/fakeMode";
@@ -34,15 +34,15 @@ interface AssemblyProfile {
 
 const DEFAULT_PROFILE: AssemblyProfile = {
 	sceneFadeSeconds: 0.08,
-	subtitleMarginV: 150,
-	subtitleMarginH: 64,
-	subtitleFontSize: 22,
-	subtitleMaxCharsPerLine: 22,
-	subtitleOutline: 1.6,
+	subtitleMarginV: 170,
+	subtitleMarginH: 48,
+	subtitleFontSize: 52,
+	subtitleMaxCharsPerLine: 14,
+	subtitleOutline: 3.0,
 	subtitleShadow: 0,
 	subtitleBold: true,
-	subtitleSpacing: 0.4,
-	subtitleBorderStyle: 3,
+	subtitleSpacing: 0.8,
+	subtitleBorderStyle: 1,
 	subtitleBackColour: "&H4D000000",
 	ambienceVolumeWithNarration: 0.14,
 	ambienceVolumeWithoutNarration: 0.32,
@@ -77,9 +77,9 @@ function getAssemblyProfile(visualStyle?: VideoVisualStyle): AssemblyProfile {
 			return {
 				...DEFAULT_PROFILE,
 				sceneFadeSeconds: 0.04,
-				subtitleFontSize: 20,
+				subtitleFontSize: 44,
 				subtitleBorderStyle: 1,
-				subtitleOutline: 2.8,
+				subtitleOutline: 3.5,
 				ambienceVolumeWithNarration: 0.1,
 				ambienceVolumeWithoutNarration: 0.24,
 			};
@@ -95,10 +95,10 @@ function getAssemblyProfile(visualStyle?: VideoVisualStyle): AssemblyProfile {
 			return {
 				...DEFAULT_PROFILE,
 				sceneFadeSeconds: 0.1,
-				subtitleMarginV: 154,
-				subtitleFontSize: 21,
+				subtitleMarginV: 174,
+				subtitleFontSize: 46,
 				subtitleBorderStyle: 1,
-				subtitleOutline: 2.4,
+				subtitleOutline: 3.0,
 				ambienceVolumeWithNarration: 0.12,
 				ambienceVolumeWithoutNarration: 0.26,
 			};
@@ -166,7 +166,6 @@ function wrapSubtitleText(text: string, maxCharsPerLine: number): string {
 		currentLine = word;
 
 		if (lines.length === 1) {
-			continue;
 		}
 	}
 
@@ -247,7 +246,10 @@ function splitNarrationIntoSubtitleBeats(
 	const flush = () => {
 		if (currentWords.length === 0) return;
 		beats.push({
-			text: wrapSubtitleText(currentWords.join(" "), profile.subtitleMaxCharsPerLine),
+			text: wrapSubtitleText(
+				currentWords.join(" "),
+				profile.subtitleMaxCharsPerLine,
+			),
 			weight: Math.max(currentWeight, 0.8),
 		});
 		currentWords = [];
@@ -267,7 +269,8 @@ function splitNarrationIntoSubtitleBeats(
 		const shouldBreakBeforeWord =
 			currentWords.length >= 4 ||
 			(currentWords.length >= 2 &&
-				(candidateLineCount > 2 || candidateText.length > profile.subtitleMaxCharsPerLine * 1.55));
+				(candidateLineCount > 2 ||
+					candidateText.length > profile.subtitleMaxCharsPerLine * 1.55));
 
 		if (shouldBreakBeforeWord) {
 			flush();
@@ -294,7 +297,10 @@ function splitNarrationIntoSubtitleBeats(
 	const merged: SubtitleBeat[] = [];
 
 	for (const beat of beats) {
-		const beatWordCount = beat.text.replace(/\n/g, " ").split(" ").filter(Boolean).length;
+		const beatWordCount = beat.text
+			.replace(/\n/g, " ")
+			.split(" ")
+			.filter(Boolean).length;
 		const previous = merged.at(-1);
 		if (
 			previous &&
@@ -326,19 +332,22 @@ function buildSrtContent(
 	for (const scene of scenes) {
 		const sceneStart = currentTime;
 		const sceneDuration = scene.duration;
-		const sceneVisibleDuration = Math.max(
-			1.2,
-			Math.min(
-				sceneDuration - 0.08,
-				(scene.audioDurationSeconds ?? scene.duration) + 0.25,
-			),
+		const sceneVisibleDuration = Math.max(1.2, sceneDuration - 0.5);
+		const beats = splitNarrationIntoSubtitleBeats(
+			scene.narration?.trim() || "",
+			profile,
 		);
-		const beats = splitNarrationIntoSubtitleBeats(scene.narration?.trim() || "", profile);
 
 		if (beats.length > 0) {
-			const minBeatDuration = Math.min(0.9, sceneVisibleDuration / beats.length);
+			const minBeatDuration = Math.min(
+				0.9,
+				sceneVisibleDuration / beats.length,
+			);
 			const baseAllocatedDuration = minBeatDuration * beats.length;
-			const flexibleDuration = Math.max(sceneVisibleDuration - baseAllocatedDuration, 0);
+			const flexibleDuration = Math.max(
+				sceneVisibleDuration - baseAllocatedDuration,
+				0,
+			);
 			const totalWeight = beats.reduce((sum, beat) => sum + beat.weight, 0);
 			let beatStart = sceneStart;
 
@@ -349,7 +358,10 @@ function buildSrtContent(
 				const beatEnd =
 					beatIndex === beats.length - 1
 						? sceneStart + sceneVisibleDuration
-						: Math.min(beatStart + beatDuration, sceneStart + sceneVisibleDuration);
+						: Math.min(
+								beatStart + beatDuration,
+								sceneStart + sceneVisibleDuration,
+							);
 
 				entries.push(`${subtitleIndex}
 ${formatSrtTimestamp(beatStart)} --> ${formatSrtTimestamp(beatEnd)}
@@ -466,13 +478,15 @@ function finishSceneClip(params: {
 	isFirst: boolean;
 	isLast: boolean;
 }): Promise<void> {
-	const { input, output, duration, hasAudio, profile, isFirst, isLast } = params;
+	const { input, output, duration, hasAudio, profile, isFirst, isLast } =
+		params;
 	const fadeSeconds =
 		duration > profile.sceneFadeSeconds * 2 ? profile.sceneFadeSeconds : 0;
 	const videoFilters = [
 		`scale=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT}:force_original_aspect_ratio=increase`,
 		`crop=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT}`,
 		`fps=${OUTPUT_FPS}`,
+		`tpad=stop_mode=clone:stop_duration=${duration}`,
 		"format=yuv420p",
 	];
 
@@ -508,9 +522,7 @@ function finishSceneClip(params: {
 				"-ac 2",
 				"-vf",
 				videoFilters.join(","),
-				...(hasAudio
-					? ["-af", `apad=pad_dur=${duration}`]
-					: []),
+				...(hasAudio ? ["-af", `apad=pad_dur=${duration}`] : []),
 				"-t",
 				String(duration),
 				"-movflags +faststart",
@@ -572,28 +584,26 @@ function attachBackgroundAudio(
 			.input(videoInput)
 			.input(ambienceInput)
 			.inputOptions(["-stream_loop -1"])
-			.complexFilter(
-				[
-					{
-						filter: "volume",
-						options: profile.ambienceVolumeWithoutNarration,
-						inputs: "1:a",
-						outputs: "bg_volume",
-					},
-					{
-						filter: "lowpass",
-						options: "f=7000",
-						inputs: "bg_volume",
-						outputs: "bg_filtered",
-					},
-					{
-						filter: "loudnorm",
-						options: "I=-19:LRA=10:TP=-2",
-						inputs: "bg_filtered",
-						outputs: "bg",
-					},
-				],
-			)
+			.complexFilter([
+				{
+					filter: "volume",
+					options: profile.ambienceVolumeWithoutNarration,
+					inputs: "1:a",
+					outputs: "bg_volume",
+				},
+				{
+					filter: "lowpass",
+					options: "f=7000",
+					inputs: "bg_volume",
+					outputs: "bg_filtered",
+				},
+				{
+					filter: "loudnorm",
+					options: "I=-19:LRA=10:TP=-2",
+					inputs: "bg_filtered",
+					outputs: "bg",
+				},
+			])
 			.outputOptions([
 				"-map 0:v:0",
 				"-map [bg]",
@@ -622,65 +632,63 @@ function mixBackgroundAudio(
 			.input(videoInput)
 			.input(ambienceInput)
 			.inputOptions(["-stream_loop -1"])
-			.complexFilter(
-				[
-					{
-						filter: "highpass",
-						options: "f=120",
-						inputs: "0:a",
-						outputs: "voice_highpass",
-					},
-					{
-						filter: "lowpass",
-						options: "f=9000",
-						inputs: "voice_highpass",
-						outputs: "voice_lowpass",
-					},
-					{
-						filter: "acompressor",
-						options: "threshold=-18dB:ratio=2.5:attack=12:release=120",
-						inputs: "voice_lowpass",
-						outputs: "voice",
-					},
-					{
-						filter: "asplit",
-						options: "2",
-						inputs: "voice",
-						outputs: ["voice_duck", "voice_mix"],
-					},
-					{
-						filter: "volume",
-						options: profile.ambienceVolumeWithNarration,
-						inputs: "1:a",
-						outputs: "bg_volume",
-					},
-					{
-						filter: "lowpass",
-						options: "f=6500",
-						inputs: "bg_volume",
-						outputs: "bg",
-					},
-					{
-						filter: "sidechaincompress",
-						options: "threshold=0.03:ratio=12:attack=20:release=250",
-						inputs: ["bg", "voice_duck"],
-						outputs: "ducked",
-					},
-					{
-						filter: "amix",
-						options:
-							"inputs=2:duration=first:dropout_transition=2:weights='1 1':normalize=0",
-						inputs: ["voice_mix", "ducked"],
-						outputs: "mix_pre_norm",
-					},
-					{
-						filter: "loudnorm",
-						options: "I=-16:LRA=9:TP=-1.5",
-						inputs: "mix_pre_norm",
-						outputs: "mix",
-					},
-				],
-			)
+			.complexFilter([
+				{
+					filter: "highpass",
+					options: "f=120",
+					inputs: "0:a",
+					outputs: "voice_highpass",
+				},
+				{
+					filter: "lowpass",
+					options: "f=9000",
+					inputs: "voice_highpass",
+					outputs: "voice_lowpass",
+				},
+				{
+					filter: "acompressor",
+					options: "threshold=-18dB:ratio=2.5:attack=12:release=120",
+					inputs: "voice_lowpass",
+					outputs: "voice",
+				},
+				{
+					filter: "asplit",
+					options: "2",
+					inputs: "voice",
+					outputs: ["voice_duck", "voice_mix"],
+				},
+				{
+					filter: "volume",
+					options: profile.ambienceVolumeWithNarration,
+					inputs: "1:a",
+					outputs: "bg_volume",
+				},
+				{
+					filter: "lowpass",
+					options: "f=6500",
+					inputs: "bg_volume",
+					outputs: "bg",
+				},
+				{
+					filter: "sidechaincompress",
+					options: "threshold=0.03:ratio=12:attack=20:release=250",
+					inputs: ["bg", "voice_duck"],
+					outputs: "ducked",
+				},
+				{
+					filter: "amix",
+					options:
+						"inputs=2:duration=first:dropout_transition=2:weights='1 1':normalize=0",
+					inputs: ["voice_mix", "ducked"],
+					outputs: "mix_pre_norm",
+				},
+				{
+					filter: "loudnorm",
+					options: "I=-16:LRA=9:TP=-1.5",
+					inputs: "mix_pre_norm",
+					outputs: "mix",
+				},
+			])
 			.outputOptions([
 				"-map 0:v:0",
 				"-map [mix]",
@@ -809,7 +817,12 @@ export async function assembleAndStore(
 
 				fastify.log.info(`🔀 Merging audio onto clip ${i}...`);
 				const start = Date.now();
-				await mergeAudioToClip(videoPath, audioPath, mergedPath, scene.duration);
+				await mergeAudioToClip(
+					videoPath,
+					audioPath,
+					mergedPath,
+					scene.duration,
+				);
 				fastify.log.info(`✅ Clip ${i} merged in ${Date.now() - start}ms`);
 
 				return mergedPath;

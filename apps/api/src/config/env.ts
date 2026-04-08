@@ -62,7 +62,7 @@ export const envSchema = {
 		},
 		AUDIO_PROVIDER: {
 			type: "string",
-			enum: ["fal", "openai"],
+			enum: ["fal", "openai", "kokoro", "piper"],
 			default: "openai",
 		},
 		PEXELS_API_KEY: { type: "string", default: "" },

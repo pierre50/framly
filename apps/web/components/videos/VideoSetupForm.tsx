@@ -733,43 +733,29 @@ export function VideoSetupForm({
 						</div>
 					</FormField>
 
-					{audioMode === "narration" ? (
-						<div className="space-y-5 rounded-[calc(var(--radius)+8px)] border border-[hsl(var(--linked-fields-border))] bg-[hsl(var(--linked-fields-bg))] p-4 sm:p-5 animate-in fade-in zoom-in-95 duration-200">
-							<div className="flex flex-col gap-2">
-								<span className="inline-flex w-fit items-center rounded-full border border-[hsl(var(--linked-fields-pill-border))] bg-[hsl(var(--linked-fields-pill-bg))] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[hsl(var(--linked-fields-pill-text))]">
-									{copy.videoSetup.narrationSectionBadge}
-								</span>
-								<Typography
-									variant="sm"
-									className="text-[hsl(var(--linked-fields-text))]"
-								>
-									{copy.videoSetup.narrationSectionDescription}
-								</Typography>
+					{audioMode === "narration" || subtitleEnabled ? (
+						<FormField
+							id="language"
+							label={copy.videoSetup.voiceLanguageLabel}
+						>
+							<div className="flex gap-2">
+								{(["fr", "en"] as Language[]).map((lang) => {
+									return (
+										<ToggleButton
+											key={lang}
+											selected={language === lang}
+											disabled={isReadOnly}
+											onClick={() => setLanguage(lang)}
+											className="flex h-10 items-center gap-2 px-4 text-sm"
+										>
+											{lang === "fr"
+												? `🇫🇷 ${copy.videoSetup.languageOptions.fr}`
+												: `🇬🇧 ${copy.videoSetup.languageOptions.en}`}
+										</ToggleButton>
+									);
+								})}
 							</div>
-
-							<FormField
-								id="language"
-								label={copy.videoSetup.voiceLanguageLabel}
-							>
-								<div className="flex gap-2">
-									{(["fr", "en"] as Language[]).map((lang) => {
-										return (
-											<ToggleButton
-												key={lang}
-												selected={language === lang}
-												disabled={isReadOnly}
-												onClick={() => setLanguage(lang)}
-												className="flex h-10 items-center gap-2 px-4 text-sm"
-											>
-												{lang === "fr"
-													? `🇫🇷 ${copy.videoSetup.languageOptions.fr}`
-													: `🇬🇧 ${copy.videoSetup.languageOptions.en}`}
-											</ToggleButton>
-										);
-									})}
-								</div>
-							</FormField>
-						</div>
+						</FormField>
 					) : null}
 
 					<FormField

@@ -15,7 +15,7 @@ Le produit vivant dans le code n'est plus un prototype flou: le coeur video est 
 - polling, reprise du wizard, regeneration scene par scene et annulation des jobs
 - billing centre sur des credits avec recharge Stripe one-shot
 
-`INFO.md` ci-dessous decrit l'etat reel du repo au 2026-04-06.
+`INFO.md` ci-dessous decrit l'etat reel du repo au 2026-04-08.
 
 ---
 
@@ -45,9 +45,10 @@ Le flow principal:
 - compat legacy cote types/back: `readable`, `cinematic`, `dream`, `surreal` sont encore normalises et supportes
 - la contrainte SQL `videos.visual_style` a ete etendue pour accepter les nouveaux types categories (`historical`, `construction`, `mashup`, `body`, etc.)
 - mode audio: `narration` ou `none`
+- la langue est maintenant aussi visible dans le setup quand les sous-titres sont actives, meme sans narration (`audioMode = none && subtitleEnabled`)
 - piste d'ambiance optionnelle: preset musical choisi avant generation, puis reutilise a l'assemblage final
 - UX ambiance musicale: l'UI montre d'abord `Aucune ambiance` + les suggestions, puis ouvre la bibliotheque complete avec recherche
-- langue: `fr` active, `en` affiche encore "Bientot" dans l'UI
+- langue: `fr` et `en` actives dans l'UI
 - sous-titres: toggle stocke en base et incrustation finale geree par l'assemblage quand l'option est active, y compris en mode sans narration audio si les scenes contiennent du texte
 
 ### Parcours video reel dans l'UI
@@ -65,7 +66,7 @@ Important:
 - les etapes aval sont lancees explicitement par l'utilisateur
 - l'app memorise la derniere etape visitee pour reprendre un projet
 - en cas d'echec d'assemblage, l'utilisateur peut maintenant relancer l'assemblage directement depuis l'etape `Assemblage`
-- quand la video finale est prete, l'etape finale propose a la fois le telechargement et un CTA de partage natif (Web Share API avec fallback copie du lien) pour accelerer la publication vers TikTok, Reels ou Shorts
+- quand la video finale est prete, l'etape finale (`FinalVideoStep`) propose le telechargement, le partage natif (Web Share API avec fallback copie du lien) et la creation d'une nouvelle video; le layout est side-by-side sur desktop: video a gauche (304×540px, ratio 9:16), panneau droit avec titre + extrait du prompt + boutons empiles (Download primary, Share secondary, Nouvelle video ghost)
 - le setup applique aussi des presets contextuels via le `type` choisi, y compris une ambiance musicale suggeree
 
 ### UX setup actuelle
@@ -92,10 +93,10 @@ Le modele actif est desormais lisible:
 - l'abonnement existe encore cote Stripe / profil, mais il est de-emphase dans l'UI car le coeur de valeur actuel reste la recharge a la demande
 
 ### Hypothese de cout unitaire
-En lisant les providers reels du repo au 2026-04-06, le cout variable d'une video reste surtout porte par la generation video:
+En lisant les providers reels du repo au 2026-04-08, le cout variable d'une video reste surtout porte par la generation video:
 
-- decomposition texte: `gpt-4o`
-- narration: `tts-1-hd`
+- decomposition texte: `gpt-4o` (ou `gpt-4o-mini` en mode `lowQuality`)
+- narration: `tts-1-hd` (ou `tts-1` en mode `lowQuality`), `fal` ou `kokoro` (local)
 - image: `fal-ai/flux-general`
 - video: `fal-ai/kling-video/v2/master/image-to-video` par defaut
 
@@ -195,6 +196,9 @@ Points notables:
 - la resolution finale des prompts image / video applique maintenant un nettoyage plus strict des clauses generiques ou polluantes, avec des garde-fous supplementaires pour eviter les contaminations de style sur certains types sensibles comme `construction`
 - les garde-fous visuels commencent a etre centralises dans des regles declaratives par type (indices positifs, contraintes negatives, politique de presence humaine) plutot que d'etre disperses uniquement via des heuristiques ad hoc
 - la decomposition injecte aussi maintenant un petit "continuity pack" par type dans le prompt systeme (elements obligatoires, elements interdits, template image, template video), et applique un controle qualite post-generation pour faire retomber certaines scenes trop faibles ou hors-type sur un fallback specialise
+- regle de non-repetition renforcee: un evenement, une date, une personne ou un fait concret ne peut apparaitre qu'une seule fois dans le script, meme sous des framings differents (hook vs. climax, cause vs. consequence) — cette contrainte est maintenant explicite dans le prompt de planification et dans les regles de scene
+- filtrage de contenu gore dans les prompts image: `scenePrompts.ts` applique maintenant un second filtre (`GORE_IMAGE_PROMPT_PATTERNS`) qui bloque les formulations de blessures ouvertes, sang explicite, decapitation, evisceration ou violence directe. La violence implicite (reactions, aftermath, symbolique) reste autorisee. Ce filtre cible la conformite TikTok/Reels
+- la regle image ajoute aussi une contrainte explicite dans le prompt systeme: jamais de sang, plaies ouvertes ou gore; les moments violents doivent etre suggeres via reactions, expression ou cadrage symbolique
 - la logique de decompose commence aussi a etre redecoupee dans `apps/api/src/ai/video` avec des modules dedies pour les regles de type/decomposition, les fallbacks specialises, et la validation post-generation, afin de sortir progressivement `decomposePrompt.ts` du role de gros fichier monolithique
 - le gros bloc legacy de regles/plans/fallbacks a maintenant ete retire du chemin principal de `decomposePrompt.ts`; les erreurs TypeScript restantes cote API sont a ce stade hors de ce fichier (`generateVideo.ts`, `assemble.service.ts`)
 - la famille `Transform` commence aussi a etre geree via des sous-profils de transformation reutilisables (`pool`, `interior_room`, `kitchen`, `bathroom`, `generic_build`) pour mieux verrouiller les etapes, le lexique, et surtout les fallback prompts image/video sur des cas comme piscine aujourd'hui ou renovation de chambre demain
@@ -204,7 +208,9 @@ Implementation:
 - `apps/api/src/ai/video/decomposePrompt.ts`
 - `apps/api/src/services/video/scenePrompts.ts`
 
-### 2. Voix / narration
+### 2. Script / narration
+L'etape UI correspondante s'appelle desormais `ScriptStep` (ancien nom: `VoicesStep`). Elle sert a la fois en mode narration et en mode sous-titres sans voix.
+
 Quand le mode audio est `narration`, chaque scene peut generer une voix off.
 
 Le systeme stocke aussi:
@@ -224,7 +230,10 @@ Implementation:
 - `apps/api/src/services/jobs/videoWorker.ts`
 
 Note audio provider:
-- le provider audio reste selectionnable via `AUDIO_PROVIDER`
+- le provider audio reste selectionnable via `AUDIO_PROVIDER` (`openai`, `fal`, `kokoro`, ou `piper`)
+- **piper**: provider local recommande pour le dev; serveur FastAPI Python sur `http://localhost:8881/v1`, modele open-source piper-tts; voix `fr_FR-tom-medium` (FR masculin) et `en_US-ryan-medium` (EN masculin); demarre automatiquement avec `pnpm dev` via le package `@framly/piper`
+- **kokoro**: provider local alternatif via API OpenAI-compatible sur `http://localhost:8880/v1`, modele `kokoro`, voix `ff_siwis` (FR feminin) ou `am_onyx` (EN); necessite que le conteneur Docker tourne en local
+- un mode `LOW_QUALITY=true` est disponible: reduit `gpt-4o` → `gpt-4o-mini` pour la decomposition et `tts-1-hd` → `tts-1` pour la narration
 - le profil FAL FR a ete retune pour rester plutot masculin / grave tout en reduisant les deformations trop aggressives de pitch / timbre
 
 ### 3. Images
@@ -262,6 +271,9 @@ Le service:
 - mixe cette ambience sous la narration quand il y a une voix off, ou l'attache seule sinon
 - applique un finishing plus TikTok-ready: re-encodage uniforme, cuts/fades legers selon le preset, mix voix/ambience plus propre
 - peut incruster les sous-titres directement dans la video finale quand `subtitleEnabled` est actif, avec wrapping en 2 lignes, marges de securite, preset visuel plus proche des captions CapCut et segmentation courte repartie sur la duree de narration de chaque scene
+- tailles de police des sous-titres calibrees pour matcher les captions TikTok: 52px de base (14 chars/ligne), outline 3.0 — chaque style visuel a ses overrides (ex: 44px pour `analog_horror`/`archive_vhs`, 46px pour `editorial`)
+- calcul de duree visible des sous-titres: `max(1.2, sceneDuration - 0.5)` — le gap de 0.5s (au lieu de 0.3s) evite le freeze video quand la duree du dernier beat depasse legerement la fin du clip
+- ajout d'un `tpad=stop_mode=clone` dans le pipeline de rendu video: evite les glitches de fin de clip quand la scene est plus courte que sa fenetre allouee
 - concatene le tout en MP4
 - stocke le rendu final dans Supabase Storage
 
@@ -301,6 +313,15 @@ Le wizard sait:
 - depuis `Video ready`, `Back` ouvre directement la revue de `Videos` plutot qu'un ecran `Assembly` peu utile quand la video finale existe deja
 - l'etape finale n'affiche plus un bloc dedie `Voir les scenes`; la consultation detaillee repasse par la navigation du wizard
 - basculer automatiquement vers la video finale quand l'assemblage est termine
+- le `viewMode` (actif vs. revue) se base maintenant sur `lastVisitedStep` et non sur `projectStep`, ce qui evite un mauvais affichage quand l'utilisateur retourne sur une etape precedente apres la finalisation
+- `lastVisitedStep` est maintenant applique au state React lors de l'hydratation initiale du video, pas seulement stocke en ref
+- les prompts image et video ne sont plus reinitialises a chaque mise a jour de l'objet video via polling; ils ne se rechargent que quand le nombre de scenes change (ref `promptInitKeyRef`)
+- les prompts image et video sont maintenant toujours editables, meme quand l'etape est en mode revue (`isReadOnly` force a `false` dans `ImagesStep` et `VideosStep`)
+- fix: en mode `audioMode = none`, le bouton "Continuer" de l'etape `Scenes` envoie maintenant une sauvegarde `PATCH /videos/:id/scenes` avec les scenes pendantes avant de passer a l'etape suivante — sans quoi les modifications de narration n'etaient pas persistees
+- l'etape `Scenes` a ete renommee `Script` (`VoicesStep` → `ScriptStep`, fichier et composant) pour refleter qu'elle s'applique aussi en mode sous-titres sans narration
+- `ScriptStep` est maintenant editable meme en mode revue (`isEditable` ne depend plus de `!isReviewMode`); avant, revenir sur l'etape depuis une etape avancee la rendait en lecture seule
+- `onResumeCurrentStep` dans `ScriptStep` sauvegarde maintenant les scenes (`PATCH /videos/:id/scenes`) avant de naviguer vers l'etape courante, evitant la perte des modifications en mode revue
+- `errorMessage` est maintenant remis a `null` explicitement quand une scene passe en etat `generating_image`, `generating_video` ou `done`, evitant que des erreurs obsoletes restent affichees
 
 Implementation:
 - `apps/web/hooks/useVideoPolling.ts`
@@ -384,6 +405,21 @@ Migrations correspondantes:
 - regeneration scene par scene plus poussee
 - statut `videos_ready`
 - stockage du toggle sous-titres
+- provider audio `kokoro` (local TTS OpenAI-compatible)
+- provider audio `piper` (local TTS piper-tts, voix FR masculine `fr_FR-tom-medium` + EN masculine `en_US-ryan-medium`, demarre avec `pnpm dev`)
+- langue `en` activee dans l'UI (plus de "Bientot")
+- mode `LOW_QUALITY` pour reduire les couts de dev/test
+- filtrage gore dans les prompts image (conformite TikTok)
+- regle de non-repetition inter-scenes renforcee dans le planner
+- sous-titres calibres TikTok: 52px, 14 chars/ligne, gap de fin 0.5s pour eviter le freeze
+- fix persistance scenes en mode sans narration avant de passer a l'etape Images
+- prompts image/video toujours editables (y compris en revue)
+- `errorMessage` remis a null lors des transitions de statut scene
+- `packages/kokoro` ajoute au monorepo (package vide, remplace par piper comme provider local principal)
+- `packages/piper` ajoute au monorepo: serveur FastAPI piper-tts avec voix FR + EN masculines
+- `VoicesStep` renomme `ScriptStep` (fichier + composant)
+- `ScriptStep` editable en mode revue + sauvegarde scenes sur "Revenir a l'etape en cours"
+- `FinalVideoStep` redesigne: layout side-by-side video / panneau actions sur desktop
 
 ---
 
@@ -428,7 +464,7 @@ Exemple:
 `subtitleEnabled` existe en UI, types et base, et l'assemblage peut maintenant incruster les sous-titres dans le rendu final avec une zone de securite horizontale, un hard-wrap des mots trop longs, un preset visuel plus "short-form captions" et un decoupage en petits segments cales sur la duree de narration. Le vrai sujet restant est plutot la qualite UX de bout en bout et la validation produit, pas l'absence de pipeline.
 
 ### 5. Quelques zones produit sont en transition
-- `en` est encore bloque cote UI
+- `en` est maintenant actif dans l'UI (langue selectionnable dans le setup)
 - certains composants/settings semblent avoir evolue plus vite que le contexte utilisateur ou certains textes
 - les pages legales publiques (`/terms`, `/privacy`, `/mentions`) ont maintenant une copie EN dediee, mais les metadata restent encore resolvees depuis la copie FR statique au build
 - la logique d'abonnement existe encore, mais n'est pas encore le parcours billing principal du studio

@@ -132,6 +132,12 @@ GLOBAL NARRATION RULES (CRITICAL):
   → the joke must be based on something real or relatable
   → not random absurdity without substance
 
+- NEVER use Roman numerals (I, II, III, IV, V, VI…) in the narration
+  → Always use Arabic numerals: 1, 2, 3, 4, 5…
+  → This applies to dates, rankings, centuries, and any other numeric reference
+  BAD: "au IIe siècle", "Henri IV", "chapitre III"
+  GOOD: "au 2e siècle", "Henri 4", "chapitre 3"
+
 BAD:
 "Rome devient faible"
 
@@ -462,6 +468,7 @@ async function planScenesWithAI(params: {
 	provider: TextGenerationProvider;
 	openaiApiKey?: string;
 	falApiKey?: string;
+	lowQuality?: boolean;
 }): Promise<ParsedPlanResponse | null> {
 	const {
 		prompt,
@@ -473,6 +480,7 @@ async function planScenesWithAI(params: {
 		provider,
 		openaiApiKey,
 		falApiKey,
+		lowQuality = false,
 	} = params;
 	const narrativeArc = usesNarrativeArcFromRules(visualStyle);
 
@@ -494,7 +502,7 @@ PLANNING RULES:
 - Give more time to the densest explanatory beat
 - Make the last scene land with a clear conclusion or payoff
 - Prefer fewer scenes for simple topics, more scenes for broad topics
-- Avoid structures where two adjacent scenes do the same job
+- Avoid structures where two scenes — adjacent or not — cover the same specific event, date, person, or fact. Each concrete anchor must appear exactly once across the full plan. If you use an event as a hook in scene 1, do not bring it back as a climax or payoff later
 - If the topic is explanatory, make sure the middle scenes each unlock a distinct mechanism or consequence
 - If the topic is atmospheric, make each scene shift the space, tension, or emotional temperature
 - ${getPlanningBiasInstructionFromRules(visualStyle)}
@@ -535,6 +543,7 @@ Topic: ${prompt}`;
 		openaiApiKey,
 		falApiKey,
 		temperature: 0.7,
+		lowQuality,
 	});
 	if (!raw) return null;
 
@@ -582,6 +591,7 @@ async function generateJsonText(params: {
 	openaiApiKey?: string;
 	falApiKey?: string;
 	temperature: number;
+	lowQuality?: boolean;
 }): Promise<string | null> {
 	const {
 		systemPrompt,
@@ -590,6 +600,7 @@ async function generateJsonText(params: {
 		openaiApiKey,
 		falApiKey,
 		temperature,
+		lowQuality = false,
 	} = params;
 
 	if (provider === "fal") {
@@ -618,7 +629,7 @@ async function generateJsonText(params: {
 
 	const openai = new OpenAI({ apiKey: openaiApiKey });
 	const response = await openai.chat.completions.create({
-		model: "gpt-4o",
+		model: lowQuality ? "gpt-4o-mini" : "gpt-4o",
 		temperature,
 		response_format: { type: "json_object" },
 		messages: [
@@ -644,6 +655,7 @@ interface DecomposePromptOptions {
 	openaiApiKey?: string;
 	falApiKey?: string;
 	fakeData?: string;
+	lowQuality?: boolean;
 }
 
 export async function decomposePrompt({
@@ -660,6 +672,7 @@ export async function decomposePrompt({
 	openaiApiKey,
 	falApiKey,
 	fakeData,
+	lowQuality = false,
 }: DecomposePromptOptions): Promise<DecomposeResult> {
 	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
 	const style = [
@@ -710,6 +723,7 @@ export async function decomposePrompt({
 		provider,
 		openaiApiKey,
 		falApiKey,
+		lowQuality,
 	});
 	const plannedScenes = normalizePlannedScenesFromRules(
 		aiPlan,
@@ -829,6 +843,7 @@ STEP 3 — IMAGE PROMPTS:
 - For historical topics, use historically grounded architecture, clothing, props, and geography tied to the subject
 - Avoid fantasy scale, anonymous desert ruins, pseudo-biblical robes, or imagery that could fit any random ancient civilization
 - Avoid generic stock-photo phrasing such as "person standing", "dramatic background", "cinematic atmosphere", or "epic composition" unless followed by concrete specifics
+- Never depict explicit blood, open wounds, gore, or direct acts of physical violence (stabbing, impaling, decapitation, severed limbs). Imply violent moments through reactions, expressions, aftermath, or symbolic framing instead
 - Freeze one decisive instant with a readable action or reaction
 - Use this image template: ${continuityPack.imageTemplate}
 - End EXACTLY with: "${style}"
@@ -871,6 +886,7 @@ Return JSON with ${resolvedSceneCount} scenes.`;
 		openaiApiKey,
 		falApiKey,
 		temperature: 0.9,
+		lowQuality,
 	});
 	if (!raw) return { scenes: [], userError: "No response" };
 
@@ -885,6 +901,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 			openaiApiKey,
 			falApiKey,
 			temperature: 0.3,
+			lowQuality,
 		});
 		parsed = tryParseJson<ParsedDecomposeResponse>(retryRaw);
 	}

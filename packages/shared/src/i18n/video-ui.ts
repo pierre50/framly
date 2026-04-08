@@ -64,6 +64,7 @@ export type VideoUiCopy = {
 			cancelGenerationError: string;
 			startAssemblyError: string;
 			retryAssemblyError: string;
+			saveScenesError: string;
 		};
 	};
 	stepper: { completed: string; current: string; upcoming: string };
@@ -181,6 +182,7 @@ export type VideoUiCopy = {
 		notice: string;
 		readyNotice: string;
 		resumeCurrentStep: string;
+		reassemble: string;
 		cancel: string;
 		continue: string;
 	};
@@ -206,6 +208,8 @@ export type VideoUiCopy = {
 		openVideo: string;
 	};
 	finalVideoStep: {
+		readyTitle: string;
+		readySubtitle: string;
 		newVideo: string;
 		share: string;
 		sharing: string;
@@ -222,7 +226,7 @@ export type VideoUiCopy = {
 };
 
 const fr: VideoUiCopy = {
-	steps: ["Prompt", "Scènes", "Images", "Vidéos", "Assemblage"],
+	steps: ["Prompt", "Script", "Images", "Vidéos", "Assemblage"],
 	page: {
 		newVideoTitle: "Nouvelle vidéo",
 		newVideoSubtitle:
@@ -280,6 +284,7 @@ const fr: VideoUiCopy = {
 			cancelGenerationError: "Impossible d'annuler la generation.",
 			startAssemblyError: "Impossible de lancer l'assemblage.",
 			retryAssemblyError: "Impossible de relancer l'assemblage.",
+			saveScenesError: "Impossible de sauvegarder les scènes.",
 		},
 	},
 	stepper: { completed: "Complété", current: "En cours", upcoming: "À venir" },
@@ -598,6 +603,7 @@ const fr: VideoUiCopy = {
 		notice: "Lance en un clic toutes les scènes encore sans vidéo.",
 		readyNotice: "Prévisualise les clips avant de lancer l'assemblage.",
 		resumeCurrentStep: "Revenir à l'étape en cours",
+		reassemble: "Ré-assembler la vidéo",
 		cancel: "Annuler",
 		continue: "Valider et continuer",
 	},
@@ -617,7 +623,7 @@ const fr: VideoUiCopy = {
 	},
 	assemblyStep: {
 		inProgress:
-			"L'assemblage est en cours. Le polling reste actif uniquement pendant cette phase.",
+			"L'assemblage est en cours.",
 		doneTitle: "Assemblage terminé",
 		doneDescription:
 			"La vidéo finale est prête, tu peux revenir dessus quand tu veux.",
@@ -630,6 +636,8 @@ const fr: VideoUiCopy = {
 		openVideo: "Voir la vidéo",
 	},
 	finalVideoStep: {
+		readyTitle: "Vidéo prête !",
+		readySubtitle: "Télécharge ou partage directement sur TikTok, Reels ou Shorts.",
 		newVideo: "Nouvelle vidéo",
 		share: "Partager",
 		sharing: "Partage...",
@@ -649,7 +657,7 @@ const fr: VideoUiCopy = {
 
 const en: VideoUiCopy = {
 	...fr,
-	steps: ["Prompt", "Scenes", "Images", "Videos", "Assembly"],
+	steps: ["Prompt", "Script", "Images", "Videos", "Assembly"],
 	page: {
 		newVideoTitle: "New video",
 		newVideoSubtitle:
@@ -705,6 +713,7 @@ const en: VideoUiCopy = {
 			cancelGenerationError: "Unable to cancel generation.",
 			startAssemblyError: "Unable to start assembly.",
 			retryAssemblyError: "Unable to retry assembly.",
+			saveScenesError: "Unable to save scenes.",
 		},
 	},
 	stepper: {
@@ -1021,6 +1030,7 @@ const en: VideoUiCopy = {
 		notice: "Generate every scene still missing a video in one click.",
 		readyNotice: "Preview the clips before launching assembly.",
 		resumeCurrentStep: "Return to the current step",
+		reassemble: "Re-assemble the video",
 		cancel: "Cancel",
 		continue: "Validate and continue",
 	},
@@ -1040,7 +1050,7 @@ const en: VideoUiCopy = {
 	},
 	assemblyStep: {
 		inProgress:
-			"Assembly is in progress. Polling stays active only during this phase.",
+			"Assembly is in progress.",
 		doneTitle: "Assembly complete",
 		doneDescription:
 			"The final video is ready. You can come back to it whenever you want.",
@@ -1053,6 +1063,8 @@ const en: VideoUiCopy = {
 		openVideo: "View video",
 	},
 	finalVideoStep: {
+		readyTitle: "Video ready!",
+		readySubtitle: "Download or share directly to TikTok, Reels, or Shorts.",
 		newVideo: "New video",
 		share: "Share",
 		sharing: "Sharing...",

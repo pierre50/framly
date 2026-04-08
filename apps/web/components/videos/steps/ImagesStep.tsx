@@ -70,7 +70,7 @@ export function ImagesStep({
 						videoId={videoId}
 						phase="image"
 						promptValue={imagePrompts[index] ?? scene.imagePrompt}
-						isReadOnly={isReviewMode}
+						isReadOnly={false}
 						disableGeneration={isGenerationBusy}
 						isGeneratingOverride={optimisticGeneratingIndexes.has(index)}
 						onPromptChange={(value) => onImagePromptChange(index, value)}

@@ -1,0 +1,11 @@
+{
+	"name": "@framly/piper",
+	"version": "1.0.0",
+	"private": true,
+	"scripts": {
+		"dev": "bash scripts/dev.sh",
+		"bootstrap": "bash scripts/setup.sh",
+		"start": "bash scripts/start.sh",
+		"stop": "bash scripts/stop.sh"
+	}
+}

@@ -110,6 +110,7 @@ export async function generateAndStoreNarrationAudio(
 		context?.tone,
 		fastify.config.AUDIO_PROVIDER as AudioGenerationProvider,
 		context?.language ?? "fr",
+		fastify.config.LOW_QUALITY === "true",
 	);
 	audioDurationSeconds = await measureAudioDuration(currentAudioBuffer);
 	narrationFitStatus = getNarrationFitStatus(

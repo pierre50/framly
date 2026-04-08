@@ -24,7 +24,7 @@ import { AssemblyStep } from "@/components/videos/steps/AssemblyStep";
 import { FinalVideoStep } from "@/components/videos/steps/FinalVideoStep";
 import { ImagesStep } from "@/components/videos/steps/ImagesStep";
 import { VideosStep } from "@/components/videos/steps/VideosStep";
-import { VoicesStep } from "@/components/videos/steps/VoicesStep";
+import { ScriptStep } from "@/components/videos/steps/ScriptStep";
 import {
 	VideoSetupForm,
 	type VideoSetupValues,
@@ -129,9 +129,9 @@ function getUnlockedStep(
 
 function getViewMode(
 	viewedStep: VideoStep,
-	projectStep: Exclude<VideoStep, 0>,
+	lastVisitedStep: Exclude<VideoStep, 0>,
 ): WizardViewMode {
-	return viewedStep < projectStep ? "review" : "active";
+	return viewedStep < lastVisitedStep ? "review" : "active";
 }
 
 function getPreviousViewedStep(params: {
@@ -313,8 +313,12 @@ export default function VideoPage({
 		}
 	}, [video]);
 
+	const promptInitKeyRef = useRef<string | null>(null);
 	useEffect(() => {
 		if (!video) return;
+		const key = `${video.id}_${video.scenes.length}`;
+		if (promptInitKeyRef.current === key) return;
+		promptInitKeyRef.current = key;
 		setImagePrompts(video.scenes.map((scene) => scene.imagePrompt));
 		setVideoPrompts(video.scenes.map((scene) => scene.videoPrompt));
 	}, [video]);
@@ -682,6 +686,20 @@ export default function VideoPage({
 		triggerPoll();
 	}
 
+	async function handleStep1Continue() {
+		if (!hasNarration && pendingScenes) {
+			try {
+				await apiClient.patch(`/videos/${id}/scenes`, {
+					scenes: pendingScenes,
+				});
+			} catch {
+				toast.error(copy.page.toasts.saveScenesError);
+				return;
+			}
+		}
+		setDisplayStep(2);
+	}
+
 	function handleBack() {
 		setDisplayStep((currentStep) => {
 			return getPreviousViewedStep({
@@ -714,10 +732,7 @@ export default function VideoPage({
 	const projectStep = video
 		? getUnlockedStep(video, hasNarration, isPendingScenesStepReady)
 		: 1;
-	const viewMode = getViewMode(
-		displayStep,
-		projectStep as Exclude<VideoStep, 0>,
-	);
+	const viewMode = getViewMode(displayStep, lastVisitedStep);
 	const isReviewMode = viewMode === "review";
 
 	useEffect(() => {
@@ -732,6 +747,7 @@ export default function VideoPage({
 		hydratedStepVideoIdRef.current = video.id;
 		persistedLastVisitedStepRef.current = video.lastVisitedStep;
 		skipNextStepPersistRef.current = true;
+		setLastVisitedStep(video.lastVisitedStep);
 		setDisplayStep(
 			Math.min(video.lastVisitedStep, projectStep) as Exclude<VideoStep, 0>,
 		);
@@ -923,7 +939,7 @@ export default function VideoPage({
 						visualStyle: normalizeVideoVisualStyle(video.visualStyle),
 						tone: video.tone || getDefaultToneForVisualStyle(video.visualStyle),
 						audioMode: video.audioMode || "narration",
-						subtitleEnabled: video.subtitleEnabled ?? false,
+						subtitleEnabled: video.subtitleEnabled ?? true,
 						ambienceTrackId: video.ambienceTrackId ?? null,
 					}}
 					title={copy.page.editBriefTitle}
@@ -950,11 +966,11 @@ export default function VideoPage({
 			break;
 		case 1:
 			body = (
-				<VoicesStep
+				<ScriptStep
 					scenes={editableScenes}
 					hasNarration={hasNarration}
 					generatingIds={audioGeneratingIds}
-					isEditable={video.status === "pending" && !isReviewMode}
+					isEditable={video.status === "pending"}
 					isReviewMode={isReviewMode}
 					isGeneratingAllAudio={isGeneratingAllAudio}
 					isCancellingGeneration={isCancellingGeneration}
@@ -962,14 +978,23 @@ export default function VideoPage({
 					missingAudioCount={effectiveMissingPendingAudioCount}
 					isStepReady={isPendingScenesStepReady}
 					onBack={handleBack}
-					onContinue={() => setDisplayStep(2)}
+					onContinue={handleStep1Continue}
 					onCancelGeneration={
 						!isReviewMode && hasQueuedAudioGeneration
 							? handleCancelQueuedGeneration
 							: undefined
 					}
 					onGenerateAllAudio={handleGenerateAllAudio}
-					onResumeCurrentStep={() => setDisplayStep(projectStep)}
+					onResumeCurrentStep={async () => {
+						if (pendingScenes) {
+							try {
+								await apiClient.patch(`/videos/${id}/scenes`, { scenes: pendingScenes });
+							} catch {
+								toast.error(copy.page.toasts.saveScenesError);
+							}
+						}
+						setDisplayStep(projectStep);
+					}}
 					onChangeScene={updatePendingScene}
 					onGenerateAudio={handleGenerateAudio}
 				/>
@@ -1039,6 +1064,17 @@ export default function VideoPage({
 					}
 					onGenerateMissingVideos={handleGenerateMissingVideos}
 					onResumeCurrentStep={() => setDisplayStep(projectStep)}
+					onReassemble={
+						isReviewMode &&
+						Boolean(video.finalVideoUrl) &&
+						video.status !== "done" &&
+						video.status !== "assembling"
+							? async () => {
+									setDisplayStep(4);
+									await handleAssemble();
+								}
+							: undefined
+					}
 					onVideoPromptChange={handleVideoPromptChange}
 					onRegenerationStart={handleRegenerationStart}
 					onRegenerationEnd={handleRegenerationEnd}

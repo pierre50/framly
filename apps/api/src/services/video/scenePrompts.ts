@@ -148,12 +148,28 @@ const META_PROMPT_CLAUSE_PATTERNS = [
 ];
 
 const BANNED_IMAGE_PROMPT_PATTERNS = [
-	/\bvoici l['’]idee cle\b/i,
+	/\bvoici l[‘’]idee cle\b/i,
 	/\bcette etape developpe\b/i,
 	/\bau final\b/i,
 	/\bthe project consists of\b/i,
 	/\ble projet consiste\b/i,
 	/\bla premiere scene\b/i,
+];
+
+// TikTok content safety: block explicit blood/gore/direct violence in image prompts
+// Implied or offscreen violence (reactions, aftermath, expressions) is allowed
+const GORE_IMAGE_PROMPT_PATTERNS = [
+	/\bblood(y|soaked|splatter|pool|stained|ied|ing)\b/i,
+	/\bblood(?:y)? (?:wound|face|hands|ground|floor|chest)\b/i,
+	/\bsevered\b/i,
+	/\bimpaled?\b/i,
+	/\bgore\b/i,
+	/\beviscerat/i,
+	/\bdecapitat/i,
+	/\bopen wound/i,
+	/\bknife (?:through|buried in|into|in(?:to)? (?:his|her|the)) (?:chest|heart|body|stomach|back)\b/i,
+	/\bsword (?:through|buried in|into|in(?:to)? (?:his|her|the)) (?:chest|heart|body|stomach|back)\b/i,
+	/\bstabbed (?:through|in(?: the)?)\b/i,
 ];
 
 const CONSTRUCTION_CONFLICT_PATTERNS = [
@@ -379,9 +395,11 @@ function filterPromptClauses(clauses: string[]): string[] {
 	return clauses.filter((clause) => {
 		if (!clause) return false;
 		if (isMetaPromptClause(clause)) return false;
-		return !BANNED_IMAGE_PROMPT_PATTERNS.some((pattern) =>
-			pattern.test(clause),
-		);
+		if (BANNED_IMAGE_PROMPT_PATTERNS.some((pattern) => pattern.test(clause)))
+			return false;
+		if (GORE_IMAGE_PROMPT_PATTERNS.some((pattern) => pattern.test(clause)))
+			return false;
+		return true;
 	});
 }
 

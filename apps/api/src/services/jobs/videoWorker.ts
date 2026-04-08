@@ -356,7 +356,7 @@ async function runImagePhase(
 			return;
 		}
 
-		scenes[i] = { ...scene, status: "generating_image" };
+		scenes[i] = { ...scene, status: "generating_image", errorMessage: null };
 		await updateSceneInDb(fastify, videoId, scenes);
 
 		try {
@@ -377,7 +377,7 @@ async function runImagePhase(
 					)
 				: imageAsset.url;
 			if (!imageUrl) throw new Error("Aucune image générée");
-			scenes[i] = { ...scene, imageUrl, status: "pending" };
+			scenes[i] = { ...scene, imageUrl, status: "pending", errorMessage: null };
 			fastify.log.info(`🖼  Scene ${scene.id} image ready`);
 		} catch (err) {
 			fastify.log.error(err, `Scene ${scene.id} image generation failed`);
@@ -428,7 +428,7 @@ async function runVideoPhase(
 			if (!scene.imageUrl) continue;
 			if (!targetedSceneIdSet && scene.status === "done" && scene.videoUrl)
 				continue;
-			scenes[i] = { ...scene, status: "generating_video" };
+			scenes[i] = { ...scene, status: "generating_video", errorMessage: null };
 			await updateSceneInDb(fastify, videoId, scenes);
 
 			const videoAsset = await generateVideo({
@@ -449,7 +449,7 @@ async function runVideoPhase(
 					)
 				: videoAsset.url;
 			if (!videoUrl) throw new Error("Aucune vidéo générée");
-			scenes[i] = { ...scene, videoUrl, status: "done" };
+			scenes[i] = { ...scene, videoUrl, status: "done", errorMessage: null };
 			await updateSceneInDb(fastify, videoId, scenes);
 		}
 
@@ -471,7 +471,7 @@ async function runVideoPhase(
 		}
 
 		try {
-			scenes[i] = { ...scene, status: "generating_video" };
+			scenes[i] = { ...scene, status: "generating_video", errorMessage: null };
 			await updateSceneInDb(fastify, videoId, scenes);
 
 			const videoAsset = await generateVideo({
@@ -492,7 +492,7 @@ async function runVideoPhase(
 					)
 				: videoAsset.url;
 			if (!videoUrl) throw new Error("Aucune vidéo générée");
-			scenes[i] = { ...scene, videoUrl, status: "done" };
+			scenes[i] = { ...scene, videoUrl, status: "done", errorMessage: null };
 			await updateSceneInDb(fastify, videoId, scenes);
 
 			fastify.log.info(`🎥 Scene ${scene.id} video ready`);

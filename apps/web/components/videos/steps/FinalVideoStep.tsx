@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import type { Video } from "@framly/shared";
 import { getVideoUiCopy } from "@framly/shared";
 import {
@@ -12,6 +11,7 @@ import {
 	Share2,
 	XCircle,
 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
@@ -48,7 +48,10 @@ export function FinalVideoStep({
 		setShareState("idle");
 
 		try {
-			if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+			if (
+				typeof navigator !== "undefined" &&
+				typeof navigator.share === "function"
+			) {
 				await navigator.share({
 					title: copy.finalVideoStep.shareTitle,
 					text: copy.finalVideoStep.shareDescription,
@@ -69,10 +72,7 @@ export function FinalVideoStep({
 
 			setShareState("error");
 		} catch (error) {
-			if (
-				error instanceof DOMException &&
-				error.name === "AbortError"
-			) {
+			if (error instanceof DOMException && error.name === "AbortError") {
 				return;
 			}
 
@@ -85,58 +85,70 @@ export function FinalVideoStep({
 	return (
 		<>
 			{video.finalVideoUrl ? (
-				<div className="flex flex-col gap-3">
+				<div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-6">
 					<video
 						src={video.finalVideoUrl}
 						controls
 						autoPlay
 						loop
-						className="w-full rounded-2xl border shadow-sm"
+						className="h-135 w-76 object-cover rounded-2xl border shadow-sm mx-auto md:mx-0 shrink-0"
 					>
 						<track kind="captions" />
 					</video>
-					<div className="flex flex-wrap gap-2">
-						<Button
-							variant="outline"
-							leftIcon={Plus}
-							onClick={onNewVideo}
-							className="flex-1 min-w-[12rem]"
-						>
-							{copy.finalVideoStep.newVideo}
-						</Button>
-						<Button
-							variant="secondary"
-							leftIcon={shareState === "copied" ? Check : Share2}
-							onClick={handleShare}
-							disabled={isSharing}
-							className="flex-1 min-w-[12rem]"
-						>
-							{isSharing
-								? copy.finalVideoStep.sharing
-								: copy.finalVideoStep.share}
-						</Button>
-						<a
-							href={video.finalVideoUrl}
-							download
-							target="_blank"
-							rel="noreferrer"
-							className="flex-1 min-w-[10rem]"
-						>
-							<Button leftIcon={Download} className="w-full">
-								{copy.finalVideoStep.download}
+					<div className="flex flex-col gap-4 md:flex-1">
+						<div>
+							<Typography variant="h3">{copy.finalVideoStep.readyTitle}</Typography>
+							<Typography color="muted" variant="sm" className="mt-1">
+								{copy.finalVideoStep.readySubtitle}
+							</Typography>
+						</div>
+						<div className="rounded-xl border bg-muted/30 p-3">
+							<Typography variant="sm" color="muted" className="line-clamp-4 leading-relaxed">
+								{video.prompt}
+							</Typography>
+						</div>
+						<div className="flex flex-col gap-2">
+							<a
+								href={video.finalVideoUrl}
+								download
+								target="_blank"
+								rel="noreferrer"
+							>
+								<Button leftIcon={Download} className="w-full">
+									{copy.finalVideoStep.download}
+								</Button>
+							</a>
+							<Button
+								variant="secondary"
+								leftIcon={shareState === "copied" ? Check : Share2}
+								onClick={handleShare}
+								disabled={isSharing}
+								className="w-full"
+							>
+								{isSharing
+									? copy.finalVideoStep.sharing
+									: copy.finalVideoStep.share}
 							</Button>
-						</a>
+							<Button
+								variant="ghost"
+								leftIcon={Plus}
+								onClick={onNewVideo}
+								className="w-full"
+							>
+								{copy.finalVideoStep.newVideo}
+							</Button>
+						</div>
+						{shareState === "copied" ? (
+							<Typography color="muted" variant="sm">
+								{copy.finalVideoStep.shareCopied}
+							</Typography>
+						) : null}
+						{shareState === "error" ? (
+							<Typography color="muted" variant="sm">
+								{copy.finalVideoStep.shareUnavailable}
+							</Typography>
+						) : null}
 					</div>
-					{shareState === "copied" ? (
-						<Typography color="muted" variant="sm">
-							{copy.finalVideoStep.shareCopied}
-						</Typography>
-					) : null}
-					{shareState === "error" ? (
-						<Typography color="muted" variant="sm">
-							{copy.finalVideoStep.shareUnavailable}
-						</Typography>
-					) : null}
 				</div>
 			) : (
 				<div className="flex flex-col items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-8 text-center">

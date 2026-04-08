@@ -25,6 +25,7 @@ interface VideosStepProps {
 	onCancelGeneration?: () => void;
 	onGenerateMissingVideos: () => void;
 	onResumeCurrentStep: () => void;
+	onReassemble?: () => void;
 	onVideoPromptChange: (index: number, value: string) => void;
 	onRegenerationStart: () => void;
 	onRegenerationEnd: () => void;
@@ -47,6 +48,7 @@ export function VideosStep({
 	onCancelGeneration,
 	onGenerateMissingVideos,
 	onResumeCurrentStep,
+	onReassemble,
 	onVideoPromptChange,
 	onRegenerationStart,
 	onRegenerationEnd,
@@ -66,7 +68,7 @@ export function VideosStep({
 						videoId={videoId}
 						phase="video"
 						promptValue={videoPrompts[index] ?? scene.videoPrompt}
-						isReadOnly={isReviewMode}
+						isReadOnly={false}
 						disableGeneration={isGenerationBusy}
 						isGeneratingOverride={optimisticGeneratingIndexes.has(index)}
 						onPromptChange={(value) => onVideoPromptChange(index, value)}
@@ -107,9 +109,15 @@ export function VideosStep({
 				onBack={onBack}
 				actions={
 					isReviewMode ? (
-						<Button onClick={onResumeCurrentStep}>
-							{copy.videosStep.resumeCurrentStep}
-						</Button>
+						onReassemble ? (
+							<Button onClick={onReassemble}>
+								{copy.videosStep.reassemble}
+							</Button>
+						) : (
+							<Button onClick={onResumeCurrentStep}>
+								{copy.videosStep.resumeCurrentStep}
+							</Button>
+						)
 					) : onCancelGeneration ? (
 						<Button
 							variant="destructiveGlass"

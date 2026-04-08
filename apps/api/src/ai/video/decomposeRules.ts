@@ -99,13 +99,19 @@ GLOBAL NARRATION RULES (CRITICAL):
 - Each scene must teach OR show something tangible
 
 - Prefer precise, visual facts over summary language:
-  "frontières trop longues, légions dispersées, impôts lourds, Odoacre dépose Romulus Augustule"
+  "trésorerie épuisée en 8 mois, fondateur rachète ses parts, 40 employés licenciés le même jour"
   instead of
-  "l'empire décline", "la décadence s'installe"
+  "tout s'effondre", "la situation devient critique"
 
 - Even in humor:
   → the joke must be based on something real or relatable
   → not random absurdity without substance
+
+- NEVER use Roman numerals (I, II, III, IV, V, VI…) in the narration
+  → Always use Arabic numerals: 1, 2, 3, 4, 5…
+  → This applies to dates, rankings, centuries, and any other numeric reference
+  BAD: "au IIe siècle", "Henri IV", "chapitre III"
+  GOOD: "au 2e siècle", "Henri 4", "chapitre 3"
 
 BAD:
 "Rome devient faible"
@@ -122,6 +128,7 @@ SCENE CONTINUITY RULES (CRITICAL):
 - Each next scene must add a NEW beat:
   cause, proof, escalation, contrast, consequence, or payoff
 - Do not restate the same idea with different wording
+- Never use the same specific event, date, person, fact, or mechanism in more than one scene — even across different framings (hook vs. climax, cause vs. consequence). Each concrete anchor must appear exactly once across the full script
 - The final scene must resolve, reframe, or land with a memorable takeaway
 - Build visible progression across scenes:
   tighter stakes, clearer mechanism, stronger evidence, or more intense atmosphere

@@ -206,6 +206,7 @@ export class VideoService {
 			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
 			falApiKey: this.fastify.config.FAL_KEY,
 			fakeData: this.fastify.config.FAKE_DATA,
+			lowQuality: this.fastify.config.LOW_QUALITY === "true",
 		});
 		if (result.userError) throw new Error(result.userError);
 		return result.scenes;

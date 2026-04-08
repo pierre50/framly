@@ -3,9 +3,13 @@ import type { VideoLanguage, VideoTone } from "@framly/shared";
 import OpenAI from "openai";
 import type { SpeechCreateParams } from "openai/resources/audio/speech";
 
-export type AudioGenerationProvider = "fal" | "openai";
+export type AudioGenerationProvider = "fal" | "openai" | "kokoro" | "piper";
 
 const FAL_TTS_MODEL = "fal-ai/minimax/speech-2.8-hd";
+const KOKORO_BASE_URL = "http://localhost:8880/v1";
+const KOKORO_MODEL = "kokoro";
+const PIPER_BASE_URL = "http://localhost:8881/v1";
+const PIPER_MODEL = "piper";
 
 interface FalAudioFile {
 	url?: string;
@@ -95,24 +99,24 @@ const FAL_DEFAULT_VOICE_PROFILE: Record<VideoTone, FalVoiceProfile> = {
 	},
 };
 
-/**
- * Génère l'audio de narration d'une scène via OpenAI TTS.
- * Retourne un Buffer MP3 prêt à être uploadé.
- *
- * La voix est choisie selon le ton, mais on garde une base sobre et masculine
- * pour éviter un rendu trop "cartoon" sur les formats narrator / host.
- * Le rythme vient surtout des pauses et d'une vitesse légèrement contrôlée,
- * pas d'un boost excessif qui rend le TTS artificiel.
- */
 export async function generateNarrationAudio(
 	narration: string,
 	apiKey: string,
 	tone?: VideoTone,
 	provider: AudioGenerationProvider = "openai",
 	language: VideoLanguage = "fr",
+	lowQuality = false,
 ): Promise<Buffer> {
 	if (provider === "fal") {
 		return generateFalNarrationAudio(narration, apiKey, tone, language);
+	}
+
+	if (provider === "kokoro") {
+		return generateKokoroNarrationAudio(narration, tone, language);
+	}
+
+	if (provider === "piper") {
+		return generatePiperNarrationAudio(narration, tone, language);
 	}
 
 	if (provider !== "openai") {
@@ -123,11 +127,10 @@ export async function generateNarrationAudio(
 
 	const voice = (tone && TONE_VOICE[tone]) ?? DEFAULT_VOICE;
 	const speed = tone ? TONE_SPEED[tone] : 1.1;
-
 	const formatted = formatForTTS(narration);
 
 	const response = await openai.audio.speech.create({
-		model: "tts-1-hd",
+		model: lowQuality ? "tts-1" : "tts-1-hd",
 		voice,
 		input: formatted,
 		response_format: "mp3",
@@ -151,6 +154,7 @@ async function generateFalNarrationAudio(
 		language === "fr"
 			? FAL_FRENCH_VOICE_PROFILE[resolvedTone]
 			: FAL_DEFAULT_VOICE_PROFILE[resolvedTone];
+
 	const result = await fal.subscribe(FAL_TTS_MODEL, {
 		input: {
 			prompt: formatted,
@@ -172,11 +176,13 @@ async function generateFalNarrationAudio(
 
 	const output = result.data as FalTTSResponse;
 	const audioUrl = output.audio?.url;
+
 	if (!audioUrl) {
 		throw new Error("No audio URL returned by FAL");
 	}
 
 	const response = await fetch(audioUrl);
+
 	if (!response.ok) {
 		throw new Error(`Failed to fetch FAL audio: ${response.status}`);
 	}
@@ -184,22 +190,87 @@ async function generateFalNarrationAudio(
 	return Buffer.from(await response.arrayBuffer());
 }
 
-/**
- * Formate la narration pour que le TTS respecte le rythme staccato
- * des voix off virales. Les pauses font le travail rythmique —
- * pas la vitesse seule.
- */
+async function generateKokoroNarrationAudio(
+	narration: string,
+	tone?: VideoTone,
+	language: VideoLanguage = "fr",
+): Promise<Buffer> {
+	const kokoro = new OpenAI({
+		apiKey: "not-needed",
+		baseURL: KOKORO_BASE_URL,
+	});
+
+	const formatted = formatForTTS(narration);
+	const speed = tone ? TONE_SPEED[tone] : 1;
+	const voice = mapKokoroVoice(language, tone);
+
+	try {
+		const response = await kokoro.audio.speech.create({
+			model: KOKORO_MODEL,
+			voice,
+			input: formatted,
+			response_format: "mp3",
+			speed: speed,
+		});
+
+		return Buffer.from(await response.arrayBuffer());
+	} catch (error) {
+		throw new Error(
+			`Kokoro local indisponible sur ${KOKORO_BASE_URL}. Vérifiez que le conteneur tourne. Cause: ${
+				error instanceof Error ? error.message : String(error)
+			}`,
+		);
+	}
+}
+
+async function generatePiperNarrationAudio(
+	narration: string,
+	tone?: VideoTone,
+	language: VideoLanguage = "fr",
+): Promise<Buffer> {
+	const piper = new OpenAI({
+		apiKey: "not-needed",
+		baseURL: PIPER_BASE_URL,
+	});
+
+	const formatted = formatForTTS(narration);
+	const voice = mapPiperVoice(language);
+
+	try {
+		const response = await piper.audio.speech.create({
+			model: PIPER_MODEL,
+			voice,
+			input: formatted,
+			response_format: "mp3",
+			speed: tone ? TONE_SPEED[tone] : 1,
+		});
+
+		return Buffer.from(await response.arrayBuffer());
+	} catch (error) {
+		throw new Error(
+			`Piper local indisponible sur ${PIPER_BASE_URL}. Vérifiez que le serveur tourne. Cause: ${
+				error instanceof Error ? error.message : String(error)
+			}`,
+		);
+	}
+}
+
+function mapPiperVoice(language: VideoLanguage): string {
+	switch (language) {
+		case "fr":
+			return "fr_FR-tom-medium";
+		case "en":
+		default:
+			return "en_US-ryan-medium";
+	}
+}
+
 function formatForTTS(narration: string): string {
-	return (
-		narration
-			// Pause après chaque phrase
-			.replace(/\.\s+/g, ".\n")
-			// Pause après les hooks caractéristiques du format "what if"
-			.replace(/(Résultat|Spoiler|Bilan|Verdict|Conclusion)\s*[?:]/gi, "$1 ?\n")
-			// Pause après les points d'exclamation en milieu de narration
-			.replace(/!\s+/g, "!\n")
-			.trim()
-	);
+	return narration
+		.replace(/\.\s+/g, ".\n")
+		.replace(/(Résultat|Spoiler|Bilan|Verdict|Conclusion)\s*[?:]/gi, "$1 ?\n")
+		.replace(/!\s+/g, "!\n")
+		.trim();
 }
 
 function formatForFalTTS(narration: string): string {
@@ -209,13 +280,9 @@ function formatForFalTTS(narration: string): string {
 		.trim();
 }
 
-function mapFalEmotion(tone?: VideoTone):
-	| "happy"
-	| "sad"
-	| "angry"
-	| "fearful"
-	| "surprised"
-	| "neutral" {
+function mapFalEmotion(
+	tone?: VideoTone,
+): "happy" | "sad" | "angry" | "fearful" | "surprised" | "neutral" {
 	switch (tone) {
 		case "humor":
 			return "happy";
@@ -235,5 +302,15 @@ function mapFalLanguageBoost(language: VideoLanguage): FalLanguageBoost {
 			return "English";
 		default:
 			return "auto";
+	}
+}
+
+function mapKokoroVoice(language: VideoLanguage, _tone?: VideoTone): string {
+	switch (language) {
+		case "fr":
+			return "ff_siwis";
+		case "en":
+		default:
+			return "am_onyx";
 	}
 }
