@@ -758,6 +758,78 @@ ATMOSPHERE -> SPATIAL DETAIL -> EMOTIONAL SHIFT`;
 - Stay grounded in concrete sensory detail
 - For atmospheric presets, prefer visual precision and emotional coherence over explanation`
 			: "";
+	const styleTighteningRules = (() => {
+		switch (normalizedVisualStyle) {
+			case "science":
+				return `If the preset is science:
+- Every scene must unlock a visible mechanism, symptom, reaction, or consequence
+- Avoid vague "the body reacts" or "science explains" phrasing
+- Prefer concrete verbs, material changes, or body-state shifts over wonder language`;
+			case "documentary":
+				return `If the preset is documentary:
+- The hook should start from a visible real-world oddity, gesture, tool, material, place, or proof
+- Do not romanticize the subject too early
+- Avoid lines about passion, beauty, craftsmanship, calm, or meaning unless they are earned by a concrete process beat
+- Prefer tactile verbs and visible actions over admiration`;
+			case "what_if":
+				return `If the preset is what_if:
+- Scene 1 must expose the changed premise immediately
+- Each next scene should show one new visible consequence of that divergence
+- Do not hide the alternate reality behind slow explanation`;
+			case "mashup":
+				return `If the preset is mashup:
+- Scene 1 must make the crossover readable in one glance
+- Keep one dominant collision of worlds, eras, or symbols per scene
+- Avoid stacking multiple mashup ideas in the same beat`;
+			case "absurd":
+				return `If the preset is absurd:
+- Keep the joke compact and visually legible
+- Use one absurd contradiction or reaction per scene
+- Avoid random nonsense and long setup lines`;
+			case "dreamcore":
+				return `If the preset is dreamcore:
+- Favor empty or near-empty spaces, soft nostalgia, and emotionally strange stillness
+- Avoid turning the mood into explicit horror
+- Keep the narration light and image-first`;
+			case "liminal":
+				return `If the preset is liminal:
+- Favor transitional architecture, silence, and familiarity gone slightly wrong
+- Avoid loud reveals or busy scene descriptions
+- Keep the wording sparse, precise, and eerie`;
+			case "weirdcore":
+				return `If the preset is weirdcore:
+- Use one coherent broken-logic detail per scene
+- Keep the weirdness readable, not muddy
+- Favor odd signs, rules, or childlike wrongness over generic chaos`;
+			case "analog_horror":
+				return `If the preset is analog_horror:
+- Treat each scene like degraded evidence
+- Reveal one new anomaly, clue, or implied threat at a time
+- Avoid gore-forward writing or glossy cinematic beauty`;
+			case "archive_vhs":
+				return `If the preset is archive_vhs:
+- Treat the video like recovered footage or a dated recording
+- Keep the documentary credibility strong
+- Favor clue, record, timestamp, or broadcast logic over pure atmosphere`;
+			case "ps2":
+				return `If the preset is ps2:
+- Make the world feel like a forgotten playable level
+- Favor low-poly emptiness, fog, and simple memorable landmarks
+- Avoid ultra-realistic or modern-polish language`;
+			case "disposable_film":
+				return `If the preset is disposable_film:
+- Keep the feeling candid, flash-lit, imperfect, and lived-in
+- Favor real moments over polished compositions
+- Avoid luxury-ad language or over-controlled staging`;
+			case "editorial":
+				return `If the preset is editorial:
+- Keep every scene intentionally styled and composed
+- Favor silhouette, light, fabric, texture, attitude, or gesture as the dominant beat
+- Avoid generic documentary phrasing and stock-photo wording`;
+			default:
+				return "";
+		}
+	})();
 
 	const systemPrompt = `You are a French short-form video scriptwriter and director specialized in viral TikTok/Reels content.
 
@@ -815,6 +887,7 @@ NARRATION LENGTH:
 - 10s ≈ 45–60 words
 
 ${toneSpecificNarrationRules}
+${styleTighteningRules}
 
 ---
 
@@ -968,9 +1041,14 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 			),
 			videoPrompt: resolveVideoPrompt(
 				{
+					narration,
+					imagePrompt: selectedImagePrompt,
 					videoPrompt: selectedVideoPrompt,
 				},
-				{ visualStyle: normalizedVisualStyle },
+				{
+					visualStyle: normalizedVisualStyle,
+					sourcePrompt: `${prompt}. ${sceneContinuityContext}`,
+				},
 			),
 			duration,
 		};

@@ -788,6 +788,25 @@ export function buildPromptContinuityPack(
 	visualStyle: CanonicalVisualStyle,
 ): PromptContinuityPack {
 	switch (visualStyle) {
+		case "none":
+			return {
+				continuityFocus:
+					"Keep the user's topic legible and progressively stronger scene by scene without drifting into a niche aesthetic they did not request.",
+				requiredElements: [
+					"one concrete visible beat per scene",
+					"clear hook, development, and landing",
+					"direct non-generic spoken wording",
+				],
+				forbiddenElements: [
+					"poetic filler",
+					"style contamination from unrelated presets",
+					"repeating the same idea with different wording",
+				],
+				imageTemplate:
+					"camera angle + dominant real subject + visible action or proof + environment detail + 2 concrete clues + grounded mood",
+				videoTemplate:
+					"one readable move that reveals the next concrete beat cleanly",
+			};
 		case "construction":
 		case "before_after":
 		case "restoration":
@@ -816,6 +835,101 @@ export function buildPromptContinuityPack(
 				videoTemplate:
 					"one documentary-feeling move revealing the next concrete historical mechanism or consequence",
 			};
+		case "documentary":
+			return {
+				continuityFocus:
+					"Keep the same real-world process, environment, and tangible proof progressing coherently across scenes.",
+				requiredElements: [
+					"one concrete real-world proof, tool, material, gesture, or environment clue per scene",
+					"clear process progression from observation to payoff",
+					"spoken wording that sounds natural, direct, and non-literary",
+				],
+				forbiddenElements: [
+					"poetic filler or vague admiration",
+					"generic craft-speak without a visible action",
+					"historical or fantasy clauses unless the topic is explicitly historical",
+				],
+				imageTemplate:
+					"camera angle + visible real-world gesture or proof + tools/materials/environment detail + 2 concrete tactile clues + grounded atmosphere",
+				videoTemplate:
+					"one observational move revealing the next real process beat, proof, or satisfying tactile action",
+			};
+		case "science":
+			return {
+				continuityFocus:
+					"Keep the same mechanism unfolding clearly from symptom or hook to visible explanation and consequence.",
+				requiredElements: [
+					"one concrete mechanism, symptom, or reaction per scene",
+					"clear cause-and-effect progression",
+					"plain-language educational wording without literary filler",
+				],
+				forbiddenElements: [
+					"vague wonder language without mechanism",
+					"generic health inspiration",
+					"abstract summary with no visible proof",
+				],
+				imageTemplate:
+					"camera angle + visible mechanism or symptom + body/object/environment support + 2 concrete explanatory clues + clean educational atmosphere",
+				videoTemplate:
+					"one clear explanatory move revealing the next visible cause, reaction, or mechanism",
+			};
+		case "what_if":
+			return {
+				continuityFocus:
+					"Keep one alternate-world divergence obvious from the opening and escalate its visible consequences without muddying the premise.",
+				requiredElements: [
+					"changed premise readable immediately",
+					"one new visible consequence per scene",
+					"high-contrast mobile readability",
+				],
+				forbiddenElements: [
+					"generic apocalypse language without a clear divergence",
+					"multiple alternate premises at once",
+					"soft openings that hide the hook",
+				],
+				imageTemplate:
+					"camera angle + immediate divergence from normal reality + visible consequence + environmental proof + strong contrast + viral readability",
+				videoTemplate:
+					"one hook-first move exposing the altered reality or its next consequence instantly",
+			};
+		case "mashup":
+			return {
+				continuityFocus:
+					"Keep the same impossible crossover readable and coherent while each scene escalates the collision with one new strong contrast.",
+				requiredElements: [
+					"two worlds, eras, or symbol sets visible in the same frame logic",
+					"one dominant impossible contrast per scene",
+					"fast thumbnail readability",
+				],
+				forbiddenElements: [
+					"random surreal clutter",
+					"too many crossover ideas at once",
+					"collisions that need explanation to be understood",
+				],
+				imageTemplate:
+					"camera angle + world A element + world B element + one impossible shared action or setting + readable contrast + premium clarity",
+				videoTemplate:
+					"one sharp reveal move escalating the crossover with a single readable impossible beat",
+			};
+		case "absurd":
+			return {
+				continuityFocus:
+					"Keep one absurd premise instantly understandable and escalate it through short visual twists rather than verbose explanation.",
+				requiredElements: [
+					"premise readable at a glance",
+					"one absurd action or reaction per scene",
+					"compact setup -> escalation -> punchline rhythm",
+				],
+				forbiddenElements: [
+					"random nonsense",
+					"too many unrelated weird details",
+					"slow explanatory narration that kills the joke",
+				],
+				imageTemplate:
+					"camera angle + one ridiculous but clear contradiction + visible action or reaction + uncluttered environment support + strong comic readability",
+				videoTemplate:
+					"one punchy move making the absurd beat obvious and escalating the joke cleanly",
+			};
 		case "body":
 		case "mental":
 		case "pov":
@@ -836,6 +950,158 @@ export function buildPromptContinuityPack(
 					"camera angle + one dominant symptom or perception shift + direct sensory clue + readable environment support + grounded emotional atmosphere",
 				videoTemplate:
 					"one immersive move that makes the viewer feel the next bodily or perceptual beat directly",
+			};
+		case "dreamcore":
+			return {
+				continuityFocus:
+					"Keep the same nostalgic unreal softness while each scene reveals a new emotionally loaded empty-space beat.",
+				requiredElements: [
+					"empty or near-empty space",
+					"soft nostalgic visual cue",
+					"gentle emotional drift rather than hard explanation",
+				],
+				forbiddenElements: [
+					"harsh horror threat",
+					"crowded busy frames",
+					"aggressive shock imagery",
+				],
+				imageTemplate:
+					"camera angle + empty nostalgic space + soft light or pastel cue + one emotionally strange object/detail + dreamy stillness",
+				videoTemplate:
+					"one soft drifting move deepening the nostalgic unreal atmosphere",
+			};
+		case "liminal":
+			return {
+				continuityFocus:
+					"Keep transitional architecture, emptiness, and suspended time coherent while the unease deepens gradually.",
+				requiredElements: [
+					"empty transitional place",
+					"familiar but wrong spatial clue",
+					"quiet unease over spectacle",
+				],
+				forbiddenElements: [
+					"busy crowds",
+					"loud creature reveals",
+					"overdecorated surreal clutter",
+				],
+				imageTemplate:
+					"camera angle + empty corridor/lobby/stairwell/poolroom-like space + flat or fluorescent light + one familiar-wrong detail + eerie stillness",
+				videoTemplate:
+					"one quiet glide revealing the next empty architectural unease beat",
+			};
+		case "weirdcore":
+			return {
+				continuityFocus:
+					"Keep the broken logic memorable and readable by escalating one coherent wrongness at a time.",
+				requiredElements: [
+					"one impossible sign, object, or rule per scene",
+					"childlike or internet-born uncanny cue",
+					"clear visual readability despite the weirdness",
+				],
+				forbiddenElements: [
+					"muddy incoherent clutter",
+					"generic horror texture replacing weirdness",
+					"symbol overload with no focal contradiction",
+				],
+				imageTemplate:
+					"camera angle + one broken sign/object/rule + readable environment support + childlike uncanny clue + coherent weird contradiction",
+				videoTemplate:
+					"one unstable reveal move exposing the next broken-logic beat cleanly",
+			};
+		case "analog_horror":
+			return {
+				continuityFocus:
+					"Keep the piece feeling like degraded evidence while each scene adds one stronger clue or implied threat.",
+				requiredElements: [
+					"document or surveillance credibility",
+					"one concrete clue or anomaly per scene",
+					"threat implied more than shown",
+				],
+				forbiddenElements: [
+					"gore-first spectacle",
+					"clean glossy cinematography",
+					"monster overload with no evidence logic",
+				],
+				imageTemplate:
+					"camera angle + degraded media evidence + one anomaly or almost-visible threat + institutional or surveillance clue + ominous realism",
+				videoTemplate:
+					"one archival or surveillance move revealing the next clue with creeping dread",
+			};
+		case "archive_vhs":
+			return {
+				continuityFocus:
+					"Keep found-footage or recorded-document credibility while each scene reveals one more archival clue or strange detail.",
+				requiredElements: [
+					"recorded-document feel",
+					"dated media clue per scene",
+					"clear recovered-footage readability",
+				],
+				forbiddenElements: [
+					"fashion-gloss polish",
+					"timeless generic cinematography",
+					"unmotivated horror escalation",
+				],
+				imageTemplate:
+					"camera angle + archival or broadcast frame + dated media clue + one clear reveal + documentary wear + recovered-footage realism",
+				videoTemplate:
+					"one tape-like documentary move revealing the next archived clue or moment",
+			};
+		case "ps2":
+			return {
+				continuityFocus:
+					"Keep the same explorable retro game-space logic while each scene opens a new uncanny low-poly zone.",
+				requiredElements: [
+					"retro game-space readability",
+					"fog, low-poly, or level-design cue",
+					"one new explorable beat per scene",
+				],
+				forbiddenElements: [
+					"modern glossy realism",
+					"overly detailed photoreal clutter",
+					"horror gore replacing game-space mood",
+				],
+				imageTemplate:
+					"camera angle + low-poly explorable space + fog or retro texture cue + one odd landmark or level-design feature + empty playable mood",
+				videoTemplate:
+					"one old-game drift revealing the next empty retro level beat",
+			};
+		case "disposable_film":
+			return {
+				continuityFocus:
+					"Keep the candid memory feeling alive while each scene feels like another imperfect but vivid captured moment.",
+				requiredElements: [
+					"flash, grain, candid, or memory imperfection cue",
+					"lived-in real moment",
+					"spontaneous emotional readability",
+				],
+				forbiddenElements: [
+					"overcontrolled studio polish",
+					"abstract empty symbolism",
+					"staged ad-like perfection",
+				],
+				imageTemplate:
+					"camera angle + candid real moment + flash/grain/imperfect framing cue + lived-in detail + vivid memory atmosphere",
+				videoTemplate:
+					"one loose handheld move revealing the next candid memory beat",
+			};
+		case "editorial":
+			return {
+				continuityFocus:
+					"Keep premium styling and image control coherent while each scene sharpens silhouette, texture, attitude, or reveal.",
+				requiredElements: [
+					"strong styling intention",
+					"one dominant premium visual beat per scene",
+					"controlled image hierarchy",
+				],
+				forbiddenElements: [
+					"documentary messiness unless intentional",
+					"VHS or retro degradation",
+					"generic stock-photo phrasing",
+				],
+				imageTemplate:
+					"camera angle + styled subject + sculpted light + one strong texture/silhouette clue + premium environment support + magazine-grade control",
+				videoTemplate:
+					"one controlled polished move revealing the next styling or silhouette beat",
 			};
 		default:
 			return {

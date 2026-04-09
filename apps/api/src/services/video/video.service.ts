@@ -461,6 +461,7 @@ export class VideoService {
 			});
 			const resolvedVideoPrompt = resolveVideoPrompt(s, {
 				visualStyle: video.visual_style,
+				sourcePrompt: video.prompt,
 			});
 
 			if (!previousScene) {
@@ -580,6 +581,7 @@ export class VideoService {
 			}),
 			videoPrompt: resolveVideoPrompt(s, {
 				visualStyle,
+				sourcePrompt: payload.prompt,
 			}),
 			imageUrl: null,
 			videoUrl: null,
@@ -682,6 +684,7 @@ export class VideoService {
 			}),
 			videoPrompt: resolveVideoPrompt(scene, {
 				visualStyle,
+				sourcePrompt: payload.prompt,
 			}),
 			imageUrl: null,
 			videoUrl: null,
@@ -1212,7 +1215,7 @@ export class VideoService {
 	): Promise<void> {
 		const { data: videoData } = await this.fastify.supabase
 			.from("projects")
-			.select("scenes, user_id, visual_style, status, dirty_from_step")
+			.select("scenes, user_id, prompt, visual_style, status, dirty_from_step")
 			.eq("id", id)
 			.eq("user_id", userId)
 			.single();
@@ -1234,9 +1237,14 @@ export class VideoService {
 		}
 		const nextVideoPrompt = resolveVideoPrompt(
 			{
+				narration: scene.narration,
+				imagePrompt: scene.imagePrompt,
 				videoPrompt: videoPrompt ?? scene.videoPrompt,
 			},
-			{ visualStyle: videoData.visual_style ?? "none" },
+			{
+				visualStyle: videoData.visual_style ?? "none",
+				sourcePrompt: videoData.prompt ?? null,
+			},
 		);
 
 		scenes[sceneIndex] = {

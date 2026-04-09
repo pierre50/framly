@@ -21,8 +21,18 @@ type CanonicalVisualStyle = Exclude<
 interface VisualStyleRule {
 	enforceNoHumans?: boolean;
 	positiveImageHints?: string[];
+	positiveVideoHints?: string[];
 	negativeImagePatterns?: RegExp[];
 	contextKeywords?: string[];
+}
+
+interface PromptRecipe {
+	patterns: RegExp[];
+	subject: string;
+	action: string;
+	environment: string;
+	details: string[];
+	videoMotion: string;
 }
 
 const CHARACTER_DESCRIPTION: Record<VideoCharacter, string | null> = {
@@ -185,6 +195,30 @@ const CONSTRUCTION_CONFLICT_PATTERNS = [
 	/\bsoft diffused daylight filtering through frosted skylights\b/i,
 ];
 
+const DOCUMENTARY_CONFLICT_PATTERNS = [
+	/\bhistorically grounded architecture\b/i,
+	/\bexact era\b/i,
+	/\banachronistic styling\b/i,
+	/\blate roman empire\b/i,
+	/\blegionaries\b/i,
+	/\bimperial standards\b/i,
+];
+
+const EDITORIAL_CONFLICT_PATTERNS = [
+	/\bvhs\b/i,
+	/\bbroadcast\b/i,
+	/\bsurveillance\b/i,
+	/\bcctv\b/i,
+	/\blow-poly\b/i,
+	/\bps2\b/i,
+	/\brecovered tape\b/i,
+	/\bsignal loss\b/i,
+];
+
+const DREAMCORE_CONFLICT_PATTERNS = [/\bcctv\b/i, /\bsurveillance\b/i, /\bemergency alert\b/i];
+
+const LIMINAL_CONFLICT_PATTERNS = [/\bcrowd\b/i, /\bcrowded\b/i, /\bparty\b/i];
+
 const VIDEO_VISUAL_STYLE_RULES: Partial<
 	Record<CanonicalVisualStyle, VisualStyleRule>
 > = {
@@ -200,15 +234,25 @@ const VIDEO_VISUAL_STYLE_RULES: Partial<
 		positiveImageHints: [
 			"a clear visible mechanism, concrete bodily or physical cause and effect, and educational readability",
 		],
+		positiveVideoHints: [
+			"one visible mechanism or reaction becoming obvious during the shot",
+		],
 	},
 	documentary: {
 		positiveImageHints: [
 			"observational realism, believable environment detail, and grounded documentary clarity",
 		],
+		positiveVideoHints: [
+			"grounded handheld or documentary motion tied to one visible real-world action",
+		],
+		negativeImagePatterns: DOCUMENTARY_CONFLICT_PATTERNS,
 	},
 	construction: {
 		positiveImageHints: [
 			"visible construction stages, grounded materials, chantier tools, and clear site continuity",
+		],
+		positiveVideoHints: [
+			"one readable build-stage action with tools, materials, or spatial change visible",
 		],
 		negativeImagePatterns: CONSTRUCTION_CONFLICT_PATTERNS,
 		contextKeywords: [
@@ -229,45 +273,72 @@ const VIDEO_VISUAL_STYLE_RULES: Partial<
 		positiveImageHints: [
 			"clear transformation contrast between the initial state and the finished upgraded result",
 		],
+		positiveVideoHints: [
+			"one satisfying reveal clarifying the transformation in seconds",
+		],
 	},
 	restoration: {
 		positiveImageHints: [
 			"aged materials, repair detail, tactile restoration progress, and visible renewal",
+		],
+		positiveVideoHints: [
+			"one tactile repair gesture or renewal beat becoming obvious during the move",
 		],
 	},
 	makeover: {
 		positiveImageHints: [
 			"polished visual upgrade, premium reveal energy, and a satisfying transformed final state",
 		],
+		positiveVideoHints: [
+			"one premium reveal or styling upgrade beat with strong payoff",
+		],
 	},
 	what_if: {
 		positiveImageHints: [
 			"a clearly altered reality with one immediate visual divergence from the normal world",
+		],
+		positiveVideoHints: [
+			"an immediate hook-first reveal of the changed world or its consequence",
 		],
 	},
 	mashup: {
 		positiveImageHints: [
 			"one impossible but readable collision of worlds, eras, or symbols",
 		],
+		positiveVideoHints: [
+			"one sharp reveal making the crossover readable at a glance",
+		],
 	},
 	absurd: {
 		positiveImageHints: [
 			"one bold ridiculous visual contradiction that stays easy to understand at a glance",
+		],
+		positiveVideoHints: [
+			"one comedic reveal or reaction that escalates the absurd beat cleanly",
 		],
 	},
 	body: {
 		positiveImageHints: [
 			"visible bodily stress, physical weakness, survival signals, or medical realism made easy to read",
 		],
+		positiveVideoHints: [
+			"one direct bodily signal or physical response becoming obvious in the shot",
+		],
 	},
 	mental: {
 		positiveImageHints: [
 			"subjective perception shifts, emotional unease, isolation, or mental strain made visually coherent",
 		],
+		positiveVideoHints: [
+			"one subjective perception shift or emotional drift guiding the motion",
+		],
 	},
 	pov: {
 		positiveImageHints: [
 			"direct experiential framing, immediate sensory detail, and first-person-feeling immersion",
+		],
+		positiveVideoHints: [
+			"an immediate in-the-body reveal with direct sensory motion",
 		],
 	},
 	dreamcore: {
@@ -275,17 +346,28 @@ const VIDEO_VISUAL_STYLE_RULES: Partial<
 		positiveImageHints: [
 			"pastel nostalgia, dreamy emptiness, soft blur, emotionally loaded stillness",
 		],
+		positiveVideoHints: [
+			"a soft drifting move that keeps the scene empty, slow, and emotionally suspended",
+		],
+		negativeImagePatterns: DREAMCORE_CONFLICT_PATTERNS,
 	},
 	liminal: {
 		enforceNoHumans: true,
 		positiveImageHints: [
 			"transitional architecture, eerie silence, flat artificial light, unsettling normality",
 		],
+		positiveVideoHints: [
+			"a slow architectural glide deepening silence, emptiness, and suspended unease",
+		],
+		negativeImagePatterns: LIMINAL_CONFLICT_PATTERNS,
 	},
 	weirdcore: {
 		enforceNoHumans: true,
 		positiveImageHints: [
 			"strange signage, childlike unease, broken spatial logic, internet-born surrealism",
+		],
+		positiveVideoHints: [
+			"an uncanny reveal exposing one broken rule or sign in a readable way",
 		],
 	},
 	analog_horror: {
@@ -293,11 +375,17 @@ const VIDEO_VISUAL_STYLE_RULES: Partial<
 		positiveImageHints: [
 			"degraded analog media texture, surveillance dread, ominous archival atmosphere",
 		],
+		positiveVideoHints: [
+			"an archival or surveillance move revealing one stronger anomaly or threat clue",
+		],
 	},
 	archive_vhs: {
 		enforceNoHumans: true,
 		positiveImageHints: [
 			"dated documentary texture, recovered recording feel, VHS or broadcast wear, found-footage credibility",
+		],
+		positiveVideoHints: [
+			"a tape-like reveal that feels like real recovered footage, not polished cinema",
 		],
 	},
 	ps2: {
@@ -305,18 +393,130 @@ const VIDEO_VISUAL_STYLE_RULES: Partial<
 		positiveImageHints: [
 			"PS2-era nostalgia, low-poly geometry, foggy digital depth, retro game-space emptiness",
 		],
+		positiveVideoHints: [
+			"an old-game drift through a readable low-poly space with one memorable landmark",
+		],
 	},
 	disposable_film: {
 		positiveImageHints: [
 			"direct flash feel, candid framing, grain, imperfect memory texture, lived-in realism",
+		],
+		positiveVideoHints: [
+			"a loose candid handheld motion that feels captured in the moment",
 		],
 	},
 	editorial: {
 		positiveImageHints: [
 			"intentional styling, sculpted light, premium composition, fashion-image precision",
 		],
+		positiveVideoHints: [
+			"a controlled premium reveal around silhouette, texture, or pose",
+		],
+		negativeImagePatterns: EDITORIAL_CONFLICT_PATTERNS,
 	},
 };
+
+const PROMPT_RECIPES: PromptRecipe[] = [
+	{
+		patterns: [/\b(bookbinding|reliure|notebook|journal|carnet|papier|paper|needle|aiguille|thread|fil)\b/i],
+		subject: "hands sewing folded paper signatures into a handmade notebook spine",
+		action: "the needle pierces thick paper while waxed thread tightens across the spine",
+		environment: "a quiet bookbinding workbench lit by natural side light",
+		details: ["waxed thread", "paper grain", "bone folder", "linen cover cloth"],
+		videoMotion:
+			"slow handheld push toward the notebook spine as the needle pierces the folded pages and the thread tightens visibly",
+	},
+	{
+		patterns: [/\b(pool|piscine|excavation|rebar|terrassement|chantier)\b/i],
+		subject: "the pool build mid-stage with exposed structure and clear chantier progress",
+		action: "materials, excavation lines, or finishing work make the transformation stage obvious",
+		environment: "a residential backyard construction site with preserved spatial continuity",
+		details: ["rebar grid", "soil marks", "concrete forms", "site tools"],
+		videoMotion:
+			"grounded reveal move following the build line as the next construction stage becomes physically obvious",
+	},
+	{
+		patterns: [/\b(renovation|renovate|makeover|before after|avant apres|restoration|restore|repair|réparation)\b/i],
+		subject: "the transformation beat at the exact moment the old state gives way to the upgraded result",
+		action: "one repair, install, styling, or reveal gesture makes the upgrade readable instantly",
+		environment: "the same real space kept visually coherent from scene to scene",
+		details: ["materials in progress", "old versus new surfaces", "tools or fixtures", "clean reveal line"],
+		videoMotion:
+			"satisfying reveal move clarifying the next transformation beat in one clean pass",
+	},
+	{
+		patterns: [/\b(science|lab|molecule|cell|bacteria|virus|pressure|temperature|brain|cerveau|coeur|heart|lungs?|poumon)\b/i],
+		subject: "the visible mechanism at the center of the explanation",
+		action: "one reaction, cause, or physiological change becomes obvious in the frame",
+		environment: "a grounded explanatory environment that supports the mechanism without clutter",
+		details: ["clear reaction cue", "supporting object or body signal", "cause-and-effect clue", "clean educational framing"],
+		videoMotion:
+			"clear explanatory move revealing the next visible cause, reaction, or mechanism without losing readability",
+	},
+	{
+		patterns: [/\b(fashion|editorial|silhouette|campaign|runway|mode|v[eê]tement|garment)\b/i],
+		subject: "a styled subject with a sharp silhouette and premium attitude",
+		action: "fabric, pose, or light creates one strong composed visual beat",
+		environment: "a controlled premium setting with sculpted light and clear depth",
+		details: ["fabric texture", "clean styling accent", "controlled shadow edge", "campaign-grade composition"],
+		videoMotion:
+			"controlled premium reveal orbiting silhouette, texture, or pose with magazine-film precision",
+	},
+	{
+		patterns: [/\b(liminal|corridor|hallway|mall|school|stairwell|poolroom|fluorescent|couloir|h[oô]tel)\b/i],
+		subject: "the empty transitional architecture as the sole focal point",
+		action: "one familiar detail feels subtly wrong inside the still space",
+		environment: "a silent liminal corridor, lobby, or poolroom under flat artificial light",
+		details: ["empty signage", "fluorescent hum", "too-clean surfaces", "suspended stillness"],
+		videoMotion:
+			"slow architectural glide forward as one familiar-wrong detail emerges from the empty silence",
+	},
+	{
+		patterns: [/\b(dreamcore|dream|r[eê]ve|pastel|nostalgia|souvenir)\b/i],
+		subject: "a nostalgic empty space charged with soft unreal calm",
+		action: "one emotionally strange detail quietly anchors the dreamlike frame",
+		environment: "a washed pastel memory-space with gentle haze and suspended time",
+		details: ["soft blur", "pastel wash", "empty seating or hallway", "emotionally loaded object"],
+		videoMotion:
+			"soft drifting move through the empty nostalgic space as one emotionally strange detail slowly resolves",
+	},
+	{
+		patterns: [/\b(weirdcore|signage|smiley|toy|broken logic|logique cass[eé]e|childlike|enfantin)\b/i],
+		subject: "one coherent broken-logic object or sign dominating the frame",
+		action: "the scene presents a wrong rule or strange symbol that reads immediately",
+		environment: "an uncanny but readable internet-born space with childlike unease",
+		details: ["wrong sign", "odd text", "plastic object", "coherent visual contradiction"],
+		videoMotion:
+			"uncanny reveal move exposing the broken sign or wrong rule in one readable beat",
+	},
+	{
+		patterns: [/\b(vhs|archive|analog horror|surveillance|cctv|broadcast|tape|cassette|horodatage)\b/i],
+		subject: "degraded recorded evidence with one clear anomaly or clue",
+		action: "the frame reads like a real document catching something it should not",
+		environment: "a recorded or monitored environment with dated media wear and institutional unease",
+		details: ["timestamp or tape wear", "signal damage", "surveillance angle", "almost-visible anomaly"],
+		videoMotion:
+			"archival-feeling reveal move lingering on the evidence as the anomaly becomes more noticeable",
+	},
+	{
+		patterns: [/\b(ps2|low poly|low-poly|retro game|level|fog|polygon|jeu video|jeu vidéo)\b/i],
+		subject: "an empty explorable low-poly level with one memorable landmark",
+		action: "the space opens like a forgotten playable zone rather than a static illustration",
+		environment: "a foggy retro 3D environment with sparse geometry and uncanny emptiness",
+		details: ["simple polygonal landmark", "retro texture", "fog depth", "empty path forward"],
+		videoMotion:
+			"old-game drift revealing the next low-poly landmark as if the viewer is entering a forgotten level",
+	},
+	{
+		patterns: [/\b(disposable|flash|grain|snapshot|candid|nightlife|souvenir|memory)\b/i],
+		subject: "a candid lived-in moment caught too quickly to be polished",
+		action: "the frame preserves spontaneity, imperfection, and real human timing",
+		environment: "a vivid memory-space with flash harshness and imperfect lived-in detail",
+		details: ["direct flash", "grain", "imperfect crop", "night or party residue"],
+		videoMotion:
+			"loose candid handheld move catching the next lived-in beat like an accidental memory clip",
+	},
+];
 
 const HUMAN_SUBJECT_CLAUSE_PATTERNS = [
 	/\b(?:a|an|the)\s+(?:solitary|lone|single)?\s*(?:diver|swimmer|person|human figure|figure|man|woman|boy|girl|presenter|host|observer|narrator)\b[^,.;]*/gi,
@@ -332,6 +532,22 @@ const HUMAN_REFERENCE_PATTERNS = [
 
 const NO_CHARACTER_NEGATIVE_PROMPT =
 	"No people, no person, no human figure, no swimmer, no diver, empty scene, architecture or environment as the sole focal point.";
+
+const GENERIC_VIDEO_PROMPT_PATTERNS = [
+	/\bcamera move\b/i,
+	/\breveal move\b/i,
+	/\bobservational (?:documentary )?camera move\b/i,
+	/\bdocumentary camera move\b/i,
+	/\bclear explanatory camera move\b/i,
+	/\bclear readable camera move\b/i,
+	/\bpremium reveal camera move\b/i,
+	/\bdetail-focused restoration camera move\b/i,
+	/\bgrounded chantier camera move\b/i,
+	/\bcontrolled editorial camera move\b/i,
+	/\bslow explanatory move revealing the next visible cause and effect\b/i,
+	/\bdocumentary camera move revealing the next concrete proof or process beat\b/i,
+	/\bobservational push in revealing the real-world situation clearly\b/i,
+];
 
 function normalizeConceptText(text: string): string {
 	return text
@@ -359,7 +575,11 @@ function pickCameraAngle(seed: string): string {
 	const value = seed
 		.split("")
 		.reduce((acc, char) => acc + char.charCodeAt(0), 0);
-	return FALLBACK_CAMERA_ANGLES[value % FALLBACK_CAMERA_ANGLES.length]!;
+	return (
+		FALLBACK_CAMERA_ANGLES[value % FALLBACK_CAMERA_ANGLES.length] ??
+		FALLBACK_CAMERA_ANGLES[0] ??
+		"Medium shot"
+	);
 }
 
 function hasAnyKeyword(text: string, keywords: string[]): boolean {
@@ -375,6 +595,242 @@ function getVisualStyleRule(
 ): VisualStyleRule | undefined {
 	const normalizedStyle = normalizeVideoVisualStyle(visualStyle);
 	return VIDEO_VISUAL_STYLE_RULES[normalizedStyle];
+}
+
+function getContextText(parts: Array<string | null | undefined>): string {
+	return parts.filter(Boolean).join(" ").trim();
+}
+
+function matchPromptRecipe(text: string): PromptRecipe | null {
+	const cleaned = cleanPrompt(text);
+	if (!cleaned) return null;
+	return (
+		PROMPT_RECIPES.find((recipe) =>
+			recipe.patterns.some((pattern) => pattern.test(cleaned)),
+		) ?? null
+	);
+}
+
+function getStyleLabel(visualStyle?: VideoVisualStyle): CanonicalVisualStyle {
+	return normalizeVideoVisualStyle(visualStyle);
+}
+
+function inferSubjectFocus(
+	text: string,
+	visualStyle?: VideoVisualStyle,
+	options?: { prohibitHumanPresence?: boolean },
+): string {
+	const recipe = matchPromptRecipe(text);
+	if (recipe) {
+		if (options?.prohibitHumanPresence && containsHumanReference(recipe.subject)) {
+			return "the environment itself as the dominant focal point";
+		}
+		return recipe.subject;
+	}
+
+	switch (getStyleLabel(visualStyle)) {
+		case "documentary":
+			return options?.prohibitHumanPresence
+				? "a real environment with one concrete proof at the center of the frame"
+				: "one real-world subject caught in a precise process beat";
+		case "science":
+			return "the visible mechanism or reaction at the center of the explanation";
+		case "construction":
+			return "the current chantier stage as the dominant focal point";
+		case "before_after":
+			return "the exact contrast point between the old state and the transformed result";
+		case "restoration":
+			return "the damaged material at the exact moment of repair";
+		case "makeover":
+			return "the upgraded subject at the most readable reveal moment";
+		case "what_if":
+			return "the altered world detail proving the changed premise instantly";
+		case "mashup":
+			return "the impossible crossover element dominating the frame";
+		case "absurd":
+			return "the one ridiculous contradiction that makes the scene readable immediately";
+		case "body":
+			return "the bodily signal or physical strain that the viewer can read instantly";
+		case "mental":
+			return "the visual clue carrying the perception shift or emotional unease";
+		case "pov":
+			return "the direct first-person focal action happening in the immediate foreground";
+		case "dreamcore":
+			return "the empty nostalgic space and one emotionally strange object within it";
+		case "liminal":
+			return "the empty transitional architecture as the dominant subject";
+		case "weirdcore":
+			return "the one broken sign, object, or rule that makes the world feel wrong";
+		case "analog_horror":
+			return "the recorded evidence and the almost-visible anomaly inside it";
+		case "archive_vhs":
+			return "the recovered footage frame and its most revealing archival clue";
+		case "ps2":
+			return "the low-poly landmark making the forgotten level readable";
+		case "disposable_film":
+			return "the candid memory beat caught before it becomes posed";
+		case "editorial":
+			return "the styled subject, silhouette, or texture carrying the premium image";
+		case "historical":
+			return "the historical actor, place, or consequence driving the scene";
+		default:
+			return options?.prohibitHumanPresence
+				? "the environment or object at the center of the scene"
+				: "the dominant real subject of the scene";
+	}
+}
+
+function inferActionFocus(text: string, visualStyle?: VideoVisualStyle): string {
+	const recipe = matchPromptRecipe(text);
+	if (recipe) return recipe.action;
+
+	switch (getStyleLabel(visualStyle)) {
+		case "documentary":
+			return "one real-world gesture, proof, or process step is clearly visible";
+		case "science":
+			return "a cause, reaction, or mechanism becomes obvious through one readable change";
+		case "construction":
+			return "tools, materials, or structure make the next build stage physically obvious";
+		case "before_after":
+			return "the old state and the upgraded result collide in one readable transformation beat";
+		case "restoration":
+			return "one tactile repair gesture shows wear turning into renewal";
+		case "makeover":
+			return "one styling or reveal gesture makes the upgrade desirable instantly";
+		case "what_if":
+			return "the altered rule of reality is visible without explanation";
+		case "mashup":
+			return "two incompatible worlds interact in one impossible but readable beat";
+		case "absurd":
+			return "one compact absurd action or reaction lands immediately";
+		case "body":
+			return "the physical response is visible through breath, tension, weakness, or pain";
+		case "mental":
+			return "the frame reveals a perception shift, isolation, or emotional drift";
+		case "pov":
+			return "the viewer feels dropped directly into the action as it happens";
+		case "dreamcore":
+			return "the scene holds still while one soft unreal detail quietly anchors the image";
+		case "liminal":
+			return "almost nothing moves except the slow reveal of a familiar-wrong detail";
+		case "weirdcore":
+			return "one broken rule or sign becomes impossible to ignore";
+		case "analog_horror":
+			return "a clue or anomaly appears like disturbing evidence rather than spectacle";
+		case "archive_vhs":
+			return "the recovered recording reveals one more concrete clue or strange detail";
+		case "ps2":
+			return "the space opens like a playable route toward one memorable landmark";
+		case "disposable_film":
+			return "the moment feels spontaneous, imperfect, and captured before anyone posed";
+		case "editorial":
+			return "light, pose, or fabric produces one clean premium visual beat";
+		case "historical":
+			return "the next concrete historical mechanism or consequence is visible at a glance";
+		default:
+			return "one decisive action or reveal is immediately understandable";
+	}
+}
+
+function inferEnvironmentFocus(text: string, visualStyle?: VideoVisualStyle): string {
+	const recipe = matchPromptRecipe(text);
+	if (recipe) return recipe.environment;
+
+	switch (getStyleLabel(visualStyle)) {
+		case "documentary":
+			return "a believable real environment with usable depth and concrete context";
+		case "science":
+			return "a grounded explanatory space that supports the mechanism without clutter";
+		case "construction":
+			return "a chantier or build environment with clear spatial continuity";
+		case "before_after":
+		case "makeover":
+		case "restoration":
+			return "the same coherent space or object context supporting the transformation";
+		case "what_if":
+			return "a normal-looking world made visibly different by one altered rule";
+		case "mashup":
+			return "a shared space where both worlds are visible at once";
+		case "absurd":
+			return "a readable environment simple enough for the contradiction to land fast";
+		case "body":
+			return "a grounded human-scale environment intensifying the physical signal";
+		case "mental":
+			return "a space reflecting the subjective perception shift without becoming muddy";
+		case "pov":
+			return "an immediate first-person space with strong foreground depth";
+		case "dreamcore":
+			return "a nostalgic empty memory-space washed in soft light";
+		case "liminal":
+			return "an empty transitional space under flat or fluorescent light";
+		case "weirdcore":
+			return "an uncanny but readable internet-born environment";
+		case "analog_horror":
+			return "a degraded institutional or surveillance environment";
+		case "archive_vhs":
+			return "a dated recorded environment with documentary credibility";
+		case "ps2":
+			return "a foggy low-poly game-space with sparse geometry";
+		case "disposable_film":
+			return "a lived-in real moment lit like a candid flash memory";
+		case "editorial":
+			return "a controlled premium environment with sculpted light and clean depth";
+		case "historical":
+			return "the exact period environment anchored with concrete historical clues";
+		default:
+			return "a clear environment that supports the scene without stealing focus";
+	}
+}
+
+function inferDetailHints(text: string, visualStyle?: VideoVisualStyle): string[] {
+	const recipe = matchPromptRecipe(text);
+	if (recipe) return recipe.details;
+
+	switch (getStyleLabel(visualStyle)) {
+		case "documentary":
+			return ["worn surfaces", "tool marks", "material texture", "usable background depth"];
+		case "science":
+			return ["reaction cue", "supporting instrument or body sign", "clean cause-and-effect clue", "precise focal hierarchy"];
+		case "construction":
+			return ["materials in progress", "site markings", "tool presence", "clear structure lines"];
+		case "before_after":
+		case "makeover":
+			return ["before-versus-after clue", "surface contrast", "upgrade detail", "readable reveal line"];
+		case "restoration":
+			return ["aged material texture", "repair trace", "tool detail", "renewed surface"];
+		case "what_if":
+			return ["altered-world clue", "normal-world reference", "consequence detail", "thumbnail-readable contrast"];
+		case "mashup":
+			return ["world A clue", "world B clue", "shared impossible object", "clean contrast line"];
+		case "absurd":
+			return ["ridiculous prop", "reaction clue", "clear contradiction", "uncluttered support detail"];
+		case "body":
+			return ["breath or pulse cue", "muscle tension", "skin or posture signal", "survival detail"];
+		case "mental":
+			return ["isolation cue", "subjective distortion", "emotionally loaded object", "coherent unease"];
+		case "pov":
+			return ["foreground hands or object", "depth cue", "immediate sensory clue", "present-tense motion support"];
+		case "dreamcore":
+			return ["pastel wash", "soft blur", "empty seating or hallway", "emotionally strange object"];
+		case "liminal":
+			return ["fluorescent light", "empty signage", "too-clean floor", "suspended silence"];
+		case "weirdcore":
+			return ["wrong sign", "odd text", "plastic object", "childlike uncanny cue"];
+		case "analog_horror":
+			return ["tape noise", "surveillance angle", "institutional cue", "almost-visible anomaly"];
+		case "archive_vhs":
+			return ["timestamp or wear", "broadcast artifact", "archival clue", "recovered-footage texture"];
+		case "ps2":
+			return ["low-poly landmark", "fog depth", "retro texture", "empty path"];
+		case "disposable_film":
+			return ["direct flash", "grain", "imperfect crop", "lived-in residue"];
+		case "editorial":
+			return ["fabric texture", "sculpted shadow", "styling accent", "silhouette edge"];
+		case "historical":
+			return ["period prop", "architecture clue", "material culture detail", "consequence cue"];
+		default:
+			return ["clear foreground detail", "supporting object", "depth cue", "concrete texture"];
+	}
 }
 
 function shouldEnforceNoCharacterAbsence(
@@ -559,15 +1015,27 @@ function buildNaturalImagePrompt(
 		prohibitHumanPresence?: boolean;
 	},
 ): string {
-	const cameraAngle = pickCameraAngle(subject);
+	const contextText = getContextText([options?.sourcePrompt, subject, extraContext]);
+	const cameraAngle = pickCameraAngle(contextText || subject);
 	const cleanedSubject = cleanFragment(subject);
 	const baseSubject = character
 		? `the recurring central character in a decisive frozen moment tied to ${cleanedSubject}`
-		: cleanedSubject;
+		: inferSubjectFocus(contextText || cleanedSubject, options?.visualStyle, {
+				prohibitHumanPresence: options?.prohibitHumanPresence,
+			});
+	const actionFocus = inferActionFocus(contextText || cleanedSubject, options?.visualStyle);
+	const environmentFocus = inferEnvironmentFocus(
+		contextText || cleanedSubject,
+		options?.visualStyle,
+	);
+	const detailHints = inferDetailHints(contextText || cleanedSubject, options?.visualStyle);
 	const fragments = dedupeClauses([
 		`${cameraAngle} of ${baseSubject}`,
+		actionFocus,
+		environmentFocus,
+		...detailHints,
 		...filterPromptClauses(
-			extractVisualFragments(cleanedSubject, {
+			extractVisualFragments(contextText || cleanedSubject, {
 				sourcePrompt: options?.sourcePrompt,
 				visualStyle: options?.visualStyle,
 				prohibitHumanPresence: options?.prohibitHumanPresence,
@@ -629,9 +1097,48 @@ function sanitizeGeneratedVideoPrompt(prompt?: string | null): string | null {
 	const cleaned = cleanPrompt(prompt);
 	if (!cleaned) return null;
 
-	return cleaned
+	const normalized = cleaned
 		.replace(/\s+/g, " ")
 		.replace(/\s+([,.;!?])/g, "$1")
+		.trim();
+
+	if (GENERIC_VIDEO_PROMPT_PATTERNS.some((pattern) => pattern.test(normalized))) {
+		return null;
+	}
+
+	return normalized;
+}
+
+function buildFallbackVideoPrompt(
+	scene: Pick<ScenePromptInput, "narration" | "imagePrompt" | "videoPrompt">,
+	options?: {
+		visualStyle?: VideoVisualStyle;
+		sourcePrompt?: string | null;
+	},
+): string {
+	const contextText = getContextText([
+		scene.videoPrompt,
+		scene.imagePrompt,
+		normalizeNarrationText(scene.narration),
+		options?.sourcePrompt,
+	]);
+	const recipe = matchPromptRecipe(contextText);
+	const normalizedStyle = normalizeVideoVisualStyle(options?.visualStyle);
+	const styleRule = getVisualStyleRule(normalizedStyle);
+	const subjectFocus = inferSubjectFocus(contextText, options?.visualStyle);
+	const actionFocus = inferActionFocus(contextText, options?.visualStyle);
+	const motion =
+		recipe?.videoMotion ?? DEFAULT_VIDEO_PROMPTS[normalizedStyle];
+	const extraHint = styleRule?.positiveVideoHints?.[0];
+
+	return dedupeClauses([
+		motion,
+		actionFocus,
+		subjectFocus !== actionFocus ? `keep ${subjectFocus} clearly readable` : null,
+		extraHint,
+	])
+		.join(", ")
+		.replace(/\s+/g, " ")
 		.trim();
 }
 
@@ -1001,13 +1508,15 @@ export function resolveImagePrompt(
 }
 
 export function resolveVideoPrompt(
-	scene: Pick<ScenePromptInput, "videoPrompt">,
+	scene: Pick<ScenePromptInput, "videoPrompt"> &
+		Partial<Pick<ScenePromptInput, "narration" | "imagePrompt">>,
 	options?: {
 		visualStyle?: VideoVisualStyle;
+		sourcePrompt?: string | null;
 	},
 ): string {
 	return (
 		sanitizeGeneratedVideoPrompt(scene.videoPrompt) ??
-		DEFAULT_VIDEO_PROMPTS[normalizeVideoVisualStyle(options?.visualStyle)]
+		buildFallbackVideoPrompt(scene, options)
 	);
 }

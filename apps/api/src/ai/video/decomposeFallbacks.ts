@@ -48,7 +48,53 @@ function inferTopicKey(
 
 function getPromptSubject(prompt: string): string {
 	const cleaned = prompt.replace(/\s+/g, " ").trim();
-	return cleaned.length > 0 ? cleaned : "the topic";
+	if (!cleaned) return "le sujet";
+
+	const subjectMatch = cleaned.match(
+		/\b(?:sujet|topic)\s*:\s*([^.!?\n]+(?:\s[^.!?\n]+){0,15})/i,
+	);
+	if (subjectMatch?.[1]) {
+		return cleanupExtractedSubject(subjectMatch[1]);
+	}
+
+	const surMatch = cleaned.match(
+		/\b(?:sur|about)\s+([^.!?\n]+(?:\s[^.!?\n]+){0,15})/i,
+	);
+	if (surMatch?.[1]) {
+		return cleanupExtractedSubject(surMatch[1]);
+	}
+
+	const hobbyMatch = cleaned.match(
+		/\b(un|une)\s+hobb?y[^.!?\n]*/i,
+	);
+	if (hobbyMatch?.[0]) {
+		return cleanupExtractedSubject(hobbyMatch[0]);
+	}
+
+	const topic = cleanupExtractedSubject(cleaned);
+	if (looksLikeInstruction(topic) || topic.split(/\s+/).length > 12) {
+		return "le sujet";
+	}
+
+	return topic;
+}
+
+function cleanupExtractedSubject(raw: string): string {
+	const cleaned = raw
+		.replace(/\b(structure attendue|angle éditorial|contraintes?|objectif)\b.*$/i, "")
+		.replace(/^[\s:,-]+|[\s:,-]+$/g, "")
+		.replace(/\s+/g, " ")
+		.trim();
+
+	if (!cleaned) return "le sujet";
+
+	return cleaned.replace(/[.;,:!?]+$/g, "").trim() || "le sujet";
+}
+
+function looksLikeInstruction(text: string): boolean {
+	return /\b(fais|cr[eé]e|g[eé]n[eé]re|write|make|create|video tiktok courte|tiktok courte)\b/i.test(
+		text,
+	);
 }
 
 function buildGenericFakeScene(

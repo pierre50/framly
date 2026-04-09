@@ -19,7 +19,7 @@ Le produit vivant dans le code n'est plus un prototype flou: le coeur video est 
 - polling, reprise du wizard, regeneration scene par scene et annulation des jobs
 - billing centre sur des credits avec recharge Stripe one-shot
 
-`INFO.md` ci-dessous decrit l'etat reel du repo au 2026-04-08.
+`INFO.md` ci-dessous decrit l'etat reel du repo au 2026-04-09.
 
 ---
 
@@ -43,6 +43,12 @@ Le flow principal:
 - categorie de contenu dans l'UI setup: `explain`, `transform`, `atmosphere`, `concept`, `feel`
 - type de video persiste via `visualStyle`, avec notamment:
   `none`, `historical`, `science`, `documentary`, `construction`, `before_after`, `restoration`, `makeover`, `what_if`, `mashup`, `absurd`, `body`, `mental`, `pov`, `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
+- mapping reel `categorie -> type` dans l'UI:
+  - `explain` -> `none`, `historical`, `science`, `documentary`
+  - `transform` -> `construction`, `before_after`, `restoration`, `makeover`
+  - `concept` -> `what_if`, `mashup`, `absurd`
+  - `feel` -> `body`, `mental`, `pov`
+  - `atmosphere` -> `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
 - personnage central: `none`, `everyman`, `skeleton`, `napoleon`, `samurai`, `scientist`, `astronaut`, `knight`
 - ton: encore stocke et utilise cote pipeline (`humor`, `serious`, `dramatic`), mais n'est plus expose comme choix principal dans le setup; il est maintenant derive du type choisi
 - l'ancien concept de "vibe" plate a ete remplace dans l'UI par `categorie -> type`
@@ -224,6 +230,10 @@ Points notables:
 - la resolution finale des prompts image / video applique maintenant un nettoyage plus strict des clauses generiques ou polluantes, avec des garde-fous supplementaires pour eviter les contaminations de style sur certains types sensibles comme `construction`
 - les garde-fous visuels commencent a etre centralises dans des regles declaratives par type (indices positifs, contraintes negatives, politique de presence humaine) plutot que d'etre disperses uniquement via des heuristiques ad hoc
 - la decomposition injecte aussi maintenant un petit "continuity pack" par type dans le prompt systeme (elements obligatoires, elements interdits, template image, template video), et applique un controle qualite post-generation pour faire retomber certaines scenes trop faibles ou hors-type sur un fallback specialise
+- le type `documentary` est maintenant plus strict dans ce controle qualite: les scenes trop poetiques, admiratives ou generiques sans preuve / geste / outil / matiere concrete sont davantage recalees vers un fallback plus factuel; les clauses historiques parasites ("exact era", "anachronistic styling", etc.) sont aussi filtrees si elles derivent dans un sujet non historique
+- ce resserrage s'etend maintenant a davantage de types: `science`, les types conceptuels (`what_if`, `mashup`, `absurd`) et plusieurs types atmosphere (`dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`) recoivent un continuity pack plus specifique dans le prompt systeme; certains types clefs ajoutent aussi des validations lexicales / anti-contamination pour eviter les sorties hors-style propres mais faibles
+- cote fallback, le sujet derive du prompt user est maintenant nettoye avant reinjection: si le prompt ressemble surtout a une instruction ("Fais une video...", etc.), le fallback essaie d'extraire un vrai sujet (`Sujet: ...`, `sur ...`, mention explicite du hobby) et retombe sinon sur une formulation neutre au lieu de recracher l'instruction brute dans la narration et les prompts
+- `scenePrompts.ts` commence aussi a sortir d'une logique trop "liste de clauses + default generique": le composeur de prompts image/video ajoute maintenant une couche de recipes semantiques (par ex. reliure/craft, chantier, science, liminal, VHS, editorial, etc.) et reconstruit plus souvent un vrai sujet + action + environnement + details + move camera, ce qui renforce les `videoPrompt` generiques et donne aux `imagePrompt` une hierarchie plus lisible
 - regle de non-repetition renforcee: un evenement, une date, une personne ou un fait concret ne peut apparaitre qu'une seule fois dans le script, meme sous des framings differents (hook vs. climax, cause vs. consequence) — cette contrainte est maintenant explicite dans le prompt de planification et dans les regles de scene
 - filtrage de contenu gore dans les prompts image: `scenePrompts.ts` applique maintenant un second filtre (`GORE_IMAGE_PROMPT_PATTERNS`) qui bloque les formulations de blessures ouvertes, sang explicite, decapitation, evisceration ou violence directe. La violence implicite (reactions, aftermath, symbolique) reste autorisee. Ce filtre cible la conformite TikTok/Reels
 - la regle image ajoute aussi une contrainte explicite dans le prompt systeme: jamais de sang, plaies ouvertes ou gore; les moments violents doivent etre suggeres via reactions, expression ou cadrage symbolique
