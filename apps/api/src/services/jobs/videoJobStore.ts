@@ -21,7 +21,7 @@ interface VideoJobRecord {
 	status: PersistedVideoJobStatus;
 	type: string;
 	updated_at: string | null;
-	video_id: string;
+	project_id: string;
 }
 
 function mapPhaseToType(phase: PersistedVideoJobPhase): string {
@@ -48,8 +48,8 @@ export async function createQueuedVideoJob(
 	},
 ): Promise<void> {
 	const now = new Date().toISOString();
-	const { error } = await fastify.supabase.from("video_jobs").insert({
-		video_id: input.videoId,
+	const { error } = await fastify.supabase.from("project_jobs").insert({
+		project_id: input.videoId,
 		type: mapPhaseToType(input.phase),
 		phase: input.phase,
 		status: "pending",
@@ -69,7 +69,7 @@ export async function markVideoJobProcessing(
 ): Promise<void> {
 	const now = new Date().toISOString();
 	const { error } = await fastify.supabase
-		.from("video_jobs")
+		.from("project_jobs")
 		.update({
 			status: "processing",
 			started_at: now,
@@ -89,7 +89,7 @@ export async function heartbeatVideoJob(
 ): Promise<void> {
 	const now = new Date().toISOString();
 	const { error } = await fastify.supabase
-		.from("video_jobs")
+		.from("project_jobs")
 		.update({
 			last_heartbeat_at: now,
 			updated_at: now,
@@ -110,7 +110,7 @@ export async function finalizeVideoJob(
 ): Promise<void> {
 	const now = new Date().toISOString();
 	const { error } = await fastify.supabase
-		.from("video_jobs")
+		.from("project_jobs")
 		.update({
 			status: input.status,
 			error: input.errorMessage ?? null,
@@ -132,7 +132,7 @@ export async function cancelOpenVideoJobs(
 ): Promise<void> {
 	const now = new Date().toISOString();
 	let query = fastify.supabase
-		.from("video_jobs")
+		.from("project_jobs")
 		.update({
 			status: "cancelled",
 			error: "Generation cancelled by user",
@@ -140,7 +140,7 @@ export async function cancelOpenVideoJobs(
 			updated_at: now,
 			last_heartbeat_at: now,
 		})
-		.eq("video_id", videoId)
+		.eq("project_id", videoId)
 		.in("status", ["pending", "processing"]);
 
 	if (phase) {
@@ -159,7 +159,7 @@ export async function failOpenVideoJobs(
 ): Promise<void> {
 	const now = new Date().toISOString();
 	let query = fastify.supabase
-		.from("video_jobs")
+		.from("project_jobs")
 		.update({
 			status: "error",
 			error: errorMessage,
@@ -167,7 +167,7 @@ export async function failOpenVideoJobs(
 			updated_at: now,
 			last_heartbeat_at: now,
 		})
-		.eq("video_id", videoId)
+		.eq("project_id", videoId)
 		.in("status", ["pending", "processing"]);
 
 	if (phase) {
@@ -183,11 +183,11 @@ export async function listOpenVideoJobs(
 	videoId: string,
 ): Promise<VideoJobRecord[]> {
 	const { data, error } = await fastify.supabase
-		.from("video_jobs")
+		.from("project_jobs")
 		.select(
-			"id, video_id, type, phase, status, bullmq_job_id, provider, meta, created_at, updated_at, started_at, finished_at, last_heartbeat_at",
+			"id, project_id, type, phase, status, bullmq_job_id, provider, meta, created_at, updated_at, started_at, finished_at, last_heartbeat_at",
 		)
-		.eq("video_id", videoId)
+		.eq("project_id", videoId)
 		.in("status", ["pending", "processing"])
 		.order("created_at", { ascending: false });
 

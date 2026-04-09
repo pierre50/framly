@@ -13,6 +13,9 @@ type LegacyScene = Partial<VideoScene> & {
 	audio_duration_seconds?: number | null;
 	narration_fit_status?: VideoScene["narrationFitStatus"] | null;
 	narration_fit_attempts?: number | null;
+	audio_stale?: boolean | null;
+	image_stale?: boolean | null;
+	video_stale?: boolean | null;
 };
 
 export function normalizeScene(scene: LegacyScene): VideoScene {
@@ -38,6 +41,9 @@ export function normalizeScene(scene: LegacyScene): VideoScene {
 			scene.narrationFitStatus ?? scene.narration_fit_status ?? null,
 		narrationFitAttempts:
 			scene.narrationFitAttempts ?? scene.narration_fit_attempts ?? null,
+		audioStale: scene.audioStale ?? scene.audio_stale ?? false,
+		imageStale: scene.imageStale ?? scene.image_stale ?? false,
+		videoStale: scene.videoStale ?? scene.video_stale ?? false,
 		imageUrl: scene.imageUrl ?? scene.image_url ?? null,
 		videoUrl: scene.videoUrl ?? scene.video_url ?? null,
 		status: scene.status ?? "pending",

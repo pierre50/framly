@@ -1,7 +1,7 @@
 "use client";
 
 import { getVideoUiCopy } from "@framly/shared";
-import { Loader2, RefreshCw, Wrench, XCircle } from "lucide-react";
+import { Loader2, RefreshCw, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
@@ -12,9 +12,11 @@ interface AssemblyStepProps {
 	errorMessage?: string | null;
 	isBusy: boolean;
 	hasFinalVideo: boolean;
+	hasDraftChanges: boolean;
 	isRetryingAssembly: boolean;
 	isReviewMode: boolean;
 	onBack: () => void;
+	onStartAssembly: () => void;
 	onOpenFinalVideo: () => void;
 	onResumeCurrentStep: () => void;
 	onRetryAssembly: () => void;
@@ -25,17 +27,20 @@ export function AssemblyStep({
 	errorMessage,
 	isBusy,
 	hasFinalVideo,
+	hasDraftChanges,
 	isRetryingAssembly,
 	isReviewMode,
 	onBack,
+	onStartAssembly,
 	onOpenFinalVideo,
 	onResumeCurrentStep,
 	onRetryAssembly,
 }: AssemblyStepProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
-	const showRetryButton = !isReviewMode && (hasError || !isBusy);
-
+	const hasOutdatedFinalVideo = hasFinalVideo && hasDraftChanges;
+	const isReadyToStart =
+		!isBusy && !hasError && (!hasFinalVideo || hasOutdatedFinalVideo);
 	return (
 		<>
 			<div className="flex flex-col items-center justify-center gap-4 py-24 text-center">
@@ -44,6 +49,15 @@ export function AssemblyStep({
 						<Loader2 className="h-12 w-12 animate-spin text-primary" />
 						<Typography color="muted">
 							{copy.assemblyStep.inProgress}
+						</Typography>
+					</>
+				) : isReadyToStart ? (
+					<>
+						<Typography variant="h3">{copy.assemblyStep.readyTitle}</Typography>
+						<Typography color="muted">
+							{hasOutdatedFinalVideo
+								? copy.assemblyStep.readyWithExistingVideoDescription
+								: copy.assemblyStep.readyDescription}
 						</Typography>
 					</>
 				) : hasError ? (
@@ -93,35 +107,37 @@ export function AssemblyStep({
 			</div>
 
 			<VideoStepFooter
-				isFirstStep={false}
 				onBack={onBack}
 				actions={
 					isReviewMode ? (
 						<Button onClick={onResumeCurrentStep}>
 							{copy.page.returnToCurrentStep}
 						</Button>
-					) : showRetryButton && !hasError ? (
-						<Button
-							variant="ghost"
-							leftIcon={Wrench}
-							onClick={onRetryAssembly}
-							disabled={isRetryingAssembly}
-						>
-							{isRetryingAssembly
-								? copy.assemblyStep.retrying
-								: copy.assemblyStep.debugRetry}
-						</Button>
 					) : undefined
 				}
 				continueLabel={
 					isReviewMode
 						? undefined
-						: hasFinalVideo
+						: hasFinalVideo && !hasOutdatedFinalVideo
 							? copy.assemblyStep.openVideo
-							: undefined
+							: isReadyToStart
+								? copy.assemblyStep.start
+								: undefined
 				}
-				continueDisabled={isReviewMode ? undefined : !hasFinalVideo || isBusy}
-				onContinue={isReviewMode ? undefined : onOpenFinalVideo}
+				continueDisabled={
+					isReviewMode
+						? undefined
+						: (!hasFinalVideo && !isReadyToStart) || isBusy
+				}
+				onContinue={
+					isReviewMode
+						? undefined
+						: hasFinalVideo && !hasOutdatedFinalVideo
+							? onOpenFinalVideo
+							: isReadyToStart
+								? onStartAssembly
+								: undefined
+				}
 			/>
 		</>
 	);

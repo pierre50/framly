@@ -13,7 +13,7 @@ import { apiClient } from "@/lib/api-client";
 import { SceneCardFrame } from "./SceneCardFrame";
 import { SceneItemHeader } from "./SceneItemHeader";
 import { SceneThumbnailPanel } from "./SceneThumbnailPanel";
-import { getVideoToneFromSceneStatus } from "./videoStyles";
+import { getAssetSceneStatus, getVideoToneFromSceneStatus } from "./videoStyles";
 
 interface SceneGenerationCardProps {
 	scene: VideoScene;
@@ -49,23 +49,43 @@ export function SceneGenerationCard({
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
 	const isVideoPhase = phase === "video";
+	const effectiveStatus: SceneStatus = getAssetSceneStatus(
+		scene,
+		phase,
+		isSubmitting || isGeneratingOverride,
+	);
 	const isActive =
-		isSubmitting ||
-		isGeneratingOverride ||
-		scene.status === "generating_image" ||
-		scene.status === "generating_video";
+		effectiveStatus === "generating_image" ||
+		effectiveStatus === "generating_video";
+	const previewTarget =
+		phase === "video"
+			? scene.videoUrl
+				? {
+						url: scene.videoUrl,
+						type: "video" as const,
+						title: copy.scenePreview.viewVideo,
+						icon: Video,
+					}
+				: scene.imageUrl
+					? {
+							url: scene.imageUrl,
+							type: "image" as const,
+							title: copy.scenePreview.viewImage,
+							icon: ImageIcon,
+						}
+					: null
+			: scene.imageUrl
+				? {
+						url: scene.imageUrl,
+						type: "image" as const,
+						title: copy.scenePreview.viewImage,
+						icon: ImageIcon,
+					}
+				: null;
 
-	const effectiveStatus: SceneStatus = isSubmitting || isGeneratingOverride
-		? phase === "image"
-			? "generating_image"
-			: "generating_video"
-		: !isVideoPhase && scene.status === "pending" && scene.imageUrl
-			? "done"
-			: isVideoPhase && scene.status === "done" && !scene.videoUrl
-				? "pending"
-				: scene.status;
-
-	const canGenerateVideo = Boolean(scene.imageUrl);
+	const canGenerateVideo = Boolean(scene.imageUrl) && !scene.imageStale;
+	const showSourceChangedTag =
+		phase === "video" && Boolean(scene.videoUrl) && Boolean(scene.videoStale);
 	const actionLabel =
 		phase === "image"
 			? scene.imageUrl
@@ -92,11 +112,11 @@ export function SceneGenerationCard({
 
 		try {
 			if (phase === "image") {
-				await apiClient.post(`/videos/${videoId}/scenes/${index}/regenerate-image`, {
+				await apiClient.post(`/projects/${videoId}/scenes/${index}/regenerate-image`, {
 					imagePrompt: promptValue,
 				});
 			} else {
-				await apiClient.post(`/videos/${videoId}/scenes/${index}/regenerate-video`, {
+				await apiClient.post(`/projects/${videoId}/scenes/${index}/regenerate-video`, {
 					videoPrompt: promptValue,
 				});
 			}
@@ -118,40 +138,35 @@ export function SceneGenerationCard({
 			thumbnail={
 				<SceneThumbnailPanel
 					overlay={
-						scene.videoUrl ? (
+						previewTarget ? (
 							<button
 								type="button"
 								onClick={() =>
 									onPreview(
-										scene.videoUrl as string,
-										"video",
+										previewTarget.url,
+										previewTarget.type,
 										`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,
 									)
 								}
-								title={copy.scenePreview.viewVideo}
+								title={previewTarget.title}
 								className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity hover:opacity-100"
 							>
-								<Video className="h-6 w-6 text-panel-foreground" />
-							</button>
-						) : scene.imageUrl ? (
-							<button
-								type="button"
-								onClick={() =>
-									onPreview(
-										scene.imageUrl as string,
-										"image",
-										`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,
-									)
-								}
-								title={copy.scenePreview.viewImage}
-								className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity hover:opacity-100"
-							>
-								<ImageIcon className="h-6 w-6 text-panel-foreground" />
+								<previewTarget.icon className="h-6 w-6 text-panel-foreground" />
 							</button>
 						) : null
 					}
 				>
-					{scene.imageUrl ? (
+					{isVideoPhase && scene.videoUrl ? (
+						// biome-ignore lint/a11y/useMediaCaption: card thumbnail preview only
+						<video
+							src={scene.videoUrl}
+							className="h-full w-full object-cover"
+							autoPlay
+							muted
+							loop
+							playsInline
+						/>
+					) : scene.imageUrl ? (
 						// biome-ignore lint/performance/noImgElement: no Next image needed here
 						<img
 							src={scene.imageUrl}
@@ -174,6 +189,14 @@ export function SceneGenerationCard({
 			header={<SceneItemHeader index={index} status={effectiveStatus} />}
 			footer={
 				<div className="flex flex-col gap-2">
+					{showSourceChangedTag ? (
+						<div className="flex flex-wrap gap-2">
+							<span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">
+								{copy.sceneGenerationCard.videoNeedsRefresh}
+							</span>
+						</div>
+					) : null}
+
 					{scene.errorMessage ? (
 						<Typography variant="xs" className="text-destructive">
 							{scene.errorMessage}

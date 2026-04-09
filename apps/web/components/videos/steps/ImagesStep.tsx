@@ -17,6 +17,7 @@ interface ImagesStepProps {
 	allScenesErrored: boolean;
 	allImagesReady: boolean;
 	missingImagesCount: number;
+	staleImagesCount: number;
 	isGeneratingMissingImages: boolean;
 	isGenerationBusy: boolean;
 	isCancellingGeneration?: boolean;
@@ -41,6 +42,7 @@ export function ImagesStep({
 	allScenesErrored,
 	allImagesReady,
 	missingImagesCount,
+	staleImagesCount,
 	isGeneratingMissingImages,
 	isGenerationBusy,
 	isCancellingGeneration = false,
@@ -58,6 +60,7 @@ export function ImagesStep({
 }: ImagesStepProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
+	const isSceneInteractionLocked = isGenerationBusy || regeneratingCount > 0;
 
 	return (
 		<>
@@ -71,7 +74,7 @@ export function ImagesStep({
 						phase="image"
 						promptValue={imagePrompts[index] ?? scene.imagePrompt}
 						isReadOnly={false}
-						disableGeneration={isGenerationBusy}
+						disableGeneration={isSceneInteractionLocked}
 						isGeneratingOverride={optimisticGeneratingIndexes.has(index)}
 						onPromptChange={(value) => onImagePromptChange(index, value)}
 						onRegenerationStart={onRegenerationStart}
@@ -88,7 +91,7 @@ export function ImagesStep({
 							variant="outline"
 							onClick={onGenerateMissingImages}
 							loading={isGeneratingMissingImages}
-							disabled={isGenerationBusy}
+							disabled={isSceneInteractionLocked}
 						>
 							{copy.imagesStep.generateMissing(missingImagesCount)}
 						</Button>
@@ -96,6 +99,12 @@ export function ImagesStep({
 				>
 					<Typography variant="sm" color="muted">
 						{copy.imagesStep.notice}
+					</Typography>
+				</VideoPhaseNotice>
+			) : staleImagesCount > 0 ? (
+				<VideoPhaseNotice>
+					<Typography variant="sm" color="muted">
+						{copy.imagesStep.staleNotice(staleImagesCount)}
 					</Typography>
 				</VideoPhaseNotice>
 			) : allImagesReady && !allScenesErrored ? (
@@ -115,7 +124,6 @@ export function ImagesStep({
 			) : null}
 
 			<VideoStepFooter
-				isFirstStep={false}
 				onBack={onBack}
 				actions={
 					isReviewMode ? (

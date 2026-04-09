@@ -935,7 +935,9 @@ export async function assembleAndStore(
 			.from("videos")
 			.getPublicUrl(storagePath);
 
-		return urlData.publicUrl;
+		// Keep a stable storage path for the canonical final render, but version the
+		// public URL so the browser does not replay a cached MP4 after an upsert.
+		return `${urlData.publicUrl}?v=${Date.now()}`;
 	} finally {
 		await fs.rm(tmpDir, { recursive: true, force: true });
 	}

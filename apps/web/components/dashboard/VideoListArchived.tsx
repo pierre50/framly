@@ -1,17 +1,19 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
+import type { VideoListItem } from "@framly/shared";
 import { useLanguage } from "@/context/LanguageContext";
-import { useVideos } from "@/context/VideosContext";
 import { EmptyState } from "../ui/EmptyState";
 import { Typography } from "../ui/Typography";
 import { VideoItem } from "./VideoItem";
 
-export function VideoListArchived() {
+export function VideoListArchived({
+	videos,
+}: {
+	videos?: VideoListItem[];
+}) {
 	const { copy, language } = useLanguage();
-	const { videos } = useVideos();
-
-	const errorVideos = videos.filter((v) => v.status === "error");
+	const errorVideos = (videos ?? []).filter((v) => v.status === "error");
 	const errorCountLabel =
 		language === "en"
 			? `${errorVideos.length} video${errorVideos.length > 1 ? "s" : ""} ${copy.dashboard.videoListArchived.errorCountSuffix}`

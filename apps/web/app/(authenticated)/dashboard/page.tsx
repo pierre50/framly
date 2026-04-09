@@ -24,18 +24,19 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Typography } from "@/components/ui/Typography";
 import { buttonVariants } from "@/components/ui/Button";
 import { useLanguage } from "@/context/LanguageContext";
+import { useProjects } from "@/context/ProjectsContext";
 import { useUser } from "@/context/UserContext";
-import { useVideos } from "@/context/VideosContext";
 
 /* ---------- Main ---------- */
 export default function DashboardHub() {
 	const { copy, language } = useLanguage();
 	const { credits } = useUser();
-	const { videos, activeVideos, loading } = useVideos();
+	const { videos, activeVideos, loading } = useProjects();
 
-	const recentVideos = videos.slice(0, 4);
-	const completedVideos = videos.filter((video) => video.status === "done");
-	const erroredVideos = videos.filter((video) => video.status === "error");
+	const visibleVideos = videos.filter((video) => !video.isArchived);
+	const recentVideos = visibleVideos.slice(0, 4);
+	const completedVideos = visibleVideos.filter((video) => video.status === "done");
+	const erroredVideos = visibleVideos.filter((video) => video.status === "error");
 	const latestActiveVideo = activeVideos[0];
 	const processingDescription =
 		activeVideos.length > 0
@@ -50,7 +51,7 @@ export default function DashboardHub() {
 				: `${erroredVideos.length} projet${erroredVideos.length > 1 ? "s demandent" : " demande"} une verification.`
 			: copy.dashboard.hub.overview.nextActions.noErrors;
 
-	if (!loading && videos.length === 0) {
+	if (!loading && visibleVideos.length === 0) {
 		const emptyCopy = copy.dashboard.hub.empty;
 		return (
 			<div className="space-y-6">
@@ -136,7 +137,7 @@ export default function DashboardHub() {
 								/>
 								<MetricCard
 									label={overviewCopy.metrics.totalVideos}
-									value={videos.length}
+									value={visibleVideos.length}
 									icon={Video}
 									tone="default"
 								/>

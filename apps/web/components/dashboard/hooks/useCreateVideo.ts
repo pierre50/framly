@@ -9,12 +9,12 @@ import type {
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useVideos } from "@/context/VideosContext";
+import { useProjects } from "@/context/ProjectsContext";
 import { apiClient } from "@/lib/api-client";
 
 export const useCreateVideo = () => {
 	const router = useRouter();
-	const { setVideos } = useVideos();
+	const { setVideos } = useProjects();
 
 	const [isCreating, setIsCreating] = useState(false);
 
@@ -25,7 +25,7 @@ export const useCreateVideo = () => {
 		setIsCreating(true);
 		try {
 			const decompositionResponse = await apiClient.post(
-				"/videos/decompose",
+				"/projects/decompose",
 				payload as unknown as Record<string, unknown>,
 			);
 			const scenes = decompositionResponse.data.scenes as DecomposedScene[];
@@ -43,7 +43,7 @@ export const useCreateVideo = () => {
 				scenes,
 			};
 			const response = await apiClient.post(
-				"/videos",
+				"/projects",
 				createPayload as unknown as Record<string, unknown>,
 			);
 			const newVideo: VideoListItem = response.data;

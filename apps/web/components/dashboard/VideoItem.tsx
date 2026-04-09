@@ -14,7 +14,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
-import { useVideos } from "@/context/VideosContext";
+import { useProjects } from "@/context/ProjectsContext";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -66,7 +66,7 @@ interface VideoItemProps {
 export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 	const { copy, language } = useLanguage();
 	const router = useRouter();
-	const { deleteVideo } = useVideos();
+	const { deleteVideo } = useProjects();
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const [videoLoaded, setVideoLoaded] = useState(false);
 	const templateLabels: Record<VideoListItem["template"], string> = {
@@ -201,6 +201,11 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 								)}
 								{badge.label}
 							</Badge>
+							{project.isArchived && (
+								<Badge variant="outline" className="shrink-0">
+									{copy.videos.list.archivedBadge}
+								</Badge>
+							)}
 							<Typography
 								variant="xs"
 								color="muted"
@@ -211,7 +216,14 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 						</div>
 						<Typography
 							variant="sm"
-							className="line-clamp-2 text-foreground text-[15px] leading-5 font-medium"
+							className="line-clamp-1 text-foreground text-[15px] leading-5 font-medium"
+						>
+							{project.title ?? project.prompt}
+						</Typography>
+						<Typography
+							variant="xs"
+							color="muted"
+							className="line-clamp-2 leading-5"
 						>
 							{project.prompt}
 						</Typography>

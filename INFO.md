@@ -12,6 +12,10 @@ Le produit vivant dans le code n'est plus un prototype flou: le coeur video est 
 - generation d'images
 - generation de clips video
 - assemblage final en MP4
+- edition retroactive des etapes du wizard avec invalidation differee des assets impactes
+- historique des rendus finaux assembles pour un meme projet video
+- archivage / restauration de projets
+- suivi multi-publications par projet (`TikTok`, `YouTube Shorts`, `YouTube`) avec URL et metriques manuelles
 - polling, reprise du wizard, regeneration scene par scene et annulation des jobs
 - billing centre sur des credits avec recharge Stripe one-shot
 
@@ -45,11 +49,12 @@ Le flow principal:
 - compat legacy cote types/back: `readable`, `cinematic`, `dream`, `surreal` sont encore normalises et supportes
 - la contrainte SQL `videos.visual_style` a ete etendue pour accepter les nouveaux types categories (`historical`, `construction`, `mashup`, `body`, etc.)
 - mode audio: `narration` ou `none`
-- la langue est maintenant aussi visible dans le setup quand les sous-titres sont actives, meme sans narration (`audioMode = none && subtitleEnabled`)
+- la langue configuree dans le setup couvre a la fois la narration et le texte narratif/sous-titres; elle reste donc visible quand les sous-titres sont actives, meme sans narration (`audioMode = none && subtitleEnabled`)
 - piste d'ambiance optionnelle: preset musical choisi avant generation, puis reutilise a l'assemblage final
 - UX ambiance musicale: l'UI montre d'abord `Aucune ambiance` + les suggestions, puis ouvre la bibliotheque complete avec recherche
 - langue: `fr` et `en` actives dans l'UI
-- sous-titres: toggle stocke en base et incrustation finale geree par l'assemblage quand l'option est active, y compris en mode sans narration audio si les scenes contiennent du texte
+- la traduction commence aussi a etre branchee cote API pour le flux video: une premiere couche shared de codes/messages d'erreur permet deja de renvoyer certaines erreurs backend video en `fr` ou `en` au lieu de dependre uniquement de strings FR hard-codees
+- sous-titres: actives par defaut dans le setup, toggle stocke en base et incrustation finale geree par l'assemblage quand l'option est active, y compris en mode sans narration audio si les scenes contiennent du texte
 
 ### Parcours video reel dans l'UI
 Le wizard video n'est plus seulement "prompt -> magie noire". Il est semi-guide:
@@ -58,15 +63,30 @@ Le wizard video n'est plus seulement "prompt -> magie noire". Il est semi-guide:
 2. `Scenes`
 3. `Images`
 4. `Videos`
-5. `Assemblage`
+5. `Finale`
 
 Important:
 - si `audioMode = narration`, la revue des scenes inclut la generation et la validation des voix
 - si `audioMode = none`, l'etape `Scenes` reste une etape de validation obligatoire du texte de scene / narration, sans generation de voix, et ne doit pas etre consideree comme validee automatiquement juste apres la decomposition
 - les etapes aval sont lancees explicitement par l'utilisateur
-- l'app memorise la derniere etape visitee pour reprendre un projet
-- en cas d'echec d'assemblage, l'utilisateur peut maintenant relancer l'assemblage directement depuis l'etape `Assemblage`
-- quand la video finale est prete, l'etape finale (`FinalVideoStep`) propose le telechargement, le partage natif (Web Share API avec fallback copie du lien) et la creation d'une nouvelle video; le layout est side-by-side sur desktop: video a gauche (304×540px, ratio 9:16), panneau droit avec titre + extrait du prompt + boutons empiles (Download primary, Share secondary, Nouvelle video ghost)
+- l'etape finale ne passe plus par un ecran intermediaire "Pret pour l'assemblage": `Finale` n'affiche plus que 3 etats produit (`assemblage en cours`, `erreur d'assemblage`, `video finale prete`) et l'assemblage se declenche automatiquement quand le projet arrive a cette etape avec des clips exploitables
+- quand l'utilisateur revient en arriere depuis une etape avancee, `Scenes`, `Images` et `Videos` restent des etapes actives et editables; seul le brief initial (`Prompt`) reste en consultation / regeneration dediee
+- l'app memorise la vraie derniere etape consultee pour reprendre un projet, pas simplement l'etape la plus avancee atteinte auparavant
+- l'utilisateur peut revenir sur une etape precedente apres coup, enregistrer un draft, puis reappliquer seulement les etapes impactees sans perdre visuellement les assets deja generes
+- le CTA "generer les assets manquants" du wizard persiste d'abord les prompts locaux, puis lance une generation batch ciblee par `sceneIds` pour eviter les conflits de statut quand plusieurs scenes manquent en meme temps
+- une modification de script invalide surtout l'audio (et l'assemblage final), une modification de prompt image invalide l'image puis la video de la scene, une modification de prompt video invalide seulement la video de la scene
+- les images / videos existantes restent visibles tant qu'elles n'ont pas ete regenees, mais sont marquees obsoletes dans le flow
+- cote wizard, un asset `obsolete` n'est plus traite comme `manquant` pour la navigation: `Images` et `Videos` laissent maintenant `Continuer` tant qu'un rendu existe deja, et la regeneration de l'aval reste un choix explicite local a l'etape
+- quand l'utilisateur reapplique une etape brouillon (par ex. regeneration image ou video), `dirty_from_step` avance desormais vers l'etape suivante (`Images -> Videos -> Finale`) au lieu de rester bloque sur l'etape deja relancee, ce qui evite un bandeau "Modifications en brouillon" trompeur pendant une premiere regeneration
+- cote wizard, la premiere etape a reappliquer (`dirty_from_step`) est traitee comme l'etape active du projet; le mode `draft` ne s'affiche plus sur cette etape elle-meme, seulement sur d'eventuelles etapes aval deja depassees
+- cote front, le wizard distingue maintenant les brouillons locaux non sauvegardes du `dirty_from_step` persiste en base: l'etat local est purge apres sauvegarde reussie, et les transitions normales (`continue`, generation batch, assemblage) n'envoient plus de `PATCH /projects/:id/scenes` inutiles s'il n'y a aucune vraie modification locale
+- chaque projet video dispose maintenant aussi d'un nom court editable (`projects.title`) distinct du prompt long
+- les projets peuvent maintenant etre archives (`projects.is_archived`, `projects.archived_at`) pour sortir du dashboard, du sidebar et des listes actives sans supprimer le contenu
+- un projet peut maintenant aussi stocker plusieurs publications sociales dans `project_publications` avec plateforme, URL, date de publication et metriques (`view_count`, `like_count`, `comment_count`)
+- la page projet video detail utilise maintenant des tabs de niveau layout: `Studio` (wizard), `Historique` (versions finales) et `Reglages` (renommage, archive, publications, suppression)
+- l'onglet `Historique` affiche chaque rendu final avec une vraie carte espacee, une ouverture en modal pour l'aperçu video, et des actions directes de telechargement / partage par version
+- en cas d'echec d'assemblage, l'utilisateur peut maintenant relancer l'assemblage directement depuis l'etape finale
+- quand la video finale est prete, l'etape finale (`FinalVideoStep`) propose le telechargement, le partage natif (Web Share API avec fallback copie du lien) et la creation d'une nouvelle video; cette meme etape finale sert aussi de loading pendant l'assemblage, sans page dediee supplementaire. L'historique des rendus finaux reste reserve a la page dediee `Historique`. Le layout est side-by-side sur desktop: video a gauche (304×540px, ratio 9:16), panneau droit avec titre + extrait du prompt + boutons empiles (Download primary, Share secondary, Nouvelle video ghost)
 - le setup applique aussi des presets contextuels via le `type` choisi, y compris une ambiance musicale suggeree
 
 ### UX setup actuelle
@@ -138,6 +158,7 @@ Pages majeures:
 - `apps/web/app/(authenticated)/dashboard/page.tsx`
 - `apps/web/app/(authenticated)/videos/new/page.tsx`
 - `apps/web/app/(authenticated)/videos/[id]/page.tsx`
+- `apps/web/app/(authenticated)/projects/[id]/[[...slug]]/page.tsx` (alias legacy qui redirige vers `/videos/[id]`)
 - `apps/web/app/(authenticated)/videos/(list)/page.tsx`
 - `apps/web/app/(authenticated)/settings/page.tsx`
 - `apps/web/app/(authenticated)/settings/pricing/page.tsx`
@@ -148,6 +169,7 @@ Pages majeures:
 - Fastify
 - routes auth, profiles, billing, contact, videos
 - orchestration des jobs video via queue
+- la base utilise maintenant `projects` comme table canonique pour l'objet de travail principal, tandis que `videos` designe l'historique des rendus finaux assembles
 
 Entrees utiles:
 - `apps/api/src/routes/api.ts`
@@ -158,11 +180,14 @@ Entrees utiles:
 ### Shared
 - `packages/shared`
 - types video, constantes UI, pricing, storage keys
+- debut d'une couche i18n partagee pour les erreurs API via `packages/shared/src/i18n/api-errors.ts`
 
 Fichiers centraux:
 - `packages/shared/src/types/video.ts`
 - `packages/shared/src/constants/video.ts`
 - `packages/shared/src/constants/pricing.ts`
+- le wizard detail de `/videos/[id]` n'est plus concentre dans une seule page: la page Next est maintenant tres fine et delegue la logique a `apps/web/components/videos/wizard/useVideoWizardController.ts`, `VideoWizardProvider.tsx`, `VideoWizardContent.tsx` et `videoWizard.utils.ts`
+- le layout detail de `/videos/[id]` porte aussi maintenant la navigation projet (`Studio`, `Historique`, `Reglages`) dans `apps/web/app/(authenticated)/videos/[id]/layout.tsx`, avec les routes dediees `history/page.tsx` et `settings/page.tsx`
 
 ---
 
@@ -209,7 +234,9 @@ Implementation:
 - `apps/api/src/services/video/scenePrompts.ts`
 
 ### 2. Script / narration
-L'etape UI correspondante s'appelle desormais `ScriptStep` (ancien nom: `VoicesStep`). Elle sert a la fois en mode narration et en mode sous-titres sans voix.
+L'etape UI correspondante s'appelle desormais `ScenesStep` (ancien nom: `VoicesStep`, puis `ScriptStep`). Elle sert a la fois en mode narration et en mode sous-titres sans voix.
+
+L'utilisateur peut maintenant y ajouter ou supprimer des scenes manuellement, avec un garde-fou a minimum `2` scenes et une redistribution automatique des durees (`5`, `7`, `10`) pour rester au plus proche de la duree cible du projet.
 
 Quand le mode audio est `narration`, chaque scene peut generer une voix off.
 
@@ -218,6 +245,42 @@ Le systeme stocke aussi:
 - `audioDurationSeconds`
 - `narrationFitStatus`
 - `narrationFitAttempts`
+- `audioStale`, pour signaler qu'un audio existant ne correspond plus au draft courant
+- les previews / regenerations audio conservent le meme chemin de stockage mais renvoient maintenant une URL publique versionnee (`?v=...`) pour eviter les erreurs de lecture HTTP `416 Range Not Satisfiable` quand un MP3 upserte change de taille entre deux ecoutes
+- l'assemblage final conserve lui aussi un chemin de stockage stable (`final.mp4`) mais renvoie desormais une URL publique versionnee (`?v=...`) apres chaque reassemblage, pour eviter qu'un navigateur rejoue un ancien MP4 en cache avec l'ancienne voix / les anciens sous-titres
+- le wizard aligne desormais mieux l'UX de `Scenes`, `Images` et `Videos`: meme logique de verrouillage quand une generation est en cours, badges de statut derives de l'asset attendu a l'etape courante (voix / image / video), preview audio desactive pendant `generating_audio`, et CTA batch qui restent bloques tant que les scenes ciblees ne sont pas vraiment sorties de generation
+- quand une narration est regeneree sur un projet dont les clips video sont deja prets, la phase audio recale maintenant le projet vers `videos_ready` avec `dirty_from_step = 4` afin de guider vers un vrai re-assemblage; le worker d'assemblage ignore aussi desormais les scenes `audioStale` / `videoStale` pour eviter de remixer une ancienne voix dans une nouvelle version finale
+- dans un flow de reapplication (`dirty_from_step` actif), revenir sur une etape precedente ne la remet plus en simple `review`: l'etape reste actionable avec un vrai bouton `Continuer` pour reenfiler la suite du wizard jusqu'a la derniere etape a reappliquer
+- l'etape `Videos` se comporte maintenant comme `Images`: le batch `Generer les X videos manquantes` reste local a l'etape pour lancer les clips de scene, tandis que le footer sert uniquement a la navigation finale (`Generer la video`, `Regenerer la video` ou `Continuer`) et reste bloque tant que tous les clips attendus ne sont pas prets
+- le header du wizard n'affiche plus de texte dedie `Mode consultation`; seul le message de brouillon reste utilise quand il apporte une vraie information sur la prochaine etape a reappliquer
+
+### 3. Drafts et invalidation
+Le wizard supporte maintenant une notion de draft persistant:
+
+- `projects.has_draft_changes` indique qu'une ou plusieurs etapes amont ont ete modifiees sans etre encore totalement reappliquees jusqu'au rendu final
+- `projects.dirty_from_step` indique la premiere etape a reappliquer (`1` script, `2` images, `3` videos, `4` assemblage)
+- les scenes stockent aussi des flags `audioStale`, `imageStale`, `videoStale`
+- les assets existants (`audioUrl`, `imageUrl`, `videoUrl`, `finalVideoUrl`) ne sont plus supprimes agressivement lors d'une edition; ils restent consultables jusqu'a regeneration / reassemblage
+- un clip video `obsolete` n'empeche plus a lui seul l'assemblage final: si l'utilisateur choisit de garder un clip deja genere, l'assemblage reutilise ce rendu existant tant que l'audio requis est a jour
+
+### 4. Historique des rendus finaux
+Chaque assemblage reussi ajoute une entree dans `videos`:
+
+- `project_id`
+- `video_url`
+- `version_number`
+- `created_at`
+
+Le champ `projects.final_video_url` reste le pointeur vers la version finale active la plus recente, tandis que l'UI expose l'historique complet dans l'etape finale.
+
+### 5. Reglages projet
+Le projet video a maintenant aussi un petit espace de gestion dedie:
+
+- `projects.title` sert de nom court editable pour le projet
+- une route `/videos/[id]/settings` permet de renommer le projet, de l'archiver / restaurer, de gerer ses publications et de le supprimer
+- les publications d'un projet sont stockees dans `project_publications` avec une entree par lien publie (`tiktok`, `youtube_short`, `youtube`)
+- les metriques de publication sont aujourd'hui saisies / mises a jour manuellement dans l'UI de reglages
+- la suppression du projet reutilise `DangerZoneAction` pour rester coherente avec le reste de l'app
 
 L'utilisateur peut:
 - generer une voix scene par scene
@@ -314,19 +377,21 @@ Le wizard sait:
 - l'etape finale n'affiche plus un bloc dedie `Voir les scenes`; la consultation detaillee repasse par la navigation du wizard
 - basculer automatiquement vers la video finale quand l'assemblage est termine
 - le `viewMode` (actif vs. revue) se base maintenant sur `lastVisitedStep` et non sur `projectStep`, ce qui evite un mauvais affichage quand l'utilisateur retourne sur une etape precedente apres la finalisation
-- `lastVisitedStep` est maintenant applique au state React lors de l'hydratation initiale du video, pas seulement stocke en ref
+- `lastVisitedStep` est maintenant applique au state React lors de l'hydratation initiale du video, pas seulement stocke en ref, et suit de nouveau l'etape actuellement consultee au lieu de rester fige sur l'etape la plus lointaine deja atteinte
 - les prompts image et video ne sont plus reinitialises a chaque mise a jour de l'objet video via polling; ils ne se rechargent que quand le nombre de scenes change (ref `promptInitKeyRef`)
 - les prompts image et video sont maintenant toujours editables, meme quand l'etape est en mode revue (`isReadOnly` force a `false` dans `ImagesStep` et `VideosStep`)
-- fix: en mode `audioMode = none`, le bouton "Continuer" de l'etape `Scenes` envoie maintenant une sauvegarde `PATCH /videos/:id/scenes` avec les scenes pendantes avant de passer a l'etape suivante — sans quoi les modifications de narration n'etaient pas persistees
-- l'etape `Scenes` a ete renommee `Script` (`VoicesStep` → `ScriptStep`, fichier et composant) pour refleter qu'elle s'applique aussi en mode sous-titres sans narration
-- `ScriptStep` est maintenant editable meme en mode revue (`isEditable` ne depend plus de `!isReviewMode`); avant, revenir sur l'etape depuis une etape avancee la rendait en lecture seule
-- `onResumeCurrentStep` dans `ScriptStep` sauvegarde maintenant les scenes (`PATCH /videos/:id/scenes`) avant de naviguer vers l'etape courante, evitant la perte des modifications en mode revue
+- pendant une regeneration de scene deja lancee, les autres CTA et champs de generation de l'etape (`Images` / `Videos`) sont immediatement verrouilles cote front, puis un `refresh()` explicite recale l'UI sans attendre le poll suivant; cela evite les doubles clics qui finissaient en `SCENES_LOCKED_DURING_GENERATION`
+- fix: en mode `audioMode = none`, le bouton "Continuer" de l'etape `Scenes` envoie maintenant une sauvegarde `PATCH /projects/:id/scenes` avec les scenes pendantes avant de passer a l'etape suivante — sans quoi les modifications de narration n'etaient pas persistees
+- l'etape `Scenes` est maintenant explicitement nommee `ScenesStep` dans le code (`VoicesStep` → `ScriptStep` → `ScenesStep`) pour rester alignee avec le wording produit
+- `ScenesStep` reste editable meme en mode revue (`isEditable` ne depend plus de `!isReviewMode`); avant, revenir sur l'etape depuis une etape avancee la rendait en lecture seule
+- `onResumeCurrentStep` dans `ScenesStep` sauvegarde maintenant les scenes (`PATCH /projects/:id/scenes`) avant de naviguer vers l'etape courante, evitant la perte des modifications en mode revue
+- `ScenesStep` permet maintenant d'ajouter ou supprimer des scenes a chaud, avec un minimum de `2` scenes et une redistribution automatique des durees pour coller au mieux a la duree cible
 - `errorMessage` est maintenant remis a `null` explicitement quand une scene passe en etat `generating_image`, `generating_video` ou `done`, evitant que des erreurs obsoletes restent affichees
 
 Implementation:
 - `apps/web/hooks/useVideoPolling.ts`
 - `apps/web/app/(authenticated)/videos/[id]/page.tsx`
-- `supabase/migrations/20260405170000_add_last_visited_step_to_videos.sql`
+- `supabase/migrations/20260409000000_init_schema.sql`
 
 ### 7. Annulation et reprise partielle
 Le produit gere maintenant l'annulation des generations en cours.
@@ -374,14 +439,8 @@ Implementation:
 - `subtitleEnabled`
 - `ambienceTrackId`
 
-Migrations correspondantes:
-- `supabase/migrations/20260405144000_add_target_duration_to_videos.sql`
-- `supabase/migrations/20260405170000_add_last_visited_step_to_videos.sql`
-- `supabase/migrations/20260404130002_add_video_tone_fields.sql`
-- `supabase/migrations/20260405220500_add_visual_style_to_videos.sql`
-- `supabase/migrations/20260405221000_add_audio_mode_to_videos.sql`
-- `supabase/migrations/20260405213000_add_subtitle_enabled_to_videos.sql`
-- `supabase/migrations/20260405223000_add_ambience_track_id_to_videos.sql`
+Schema correspondant:
+- `supabase/migrations/20260409000000_init_schema.sql`
 
 ---
 
@@ -417,8 +476,8 @@ Migrations correspondantes:
 - `errorMessage` remis a null lors des transitions de statut scene
 - `packages/kokoro` ajoute au monorepo (package vide, remplace par piper comme provider local principal)
 - `packages/piper` ajoute au monorepo: serveur FastAPI piper-tts avec voix FR + EN masculines
-- `VoicesStep` renomme `ScriptStep` (fichier + composant)
-- `ScriptStep` editable en mode revue + sauvegarde scenes sur "Revenir a l'etape en cours"
+- `VoicesStep` puis `ScriptStep` finalement renommes `ScenesStep` (fichier + composant) pour coller au langage produit
+- `ScenesStep` editable en mode revue + sauvegarde scenes sur "Revenir a l'etape en cours"
 - `FinalVideoStep` redesigne: layout side-by-side video / panneau actions sur desktop
 
 ---

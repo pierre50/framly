@@ -8,8 +8,8 @@ import type {
 import type { FastifyInstance } from "fastify";
 import { isFakeMode } from "../../ai/video/fakeMode";
 import {
-	generateNarrationAudio,
 	type AudioGenerationProvider,
+	generateNarrationAudio,
 } from "../../ai/video/generateNarrationAudio";
 import {
 	getNarrationFitStatus,
@@ -22,26 +22,6 @@ export interface StoredNarrationAudio {
 	narration: string;
 	narrationFitAttempts: number;
 	narrationFitStatus: NarrationFitStatus;
-}
-
-async function resolveFakeAudioPath() {
-	const candidates = [
-		path.resolve(process.cwd(), "apps/web/public/fake-narration.wav"),
-		path.resolve(process.cwd(), "../web/public/fake-narration.wav"),
-	];
-
-	for (const candidate of candidates) {
-		try {
-			await fs.access(candidate);
-			return candidate;
-		} catch {
-			// Try the next known workspace layout.
-		}
-	}
-
-	throw new Error(
-		`Fichier fake-narration.wav introuvable. Chemins testés: ${candidates.join(", ")}`,
-	);
 }
 
 async function uploadAudioBuffer(
@@ -63,7 +43,9 @@ async function uploadAudioBuffer(
 		.from("videos")
 		.getPublicUrl(storagePath);
 
-	return urlData.publicUrl;
+	// Keep the stable storage path but version the public URL so browsers do not
+	// reuse stale byte ranges after an upserted preview MP3 changes length.
+	return `${urlData.publicUrl}?v=${Date.now()}`;
 }
 
 export async function generateAndStoreNarrationAudio(
@@ -77,18 +59,26 @@ export async function generateAndStoreNarrationAudio(
 		tone: VideoTone;
 	},
 ): Promise<StoredNarrationAudio> {
-	if (isFakeMode(fastify.config.FAKE_DATA)) {
-		const fakeAudioPath = await resolveFakeAudioPath();
-		const fakeAudioBuffer = await fs.readFile(fakeAudioPath);
+	const provider = fastify.config.AUDIO_PROVIDER as AudioGenerationProvider;
+
+	if (isFakeMode(fastify.config.FAKE_DATA) || provider === "piper") {
+		const audioBuffer = await generateNarrationAudio(
+			narration,
+			"",
+			context?.tone,
+			"piper",
+			context?.language ?? "fr",
+		);
+		const audioDurationSeconds = await measureAudioDuration(audioBuffer);
 		const audioUrl = await uploadAudioBuffer(
 			fastify,
 			storagePath,
-			fakeAudioBuffer,
-			"audio/wav",
+			audioBuffer,
+			"audio/mpeg",
 		);
 
 		return {
-			audioDurationSeconds: targetDuration,
+			audioDurationSeconds,
 			audioUrl,
 			narration,
 			narrationFitAttempts: 1,
@@ -96,32 +86,16 @@ export async function generateAndStoreNarrationAudio(
 		};
 	}
 
-	let currentNarration = narration;
-	let currentAudioBuffer: Buffer | null = null;
-	let audioDurationSeconds: number = targetDuration;
-	let narrationFitStatus: NarrationFitStatus = "ok";
-
-	// Première génération
-	currentAudioBuffer = await generateNarrationAudio(
-		currentNarration,
-		fastify.config.AUDIO_PROVIDER === "fal"
-			? fastify.config.FAL_KEY
-			: fastify.config.OPENAI_API_KEY,
+	const currentAudioBuffer = await generateNarrationAudio(
+		narration,
+		provider === "fal" ? fastify.config.FAL_KEY : fastify.config.OPENAI_API_KEY,
 		context?.tone,
-		fastify.config.AUDIO_PROVIDER as AudioGenerationProvider,
+		provider,
 		context?.language ?? "fr",
 		fastify.config.LOW_QUALITY === "true",
 	);
-	audioDurationSeconds = await measureAudioDuration(currentAudioBuffer);
-	narrationFitStatus = getNarrationFitStatus(
-		audioDurationSeconds,
-		targetDuration,
-	);
-
-	if (!currentAudioBuffer) {
-		throw new Error("Impossible de générer l'audio de narration");
-	}
-
+	const audioDurationSeconds = await measureAudioDuration(currentAudioBuffer);
+	const narrationFitStatus = getNarrationFitStatus(audioDurationSeconds, targetDuration);
 	const audioUrl = await uploadAudioBuffer(
 		fastify,
 		storagePath,
@@ -132,7 +106,7 @@ export async function generateAndStoreNarrationAudio(
 	return {
 		audioDurationSeconds,
 		audioUrl,
-		narration: currentNarration,
+		narration,
 		narrationFitAttempts: 1,
 		narrationFitStatus,
 	};

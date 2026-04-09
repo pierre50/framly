@@ -9,7 +9,7 @@ import {
 	SidebarMenuItem,
 } from "@/components/ui/Sidebar";
 import { useLanguage } from "@/context/LanguageContext";
-import { useVideos } from "@/context/VideosContext";
+import { useProjects } from "@/context/ProjectsContext";
 import { Typography } from "../ui/Typography";
 
 interface VideoListProps {
@@ -20,10 +20,13 @@ export function VideoList({ variant = "recent" }: VideoListProps) {
 	const pathname = usePathname();
 	const { copy } = useLanguage();
 
-	const { videos, favoriteVideos, loading } = useVideos();
+	const { videos, favoriteVideos, loading } = useProjects();
+	const activeVideos = videos.filter((video) => !video.isArchived);
 
 	const items =
-		variant === "favorites" ? favoriteVideos.slice(0, 5) : videos.slice(0, 5);
+		variant === "favorites"
+			? favoriteVideos.slice(0, 5)
+			: activeVideos.slice(0, 5);
 
 	if (loading) {
 		return (
@@ -81,7 +84,7 @@ export function VideoList({ variant = "recent" }: VideoListProps) {
 					</SidebarMenuItem>
 				);
 			})}
-			{variant === "recent" && videos.length > 5 && (
+			{variant === "recent" && activeVideos.length > 5 && (
 				<SidebarMenuItem>
 					<SidebarMenuButton asChild>
 						<Link
@@ -93,7 +96,7 @@ export function VideoList({ variant = "recent" }: VideoListProps) {
 								color="mutedDark"
 								className="group-data-[collapsible=icon]:hidden"
 							>
-								{copy.dashboard.videoList.allVideos} ({videos.length})
+								{copy.dashboard.videoList.allVideos} ({activeVideos.length})
 							</Typography>
 						</Link>
 					</SidebarMenuButton>

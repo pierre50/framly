@@ -9,14 +9,14 @@ interface VideoStepHeaderProps {
 	activeIndex: number;
 	title: string;
 	subtitle?: string;
-	reviewNotice?: string;
+	notice?: string;
 }
 
 export function VideoStepHeader({
 	activeIndex,
 	title,
 	subtitle,
-	reviewNotice,
+	notice,
 }: VideoStepHeaderProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
@@ -32,9 +32,9 @@ export function VideoStepHeader({
 					{subtitle}
 				</Typography>
 			) : null}
-			{reviewNotice ? (
+			{notice ? (
 				<Typography variant="sm" className="text-primary">
-					{reviewNotice}
+					{notice}
 				</Typography>
 			) : null}
 		</div>

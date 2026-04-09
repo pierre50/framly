@@ -21,22 +21,26 @@ import { useUser } from "./UserContext";
 interface VideosContextType {
 	videos: VideoListItem[];
 	activeVideos: VideoListItem[];
+	archivedVideos: VideoListItem[];
 	favoriteVideos: VideoListItem[];
 	setVideos: Dispatch<SetStateAction<VideoListItem[]>>;
 	loading: boolean;
 	refreshVideos: () => Promise<void>;
 	deleteVideo: (id: string) => Promise<void>;
+	toggleArchive: (id: string, isArchived: boolean) => Promise<void>;
 	toggleFavorite: (id: string, isFavorite: boolean) => Promise<void>;
 }
 
 export const fallbackVideosContext: VideosContextType = {
 	videos: [],
 	activeVideos: [],
+	archivedVideos: [],
 	favoriteVideos: [],
 	setVideos: () => {},
 	loading: false,
 	refreshVideos: async () => {},
 	deleteVideo: async () => {},
+	toggleArchive: async () => {},
 	toggleFavorite: async () => {},
 };
 
@@ -51,7 +55,7 @@ export function VideosProvider({ children }: { children: ReactNode }) {
 
 	const deleteVideo = useCallback(async (id: string) => {
 		try {
-			await apiClient.delete(`/videos/${id}`);
+			await apiClient.delete(`/projects/${id}`);
 			setVideos((prev) => prev.filter((v) => v.id !== id));
 			toast.success(copy.app.context.videos.deleteSuccess);
 		} catch {
@@ -62,7 +66,7 @@ export function VideosProvider({ children }: { children: ReactNode }) {
 	const refreshVideos = useCallback(async () => {
 		setLoading(true);
 		try {
-			const res = await apiClient.get("/videos");
+			const res = await apiClient.get("/projects");
 			setVideos(res.data || []);
 		} catch (err) {
 			console.error("Erreur lors du fetch des vidéos", err);
@@ -72,13 +76,67 @@ export function VideosProvider({ children }: { children: ReactNode }) {
 	}, []);
 
 	const activeVideos = useMemo(
-		() => videos.filter((v) => v.status !== "done" && v.status !== "error"),
+		() =>
+			videos.filter(
+				(v) => !v.isArchived && v.status !== "done" && v.status !== "error",
+			),
+		[videos],
+	);
+
+	const archivedVideos = useMemo(
+		() => videos.filter((video) => video.isArchived),
 		[videos],
 	);
 
 	const favoriteVideos = useMemo(
-		() => videos.filter((video) => video.isFavorite),
+		() => videos.filter((video) => video.isFavorite && !video.isArchived),
 		[videos],
+	);
+
+	const toggleArchive = useCallback(
+		async (id: string, isArchived: boolean) => {
+			const previousVideo = videos.find((video) => video.id === id) ?? null;
+			const archivedAt = isArchived ? new Date().toISOString() : null;
+			setVideos((prev) =>
+				prev.map((video) =>
+					video.id === id
+						? {
+								...video,
+								isArchived,
+								archivedAt,
+								updatedAt: new Date().toISOString(),
+							}
+						: video,
+				),
+			);
+
+			try {
+				await apiClient.patch(`/projects/${id}/archive`, { isArchived });
+			} catch (error) {
+				setVideos((prev) =>
+					prev.map((video) =>
+						video.id === id
+							? {
+									...video,
+									isArchived: !isArchived,
+									archivedAt: previousVideo?.archivedAt ?? null,
+								}
+							: video,
+					),
+				);
+				toast.error(
+					isArchived
+						? copy.app.context.videos.archiveError
+						: copy.app.context.videos.restoreError,
+				);
+				throw error;
+			}
+		},
+		[
+			copy.app.context.videos.archiveError,
+			copy.app.context.videos.restoreError,
+			videos,
+		],
 	);
 
 	const toggleFavorite = useCallback(
@@ -96,7 +154,7 @@ export function VideosProvider({ children }: { children: ReactNode }) {
 			);
 
 			try {
-				await apiClient.patch(`/videos/${id}/favorite`, { isFavorite });
+				await apiClient.patch(`/projects/${id}/favorite`, { isFavorite });
 			} catch (error) {
 				setVideos((prev) =>
 					prev.map((video) =>
@@ -120,11 +178,13 @@ export function VideosProvider({ children }: { children: ReactNode }) {
 			value={{
 				videos,
 				activeVideos,
+				archivedVideos,
 				favoriteVideos,
 				setVideos,
 				loading,
 				refreshVideos,
 				deleteVideo,
+				toggleArchive,
 				toggleFavorite,
 			}}
 		>

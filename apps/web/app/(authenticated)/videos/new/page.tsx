@@ -28,7 +28,7 @@ export default function NewVideoPage() {
 		visualStyle: "none",
 		tone: getDefaultToneForVisualStyle("none"),
 		audioMode: "narration",
-		subtitleEnabled: false,
+		subtitleEnabled: true,
 		ambienceTrackId: null,
 	};
 

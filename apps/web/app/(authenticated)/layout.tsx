@@ -26,12 +26,12 @@ import {
 } from "@/components/ui/Sidebar";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
-import { VideosProvider, useVideos } from "@/context/VideosContext";
+import { ProjectsProvider, useProjects } from "@/context/ProjectsContext";
 import { useUser } from "@/context/UserContext";
 
 function AppSidebar() {
 	const { copy } = useLanguage();
-	const { videos, favoriteVideos } = useVideos();
+	const { videos, favoriteVideos, archivedVideos } = useProjects();
 	const { credits } = useUser();
 
 	return (
@@ -97,6 +97,7 @@ function AppSidebar() {
 					)}
 					<SidebarGroupLabel className="px-4">
 						{copy.authenticatedLayout.sidebar.recentVideos}
+						{archivedVideos.length > 0 ? ` (${videos.length - archivedVideos.length})` : ""}
 					</SidebarGroupLabel>
 					<VideoList />
 					<SidebarSeparator className="my-2" />
@@ -155,7 +156,7 @@ export default function AuthenticatedLayout({
 	}
 
 	return (
-		<VideosProvider>
+		<ProjectsProvider>
 			<SidebarProvider>
 				<SidebarAutoClose />
 				<div className="flex min-h-screen w-full">
@@ -166,6 +167,6 @@ export default function AuthenticatedLayout({
 					</div>
 				</div>
 			</SidebarProvider>
-		</VideosProvider>
+		</ProjectsProvider>
 	);
 }

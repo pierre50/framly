@@ -9,33 +9,54 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
-import { useVideos } from "@/context/VideosContext";
+import { useProjects } from "@/context/ProjectsContext";
 
 export default function VideosPage() {
-	const { videos, loading, favoriteVideos } = useVideos();
+	const { videos, loading, archivedVideos } = useProjects();
 	const { copy } = useLanguage();
 	const [searchTerm, setSearchTerm] = useState("");
 
+	const normalizedSearch = searchTerm.toLowerCase();
+	const favoriteProjects = videos.filter((video) => video.isFavorite);
 	const filtered = videos.filter((v) =>
-		v.prompt.toLowerCase().includes(searchTerm.toLowerCase()),
+		(v.title ?? v.prompt).toLowerCase().includes(normalizedSearch) ||
+		v.prompt.toLowerCase().includes(normalizedSearch),
 	);
+	const activeProjects = filtered.filter((video) => !video.isArchived);
+	const filteredArchived = filtered.filter((video) => video.isArchived);
 	const filteredFavorites = filtered.filter((video) => video.isFavorite);
+	const filteredErrors = filtered.filter(
+		(video) => video.status === "error" && !video.isArchived,
+	);
 	const sortedFiltered = [...filtered].sort((a, b) => {
 		if (a.isFavorite === b.isFavorite) {
 			return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
 		}
 		return a.isFavorite ? -1 : 1;
 	});
+	const sortedActive = sortedFiltered.filter((video) => !video.isArchived);
+	const sortedArchived = sortedFiltered.filter((video) => video.isArchived);
+	const sortedFavorites = [...filteredFavorites].sort(
+		(a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+	);
 
 	return (
 		<div className="space-y-6">
-			<Tabs defaultValue="all" className="space-y-6">
+			<Tabs defaultValue="active" className="space-y-6">
 				<div className="flex gap-4 items-center justify-between sm:flex-row flex-col">
 					<TabsList>
-						<TabsTrigger value="all">{copy.videos.list.tabs.all}</TabsTrigger>
+						<TabsTrigger value="active">
+							{copy.videos.list.tabs.active}
+						</TabsTrigger>
+						<TabsTrigger value="archived">
+							{copy.videos.list.tabs.archived}
+							{archivedVideos.length > 0 ? ` (${archivedVideos.length})` : ""}
+						</TabsTrigger>
 						<TabsTrigger value="favorites">
 							{copy.videos.list.tabs.favorites}
-							{favoriteVideos.length > 0 ? ` (${favoriteVideos.length})` : ""}
+							{favoriteProjects.length > 0
+								? ` (${favoriteProjects.length})`
+								: ""}
 						</TabsTrigger>
 						<TabsTrigger value="errors">{copy.videos.list.tabs.errors}</TabsTrigger>
 					</TabsList>
@@ -49,13 +70,13 @@ export default function VideosPage() {
 					</div>
 				</div>
 
-				<TabsContent value="all" className="mt-0 border-none outline-none">
+				<TabsContent value="active" className="mt-0 border-none outline-none">
 					<div className="space-y-6">
 						{loading ? (
 							<Typography color="muted" className="p-8 text-center">
 								{copy.videos.list.loading}
 							</Typography>
-						) : videos.length === 0 ? (
+						) : activeProjects.length === 0 ? (
 							<EmptyState
 								title={copy.videos.list.empty.title}
 								description={copy.videos.list.empty.description}
@@ -65,12 +86,12 @@ export default function VideosPage() {
 							<>
 								<div className="px-1">
 									<Typography variant="h3">
-										{copy.videos.list.count(videos.length)}
+										{copy.videos.list.count(activeProjects.length)}
 									</Typography>
 								</div>
-								{sortedFiltered.length > 0 ? (
+								{sortedActive.length > 0 ? (
 									<div className="space-y-4">
-										{sortedFiltered.map((video) => (
+										{sortedActive.map((video) => (
 											<VideoItem key={video.id} project={video} showActions />
 										))}
 									</div>
@@ -88,6 +109,26 @@ export default function VideosPage() {
 					</div>
 				</TabsContent>
 
+				<TabsContent value="archived" className="mt-0 border-none outline-none">
+					{loading ? (
+						<Typography color="muted" className="p-8 text-center">
+							{copy.videos.list.loading}
+						</Typography>
+					) : sortedArchived.length > 0 ? (
+						<div className="space-y-4">
+							{sortedArchived.map((video) => (
+								<VideoItem key={video.id} project={video} showActions />
+							))}
+						</div>
+					) : (
+						<EmptyState
+							title={copy.videos.list.noArchived.title}
+							description={copy.videos.list.noArchived.description}
+							icon={Video}
+						/>
+					)}
+				</TabsContent>
+
 				<TabsContent
 					value="favorites"
 					className="mt-0 border-none outline-none"
@@ -96,9 +137,9 @@ export default function VideosPage() {
 						<Typography color="muted" className="p-8 text-center">
 							{copy.videos.list.loading}
 						</Typography>
-					) : filteredFavorites.length > 0 ? (
+					) : sortedFavorites.length > 0 ? (
 						<div className="space-y-4">
-							{filteredFavorites.map((video) => (
+							{sortedFavorites.map((video) => (
 								<VideoItem key={video.id} project={video} showActions />
 							))}
 						</div>
@@ -112,7 +153,7 @@ export default function VideosPage() {
 				</TabsContent>
 
 				<TabsContent value="errors">
-					<VideoListArchived />
+					<VideoListArchived videos={filteredErrors} />
 				</TabsContent>
 			</Tabs>
 		</div>

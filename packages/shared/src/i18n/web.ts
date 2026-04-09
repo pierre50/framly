@@ -50,9 +50,11 @@ const frCopy = {
 		},
 		context: {
 			videos: {
-				deleteSuccess: "Vidéo supprimée",
+				deleteSuccess: "Projet vidéo supprimé",
 				deleteError: "Echec de la suppression",
 				favoriteUpdateError: "Impossible de mettre a jour le favori",
+				archiveError: "Impossible d'archiver le projet",
+				restoreError: "Impossible de restaurer le projet",
 			},
 			user: {
 				providerError: "useUser doit etre utilise a l'interieur de UserProvider",
@@ -70,6 +72,10 @@ const frCopy = {
 		languageToggle: {
 			label: "Langue",
 			updateError: "Impossible de mettre a jour la langue.",
+			options: {
+				fr: "Français",
+				en: "English",
+			},
 		},
 	},
 	auth: {
@@ -198,29 +204,29 @@ const frCopy = {
 		},
 		sidebar: {
 			dashboard: "Dashboard",
-			videos: "Videos",
+			videos: "Projets",
 			credits: "Credits",
 			favorites: "Favoris",
-			recentVideos: "Videos recentes",
+			recentVideos: "Projets récents",
 			beta: "Version Beta",
 		},
 		preparingSpace: "Preparation de votre espace...",
 	},
 	dashboard: {
 		newVideo: {
-			label: "Nouvelle video",
+			label: "Nouveau projet",
 		},
 		videoList: {
-			noFavoriteVideos: "Aucune video favorite",
-			noRecentProjects: "Aucun projet recent",
-			allVideos: "Voir toutes les videos",
+			noFavoriteVideos: "Aucun projet favori",
+			noRecentProjects: "Aucun projet récent",
+			allVideos: "Voir tous les projets",
 		},
 		videoListArchived: {
 			noErrorTitle: "Aucune erreur",
-			noErrorDescription: "Toutes vos vidéos ont été générées avec succès.",
+			noErrorDescription: "Tous vos projets ont été générés avec succès.",
 			errorCountSuffix: "en erreur",
 			errorDescription:
-				"Ces générations ont échoué. Vous pouvez les supprimer ou relancer.",
+				"Ces projets ont échoué. Vous pouvez les supprimer ou les relancer.",
 		},
 		navUser: {
 			defaultUser: "Utilisateur",
@@ -247,10 +253,10 @@ const frCopy = {
 				error: "Erreur",
 			},
 			previewAvailable: "Preview disponible",
-			delete: "Supprimer",
-			deleteTitle: "Supprimer la video ?",
+			delete: "Supprimer le projet",
+			deleteTitle: "Supprimer le projet vidéo ?",
 			deleteDescription:
-				"Cette action est irreversible. La video et tous ses jobs associes seront definitivement supprimes.",
+				"Cette action est irreversible. Le projet vidéo, ses rendus finaux et tous ses jobs associes seront definitivement supprimes.",
 			cancel: "Annuler",
 		},
 		hub: {
@@ -259,35 +265,35 @@ const frCopy = {
 				title: "Transforme une idee en video prete a partager",
 				description:
 					"Redige un prompt, laisse Framly generer les scenes, la voix off et l'assemblage, puis affine le resultat depuis ton espace.",
-				stateTitle: "Aucune video pour le moment",
+				stateTitle: "Aucun projet pour le moment",
 				stateDescription:
-					"Commence par un premier sujet. En quelques etapes, tu obtiens un script, des scenes et une video finalisee.",
-				action: "Créer ma première vidéo",
+					"Commence par un premier sujet. En quelques étapes, tu obtiens un script, des scènes et une vidéo finale prête à partager.",
+				action: "Créer mon premier projet",
 			},
 			overview: {
 				badge: "Vue d'ensemble",
 				title: "Ton espace de creation video est pret",
 				description:
-					"Retrouve ce qui est en cours, relance rapidement un projet et garde un oeil sur tes dernieres videos.",
+					"Retrouve ce qui est en cours, relance rapidement un projet et garde un œil sur tes derniers projets.",
 				resumeGeneration: "Reprendre la generation",
-				viewAllVideos: "Voir toutes les videos",
+				viewAllVideos: "Voir tous les projets",
 				metrics: {
 					credits: "Credits restants",
-					totalVideos: "Videos totales",
+					totalVideos: "Projets totaux",
 					inProgress: "En cours",
 					completed: "Terminees",
 					errors: "En erreur",
 				},
 				recentVideos: {
-					title: "Videos recentes",
-					description: "Les derniers projets crees dans ton espace.",
+					title: "Projets récents",
+					description: "Les derniers projets créés dans ton espace.",
 					viewAll: "Tout voir",
-					loading: "Chargement des videos...",
+					loading: "Chargement des projets...",
 				},
 				nextActions: {
 					title: "A faire maintenant",
 					description: "Les raccourcis les plus utiles pour avancer vite.",
-					newVideoTitle: "Créer une nouvelle vidéo",
+					newVideoTitle: "Créer un nouveau projet",
 					newVideoDescription:
 						"Pars d'un prompt et genere une nouvelle structure de scenes.",
 					newVideoAction: "Nouveau projet",
@@ -302,36 +308,120 @@ const frCopy = {
 	},
 	videos: {
 		list: {
-			title: "Mes videos",
-			subtitle: "Retrouvez et gérez l'ensemble de vos vidéos générées.",
+			title: "Mes projets",
+			subtitle: "Retrouvez et gérez l'ensemble de vos projets générés.",
 			tabs: {
-				all: "Toutes",
+				active: "Actifs",
+				archived: "Archivés",
 				favorites: "Favoris",
 				errors: "Erreurs",
 			},
-			searchPlaceholder: "Rechercher une video...",
+			archivedBadge: "Archivé",
+			searchPlaceholder: "Rechercher un projet...",
 			loading: "Chargement...",
 			empty: {
-				title: "Aucune video",
-				description: "Generez votre premiere video depuis le dashboard.",
+				title: "Aucun projet",
+				description: "Générez votre premier projet depuis le dashboard.",
 			},
-			count: (count: number) => `${count} video${count > 1 ? "s" : ""}`,
+			count: (count: number) =>
+				`${count} projet${count > 1 ? "s" : ""}`,
 			noResults: {
-				title: "Aucun resultat",
+				title: "Aucun résultat",
 				description: (term: string) =>
-					`Aucune video ne correspond a "${term}".`,
+					`Aucun projet ne correspond à "${term}".`,
 			},
 			noFavorites: {
 				title: "Aucun favori",
 				description: (term: string) =>
 					term
 						? `Aucun favori ne correspond a "${term}".`
-						: "Ajoute des videos en favori pour les retrouver ici.",
+						: "Ajoute des projets en favori pour les retrouver ici.",
+			},
+			noArchived: {
+				title: "Aucun projet archivé",
+				description:
+					"Archive tes anciens essais ou brouillons pour les retrouver ici.",
 			},
 		},
 		detail: {
-			generatingTitle: "Generation en cours",
-			idPrefix: "ID:",
+			generatingTitle: "Projet en cours",
+			idPrefix: "Projet :",
+			tabs: {
+				create: "Studio",
+				history: "Historique",
+				settings: "Réglages",
+			},
+			history: {
+				title: "Historique du projet",
+				subtitle:
+					"Retrouvez les versions finales déjà assemblées pour ce projet.",
+				empty: "Aucune version finale n'a encore ete assemblee.",
+				backToCreate: "Retour au studio",
+			},
+			settings: {
+				title: "Réglages du projet",
+				subtitle:
+					"Renommez ce projet et gérez ses actions sensibles au même endroit.",
+				nameLabel: "Nom du projet",
+				namePlaceholder: "Mon projet",
+				nameHelper:
+					"Utilisez un nom court et reconnaissable pour retrouver ce projet plus vite.",
+				save: "Enregistrer",
+				saveSuccess: "Nom du projet mis à jour",
+				saveError: "Impossible de mettre à jour le nom du projet",
+				archive: {
+					title: "Archive du projet",
+					helper:
+						"Les projets archivés disparaissent du dashboard, des favoris et des listes actives, sans perdre leurs rendus ni leurs publications.",
+					activeDescription:
+						"Ce projet est visible dans les espaces actifs du studio.",
+					archivedDescription:
+						"Ce projet est archivé et reste consultable depuis l'onglet Archivés.",
+					archive: "Archiver le projet",
+					restore: "Restaurer le projet",
+					archiveSuccess: "Projet archivé",
+					archiveError: "Impossible d'archiver le projet",
+					restoreSuccess: "Projet restauré",
+					restoreError: "Impossible de restaurer le projet",
+				},
+				publications: {
+					title: "Publications",
+					subtitle:
+						"Ajoute plusieurs liens publiés pour ce projet et suis leurs métriques au même endroit.",
+					summary: (count: number, views: number) =>
+						`${count} publication${count > 1 ? "s" : ""} • ${views.toLocaleString("fr-FR")} vues`,
+					platformLabel: "Plateforme",
+					urlLabel: "Lien publié",
+					urlPlaceholder: "https://...",
+					publicationTitleLabel: "Titre publié",
+					publicationTitlePlaceholder: "Titre visible sur la plateforme",
+					publishedAtLabel: "Date de publication",
+					viewCountLabel: "Vues",
+					likeCountLabel: "Likes",
+					commentCountLabel: "Commentaires",
+					add: "Ajouter la publication",
+					save: "Enregistrer",
+					delete: "Supprimer",
+					openLink: "Ouvrir le lien",
+					empty:
+						"Aucune publication enregistrée pour ce projet pour le moment.",
+					createSuccess: "Publication ajoutée",
+					createError: "Impossible d'ajouter la publication",
+					saveSuccess: "Publication mise à jour",
+					saveError: "Impossible de mettre à jour la publication",
+					deleteSuccess: "Publication supprimée",
+					deleteError: "Impossible de supprimer la publication",
+					platforms: {
+						tiktok: "TikTok",
+						youtube_short: "YouTube Shorts",
+						youtube: "YouTube",
+					},
+				},
+				dangerZoneTitle: "Supprimer ce projet",
+				dangerZoneDescription:
+					"Supprime définitivement ce projet, ses rendus finaux et ses assets.",
+				confirmValue: "SUPPRIMER",
+			},
 		},
 	},
 	settings: {
@@ -1301,9 +1391,11 @@ const enOverrides = {
 		},
 		context: {
 			videos: {
-				deleteSuccess: "Video deleted",
+				deleteSuccess: "Video project deleted",
 				deleteError: "Deletion failed",
 				favoriteUpdateError: "Unable to update favorite",
+				archiveError: "Unable to archive the project",
+				restoreError: "Unable to restore the project",
 			},
 			user: {
 				providerError: "useUser must be used within a UserProvider",
@@ -1320,6 +1412,10 @@ const enOverrides = {
 		languageToggle: {
 			label: "Language",
 			updateError: "Unable to update the language.",
+			options: {
+				fr: "Français",
+				en: "English",
+			},
 		},
 	},
 	auth: {
@@ -1441,27 +1537,27 @@ const enOverrides = {
 		},
 		sidebar: {
 			credits: "Credits",
-			videos: "Videos",
+			videos: "Projects",
 			favorites: "Favorites",
-			recentVideos: "Recent videos",
+			recentVideos: "Recent projects",
 			beta: "Beta version",
 		},
 		preparingSpace: "Preparing your workspace...",
 	},
 	dashboard: {
 		newVideo: {
-			label: "New video",
+			label: "New project",
 		},
 		videoList: {
-			noFavoriteVideos: "No favorite video",
+			noFavoriteVideos: "No favorite project",
 			noRecentProjects: "No recent project",
-			allVideos: "View all videos",
+			allVideos: "View all projects",
 		},
 		videoListArchived: {
 			noErrorTitle: "No errors",
-			noErrorDescription: "All your videos were generated successfully.",
+			noErrorDescription: "All your projects were generated successfully.",
 			errorCountSuffix: "with errors",
-			errorDescription: "These generations failed. You can delete or restart them.",
+			errorDescription: "These projects failed. You can delete or restart them.",
 		},
 		navUser: {
 			defaultUser: "User",
@@ -1488,10 +1584,10 @@ const enOverrides = {
 				error: "Error",
 			},
 			previewAvailable: "Preview available",
-			delete: "Delete",
-			deleteTitle: "Delete video?",
+			delete: "Delete project",
+			deleteTitle: "Delete video project?",
 			deleteDescription:
-				"This action cannot be undone. The video and all associated jobs will be permanently deleted.",
+				"This action cannot be undone. The video project, its final renders, and all associated jobs will be permanently deleted.",
 			cancel: "Cancel",
 		},
 		hub: {
@@ -1500,35 +1596,35 @@ const enOverrides = {
 				title: "Turn an idea into a video ready to share",
 				description:
 					"Write a prompt, let Framly generate scenes, voice-over and assembly, then refine the result from your workspace.",
-				stateTitle: "No videos yet",
+				stateTitle: "No projects yet",
 				stateDescription:
-					"Start with a first topic. In just a few steps, you get a script, scenes and a finished video.",
-				action: "Create my first video",
+					"Start with a first topic. In just a few steps, you get a script, scenes and a finished final video.",
+				action: "Create my first project",
 			},
 			overview: {
 				badge: "Overview",
 				title: "Your video creation workspace is ready",
 				description:
-					"See what is in progress, quickly resume a project, and keep an eye on your latest videos.",
+					"See what is in progress, quickly resume a project, and keep an eye on your latest projects.",
 				resumeGeneration: "Resume generation",
-				viewAllVideos: "View all videos",
+				viewAllVideos: "View all projects",
 				metrics: {
 					credits: "Credits left",
-					totalVideos: "Total videos",
+					totalVideos: "Total projects",
 					inProgress: "In progress",
 					completed: "Completed",
 					errors: "Errors",
 				},
 				recentVideos: {
-					title: "Recent videos",
+					title: "Recent projects",
 					description: "The latest projects created in your workspace.",
 					viewAll: "View all",
-					loading: "Loading videos...",
+					loading: "Loading projects...",
 				},
 				nextActions: {
 					title: "What to do next",
 					description: "The most useful shortcuts to move faster.",
-					newVideoTitle: "Create a new video",
+					newVideoTitle: "Create a new project",
 					newVideoDescription:
 						"Start from a prompt and generate a new scene structure.",
 					newVideoAction: "New project",
@@ -1542,36 +1638,119 @@ const enOverrides = {
 	},
 	videos: {
 		list: {
-			title: "My videos",
-			subtitle: "Find and manage all your generated videos.",
+			title: "My projects",
+			subtitle: "Find and manage all your generated projects.",
 			tabs: {
-				all: "All",
+				active: "Active",
+				archived: "Archived",
 				favorites: "Favorites",
 				errors: "Errors",
 			},
-			searchPlaceholder: "Search for a video...",
+			archivedBadge: "Archived",
+			searchPlaceholder: "Search for a project...",
 			loading: "Loading...",
 			empty: {
-				title: "No videos",
-				description: "Generate your first video from the dashboard.",
+				title: "No projects",
+				description: "Generate your first project from the dashboard.",
 			},
-			count: (count: number) => `${count} video${count > 1 ? "s" : ""}`,
+			count: (count: number) =>
+				`${count} project${count > 1 ? "s" : ""}`,
 			noResults: {
 				title: "No results",
 				description: (term: string) =>
-					`No video matches "${term}".`,
+					`No project matches "${term}".`,
 			},
 			noFavorites: {
 				title: "No favorites",
 				description: (term: string) =>
 					term
 						? `No favorite matches "${term}".`
-						: "Add videos to favorites to find them here.",
+						: "Add projects to favorites to find them here.",
+			},
+			noArchived: {
+				title: "No archived projects",
+				description:
+					"Archive old tests or drafts and they will show up here.",
 			},
 		},
 		detail: {
-			generatingTitle: "Generation in progress",
-			idPrefix: "ID:",
+			generatingTitle: "Project in progress",
+			idPrefix: "Project:",
+			tabs: {
+				create: "Studio",
+				history: "History",
+				settings: "Settings",
+			},
+			history: {
+				title: "Project history",
+				subtitle:
+					"Browse the final versions that were already assembled for this project.",
+				empty: "No final version has been assembled yet.",
+				backToCreate: "Back to studio",
+			},
+			settings: {
+				title: "Project settings",
+				subtitle:
+					"Rename this project and manage sensitive project actions in one place.",
+				nameLabel: "Project name",
+				namePlaceholder: "My project",
+				nameHelper:
+					"Use a short, recognizable name so you can find this project faster later.",
+				save: "Save",
+				saveSuccess: "Project name updated",
+				saveError: "Unable to update the project name",
+				archive: {
+					title: "Project archive",
+					helper:
+						"Archived projects disappear from the dashboard, favorites, and active lists without losing their renders or publications.",
+					activeDescription:
+						"This project is currently visible across the active studio views.",
+					archivedDescription:
+						"This project is archived and remains available from the Archived tab.",
+					archive: "Archive project",
+					restore: "Restore project",
+					archiveSuccess: "Project archived",
+					archiveError: "Unable to archive the project",
+					restoreSuccess: "Project restored",
+					restoreError: "Unable to restore the project",
+				},
+				publications: {
+					title: "Publications",
+					subtitle:
+						"Add multiple published links for this project and track their metrics in one place.",
+					summary: (count: number, views: number) =>
+						`${count} publication${count > 1 ? "s" : ""} • ${views.toLocaleString("en-US")} views`,
+					platformLabel: "Platform",
+					urlLabel: "Published link",
+					urlPlaceholder: "https://...",
+					publicationTitleLabel: "Published title",
+					publicationTitlePlaceholder: "Visible title on the platform",
+					publishedAtLabel: "Published date",
+					viewCountLabel: "Views",
+					likeCountLabel: "Likes",
+					commentCountLabel: "Comments",
+					add: "Add publication",
+					save: "Save",
+					delete: "Delete",
+					openLink: "Open link",
+					empty: "No publication saved for this project yet.",
+					createSuccess: "Publication added",
+					createError: "Unable to add the publication",
+					saveSuccess: "Publication updated",
+					saveError: "Unable to update the publication",
+					deleteSuccess: "Publication deleted",
+					deleteError: "Unable to delete the publication",
+					platforms: {
+						tiktok: "TikTok",
+						youtube_short: "YouTube Shorts",
+						youtube: "YouTube",
+					},
+				},
+				dangerZoneTitle: "Delete this project",
+				dangerZoneDescription:
+					"Permanently delete this project, its final renders, and its generated assets.",
+				confirmValue: "DELETE",
+			},
 		},
 	},
 	settings: {

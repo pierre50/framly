@@ -30,7 +30,7 @@ export type VideoUiCopy = {
 		regenerateScenes: string;
 		regeneratingScenes: string;
 		returnToCurrentStep: string;
-		reviewModeNotice: (stepTitle: string) => string;
+		draftModeNotice: (stepTitle: string) => string;
 		loadVideoError: string;
 		cancellationPending: string;
 		stepMeta: {
@@ -46,8 +46,10 @@ export type VideoUiCopy = {
 			generatingVideos: string;
 			videosGenerated: (ready: number, total: number) => string;
 			assemblyDone: string;
+			assemblyReady: string;
 			assemblyInProgress: string;
 			assemblyFailed: string;
+			assemblyReadySubtitle: string;
 			finalVideoAvailable: string;
 			assemblingScenes: string;
 			assemblyFailedSubtitle: string;
@@ -90,6 +92,7 @@ export type VideoUiCopy = {
 		generateImage: string;
 		regenerateVideo: string;
 		generateVideo: string;
+		videoNeedsRefresh: string;
 		generateImageFirstError: string;
 		imageGenerateError: string;
 		videoGenerateError: string;
@@ -167,10 +170,11 @@ export type VideoUiCopy = {
 		characters: Record<VideoCharacter, OptionCopy>;
 		ambienceDescriptions: Record<string, string>;
 	};
-	videoStepFooter: { editPrompt: string; back: string };
+	videoStepFooter: { back: string };
 	imagesStep: {
 		generateMissing: (count: number) => string;
 		notice: string;
+		staleNotice: (count: number) => string;
 		readyNotice: string;
 		errorNotice: string;
 		resumeCurrentStep: string;
@@ -178,11 +182,13 @@ export type VideoUiCopy = {
 		continue: string;
 	};
 	videosStep: {
+		generate: string;
+		regenerate: string;
 		generateMissing: (count: number) => string;
 		notice: string;
+		staleNotice: (count: number) => string;
 		readyNotice: string;
 		resumeCurrentStep: string;
-		reassemble: string;
 		cancel: string;
 		continue: string;
 	};
@@ -192,14 +198,21 @@ export type VideoUiCopy = {
 		generateMissing: (count: number) => string;
 		waitingNotice: string;
 		readyNotice: string;
+		addScene: string;
+		removeScene: string;
+		minimumScenesNotice: string;
 		resumeCurrentStep: string;
 		cancel: string;
 		continue: string;
 	};
 	assemblyStep: {
+		readyTitle: string;
+		readyDescription: string;
+		readyWithExistingVideoDescription: string;
 		inProgress: string;
 		doneTitle: string;
 		doneDescription: string;
+		start: string;
 		failedTitle: string;
 		failedDescription: string;
 		retry: string;
@@ -222,15 +235,21 @@ export type VideoUiCopy = {
 		assemblyFailedDescription: string;
 		assembling: string;
 		retryAssembly: string;
+		versionsTitle: string;
+		latestVersion: string;
+		versionLabel: (version: number) => string;
+		draftWarning: string;
+		draftWarningDescription: string;
+		openHistory: string;
 	};
 };
 
 const fr: VideoUiCopy = {
-	steps: ["Prompt", "Script", "Images", "Vidéos", "Assemblage"],
+	steps: ["Prompt", "Scènes", "Images", "Vidéos", "Finale"],
 	page: {
 		newVideoTitle: "Nouvelle vidéo",
 		newVideoSubtitle:
-			"Ajoute une vibe forte pour guider le rendu et l'ambiance.",
+			"Choisis une direction forte pour guider le rendu et l'ambiance.",
 		generateScenes: "Générer les scènes",
 		generatingScenes: "Génération des scènes...",
 		editBriefTitle: "Modifie ton brief",
@@ -241,8 +260,8 @@ const fr: VideoUiCopy = {
 		regenerateScenes: "Régénérer les scènes",
 		regeneratingScenes: "Génération des scènes...",
 		returnToCurrentStep: "Revenir à l'étape en cours",
-		reviewModeNotice: (stepTitle) =>
-			`Mode consultation. L'étape active du projet est : ${stepTitle}.`,
+		draftModeNotice: (stepTitle) =>
+			`Modifications en brouillon. La prochaine étape à réappliquer est : ${stepTitle}.`,
 		loadVideoError: "Impossible de charger la vidéo",
 		cancellationPending:
 			"Annulation en cours. On termine proprement ce qui est déjà parti.",
@@ -260,8 +279,11 @@ const fr: VideoUiCopy = {
 			generatingVideos: "Génération des vidéos...",
 			videosGenerated: (ready, total) => `${ready}/${total} vidéos prêtes`,
 			assemblyDone: "Assemblage terminé",
+			assemblyReady: "Prêt pour l'assemblage",
 			assemblyInProgress: "Assemblage en cours...",
 			assemblyFailed: "Assemblage échoué",
+			assemblyReadySubtitle:
+				"Toutes les scènes vidéo sont prêtes. Lance l'assemblage final.",
 			finalVideoAvailable: "La vidéo finale est disponible.",
 			assemblingScenes: "On assemble tes scènes en une vidéo finale.",
 			assemblyFailedSubtitle:
@@ -320,6 +342,7 @@ const fr: VideoUiCopy = {
 		generateImage: "Générer l'image",
 		regenerateVideo: "Régénérer la vidéo",
 		generateVideo: "Générer la vidéo",
+		videoNeedsRefresh: "Vidéo à mettre à jour",
 		generateImageFirstError: "Génère d'abord l'image de cette scène.",
 		imageGenerateError: "Impossible de générer cette image.",
 		videoGenerateError: "Impossible de générer cette vidéo.",
@@ -349,39 +372,39 @@ const fr: VideoUiCopy = {
 		categoryHelp: "Choisis la famille éditoriale de la vidéo.",
 		typeLabel: "Type",
 		typeHelp:
-			"Choisis le traitement principal a l'interieur de cette categorie.",
+			"Choisis le traitement principal à l'intérieur de cette catégorie.",
 		typeHelperText:
-			"Choisis d'abord une categorie puis un type pour afficher la suite des reglages.",
+			"Choisis d'abord une catégorie puis un type pour afficher la suite des réglages.",
 		ideaLabel: "Ton idée",
 		ambienceLabel: "Ambiance musicale",
-		ambienceOptional: "Optionnelle, choisie avant la generation finale",
+		ambienceOptional:
+			"Optionnelle, choisie avant génération puis réutilisée à l'assemblage",
 		ambienceLibraryHelperCollapsed:
 			"On affiche d'abord les recommandations les plus proches du type choisi.",
 		ambienceLibraryHelperExpanded:
-			"Explore toute la bibliotheque ou filtre par humeur, tag ou nom.",
-		hideLibrary: "Masquer la bibliotheque",
+			"Explore toute la bibliothèque ou filtre par humeur, tag ou nom.",
+		hideLibrary: "Masquer la bibliothèque",
 		showAllAmbiences: "Voir toutes les ambiances",
 		searchAmbience: "Rechercher une ambiance, un tag, une humeur...",
 		noAmbienceTitle: "Aucune ambiance",
-		noAmbienceDescription:
-			"Video sans musique de fond pour garder un rendu sec.",
-		noPlayer: "Pas de player",
+		noAmbienceDescription: "Vidéo sans musique pour garder un rendu plus sec.",
+		noPlayer: "Aucun aperçu",
 		selected: "Sélectionné",
 		choose: "Choisir",
 		suggested: "Suggéré",
 		listening: "Lecture...",
 		preview: "Aperçu",
 		noRecommendation:
-			"Aucune recommandation claire pour l'instant. Ouvre la bibliotheque pour parcourir toutes les ambiances.",
-		noSearchResultPrefix: "Aucune ambiance ne correspond a",
+			"Aucune recommandation claire pour l'instant. Ouvre la bibliothèque pour parcourir toutes les ambiances.",
+		noSearchResultPrefix: "Aucune ambiance ne correspond à",
 		imageStyleLabel: "Style d'image",
 		imageStyleHelp: "Change uniquement le rendu visuel global de l'image.",
 		audioModeLabel: "Mode audio",
 		characterLabel: "Personnage central",
-		narrationSectionBadge: "Lie a narration",
+		narrationSectionBadge: "Lié à la narration",
 		narrationSectionDescription:
 			"Ces champs apparaissent uniquement quand la narration est active.",
-		voiceLanguageLabel: "Langue de la voix off",
+		voiceLanguageLabel: "Langue de la narration et des sous-titres",
 		subtitlesLabel: "Sous-titres",
 		subtitlesSaved: "Option sauvegardée sur la vidéo",
 		subtitlesEnabled: "Activés",
@@ -390,87 +413,87 @@ const fr: VideoUiCopy = {
 		subtitlesDisabled: "Désactivés",
 		subtitlesDisabledDescription: "Génère la vidéo sans couche de sous-titres.",
 		targetDurationLabel: "Durée cible",
-		targetDurationHelp: "· pense TikTok/Reels : 15 a 60 secondes",
-		creditLabel: "5 credits",
+		targetDurationHelp: "· pense TikTok/Reels : 15 à 60 secondes",
+		creditLabel: "5 crédits",
 		promptPlaceholders: {
-			none: "Ex : Explique pourquoi la chute de Rome a change le monde en 60 secondes...",
+			none: "Ex : Explique pourquoi la chute de Rome a changé le monde en 60 secondes...",
 			historical:
-				"Ex : Explique moi les raisons de la chute de l'empire romain",
+				"Ex : Explique-moi les raisons de la chute de l'Empire romain",
 			science:
-				"Ex : Explique ce qu'il se passe dans le corps apres 48h sans dormir",
-			documentary: "Ex : Pourquoi certaines villes resistent mieux aux seismes",
+				"Ex : Explique ce qu'il se passe dans le corps après 48 h sans dormir",
+			documentary: "Ex : Pourquoi certaines villes résistent mieux aux séismes",
 			construction:
-				"Ex : Construction d'une piscine enterree a partir d'un terrain plat",
-			before_after: "Ex : Avant / apres renovation complete d'un vieux salon",
-			restoration: "Ex : Restauration d'une vieille voiture abandonnee",
+				"Ex : Construction d'une piscine enterrée à partir d'un terrain plat",
+			before_after: "Ex : Avant / après rénovation complète d'un vieux salon",
+			restoration: "Ex : Restauration d'une vieille voiture abandonnée",
 			makeover:
 				"Ex : Transformation d'une petite salle de bain en style luxe minimal",
-			what_if: "Ex : Et si Paris etait sous l'eau ?",
-			mashup: "Ex : Un squelette debarque en Egypte antique avec un glock",
-			absurd: "Ex : Napoleon essaye de survivre dans un studio parisien",
-			body: "Ex : Ce qu'on ressent quand on a pas mange pendant 3 mois",
-			mental: "Ex : La sensation d'etre seul trop longtemps",
-			pov: "Ex : POV tu te reveilles dans une ecole vide a 5h du matin",
+			what_if: "Ex : Et si Paris était sous l'eau ?",
+			mashup: "Ex : Un squelette débarque en Égypte antique avec un Glock",
+			absurd: "Ex : Napoléon essaye de survivre dans un studio parisien",
+			body: "Ex : Ce qu'on ressent quand on n'a pas mangé pendant 3 mois",
+			mental: "Ex : La sensation d'être seul trop longtemps",
+			pov: "Ex : POV tu te réveilles dans une école vide à 5 h du matin",
 			dreamcore: "Ex : Piscine vide, escalier impossible",
-			liminal: "Ex : Couloir d'hotel sans fin",
+			liminal: "Ex : Couloir d'hôtel sans fin",
 			weirdcore: "Ex : Salle de classe avec panneaux absurdes",
-			analog_horror: "Ex : Cassette VHS maudite retrouvee",
-			archive_vhs: "Ex : Video retrouvee dans un vieux centre commercial",
-			ps2: "Ex : Niveau PS2 oublie dans le brouillard",
-			disposable_film: "Ex : Photos flash d'une nuit etrange",
+			analog_horror: "Ex : Cassette VHS maudite retrouvée",
+			archive_vhs: "Ex : Vidéo retrouvée dans un vieux centre commercial",
+			ps2: "Ex : Niveau PS2 oublié dans le brouillard",
+			disposable_film: "Ex : Photos flash d'une nuit étrange",
 			editorial: "Ex : Silhouette chic dans une station-service vide",
 		},
 		languageOptions: { fr: "Français", en: "English" },
 		categories: {
 			explain: {
 				label: "Expliquer",
-				description: "Comprendre un sujet, une cause ou un mecanisme",
+				description: "Comprendre un sujet, une cause ou un mécanisme",
 			},
 			transform: {
 				label: "Transformer",
-				description: "Montrer une progression physique ou un avant / apres",
+				description: "Montrer une progression physique ou un avant / après",
 			},
 			atmosphere: {
-				label: "Atmosphere",
+				label: "Atmosphère",
 				description: "Installer une ambiance, un lieu, une texture",
 			},
 			concept: {
 				label: "Concept",
-				description: "Idee virale, collision d'univers, hypothese forte",
+				description: "Idée virale, collision d'univers, hypothèse forte",
 			},
 			feel: {
 				label: "Ressenti",
-				description: "Faire vivre une sensation ou un etat interieur",
+				description: "Faire vivre une sensation ou un état intérieur",
 			},
 		},
 		visualStyles: {
 			none: {
-				label: "General",
-				description: "Explication claire sans traitement impose trop fort",
+				label: "Général",
+				description: "Explication claire sans traitement imposé trop fort",
 			},
 			historical: {
 				label: "Historique",
-				description: "Causes, dates, acteurs, mecanismes lisibles",
+				description: "Causes, dates, acteurs, mécanismes lisibles",
 			},
 			science: {
 				label: "Science",
-				description: "Vulgarisation claire, logique, pedagogique",
+				description: "Vulgarisation claire, logique, pédagogique",
 			},
 			documentary: {
 				label: "Documentaire",
-				description: "Observation concrete, ton ancre dans le reel",
+				description: "Observation concrète, ton ancré dans le réel",
 			},
 			construction: {
 				label: "Travaux",
 				description: "Chantier, progression physique, etapes visibles",
 			},
 			before_after: {
-				label: "Avant / Apres",
-				description: "Transformation lisible, contraste debut / fin",
+				label: "Avant / Après",
+				description: "Transformation lisible, contraste début / fin",
 			},
 			restoration: {
-				label: "Restoration",
-				description: "Reparation, remise en etat, matieres et detail",
+				label: "Restauration",
+				description: "Réparation, remise en état, matières et détail",
 			},
 			makeover: {
 				label: "Makeover",
@@ -478,11 +501,11 @@ const fr: VideoUiCopy = {
 			},
 			what_if: {
 				label: "What If",
-				description: "Hypothese virale, divergence claire, hook rapide",
+				description: "Hypothèse virale, divergence claire, hook rapide",
 			},
 			mashup: {
 				label: "Mashup",
-				description: "Collision d'univers ou d'epoques, contraste fort",
+				description: "Collision d'univers ou d'époques, contraste fort",
 			},
 			absurd: {
 				label: "Absurd",
@@ -494,7 +517,7 @@ const fr: VideoUiCopy = {
 			},
 			mental: {
 				label: "Mental",
-				description: "Etat interieur, perception, spirale emotionnelle",
+				description: "État intérieur, perception, spirale émotionnelle",
 			},
 			pov: {
 				label: "POV",
@@ -502,7 +525,7 @@ const fr: VideoUiCopy = {
 			},
 			dreamcore: {
 				label: "Dreamcore",
-				description: "Reve nostalgique, lieux vides, douceur etrange",
+				description: "Rêve nostalgique, lieux vides, douceur étrange",
 			},
 			liminal: {
 				label: "Liminal",
@@ -510,7 +533,7 @@ const fr: VideoUiCopy = {
 			},
 			weirdcore: {
 				label: "Weirdcore",
-				description: "Internet bizarre, signaletique absurde, logique cassee",
+				description: "Internet bizarre, signalétique absurde, logique cassée",
 			},
 			analog_horror: {
 				label: "Analog Horror",
@@ -518,19 +541,19 @@ const fr: VideoUiCopy = {
 			},
 			archive_vhs: {
 				label: "Archive / VHS",
-				description: "Document retrouve, bande usee, reportage, preuve",
+				description: "Document retrouvé, bande usée, reportage, preuve",
 			},
 			ps2: {
 				label: "PS2",
-				description: "Nostalgie jeu 2000s, low-poly, brouillard numerique",
+				description: "Nostalgie jeu 2000s, low-poly, brouillard numérique",
 			},
 			disposable_film: {
 				label: "Disposable Film",
-				description: "Flash brut, photo vecue, grain, souvenir imparfait",
+				description: "Flash brut, photo vécue, grain, souvenir imparfait",
 			},
 			editorial: {
 				label: "Editorial",
-				description: "Mode, lumiere sculptee, image premium tres composee",
+				description: "Mode, lumière sculptée, image premium très composée",
 			},
 		},
 		templates: {
@@ -557,55 +580,61 @@ const fr: VideoUiCopy = {
 			},
 			none: {
 				label: "Sans narration",
-				description: "Pas de voix off, plus adapte aux videos visuelles",
+				description: "Pas de voix off, plus adapté aux vidéos visuelles",
 			},
 		},
 		characters: {
 			none: { label: "Aucun", description: "Visuel conceptuel" },
 			everyman: { label: "Homme lambda", description: "Personnage moderne" },
 			skeleton: { label: "Squelette", description: "Macabre & fun" },
-			napoleon: { label: "Napoleon", description: "Historique" },
-			samurai: { label: "Samourai", description: "Action" },
-			scientist: { label: "Scientifique", description: "Educatif" },
+			napoleon: { label: "Napoléon", description: "Historique" },
+			samurai: { label: "Samouraï", description: "Action" },
+			scientist: { label: "Scientifique", description: "Éducatif" },
 			astronaut: { label: "Astronaute", description: "Futuriste" },
-			knight: { label: "Chevalier", description: "Medieval" },
+			knight: { label: "Chevalier", description: "Médiéval" },
 		},
 		ambienceDescriptions: {
-			"limanal-voicemod": "Ambiance etrange, lente, presque vide",
-			"bleach-slowed": "Triste, etire, melancolique",
+			"limanal-voicemod": "Ambiance étrange, lente, presque vide",
+			"bleach-slowed": "Triste, étiré, mélancolique",
 			"swimming-flawed-mangoes": "Doux, introspectif, nocturne",
 			"where-is-my-mind-slowed": "Planant, nostalgique, un peu flou",
-			"idea-22": "Neutre, minimal, facile a poser en fond",
+			"idea-22": "Neutre, minimal, facile à poser en fond",
 			"dramamine-flawed-mangoes": "Indie lent, flottant, sensible",
-			"dont-stop-slowed": "Rythme doux, un peu retro, plus vivant",
+			"dont-stop-slowed": "Rythme doux, un peu rétro, plus vivant",
 			"backrooms-lovely-bastards": "Bizarre, memecore, internet-core",
-			"warm-nights-xori": "Lofi chaud, detendu, soir d'ete",
+			"warm-nights-xori": "Lofi chaud, détendu, soir d'été",
 			"temporex-numbers": "Intro loop propre, tension douce",
 			"burning-memory": "Vintage, fragile, nostalgie lourde",
 			"aquatic-ambience": "Sous-marin, calme, espace liquide",
-			"7-weeks-3-days": "Intro lente, emotive, accroche rapide",
+			"7-weeks-3-days": "Intro lente, émotive, accroche rapide",
 		},
 	},
-	videoStepFooter: { editPrompt: "Modifier le prompt", back: "Retour" },
+	videoStepFooter: { back: "Retour" },
 	imagesStep: {
 		generateMissing: (count) => `Générer les ${count} images manquantes`,
 		notice: "Lance en un clic toutes les scenes encore sans image.",
+		staleNotice: (count) =>
+			`${count} image${count > 1 ? "s sont" : " est"} obsolète${count > 1 ? "s" : ""}. Regénère seulement ce qui doit être mis à jour.`,
 		readyNotice:
 			"Regenerer seulement les images a corriger puis lance les videos.",
 		errorNotice:
 			"Toutes les scènes ont échoué. Corrige un prompt puis relance scène par scène.",
 		resumeCurrentStep: "Revenir à l'étape en cours",
 		cancel: "Annuler",
-		continue: "Valider et continuer",
+		continue: "Continuer",
 	},
 	videosStep: {
+		generate: "Générer la vidéo",
+		regenerate: "Régénérer la vidéo",
 		generateMissing: (count) => `Générer les ${count} vidéos manquantes`,
-		notice: "Lance en un clic toutes les scènes encore sans vidéo.",
+		notice:
+			"Lance en un clic tous les clips encore manquants ou obsolètes avant la vidéo finale.",
+		staleNotice: (count) =>
+			`${count} vidéo${count > 1 ? "s sont" : " est"} obsolète${count > 1 ? "s" : ""}. Relance seulement les clips concernés avant l'assemblage.`,
 		readyNotice: "Prévisualise les clips avant de lancer l'assemblage.",
 		resumeCurrentStep: "Revenir à l'étape en cours",
-		reassemble: "Ré-assembler la vidéo",
 		cancel: "Annuler",
-		continue: "Valider et continuer",
+		continue: "Continuer",
 	},
 	voicesStep: {
 		noNarrationNotice:
@@ -617,16 +646,25 @@ const fr: VideoUiCopy = {
 			"La suite reste manuelle : on attend que toutes les voix soient prêtes avant de lancer les images.",
 		readyNotice:
 			"Toutes les voix sont valides. Tu peux lancer les images quand tu veux.",
+		addScene: "Ajouter une scène",
+		removeScene: "Supprimer la scène",
+		minimumScenesNotice:
+			"Garde au moins 2 scènes pour conserver un rythme cohérent.",
 		resumeCurrentStep: "Revenir à l'étape en cours",
 		cancel: "Annuler",
-		continue: "Valider et continuer",
+		continue: "Continuer",
 	},
 	assemblyStep: {
-		inProgress:
-			"L'assemblage est en cours.",
+		readyTitle: "Prêt pour l'assemblage",
+		readyDescription:
+			"Toutes les vidéos de scène sont prêtes. Tu peux lancer l'assemblage final.",
+		readyWithExistingVideoDescription:
+			"Une ancienne version finale existe déjà. Relance l'assemblage pour y appliquer tes dernières modifications.",
+		inProgress: "L'assemblage est en cours.",
 		doneTitle: "Assemblage terminé",
 		doneDescription:
 			"La vidéo finale est prête, tu peux revenir dessus quand tu veux.",
+		start: "Lancer l'assemblage",
 		failedTitle: "Assemblage échoué",
 		failedDescription:
 			"L'assemblage a plante. Tu peux le relancer directement ici pour debloquer le debug.",
@@ -637,7 +675,8 @@ const fr: VideoUiCopy = {
 	},
 	finalVideoStep: {
 		readyTitle: "Vidéo prête !",
-		readySubtitle: "Télécharge ou partage directement sur TikTok, Reels ou Shorts.",
+		readySubtitle:
+			"Télécharge ou partage directement sur TikTok, Reels ou Shorts.",
 		newVideo: "Nouvelle vidéo",
 		share: "Partager",
 		sharing: "Partage...",
@@ -652,16 +691,23 @@ const fr: VideoUiCopy = {
 			"Les scènes sont générées mais la vidéo finale n'a pas pu être assemblée.",
 		assembling: "Assemblage...",
 		retryAssembly: "Réessayer l'assemblage",
+		versionsTitle: "Historique des rendus",
+		latestVersion: "Dernière version",
+		versionLabel: (version) => `Version ${version}`,
+		draftWarning: "Des modifications ne sont pas encore réassemblées",
+		draftWarningDescription:
+			"Une ancienne version finale existe encore. On met à jour le rendu avec tes dernières modifications.",
+		openHistory: "Voir l'historique complet",
 	},
 };
 
 const en: VideoUiCopy = {
 	...fr,
-	steps: ["Prompt", "Script", "Images", "Videos", "Assembly"],
+	steps: ["Prompt", "Scenes", "Images", "Videos", "Final"],
 	page: {
 		newVideoTitle: "New video",
 		newVideoSubtitle:
-			"Add a strong vibe to guide the final look and atmosphere.",
+			"Choose a strong direction to guide the final look and atmosphere.",
 		generateScenes: "Generate scenes",
 		generatingScenes: "Generating scenes...",
 		editBriefTitle: "Edit your brief",
@@ -672,8 +718,8 @@ const en: VideoUiCopy = {
 		regenerateScenes: "Regenerate scenes",
 		regeneratingScenes: "Generating scenes...",
 		returnToCurrentStep: "Return to the current step",
-		reviewModeNotice: (stepTitle) =>
-			`Review mode. The current project step is: ${stepTitle}.`,
+		draftModeNotice: (stepTitle) =>
+			`Draft changes are pending. The next step to reapply is: ${stepTitle}.`,
 		loadVideoError: "Unable to load the video",
 		cancellationPending:
 			"Cancellation in progress. We are cleanly finishing what already started.",
@@ -691,8 +737,11 @@ const en: VideoUiCopy = {
 			generatingVideos: "Generating videos...",
 			videosGenerated: (ready, total) => `${ready}/${total} videos ready`,
 			assemblyDone: "Assembly complete",
+			assemblyReady: "Ready for assembly",
 			assemblyInProgress: "Assembly in progress...",
 			assemblyFailed: "Assembly failed",
+			assemblyReadySubtitle:
+				"All scene videos are ready. Start the final assembly when you are ready.",
 			finalVideoAvailable: "The final video is available.",
 			assemblingScenes: "We are assembling your scenes into a final video.",
 			assemblyFailedSubtitle:
@@ -749,6 +798,7 @@ const en: VideoUiCopy = {
 		generateImage: "Generate image",
 		regenerateVideo: "Regenerate video",
 		generateVideo: "Generate video",
+		videoNeedsRefresh: "Video needs refresh",
 		generateImageFirstError: "Generate this scene image first.",
 		imageGenerateError: "Unable to generate this image.",
 		videoGenerateError: "Unable to generate this video.",
@@ -782,27 +832,27 @@ const en: VideoUiCopy = {
 		typeHelperText:
 			"Choose a category, then a type, to reveal the rest of the settings.",
 		ideaLabel: "Your idea",
-		ambienceLabel: "Music ambience",
+		ambienceLabel: "Background track",
 		ambienceOptional: "Optional, chosen before final generation",
 		ambienceLibraryHelperCollapsed:
 			"We first show the recommendations closest to your selected type.",
 		ambienceLibraryHelperExpanded:
 			"Explore the full library or filter by mood, tag, or name.",
 		hideLibrary: "Hide library",
-		showAllAmbiences: "See all ambiences",
-		searchAmbience: "Search for an ambience, tag, or mood...",
-		noAmbienceTitle: "No ambience",
+		showAllAmbiences: "See all tracks",
+		searchAmbience: "Search for a track, tag, or mood...",
+		noAmbienceTitle: "No track selected",
 		noAmbienceDescription:
-			"Video without background music to keep a dry, minimal result.",
-		noPlayer: "No player",
+			"Video without background music for a drier, more minimal result.",
+		noPlayer: "No preview",
 		selected: "Selected",
 		choose: "Choose",
 		suggested: "Suggested",
 		listening: "Playing...",
 		preview: "Preview",
 		noRecommendation:
-			"No clear recommendation yet. Open the library to browse all ambience tracks.",
-		noSearchResultPrefix: "No ambience matches",
+			"No clear recommendation yet. Open the library to browse all tracks.",
+		noSearchResultPrefix: "No track matches",
 		imageStyleLabel: "Image style",
 		imageStyleHelp: "Only changes the overall visual rendering of the image.",
 		audioModeLabel: "Audio mode",
@@ -810,7 +860,7 @@ const en: VideoUiCopy = {
 		narrationSectionBadge: "Linked to narration",
 		narrationSectionDescription:
 			"These fields only appear when narration is enabled.",
-		voiceLanguageLabel: "Voice-over language",
+		voiceLanguageLabel: "Narration and subtitle language",
 		subtitlesLabel: "Subtitles",
 		subtitlesSaved: "Option saved on the video",
 		subtitlesEnabled: "Enabled",
@@ -1013,26 +1063,32 @@ const en: VideoUiCopy = {
 			"7-weeks-3-days": "Slow intro, emotive, quick hook",
 		},
 	},
-	videoStepFooter: { editPrompt: "Edit prompt", back: "Back" },
+	videoStepFooter: { back: "Back" },
 	imagesStep: {
 		generateMissing: (count) => `Generate ${count} missing images`,
 		notice: "Generate every scene still missing an image in one click.",
+		staleNotice: (count) =>
+			`${count} image${count > 1 ? "s are" : " is"} outdated. Regenerate only what needs to be refreshed.`,
 		readyNotice:
 			"Only regenerate the images that need fixes, then start videos.",
 		errorNotice:
 			"All scenes failed. Fix one prompt and relaunch them scene by scene.",
 		resumeCurrentStep: "Return to the current step",
 		cancel: "Cancel",
-		continue: "Validate and continue",
+		continue: "Continue",
 	},
 	videosStep: {
+		generate: "Generate video",
+		regenerate: "Regenerate video",
 		generateMissing: (count) => `Generate ${count} missing videos`,
-		notice: "Generate every scene still missing a video in one click.",
+		notice:
+			"Generate every missing or outdated clip before the final video in one click.",
+		staleNotice: (count) =>
+			`${count} video${count > 1 ? "s are" : " is"} outdated. Relaunch only the affected clips before assembly.`,
 		readyNotice: "Preview the clips before launching assembly.",
 		resumeCurrentStep: "Return to the current step",
-		reassemble: "Re-assemble the video",
 		cancel: "Cancel",
-		continue: "Validate and continue",
+		continue: "Continue",
 	},
 	voicesStep: {
 		noNarrationNotice:
@@ -1044,16 +1100,24 @@ const en: VideoUiCopy = {
 			"The rest stays manual: we wait until every voice is ready before starting images.",
 		readyNotice:
 			"All voices are valid. You can start generating images whenever you want.",
+		addScene: "Add scene",
+		removeScene: "Remove scene",
+		minimumScenesNotice: "Keep at least 2 scenes to preserve a clear pacing.",
 		resumeCurrentStep: "Return to the current step",
 		cancel: "Cancel",
-		continue: "Validate and continue",
+		continue: "Continue",
 	},
 	assemblyStep: {
-		inProgress:
-			"Assembly is in progress.",
+		readyTitle: "Ready for assembly",
+		readyDescription:
+			"All scene videos are ready. You can start the final assembly now.",
+		readyWithExistingVideoDescription:
+			"An older final version already exists. Re-run assembly to apply your latest changes.",
+		inProgress: "Assembly is in progress.",
 		doneTitle: "Assembly complete",
 		doneDescription:
 			"The final video is ready. You can come back to it whenever you want.",
+		start: "Start assembly",
 		failedTitle: "Assembly failed",
 		failedDescription:
 			"Assembly crashed. You can restart it directly here to keep debugging.",
@@ -1068,8 +1132,7 @@ const en: VideoUiCopy = {
 		newVideo: "New video",
 		share: "Share",
 		sharing: "Sharing...",
-		shareCopied:
-			"Link copied. You can paste it into TikTok, Reels, or Shorts.",
+		shareCopied: "Link copied. You can paste it into TikTok, Reels, or Shorts.",
 		shareUnavailable:
 			"Direct sharing is not available here. You can download the video or copy the link from a compatible browser.",
 		shareTitle: "Framly video ready to share",
@@ -1080,6 +1143,13 @@ const en: VideoUiCopy = {
 			"The scenes were generated but the final video could not be assembled.",
 		assembling: "Assembling...",
 		retryAssembly: "Retry assembly",
+		versionsTitle: "Render history",
+		latestVersion: "Latest version",
+		versionLabel: (version) => `Version ${version}`,
+		draftWarning: "Some changes have not been re-assembled yet",
+		draftWarningDescription:
+			"An older final version still exists. We are updating the render with your latest changes.",
+		openHistory: "View full history",
 	},
 };
 

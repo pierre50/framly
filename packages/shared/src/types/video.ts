@@ -36,6 +36,8 @@ export type VideoVisualStyle =
 	| "editorial"
 	| LegacyVideoVisualStyle;
 export type VideoAudioMode = "narration" | "none";
+export type PublicationPlatform = "tiktok" | "youtube_short" | "youtube";
+export type PublicationSyncStatus = "pending" | "synced" | "error";
 
 export type VideoCharacter =
 	| "none"
@@ -60,6 +62,7 @@ export type VideoStatus =
 export type VideoLanguage = "fr" | "en";
 export type TargetDurationOption = 15 | 30 | 45 | 60;
 export type VideoLastVisitedStep = 1 | 2 | 3 | 4 | 5;
+export type VideoDirtyStep = 1 | 2 | 3 | 4;
 export type SceneStatus =
 	| "pending"
 	| "generating_audio"
@@ -80,6 +83,11 @@ export interface DecomposedScene {
 	audioDurationSeconds?: number | null;
 	narrationFitStatus?: NarrationFitStatus | null;
 	narrationFitAttempts?: number | null;
+	audioStale?: boolean;
+	imageStale?: boolean;
+	videoStale?: boolean;
+	status?: SceneStatus;
+	errorMessage?: string | null;
 }
 
 export interface VideoScene extends DecomposedScene {
@@ -90,11 +98,42 @@ export interface VideoScene extends DecomposedScene {
 	errorMessage: string | null;
 }
 
+export interface FinalVideoVersion {
+	id: string;
+	projectId: string;
+	videoUrl: string;
+	versionNumber: number;
+	createdAt: string;
+}
+
+export interface ProjectPublication {
+	id: string;
+	projectId: string;
+	platform: PublicationPlatform;
+	url: string;
+	externalId: string | null;
+	title: string | null;
+	publishedAt: string | null;
+	viewCount: number | null;
+	likeCount: number | null;
+	commentCount: number | null;
+	lastSyncedAt: string | null;
+	syncStatus: PublicationSyncStatus;
+	syncError: string | null;
+	createdAt: string;
+	updatedAt: string;
+}
+
 export interface Video {
 	id: string;
 	userId: string;
+	title: string | null;
 	isFavorite: boolean;
+	isArchived: boolean;
+	archivedAt: string | null;
 	lastVisitedStep: VideoLastVisitedStep;
+	hasDraftChanges: boolean;
+	dirtyFromStep: VideoDirtyStep | null;
 	status: VideoStatus;
 	template: VideoTemplate;
 	language: VideoLanguage;
@@ -109,6 +148,8 @@ export interface Video {
 	prompt: string;
 	scenes: VideoScene[];
 	finalVideoUrl: string | null;
+	finalVideoVersions: FinalVideoVersion[];
+	publications: ProjectPublication[];
 	creditCost: number;
 	errorMessage: string | null;
 	createdAt: string;
@@ -118,10 +159,13 @@ export interface Video {
 export type VideoListItem = Pick<
 	Video,
 	| "id"
+	| "title"
 	| "isFavorite"
 	| "status"
 	| "template"
 	| "prompt"
+	| "isArchived"
+	| "archivedAt"
 	| "createdAt"
 	| "updatedAt"
 	| "finalVideoUrl"
@@ -163,4 +207,34 @@ export interface UpdateVideoLastVisitedStepBody {
 
 export interface UpdateVideoFavoriteBody {
 	isFavorite: boolean;
+}
+
+export interface UpdateVideoMetaBody {
+	title: string;
+}
+
+export interface UpdateVideoArchiveBody {
+	isArchived: boolean;
+}
+
+export interface CreateProjectPublicationBody {
+	platform: PublicationPlatform;
+	url: string;
+	title?: string | null;
+	publishedAt?: string | null;
+	viewCount?: number | null;
+	likeCount?: number | null;
+	commentCount?: number | null;
+}
+
+export interface UpdateProjectPublicationBody {
+	platform?: PublicationPlatform;
+	url?: string;
+	title?: string | null;
+	publishedAt?: string | null;
+	viewCount?: number | null;
+	likeCount?: number | null;
+	commentCount?: number | null;
+	syncStatus?: PublicationSyncStatus;
+	syncError?: string | null;
 }

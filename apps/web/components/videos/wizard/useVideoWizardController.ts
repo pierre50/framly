@@ -1,0 +1,1014 @@
+"use client";
+
+import {
+	type DecomposedScene,
+	getVideoUiCopy,
+	VIDEO_GENERATION_CANCEL_REQUESTED,
+	type VideoDirtyStep,
+	type VideoLastVisitedStep,
+} from "@framly/shared";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { useDecomposeScenes } from "@/components/dashboard/hooks/useDecomposeScenes";
+import { useLanguage } from "@/context/LanguageContext";
+import { useVideoPolling } from "@/hooks/useVideoPolling";
+import { apiClient } from "@/lib/api-client";
+import type { VideoSetupValues } from "../VideoSetupForm";
+import {
+	buildSceneDraftPayload,
+	getDraftStepLabel,
+	getPreviousViewedStep,
+	getStepMeta,
+	getUnlockedStep,
+	getVisibleStep,
+	getViewMode,
+	resolveEditableSceneDurations,
+	toDecomposedScene,
+	type VideoStep,
+} from "./videoWizard.utils";
+
+export function useVideoWizardController(videoId: string) {
+	const { language } = useLanguage();
+	const copy = getVideoUiCopy(language);
+	const { video, error, triggerPoll, refresh } = useVideoPolling(videoId);
+	const { decomposeScenes, isDecomposing } = useDecomposeScenes();
+
+	const [isGeneratingAllAudio, setIsGeneratingAllAudio] = useState(false);
+	const [optimisticAudioGeneratingIds, setOptimisticAudioGeneratingIds] =
+		useState<Set<string>>(new Set());
+	const [globalAudioTargetIds, setGlobalAudioTargetIds] =
+		useState<Set<string> | null>(null);
+	const [isStartingAssembly, setIsStartingAssembly] = useState(false);
+	const [isRetryingAssembly, setIsRetryingAssembly] = useState(false);
+	const [regeneratingCount, setRegeneratingCount] = useState(0);
+	const [isGeneratingMissingImages, setIsGeneratingMissingImages] =
+		useState(false);
+	const [isGeneratingMissingVideos, setIsGeneratingMissingVideos] =
+		useState(false);
+	const [isCancellingGeneration, setIsCancellingGeneration] = useState(false);
+	const [
+		optimisticImageGeneratingIndexes,
+		setOptimisticImageGeneratingIndexes,
+	] = useState<Set<number>>(new Set());
+	const [
+		optimisticVideoGeneratingIndexes,
+		setOptimisticVideoGeneratingIndexes,
+	] = useState<Set<number>>(new Set());
+	const [displayStep, setDisplayStep] = useState<VideoStep>(1);
+	const [lastVisitedStep, setLastVisitedStep] =
+		useState<Exclude<VideoStep, 0>>(1);
+	const [pendingScenes, setPendingScenes] = useState<
+		ReturnType<typeof toDecomposedScene>[] | null
+	>(null);
+	const [localDraftFromStep, setLocalDraftFromStep] =
+		useState<VideoDirtyStep | null>(null);
+	const [imagePrompts, setImagePrompts] = useState<string[]>([]);
+	const [videoPrompts, setVideoPrompts] = useState<string[]>([]);
+	const [preview, setPreview] = useState<{
+		url: string;
+		type: "image" | "video";
+		label: string;
+	} | null>(null);
+
+	const imageBatchCancelRequestedRef = useRef(false);
+	const videoBatchCancelRequestedRef = useRef(false);
+	const hydratedStepVideoIdRef = useRef<string | null>(null);
+	const persistedLastVisitedStepRef = useRef<VideoLastVisitedStep | null>(null);
+	const skipNextStepPersistRef = useRef(false);
+	const shouldAutoOpenFinalStepRef = useRef(false);
+	const promptInitKeyRef = useRef<string | null>(null);
+
+	useEffect(() => {
+		if (
+			video?.status === "pending" &&
+			video.scenes.length > 0 &&
+			!pendingScenes
+		) {
+			setPendingScenes(video.scenes.map(toDecomposedScene));
+		}
+	}, [video, pendingScenes]);
+
+	useEffect(() => {
+		if (!video) return;
+		if (
+			video.status !== "pending" ||
+			video.scenes.some(
+				(scene) =>
+					!!scene.audioUrl ||
+					scene.status === "generating_audio" ||
+					scene.status === "error",
+			)
+		) {
+			setPendingScenes(video.scenes.map(toDecomposedScene));
+		}
+	}, [video]);
+
+	useEffect(() => {
+		if (!video) return;
+		const key = `${video.id}_${video.updatedAt}_${video.scenes.length}`;
+		if (promptInitKeyRef.current === key) return;
+		promptInitKeyRef.current = key;
+		setImagePrompts(video.scenes.map((scene) => scene.imagePrompt));
+		setVideoPrompts(video.scenes.map((scene) => scene.videoPrompt));
+	}, [video]);
+
+	useEffect(() => {
+		if (!video) return;
+		setLocalDraftFromStep(null);
+	}, [video?.id]);
+
+	useEffect(() => {
+		if (!video) return;
+		if (video.status === "assembling") return;
+		if (video.status === "error") {
+			shouldAutoOpenFinalStepRef.current = false;
+		}
+		setIsStartingAssembly(false);
+		setIsRetryingAssembly(false);
+	}, [video]);
+
+	useEffect(() => {
+		if (
+			displayStep === 5 &&
+			shouldAutoOpenFinalStepRef.current &&
+			video?.status === "done" &&
+			video.finalVideoUrl
+		) {
+			shouldAutoOpenFinalStepRef.current = false;
+			setDisplayStep(5);
+		}
+	}, [displayStep, video?.finalVideoUrl, video?.status]);
+
+	useEffect(() => {
+		if (!video) return;
+
+		setOptimisticAudioGeneratingIds((current) => {
+			if (current.size === 0) return current;
+
+			const next = new Set<string>();
+			for (const id of current) {
+				const scene = video.scenes.find((item) => item.id === id);
+				if (!scene) continue;
+				if ((!scene.audioUrl || scene.audioStale) && scene.status !== "error") {
+					next.add(id);
+				}
+			}
+			return next.size === current.size &&
+				Array.from(next).every((id) => current.has(id))
+				? current
+				: next;
+		});
+	}, [video]);
+
+	useEffect(() => {
+		if (!video) return;
+
+		setOptimisticImageGeneratingIndexes((current) => {
+			if (current.size === 0) return current;
+
+			const next = new Set<number>();
+			for (const index of current) {
+				const scene = video.scenes[index];
+				if (!scene) continue;
+				if (
+					scene.status !== "generating_image" &&
+					scene.status !== "pending" &&
+					scene.status !== "error"
+				) {
+					next.add(index);
+				}
+			}
+
+			return next.size === current.size &&
+				Array.from(next).every((index) => current.has(index))
+				? current
+				: next;
+		});
+	}, [video]);
+
+	useEffect(() => {
+		if (!video) return;
+
+		setOptimisticVideoGeneratingIndexes((current) => {
+			if (current.size === 0) return current;
+
+			const next = new Set<number>();
+			for (const index of current) {
+				const scene = video.scenes[index];
+				if (!scene) continue;
+				if (
+					scene.status !== "generating_video" &&
+					scene.status !== "done" &&
+					scene.status !== "error"
+				) {
+					next.add(index);
+				}
+			}
+
+			return next.size === current.size &&
+				Array.from(next).every((index) => current.has(index))
+				? current
+				: next;
+		});
+	}, [video]);
+
+	useEffect(() => {
+		if (!video || !globalAudioTargetIds) return;
+
+		const isGlobalAudioFinished = Array.from(globalAudioTargetIds).every(
+			(id) => {
+				const scene = video.scenes.find((item) => item.id === id);
+				return !scene || !!scene.audioUrl || scene.status === "error";
+			},
+		);
+
+		if (isGlobalAudioFinished) {
+			setIsGeneratingAllAudio(false);
+			setGlobalAudioTargetIds(null);
+		}
+	}, [globalAudioTargetIds, video]);
+
+	function openPreview(url: string, type: "image" | "video", label: string) {
+		setPreview({ url, type, label });
+	}
+
+	async function saveSceneDraft(
+		scenes: ReturnType<typeof toDecomposedScene>[],
+		_dirtyFromStep: VideoDirtyStep,
+	) {
+		await apiClient.patch(`/projects/${videoId}/scenes`, { scenes });
+		setLocalDraftFromStep(null);
+		await refresh();
+	}
+
+	function hasLocalDraftChangesUpTo(step: VideoDirtyStep) {
+		return Boolean(localDraftFromStep && localDraftFromStep <= step);
+	}
+
+	function normalizeSceneOrders(
+		scenes: ReturnType<typeof toDecomposedScene>[],
+	): ReturnType<typeof toDecomposedScene>[] {
+		return scenes.map((scene, index) => ({
+			...scene,
+			order: index + 1,
+		}));
+	}
+
+	function rebalanceSceneDurations(
+		scenes: ReturnType<typeof toDecomposedScene>[],
+	): ReturnType<typeof toDecomposedScene>[] {
+		if (!video) return scenes;
+		const durations = resolveEditableSceneDurations(
+			video.targetDurationSeconds ?? 30,
+			scenes.length,
+		);
+		return scenes.map((scene, index) => ({
+			...scene,
+			duration: durations[index] ?? scene.duration,
+		}));
+	}
+
+	function updatePendingScene(
+		index: number,
+		updated: ReturnType<typeof toDecomposedScene>,
+	) {
+		setLocalDraftFromStep(1);
+		setPendingScenes(
+			(previousScenes) =>
+				previousScenes?.map((scene, sceneIndex) =>
+					sceneIndex === index ? updated : scene,
+				) ?? null,
+		);
+	}
+
+	function createEmptyScene(index: number): DecomposedScene {
+		return {
+			id:
+				typeof crypto !== "undefined" && "randomUUID" in crypto
+					? crypto.randomUUID()
+					: `scene_${Date.now()}_${index}`,
+			order: index + 1,
+			narration: "",
+			imagePrompt: "",
+			videoPrompt: "",
+			duration: 5,
+			audioUrl: null,
+			audioDurationSeconds: null,
+			narrationFitStatus: null,
+			narrationFitAttempts: null,
+			audioStale: false,
+			imageStale: false,
+			videoStale: false,
+			status: "pending",
+			errorMessage: null,
+		};
+	}
+
+	function handleAddScene() {
+		setLocalDraftFromStep(1);
+		setPendingScenes((previousScenes) => {
+			const currentScenes =
+				previousScenes ?? video?.scenes.map(toDecomposedScene);
+			if (!currentScenes) return null;
+			const nextScenes = [
+				...currentScenes,
+				createEmptyScene(currentScenes.length),
+			];
+			return rebalanceSceneDurations(normalizeSceneOrders(nextScenes));
+		});
+	}
+
+	function handleRemoveScene(index: number) {
+		setLocalDraftFromStep(1);
+		setPendingScenes((previousScenes) => {
+			const currentScenes =
+				previousScenes ?? video?.scenes.map(toDecomposedScene);
+			if (!currentScenes || currentScenes.length <= 2)
+				return currentScenes ?? null;
+			const nextScenes = currentScenes.filter(
+				(_, sceneIndex) => sceneIndex !== index,
+			);
+			return rebalanceSceneDurations(normalizeSceneOrders(nextScenes));
+		});
+	}
+
+	async function handleGenerateAudio(index: number) {
+		if (!pendingScenes) return;
+		const scene = pendingScenes[index];
+		if (!scene) return;
+
+		setOptimisticAudioGeneratingIds((current) =>
+			new Set(current).add(scene.id),
+		);
+
+		try {
+			if (hasLocalDraftChangesUpTo(1)) {
+				await saveSceneDraft(pendingScenes, 1);
+			}
+			await apiClient.post(`/projects/${videoId}/generate-audio`, {
+				sceneIds: [scene.id],
+			});
+			triggerPoll();
+		} catch {
+			setOptimisticAudioGeneratingIds((current) => {
+				const next = new Set(current);
+				next.delete(scene.id);
+				return next;
+			});
+			toast.error(copy.page.toasts.generateVoiceError);
+		}
+	}
+
+	async function handleGenerateAllAudio() {
+		if (!pendingScenes) return;
+
+		const scenesWithoutAudio = pendingScenes
+			.filter((scene) => !scene.audioUrl)
+			.map((scene) => ({
+				id: scene.id,
+				narration: scene.narration,
+				duration: scene.duration,
+			}));
+
+		if (scenesWithoutAudio.length === 0) return;
+
+		const targetIds = new Set(scenesWithoutAudio.map((scene) => scene.id));
+		setIsGeneratingAllAudio(true);
+		setGlobalAudioTargetIds(targetIds);
+
+		try {
+			if (hasLocalDraftChangesUpTo(1)) {
+				await saveSceneDraft(pendingScenes, 1);
+			}
+			await apiClient.post(`/projects/${videoId}/generate-audio`, {
+				sceneIds: scenesWithoutAudio.map((scene) => scene.id),
+			});
+			triggerPoll();
+		} catch {
+			setIsGeneratingAllAudio(false);
+			setGlobalAudioTargetIds(null);
+			toast.error(copy.page.toasts.generateMissingVoicesError);
+		}
+	}
+
+	async function handleRebuildVideo(values: VideoSetupValues) {
+		const result = await decomposeScenes({
+			prompt: values.prompt,
+			template: values.template,
+			targetDurationSeconds: values.targetDurationSeconds,
+			language: values.language,
+			character: values.character,
+			tone: values.tone,
+			visualStyle: values.visualStyle,
+			audioMode: values.audioMode,
+			subtitleEnabled: values.subtitleEnabled,
+			ambienceTrackId: values.ambienceTrackId,
+		});
+		if (!result) return;
+
+		await apiClient.post(`/projects/${videoId}/rebuild`, {
+			prompt: values.prompt,
+			template: values.template,
+			language: values.language,
+			character: values.character,
+			targetDurationSeconds: values.targetDurationSeconds,
+			scenes: result,
+			tone: values.tone,
+			visualStyle: values.visualStyle,
+			audioMode: values.audioMode,
+			subtitleEnabled: values.subtitleEnabled,
+			ambienceTrackId: values.ambienceTrackId,
+		});
+
+		setPendingScenes(result);
+		setImagePrompts(result.map((scene) => scene.imagePrompt));
+		setVideoPrompts(result.map((scene) => scene.videoPrompt));
+		persistedLastVisitedStepRef.current = 1;
+		setLastVisitedStep(1);
+		setDisplayStep(1);
+		triggerPoll();
+	}
+
+	async function handleGenerateMissingImages() {
+		if (!video) return;
+
+		const missingScenes = video.scenes
+			.map((scene, index) => ({ scene, index }))
+			.filter(
+				({ scene }) =>
+					(!scene.imageUrl || scene.imageStale) &&
+					scene.status !== "generating_image",
+			);
+
+		if (missingScenes.length === 0) return;
+
+		setIsGeneratingMissingImages(true);
+		imageBatchCancelRequestedRef.current = false;
+
+		try {
+			if (imageBatchCancelRequestedRef.current) return;
+			if (hasLocalDraftChangesUpTo(2)) {
+				await saveSceneDraft(
+					buildSceneDraftPayload(video.scenes, imagePrompts, videoPrompts),
+					2,
+				);
+			}
+			await apiClient.post(`/projects/${videoId}/generate-images`, {
+				sceneIds: missingScenes.map(({ scene }) => scene.id),
+			});
+			triggerPoll();
+		} catch {
+			toast.error(copy.page.toasts.generateMissingImagesError);
+		} finally {
+			const wasCancelled = imageBatchCancelRequestedRef.current;
+			imageBatchCancelRequestedRef.current = false;
+			setIsGeneratingMissingImages(false);
+			if (wasCancelled) {
+				toast.success(copy.page.toasts.cancelImagesSuccess);
+			}
+		}
+	}
+
+	async function handleGenerateMissingVideos() {
+		if (!video) return;
+
+		const missingScenes = video.scenes
+			.map((scene, index) => ({ scene, index }))
+			.filter(
+				({ scene }) =>
+					scene.imageUrl &&
+					!scene.imageStale &&
+					(!scene.videoUrl || scene.videoStale) &&
+					scene.status !== "generating_video",
+			);
+
+		if (missingScenes.length === 0) return;
+
+		setIsGeneratingMissingVideos(true);
+		videoBatchCancelRequestedRef.current = false;
+
+		try {
+			if (videoBatchCancelRequestedRef.current) return;
+			if (hasLocalDraftChangesUpTo(3)) {
+				await saveSceneDraft(
+					buildSceneDraftPayload(video.scenes, imagePrompts, videoPrompts),
+					3,
+				);
+			}
+			await apiClient.post(`/projects/${videoId}/generate-videos`, {
+				sceneIds: missingScenes.map(({ scene }) => scene.id),
+			});
+			triggerPoll();
+		} catch {
+			toast.error(copy.page.toasts.generateMissingVideosError);
+		} finally {
+			const wasCancelled = videoBatchCancelRequestedRef.current;
+			videoBatchCancelRequestedRef.current = false;
+			setIsGeneratingMissingVideos(false);
+			if (wasCancelled) {
+				toast.success(copy.page.toasts.cancelVideosSuccess);
+			}
+		}
+	}
+
+	function shouldRegenerateFinalVideo() {
+		if (!video?.finalVideoUrl) {
+			return false;
+		}
+
+		if (effectiveDirtyFromStep) {
+			return true;
+		}
+
+		return Boolean(
+			video.hasDraftChanges ||
+				video.status === "videos_ready" ||
+				video.status === "error",
+		);
+	}
+
+	function shouldAutoAssembleFromFinalStep() {
+		if (!video) return false;
+		const nonErroredScenes = video.scenes.filter(
+			(scene) => scene.status !== "error",
+		);
+		const hasAssembleableScenes =
+			nonErroredScenes.length > 0 &&
+			nonErroredScenes.every(
+				(scene) => !!scene.videoUrl && !scene.audioStale,
+			);
+
+		if (video.status === "assembling" || video.status === "generating_videos") {
+			return false;
+		}
+
+		if (!hasAssembleableScenes) {
+			return false;
+		}
+
+		if (video.status === "videos_ready") {
+			return true;
+		}
+
+		if (effectiveDirtyFromStep === 4) {
+			return true;
+		}
+
+		if (video.hasDraftChanges) {
+			return true;
+		}
+
+		if (!video.finalVideoUrl) {
+			return true;
+		}
+
+		return false;
+	}
+
+	async function handleVideoStepContinue() {
+		if (!video) return;
+
+		if (videoPrimaryAction === "continue") {
+			setDisplayStep(5);
+			if (shouldAutoAssembleFromFinalStep()) {
+				await handleAssemble();
+			}
+			return;
+		}
+
+		setDisplayStep(5);
+		await handleAssemble();
+	}
+
+	async function handleCancelQueuedGeneration() {
+		setIsCancellingGeneration(true);
+		try {
+			await apiClient.post(`/projects/${videoId}/cancel-generation`, {});
+			toast.success(copy.page.toasts.cancelGenerationSuccess);
+			triggerPoll();
+		} catch {
+			toast.error(copy.page.toasts.cancelGenerationError);
+		} finally {
+			setIsCancellingGeneration(false);
+		}
+	}
+
+	async function handleAssemble() {
+		shouldAutoOpenFinalStepRef.current = true;
+		setIsStartingAssembly(true);
+		try {
+			await apiClient.post(`/projects/${videoId}/assemble`, {});
+			triggerPoll();
+		} catch {
+			shouldAutoOpenFinalStepRef.current = false;
+			toast.error(copy.page.toasts.startAssemblyError);
+			setIsStartingAssembly(false);
+		}
+	}
+
+	async function handleRetryAssembly() {
+		shouldAutoOpenFinalStepRef.current = true;
+		setIsRetryingAssembly(true);
+		try {
+			await apiClient.post(`/projects/${videoId}/retry-assembly`, {});
+			triggerPoll();
+		} catch {
+			shouldAutoOpenFinalStepRef.current = false;
+			toast.error(copy.page.toasts.retryAssemblyError);
+			setIsRetryingAssembly(false);
+		}
+	}
+
+	useEffect(() => {
+		if (!video || !isGeneratingMissingVideos) return;
+
+		if (
+			video.status === "generating_videos" ||
+			video.status === "videos_ready" ||
+			video.status === "assembling" ||
+			video.status === "done" ||
+			video.status === "error"
+		) {
+			setIsGeneratingMissingVideos(false);
+		}
+	}, [isGeneratingMissingVideos, video, video?.status]);
+
+	function handleRegenerationStart() {
+		setRegeneratingCount((current) => current + 1);
+	}
+
+	async function handleRegenerationEnd() {
+		setRegeneratingCount((current) => Math.max(0, current - 1));
+		await refresh();
+		triggerPoll();
+	}
+
+	const editableScenes = video
+		? (pendingScenes ?? video.scenes.map(toDecomposedScene))
+		: [];
+	const hasNarration = video ? video.audioMode !== "none" : true;
+	const effectiveDirtyFromStep =
+		localDraftFromStep ?? video?.dirtyFromStep ?? null;
+	const hasDraftChanges = Boolean(localDraftFromStep || video?.hasDraftChanges);
+	const missingPendingNarrationCount = editableScenes.filter(
+		(scene) => scene.narration.trim().length === 0,
+	).length;
+	const audioGeneratingIds = new Set(
+		video?.scenes
+			.filter((scene) => scene.status === "generating_audio")
+			.map((scene) => scene.id) ?? [],
+	);
+	for (const sceneId of optimisticAudioGeneratingIds) {
+		audioGeneratingIds.add(sceneId);
+	}
+
+	const isPendingScenesStepReady = hasNarration
+		? editableScenes.length > 0 &&
+			editableScenes.every((scene) => !!scene.audioUrl && !scene.audioStale)
+		: editableScenes.length > 0 && missingPendingNarrationCount === 0;
+	const unlockedStep = video
+		? getUnlockedStep(video, hasNarration, isPendingScenesStepReady)
+		: 1;
+	const rawProjectStep = unlockedStep;
+	const rawCurrentProjectStep =
+		hasDraftChanges && effectiveDirtyFromStep
+			? effectiveDirtyFromStep
+			: unlockedStep;
+	const projectStep = getVisibleStep(rawProjectStep) as Exclude<VideoStep, 0>;
+	const currentProjectStep = getVisibleStep(
+		rawCurrentProjectStep,
+	) as Exclude<VideoStep, 0>;
+	const visibleDisplayStep = getVisibleStep(displayStep);
+	const viewMode = getViewMode(
+		visibleDisplayStep,
+		currentProjectStep,
+		hasDraftChanges,
+		effectiveDirtyFromStep,
+	);
+	const isReviewMode = viewMode === "review";
+	const isDraftMode = viewMode === "draft";
+
+	useEffect(() => {
+		if (displayStep === 0 || isReviewMode) return;
+		setLastVisitedStep(displayStep as Exclude<VideoStep, 0>);
+	}, [displayStep, isReviewMode]);
+
+	useEffect(() => {
+		if (!video || hydratedStepVideoIdRef.current === video.id) return;
+		hydratedStepVideoIdRef.current = video.id;
+		persistedLastVisitedStepRef.current = video.lastVisitedStep;
+		skipNextStepPersistRef.current = true;
+		setLastVisitedStep(video.lastVisitedStep);
+		setDisplayStep(
+			getVisibleStep(
+				Math.min(video.lastVisitedStep, rawProjectStep) as Exclude<
+					VideoStep,
+					0
+				>,
+			) as Exclude<VideoStep, 0>,
+		);
+	}, [rawProjectStep, video]);
+
+	useEffect(() => {
+		setDisplayStep((currentStep) => {
+			if (currentStep === 0) return currentStep;
+			const nextStep = getVisibleStep(currentStep);
+			if (nextStep === 5 && video?.status === "error") return nextStep;
+			return Math.min(nextStep, projectStep) as VideoStep;
+		});
+	}, [projectStep, video?.status]);
+
+	useEffect(() => {
+		if (!video || hydratedStepVideoIdRef.current !== video.id) {
+			return;
+		}
+
+		if (skipNextStepPersistRef.current) {
+			skipNextStepPersistRef.current = false;
+			return;
+		}
+
+		if (lastVisitedStep === persistedLastVisitedStepRef.current) return;
+
+		const nextLastVisitedStep = lastVisitedStep;
+		persistedLastVisitedStepRef.current = nextLastVisitedStep;
+
+		void apiClient
+			.patch(`/projects/${video.id}/last-visited-step`, {
+				lastVisitedStep: nextLastVisitedStep,
+			})
+			.catch(() => {
+				persistedLastVisitedStepRef.current = video.lastVisitedStep;
+			});
+	}, [lastVisitedStep, video]);
+
+	const allScenesErrored = video?.scenes.length
+		? video.scenes.every((scene) => scene.status === "error")
+		: false;
+	const missingPendingAudioCount = editableScenes.filter(
+		(scene) => !scene.audioUrl || scene.audioStale,
+	).length;
+	const effectiveMissingPendingAudioCount = hasNarration
+		? missingPendingAudioCount
+		: 0;
+	const allImagesReady = video?.scenes.length
+		? video.scenes.every(
+				(scene) => !!scene.imageUrl || scene.status === "error",
+			)
+		: false;
+	const audioReady = video
+		? hasNarration
+			? video.scenes.filter((scene) => scene.audioUrl && !scene.audioStale)
+					.length
+			: video.scenes.length
+		: 0;
+	const imagesReady = video
+		? video.scenes.filter((scene) => !!scene.imageUrl).length
+		: 0;
+	const videosReady = video
+		? video.scenes.filter((scene) => !!scene.videoUrl).length
+		: 0;
+	const hasAnyGeneratedVideos = videosReady > 0;
+	const missingImagesCount = video
+		? video.scenes.filter((scene) => !scene.imageUrl).length
+		: 0;
+	const missingVideosCount = video
+		? video.scenes.filter(
+				(scene) =>
+					scene.imageUrl &&
+					!scene.imageStale &&
+					!scene.videoUrl,
+			).length
+		: 0;
+	const staleImagesCount = video
+		? video.scenes.filter((scene) => scene.imageStale).length
+		: 0;
+	const staleVideosCount = video
+		? video.scenes.filter((scene) => scene.videoStale).length
+		: 0;
+	const isVideosStepReady =
+		missingVideosCount === 0 && !hasLocalDraftChangesUpTo(3);
+	const hasReadyFinalVideo =
+		Boolean(video?.finalVideoUrl) &&
+		video?.status === "done" &&
+		!video?.hasDraftChanges;
+	const videoPrimaryAction: "generate" | "regenerate" | "continue" =
+		!hasReadyFinalVideo && !video?.finalVideoUrl
+			? "generate"
+			: shouldRegenerateFinalVideo()
+				? "regenerate"
+				: "continue";
+	const total = video?.scenes.length || 1;
+	const scenesToRender = video?.scenes.length
+		? video.scenes
+		: Array.from({ length: 4 }, (_, index) => ({
+				id: `placeholder_${index}`,
+				order: index + 1,
+				narration: "",
+				imagePrompt: "",
+				videoPrompt: "",
+				duration: 5 as const,
+				audioUrl: null,
+				audioDurationSeconds: null,
+				narrationFitStatus: null,
+				narrationFitAttempts: null,
+				audioStale: false,
+				imageStale: false,
+				videoStale: false,
+				imageUrl: null,
+				videoUrl: null,
+				status: "pending" as const,
+				errorMessage: null,
+			}));
+	const isAssemblyStageBusy = isStartingAssembly || video?.status === "assembling";
+	const isFinalStepBusy =
+		isStartingAssembly || video?.status === "assembling";
+	const localizedStepMeta = getStepMeta(
+		visibleDisplayStep,
+		video?.status ?? "pending",
+		hasNarration,
+		copy,
+		{
+			audioReady,
+			imagesReady,
+			total,
+			videosReady,
+		},
+	);
+	const currentStepMeta = getStepMeta(
+		currentProjectStep,
+		video?.status ?? "pending",
+		hasNarration,
+		copy,
+		{
+			audioReady,
+			imagesReady,
+			total,
+			videosReady,
+		},
+	);
+	const draftStepLabel =
+		effectiveDirtyFromStep && effectiveDirtyFromStep >= 1
+			? getDraftStepLabel(effectiveDirtyFromStep, hasNarration, copy)
+			: undefined;
+	const isPromptReviewMode = visibleDisplayStep === 0 && lastVisitedStep >= 1;
+
+	function handleImagePromptChange(index: number, value: string) {
+		setLocalDraftFromStep((current) =>
+			current ? (Math.min(current, 2) as VideoDirtyStep) : 2,
+		);
+		setImagePrompts((current) =>
+			current.map((prompt, promptIndex) =>
+				promptIndex === index ? value : prompt,
+			),
+		);
+	}
+
+	function handleVideoPromptChange(index: number, value: string) {
+		setLocalDraftFromStep((current) =>
+			current ? (Math.min(current, 3) as VideoDirtyStep) : 3,
+		);
+		setVideoPrompts((current) =>
+			current.map((prompt, promptIndex) =>
+				promptIndex === index ? value : prompt,
+			),
+		);
+	}
+
+	async function handleStep1Continue() {
+		if (pendingScenes && hasLocalDraftChangesUpTo(1)) {
+			try {
+				await saveSceneDraft(pendingScenes, 1);
+			} catch {
+				toast.error(copy.page.toasts.saveScenesError);
+				return;
+			}
+		}
+		setDisplayStep(2);
+	}
+
+	function handleBack() {
+		setDisplayStep((currentStep) =>
+			getPreviousViewedStep({
+				currentStep,
+				projectStep: rawCurrentProjectStep,
+			}),
+		);
+	}
+
+	const isCancellationPending =
+		video?.errorMessage === VIDEO_GENERATION_CANCEL_REQUESTED;
+	const videoStatusMessage = isCancellationPending
+		? copy.page.cancellationPending
+		: video?.errorMessage;
+	const hasQueuedAudioGeneration =
+		video?.status === "generating_audio" || audioGeneratingIds.size > 0;
+	const isAudioGenerationBusy =
+		isGeneratingAllAudio || hasQueuedAudioGeneration || isCancellingGeneration;
+	const hasQueuedImageGeneration =
+		video?.status === "generating_images" ||
+		Boolean(video?.scenes.some((scene) => scene.status === "generating_image"));
+	const hasQueuedVideoGeneration =
+		video?.status === "generating_videos" ||
+		Boolean(video?.scenes.some((scene) => scene.status === "generating_video"));
+	const isImageGenerationBusy =
+		isGeneratingMissingImages ||
+		hasQueuedImageGeneration ||
+		isCancellingGeneration;
+	const isVideoGenerationBusy =
+		isGeneratingMissingVideos ||
+		hasQueuedVideoGeneration ||
+		isCancellingGeneration;
+	const showInlineAssemblyErrorCard =
+		visibleDisplayStep === 5 && video?.status === "error";
+	const shouldShowTopErrorBanner =
+		!isReviewMode &&
+		!allScenesErrored &&
+		Boolean(videoStatusMessage) &&
+		!showInlineAssemblyErrorCard;
+
+	return {
+		copy,
+		error,
+		video,
+		language,
+		hasLocalDraftChangesUpTo,
+		displayStep: visibleDisplayStep,
+		lastVisitedStep,
+		pendingScenes,
+		imagePrompts,
+		videoPrompts,
+		preview,
+		setDisplayStep,
+		setPreview,
+		isDecomposing,
+		isPromptReviewMode,
+		isReviewMode,
+		isDraftMode,
+		projectStep,
+		currentProjectStep,
+		currentStepMeta,
+		draftStepLabel,
+		localizedStepMeta,
+		hasNarration,
+		editableScenes,
+		audioGeneratingIds,
+		isGeneratingAllAudio,
+		isAudioGenerationBusy,
+		isCancellingGeneration,
+		missingPendingNarrationCount,
+		effectiveMissingPendingAudioCount,
+		isPendingScenesStepReady,
+		allScenesErrored,
+		allImagesReady,
+		missingImagesCount,
+		staleImagesCount,
+		isGeneratingMissingImages,
+		isImageGenerationBusy,
+		regeneratingCount,
+		scenesToRender,
+		optimisticImageGeneratingIndexes,
+		hasAnyGeneratedVideos,
+		isVideosStepReady,
+		videoPrimaryAction,
+		missingVideosCount,
+		staleVideosCount,
+		isGeneratingMissingVideos,
+		isVideoGenerationBusy,
+		optimisticVideoGeneratingIndexes,
+		isAssemblyStageBusy,
+		isFinalStepBusy,
+		isRetryingAssembly,
+		isStartingAssembly,
+		hasQueuedAudioGeneration,
+		hasQueuedImageGeneration,
+		hasQueuedVideoGeneration,
+		showInlineAssemblyErrorCard,
+		shouldShowTopErrorBanner,
+		videoStatusMessage,
+		imageBatchCancelRequestedRef,
+		videoBatchCancelRequestedRef,
+		effectiveDirtyFromStep,
+		handleBack,
+		handleRebuildVideo,
+		handleStep1Continue,
+		handleGenerateAudio,
+		handleGenerateAllAudio,
+		handleGenerateMissingImages,
+		handleGenerateMissingVideos,
+		handleVideoStepContinue,
+		handleCancelQueuedGeneration,
+		handleAssemble,
+		handleRetryAssembly,
+		handleRegenerationStart,
+		handleRegenerationEnd,
+		updatePendingScene,
+		handleAddScene,
+		handleRemoveScene,
+		openPreview,
+		saveSceneDraft,
+		handleImagePromptChange,
+		handleVideoPromptChange,
+		buildSceneDraftPayload,
+	};
+}

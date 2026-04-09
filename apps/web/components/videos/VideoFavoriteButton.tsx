@@ -4,7 +4,7 @@ import { getVideoUiCopy } from "@framly/shared";
 import { Star } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
-import { useVideos } from "@/context/VideosContext";
+import { useProjects } from "@/context/ProjectsContext";
 import { cn } from "@/lib/utils";
 import { Button } from "../ui/Button";
 
@@ -23,7 +23,7 @@ export function VideoFavoriteButton({
 }: VideoFavoriteButtonProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
-	const { toggleFavorite } = useVideos();
+	const { toggleFavorite } = useProjects();
 	const [isPending, setIsPending] = useState(false);
 
 	const handleToggle = async () => {

@@ -1,10 +1,13 @@
 "use client";
 
+import { Clock3, WandSparkles } from "lucide-react";
+import { Settings2 } from "lucide-react";
+import { usePathname } from "next/navigation";
 import type React from "react";
 import { use, useEffect, useState } from "react";
+import { VideoFavoriteButton } from "@/components/videos/VideoFavoriteButton";
 import { useLanguage } from "@/context/LanguageContext";
 import { NavHeader } from "@/components/ui/NavHeader";
-import { VideoFavoriteButton } from "@/components/videos/VideoFavoriteButton";
 import { apiClient } from "@/lib/api-client";
 
 export default function VideoLayout({
@@ -16,19 +19,43 @@ export default function VideoLayout({
 }) {
 	const { id } = use(params);
 	const { copy } = useLanguage();
+	const pathname = usePathname();
 	const [title, setTitle] = useState<string | null>(null);
 	const [isFavorite, setIsFavorite] = useState(false);
 
 	useEffect(() => {
 		apiClient
-			.get(`/videos/${id}`)
+			.get(`/projects/${id}`)
 			.then((res) => {
+				const projectTitle: string | null = res?.data?.title ?? null;
 				const prompt: string = res?.data?.prompt;
 				const favorite = Boolean(res?.data?.isFavorite);
-				if (prompt) setTitle(prompt);
+				if (projectTitle) {
+					setTitle(projectTitle);
+				} else if (prompt) {
+					setTitle(prompt);
+				}
 				setIsFavorite(favorite);
 			})
 			.catch(() => {});
+	}, [id]);
+
+	useEffect(() => {
+		function handleProjectUpdated(event: Event) {
+			const customEvent = event as CustomEvent<{ id: string; title?: string }>;
+			if (customEvent.detail?.id !== id) return;
+			if (customEvent.detail.title) {
+				setTitle(customEvent.detail.title);
+			}
+		}
+
+		window.addEventListener("video-project-updated", handleProjectUpdated);
+		return () => {
+			window.removeEventListener(
+				"video-project-updated",
+				handleProjectUpdated,
+			);
+		};
 	}, [id]);
 
 	return (
@@ -36,6 +63,26 @@ export default function VideoLayout({
 			<NavHeader
 				title={title ?? copy.videos.detail.generatingTitle}
 				subtitle={`${copy.videos.detail.idPrefix} ${id.slice(0, 8)}`}
+				tabs={[
+					{
+						name: copy.videos.detail.tabs.create,
+						href: `/videos/${id}`,
+						icon: WandSparkles,
+						active: pathname === `/videos/${id}`,
+					},
+					{
+						name: copy.videos.detail.tabs.history,
+						href: `/videos/${id}/history`,
+						icon: Clock3,
+						active: pathname === `/videos/${id}/history`,
+					},
+					{
+						name: copy.videos.detail.tabs.settings,
+						href: `/videos/${id}/settings`,
+						icon: Settings2,
+						active: pathname === `/videos/${id}/settings`,
+					},
+				]}
 				actions={
 					<VideoFavoriteButton
 						videoId={id}

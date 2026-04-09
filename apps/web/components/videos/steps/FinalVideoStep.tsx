@@ -11,7 +11,7 @@ import {
 	Share2,
 	XCircle,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
@@ -19,17 +19,23 @@ import { VideoStepFooter } from "./VideoStepFooter";
 
 interface FinalVideoStepProps {
 	video: Video;
+	isAssembling: boolean;
+	isAssemblyReady: boolean;
 	isRetryingAssembly: boolean;
 	onBack: () => void;
 	onNewVideo: () => void;
+	onStartAssembly: () => void;
 	onRetryAssembly: () => void;
 }
 
 export function FinalVideoStep({
 	video,
+	isAssembling,
+	isAssemblyReady,
 	isRetryingAssembly,
 	onBack,
 	onNewVideo,
+	onStartAssembly,
 	onRetryAssembly,
 }: FinalVideoStepProps) {
 	const { language } = useLanguage();
@@ -38,6 +44,36 @@ export function FinalVideoStep({
 	const [shareState, setShareState] = useState<"idle" | "copied" | "error">(
 		"idle",
 	);
+	const hasTriggeredAutoAssemblyRef = useRef(false);
+	const hasReadyFinalVideo =
+		Boolean(video.finalVideoUrl) &&
+		video.status === "done" &&
+		!video.hasDraftChanges;
+	const hasOutdatedFinalVideo =
+		Boolean(video.finalVideoUrl) && !hasReadyFinalVideo;
+	const canStartAssembly =
+		isAssemblyReady || (hasOutdatedFinalVideo && video.status !== "error");
+	const finalVideoUrl = video.finalVideoUrl ?? undefined;
+
+	useEffect(() => {
+		if (hasReadyFinalVideo || video.status === "error") {
+			hasTriggeredAutoAssemblyRef.current = false;
+			return;
+		}
+
+		if (!canStartAssembly || isAssembling || hasTriggeredAutoAssemblyRef.current) {
+			return;
+		}
+
+		hasTriggeredAutoAssemblyRef.current = true;
+		void onStartAssembly();
+	}, [
+		canStartAssembly,
+		hasReadyFinalVideo,
+		isAssembling,
+		onStartAssembly,
+		video.status,
+	]);
 
 	const handleShare = async () => {
 		if (!video.finalVideoUrl || isSharing) {
@@ -84,12 +120,21 @@ export function FinalVideoStep({
 
 	return (
 		<>
-			{video.finalVideoUrl ? (
+			{isAssembling || canStartAssembly ? (
+				<div className="flex flex-col items-center gap-3 rounded-2xl border border-primary/15 bg-primary/5 p-8 text-center">
+					<Loader2 className="h-8 w-8 animate-spin text-primary" />
+					<Typography variant="h3">{copy.page.stepMeta.assemblyInProgress}</Typography>
+					<Typography color="muted" variant="sm">
+						{hasOutdatedFinalVideo
+							? copy.finalVideoStep.draftWarningDescription
+							: copy.page.stepMeta.assemblingScenes}
+					</Typography>
+				</div>
+			) : hasReadyFinalVideo ? (
 				<div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-6">
 					<video
-						src={video.finalVideoUrl}
+						src={finalVideoUrl}
 						controls
-						autoPlay
 						loop
 						className="h-135 w-76 object-cover rounded-2xl border shadow-sm mx-auto md:mx-0 shrink-0"
 					>
@@ -97,23 +142,24 @@ export function FinalVideoStep({
 					</video>
 					<div className="flex flex-col gap-4 md:flex-1">
 						<div>
-							<Typography variant="h3">{copy.finalVideoStep.readyTitle}</Typography>
+							<Typography variant="h3">
+								{copy.finalVideoStep.readyTitle}
+							</Typography>
 							<Typography color="muted" variant="sm" className="mt-1">
 								{copy.finalVideoStep.readySubtitle}
 							</Typography>
 						</div>
 						<div className="rounded-xl border bg-muted/30 p-3">
-							<Typography variant="sm" color="muted" className="line-clamp-4 leading-relaxed">
+							<Typography
+								variant="sm"
+								color="muted"
+								className="line-clamp-4 leading-relaxed"
+							>
 								{video.prompt}
 							</Typography>
 						</div>
 						<div className="flex flex-col gap-2">
-							<a
-								href={video.finalVideoUrl}
-								download
-								target="_blank"
-								rel="noreferrer"
-							>
+							<a href={finalVideoUrl} download target="_blank" rel="noreferrer">
 								<Button leftIcon={Download} className="w-full">
 									{copy.finalVideoStep.download}
 								</Button>
@@ -191,7 +237,7 @@ export function FinalVideoStep({
 				</div>
 			)}
 
-			<VideoStepFooter isFirstStep={false} onBack={onBack} />
+			<VideoStepFooter onBack={onBack} />
 		</>
 	);
 }

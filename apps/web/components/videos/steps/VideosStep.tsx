@@ -14,18 +14,20 @@ interface VideosStepProps {
 	videoPrompts: string[];
 	videoId: string;
 	optimisticGeneratingIndexes: Set<number>;
+	primaryAction: "generate" | "regenerate" | "continue";
 	isReady: boolean;
 	missingVideosCount: number;
+	staleVideosCount: number;
 	isGeneratingMissingVideos: boolean;
 	isGenerationBusy: boolean;
 	isCancellingGeneration?: boolean;
 	isReviewMode: boolean;
+	regeneratingCount: number;
 	onBack: () => void;
 	onContinue: () => void;
 	onCancelGeneration?: () => void;
 	onGenerateMissingVideos: () => void;
 	onResumeCurrentStep: () => void;
-	onReassemble?: () => void;
 	onVideoPromptChange: (index: number, value: string) => void;
 	onRegenerationStart: () => void;
 	onRegenerationEnd: () => void;
@@ -37,18 +39,20 @@ export function VideosStep({
 	videoPrompts,
 	videoId,
 	optimisticGeneratingIndexes,
+	primaryAction,
 	isReady,
 	missingVideosCount,
+	staleVideosCount,
 	isGeneratingMissingVideos,
 	isGenerationBusy,
 	isCancellingGeneration = false,
 	isReviewMode,
+	regeneratingCount,
 	onBack,
 	onContinue,
 	onCancelGeneration,
 	onGenerateMissingVideos,
 	onResumeCurrentStep,
-	onReassemble,
 	onVideoPromptChange,
 	onRegenerationStart,
 	onRegenerationEnd,
@@ -56,6 +60,13 @@ export function VideosStep({
 }: VideosStepProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
+	const isSceneInteractionLocked = isGenerationBusy || regeneratingCount > 0;
+	const primaryActionLabel =
+		primaryAction === "regenerate"
+			? copy.videosStep.regenerate
+			: primaryAction === "generate"
+				? copy.videosStep.generate
+				: copy.videosStep.continue;
 
 	return (
 		<>
@@ -69,7 +80,7 @@ export function VideosStep({
 						phase="video"
 						promptValue={videoPrompts[index] ?? scene.videoPrompt}
 						isReadOnly={false}
-						disableGeneration={isGenerationBusy}
+						disableGeneration={isSceneInteractionLocked}
 						isGeneratingOverride={optimisticGeneratingIndexes.has(index)}
 						onPromptChange={(value) => onVideoPromptChange(index, value)}
 						onRegenerationStart={onRegenerationStart}
@@ -86,7 +97,7 @@ export function VideosStep({
 							variant="outline"
 							onClick={onGenerateMissingVideos}
 							loading={isGeneratingMissingVideos}
-							disabled={isGenerationBusy}
+							disabled={isSceneInteractionLocked}
 						>
 							{copy.videosStep.generateMissing(missingVideosCount)}
 						</Button>
@@ -94,6 +105,12 @@ export function VideosStep({
 				>
 					<Typography variant="sm" color="muted">
 						{copy.videosStep.notice}
+					</Typography>
+				</VideoPhaseNotice>
+			) : staleVideosCount > 0 ? (
+				<VideoPhaseNotice>
+					<Typography variant="sm" color="muted">
+						{copy.videosStep.staleNotice(staleVideosCount)}
 					</Typography>
 				</VideoPhaseNotice>
 			) : isReady ? (
@@ -105,19 +122,12 @@ export function VideosStep({
 			) : null}
 
 			<VideoStepFooter
-				isFirstStep={false}
 				onBack={onBack}
 				actions={
 					isReviewMode ? (
-						onReassemble ? (
-							<Button onClick={onReassemble}>
-								{copy.videosStep.reassemble}
-							</Button>
-						) : (
-							<Button onClick={onResumeCurrentStep}>
-								{copy.videosStep.resumeCurrentStep}
-							</Button>
-						)
+						<Button onClick={onResumeCurrentStep}>
+							{copy.videosStep.resumeCurrentStep}
+						</Button>
 					) : onCancelGeneration ? (
 						<Button
 							variant="destructiveGlass"
@@ -128,9 +138,11 @@ export function VideosStep({
 						</Button>
 					) : undefined
 				}
-				continueLabel={isReviewMode ? undefined : copy.videosStep.continue}
+				continueLabel={isReviewMode ? undefined : primaryActionLabel}
 				continueDisabled={
-					isReviewMode ? undefined : !isReady || isGenerationBusy
+					isReviewMode
+						? undefined
+						: !isReady || regeneratingCount > 0 || isGenerationBusy
 				}
 				onContinue={isReviewMode ? undefined : onContinue}
 			/>

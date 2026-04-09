@@ -1,1 +1,1 @@
-export { videoRoutes } from "./video.routes";
+export { videoRoutes, videoRoutes as projectRoutes } from "./video.routes";

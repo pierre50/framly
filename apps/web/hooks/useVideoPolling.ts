@@ -3,7 +3,7 @@
 import { getWebCopy, type Video } from "@framly/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
-import { useVideos } from "@/context/VideosContext";
+import { useProjects } from "@/context/ProjectsContext";
 import { apiClient } from "@/lib/api-client";
 
 const POLL_INTERVAL = 2000;
@@ -42,12 +42,12 @@ export function useVideoPolling(videoId: string) {
 	const cancelledRef = useRef(false);
 	const { language } = useLanguage();
 	const copy = getWebCopy(language);
-	const { setVideos } = useVideos();
+	const { setVideos } = useProjects();
 
 	const fetchVideo = useCallback(
 		async (shouldContinuePolling: boolean) => {
 			try {
-				const res = await apiClient.get(`/videos/${videoId}`);
+				const res = await apiClient.get(`/projects/${videoId}`);
 				const fetched: Video = res.data;
 
 				if (cancelledRef.current) return;
@@ -60,8 +60,11 @@ export function useVideoPolling(videoId: string) {
 						v.id === fetched.id
 							? {
 									...v,
+									title: fetched.title,
 									status: fetched.status,
 									isFavorite: fetched.isFavorite,
+									isArchived: fetched.isArchived,
+									archivedAt: fetched.archivedAt,
 									updatedAt: fetched.updatedAt,
 									finalVideoUrl: fetched.finalVideoUrl,
 								}

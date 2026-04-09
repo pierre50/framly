@@ -1,18 +1,31 @@
 import type {
+	ApiErrorCode,
+	AppLanguage,
+	CreateProjectPublicationBody,
 	CreateVideoBody,
 	DecomposedScene,
 	DecomposeVideoBody,
+	UpdateProjectPublicationBody,
+	UpdateVideoArchiveBody,
 	UpdateVideoFavoriteBody,
+	UpdateVideoMetaBody,
 	UpdateVideoLastVisitedStepBody,
 } from "@framly/shared";
+import { API_ERROR_CODES, getApiErrorMessage } from "@framly/shared";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { guardAuthenticated } from "@/routes/guards/video.guards";
 import { VideoService } from "@/services/video/video.service";
+import { isApiRouteError } from "@/utils/apiErrors";
 import { getErrorMessage } from "@/utils/utils";
 
 const videoIdParamSchema = z.object({
 	id: z.string().uuid("Identifiant de video invalide"),
+});
+
+const publicationParamsSchema = z.object({
+	id: z.string().uuid("Identifiant de video invalide"),
+	publicationId: z.string().uuid("Identifiant de publication invalide"),
 });
 
 const sceneIndexParamsSchema = z.object({
@@ -113,6 +126,9 @@ const sceneSchema = z.object({
 		.nullable()
 		.optional(),
 	narrationFitAttempts: z.number().int().min(0).max(10).nullable().optional(),
+	audioStale: z.boolean().optional(),
+	imageStale: z.boolean().optional(),
+	videoStale: z.boolean().optional(),
 });
 
 function requireNarrationWhenEnabled<
@@ -198,6 +214,39 @@ const updateFavoriteBodySchema = z.object({
 	isFavorite: z.boolean(),
 });
 
+const updateVideoMetaBodySchema = z.object({
+	title: z.string().trim().min(1, "Le nom du projet est requis").max(80),
+});
+
+const updateVideoArchiveBodySchema = z.object({
+	isArchived: z.boolean(),
+});
+
+const publicationPlatformSchema = z.enum(["tiktok", "youtube_short", "youtube"]);
+const publicationSyncStatusSchema = z.enum(["pending", "synced", "error"]);
+const publicationMetricSchema = z.number().int().min(0).nullable().optional();
+const publicationDateSchema = z
+	.string()
+	.datetime({ offset: true })
+	.nullable()
+	.optional();
+
+const createProjectPublicationBodySchema = z.object({
+	platform: publicationPlatformSchema,
+	url: z.string().trim().url("L'URL de publication est invalide"),
+	title: z.string().trim().max(160).nullable().optional(),
+	publishedAt: publicationDateSchema,
+	viewCount: publicationMetricSchema,
+	likeCount: publicationMetricSchema,
+	commentCount: publicationMetricSchema,
+});
+
+const updateProjectPublicationBodySchema =
+	createProjectPublicationBodySchema.partial().extend({
+		syncStatus: publicationSyncStatusSchema.optional(),
+		syncError: z.string().trim().max(500).nullable().optional(),
+	});
+
 const generateImagesBodySchema = z
 	.object({
 		imageProvider: imageProviderSchema.optional(),
@@ -238,9 +287,48 @@ const generateVideosBodySchema = z
 	.optional()
 	.default({});
 
+function resolveRequestLanguage(reply: FastifyReply): AppLanguage {
+	const header = reply.request.headers["accept-language"];
+	const value = Array.isArray(header) ? header[0] : header;
+	if (typeof value === "string" && value.toLowerCase().startsWith("en")) {
+		return "en";
+	}
+	return "fr";
+}
+
+const LEGACY_VIDEO_ERROR_CODES: Record<string, ApiErrorCode> = {
+	insufficient_credits: API_ERROR_CODES.insufficientCredits,
+	"Vidéo introuvable": API_ERROR_CODES.videoNotFound,
+	"Scène introuvable": API_ERROR_CODES.sceneNotFound,
+	"Publication introuvable": API_ERROR_CODES.publicationNotFound,
+	"Statut invalide": API_ERROR_CODES.invalidStatus,
+	"Impossible de modifier les scènes pendant une génération en cours":
+		API_ERROR_CODES.scenesLockedDuringGeneration,
+	"Les images ne sont pas encore prêtes": API_ERROR_CODES.imagesNotReady,
+	"Image requise pour générer la vidéo":
+		API_ERROR_CODES.imageRequiredForVideo,
+	"Aucune scène disponible pour l'assemblage":
+		API_ERROR_CODES.noSceneAvailableForAssembly,
+	"La narration est desactivee pour cette video":
+		API_ERROR_CODES.narrationDisabledForVideo,
+	"La narration est désactivée pour cette vidéo":
+		API_ERROR_CODES.narrationDisabledForVideo,
+	"Aucune scène valide à générer":
+		API_ERROR_CODES.noValidSceneToGenerate,
+	"Cette publication existe déjà pour ce projet":
+		API_ERROR_CODES.duplicatePublication,
+	"Ambiance introuvable": API_ERROR_CODES.ambienceNotFound,
+	"Profil introuvable": API_ERROR_CODES.profileNotFound,
+};
+
+function translateApiError(reply: FastifyReply, code: ApiErrorCode) {
+	return getApiErrorMessage(resolveRequestLanguage(reply), code);
+}
+
 function sendValidationError(reply: FastifyReply, error: z.ZodError) {
 	return reply.status(400).send({
-		error: "Erreur de validation",
+		error: translateApiError(reply, API_ERROR_CODES.validationError),
+		code: API_ERROR_CODES.validationError,
 		details: error.flatten().fieldErrors,
 	});
 }
@@ -266,31 +354,35 @@ function sendRouteError(
 	const message = getErrorMessage(error);
 	fastify.log.error({ err: error }, "Video route failed");
 
-	if (message === "insufficient_credits") {
-		return reply.status(402).send({
-			error: "Crédits insuffisants",
-			code: "INSUFFICIENT_CREDITS",
+	if (isApiRouteError(error)) {
+		return reply.status(error.statusCode ?? 400).send({
+			error: translateApiError(reply, error.code),
+			code: error.code,
 		});
 	}
 
-	if (message === "Vidéo introuvable" || message === "Scène introuvable") {
-		return reply.status(404).send({ error: message });
-	}
-
-	if (
-		message === "Statut invalide" ||
-		message ===
-			"Impossible de modifier les scènes après le démarrage de la génération" ||
-		message === "Les images ne sont pas encore prêtes" ||
-		message === "Image requise pour générer la vidéo" ||
-		message === "Aucune scène disponible pour l'assemblage" ||
-		message === "La narration est desactivee pour cette video"
-	) {
-		return reply.status(409).send({ error: message });
-	}
-
-	if (message === "Aucune scène valide à générer") {
-		return reply.status(400).send({ error: message });
+	const legacyCode = LEGACY_VIDEO_ERROR_CODES[message];
+	if (legacyCode) {
+		const statusCodeByCode: Partial<Record<ApiErrorCode, number>> = {
+			[API_ERROR_CODES.insufficientCredits]: 402,
+			[API_ERROR_CODES.videoNotFound]: 404,
+			[API_ERROR_CODES.sceneNotFound]: 404,
+			[API_ERROR_CODES.publicationNotFound]: 404,
+			[API_ERROR_CODES.ambienceNotFound]: 404,
+			[API_ERROR_CODES.profileNotFound]: 404,
+			[API_ERROR_CODES.invalidStatus]: 409,
+			[API_ERROR_CODES.scenesLockedDuringGeneration]: 409,
+			[API_ERROR_CODES.imagesNotReady]: 409,
+			[API_ERROR_CODES.imageRequiredForVideo]: 409,
+			[API_ERROR_CODES.noSceneAvailableForAssembly]: 409,
+			[API_ERROR_CODES.narrationDisabledForVideo]: 409,
+			[API_ERROR_CODES.noValidSceneToGenerate]: 400,
+			[API_ERROR_CODES.duplicatePublication]: 409,
+		};
+		return reply.status(statusCodeByCode[legacyCode] ?? 400).send({
+			error: translateApiError(reply, legacyCode),
+			code: legacyCode,
+		});
 	}
 
 	if (error && typeof error === "object" && "statusCode" in error) {
@@ -303,7 +395,10 @@ function sendRouteError(
 		}
 	}
 
-	return reply.status(500).send({ error: "Erreur serveur" });
+	return reply.status(500).send({
+		error: translateApiError(reply, API_ERROR_CODES.serverError),
+		code: API_ERROR_CODES.serverError,
+	});
 }
 
 export async function videoRoutes(fastify: FastifyInstance) {
@@ -397,7 +492,10 @@ export async function videoRoutes(fastify: FastifyInstance) {
 			const video = await videoService.getById(params.id, userId);
 
 			if (!video) {
-				return reply.status(404).send({ error: "Vidéo introuvable" });
+				return reply.status(404).send({
+					error: translateApiError(reply, API_ERROR_CODES.videoNotFound),
+					code: API_ERROR_CODES.videoNotFound,
+				});
 			}
 
 			return { data: video };
@@ -596,6 +694,42 @@ export async function videoRoutes(fastify: FastifyInstance) {
 
 	fastify.patch<{
 		Params: { id: string };
+		Body: UpdateVideoMetaBody;
+	}>("/:id/meta", async (request, reply) => {
+		const params = parseOrReply(reply, videoIdParamSchema, request.params);
+		if (!params) return;
+		const body = parseOrReply(reply, updateVideoMetaBodySchema, request.body);
+		if (!body) return;
+
+		try {
+			const { userId } = guardAuthenticated(request, reply);
+			await videoService.updateMeta(params.id, userId, body);
+			return { data: { ok: true } };
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
+
+	fastify.patch<{
+		Params: { id: string };
+		Body: UpdateVideoArchiveBody;
+	}>("/:id/archive", async (request, reply) => {
+		const params = parseOrReply(reply, videoIdParamSchema, request.params);
+		if (!params) return;
+		const body = parseOrReply(reply, updateVideoArchiveBodySchema, request.body);
+		if (!body) return;
+
+		try {
+			const { userId } = guardAuthenticated(request, reply);
+			await videoService.updateArchiveState(params.id, userId, body.isArchived);
+			return { data: { ok: true } };
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
+
+	fastify.patch<{
+		Params: { id: string };
 		Body: UpdateVideoFavoriteBody;
 	}>("/:id/favorite", async (request, reply) => {
 		const params = parseOrReply(reply, videoIdParamSchema, request.params);
@@ -611,6 +745,79 @@ export async function videoRoutes(fastify: FastifyInstance) {
 			return sendRouteError(fastify, reply, error);
 		}
 	});
+
+	fastify.post<{
+		Params: { id: string };
+		Body: CreateProjectPublicationBody;
+	}>("/:id/publications", async (request, reply) => {
+		const params = parseOrReply(reply, videoIdParamSchema, request.params);
+		if (!params) return;
+		const body = parseOrReply(
+			reply,
+			createProjectPublicationBodySchema,
+			request.body,
+		);
+		if (!body) return;
+
+		try {
+			const { userId } = guardAuthenticated(request, reply);
+			const publication = await videoService.createPublication(
+				params.id,
+				userId,
+				body,
+			);
+			return reply.status(201).send({ data: publication });
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
+
+	fastify.patch<{
+		Params: { id: string; publicationId: string };
+		Body: UpdateProjectPublicationBody;
+	}>("/:id/publications/:publicationId", async (request, reply) => {
+		const params = parseOrReply(reply, publicationParamsSchema, request.params);
+		if (!params) return;
+		const body = parseOrReply(
+			reply,
+			updateProjectPublicationBodySchema,
+			request.body,
+		);
+		if (!body) return;
+
+		try {
+			const { userId } = guardAuthenticated(request, reply);
+			const publication = await videoService.updatePublication(
+				params.id,
+				params.publicationId,
+				userId,
+				body,
+			);
+			return { data: publication };
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
+
+	fastify.delete<{ Params: { id: string; publicationId: string } }>(
+		"/:id/publications/:publicationId",
+		async (request, reply) => {
+			const params = parseOrReply(reply, publicationParamsSchema, request.params);
+			if (!params) return;
+
+			try {
+				const { userId } = guardAuthenticated(request, reply);
+				await videoService.deletePublication(
+					params.id,
+					params.publicationId,
+					userId,
+				);
+				return reply.status(204).send();
+			} catch (error: unknown) {
+				return sendRouteError(fastify, reply, error);
+			}
+		},
+	);
 
 	fastify.delete<{ Params: { id: string } }>("/:id", async (request, reply) => {
 		const params = parseOrReply(reply, videoIdParamSchema, request.params);
@@ -636,7 +843,10 @@ export async function videoRoutes(fastify: FastifyInstance) {
 			const { userId } = guardAuthenticated(request, reply);
 			const video = await videoService.getById(params.id, userId);
 			if (!video) {
-				return reply.status(404).send({ error: "Vidéo introuvable" });
+				return reply.status(404).send({
+					error: translateApiError(reply, API_ERROR_CODES.videoNotFound),
+					code: API_ERROR_CODES.videoNotFound,
+				});
 			}
 
 			const bodySchema =

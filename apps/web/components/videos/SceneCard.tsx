@@ -65,7 +65,7 @@ export function SceneCard({
 		onRegenerationStart();
 		try {
 			await apiClient.post(
-				`/videos/${videoId}/scenes/${index}/regenerate-image`,
+				`/projects/${videoId}/scenes/${index}/regenerate-image`,
 				{},
 			);
 			setIsRegenerating(false);
@@ -82,7 +82,7 @@ export function SceneCard({
 		onRegenerationStart();
 		try {
 			await apiClient.post(
-				`/videos/${videoId}/scenes/${index}/regenerate-video`,
+				`/projects/${videoId}/scenes/${index}/regenerate-video`,
 				{},
 			);
 			setIsRegeneratingVideo(false);

@@ -49,3 +49,51 @@ export function getVideoToneFromSceneStatus(
 			return "default";
 	}
 }
+
+export function getAudioSceneStatus(
+	scene: {
+		audioUrl?: string | null;
+		audioStale?: boolean;
+		status?: SceneStatus;
+	},
+	isGeneratingOverride = false,
+): SceneStatus {
+	if (isGeneratingOverride || scene.status === "generating_audio") {
+		return "generating_audio";
+	}
+
+	if (scene.status === "error") {
+		return "error";
+	}
+
+	return scene.audioUrl && !scene.audioStale ? "done" : "pending";
+}
+
+export function getAssetSceneStatus(
+	scene: {
+		imageUrl?: string | null;
+		imageStale?: boolean;
+		videoUrl?: string | null;
+		videoStale?: boolean;
+		status?: SceneStatus;
+	},
+	phase: "image" | "video",
+	isGeneratingOverride = false,
+): SceneStatus {
+	const generatingStatus =
+		phase === "image" ? "generating_image" : "generating_video";
+
+	if (isGeneratingOverride || scene.status === generatingStatus) {
+		return generatingStatus;
+	}
+
+	if (scene.status === "error") {
+		return "error";
+	}
+
+	if (phase === "image") {
+		return scene.imageUrl ? "done" : "pending";
+	}
+
+	return scene.videoUrl ? "done" : "pending";
+}

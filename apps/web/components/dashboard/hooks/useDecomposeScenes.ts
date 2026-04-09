@@ -12,7 +12,7 @@ export const useDecomposeScenes = () => {
 		setIsDecomposing(true);
 		try {
 			const response = await apiClient.post(
-				"/videos/decompose",
+				"/projects/decompose",
 				payload as unknown as Record<string, unknown>,
 			);
 			return response.data.scenes as DecomposedScene[];

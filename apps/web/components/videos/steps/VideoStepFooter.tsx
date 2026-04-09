@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface VideoStepFooterProps {
-	isFirstStep: boolean;
 	onBack: () => void;
 	actions?: ReactNode;
 	continueLabel?: string;
@@ -16,7 +15,6 @@ interface VideoStepFooterProps {
 }
 
 export function VideoStepFooter({
-	isFirstStep,
 	onBack,
 	actions,
 	continueLabel,
@@ -35,7 +33,7 @@ export function VideoStepFooter({
 		<div className="sticky bottom-0 mt-2 border-t bg-background/95 px-1 py-4 backdrop-blur">
 			<div className="flex items-center justify-between gap-3">
 				<Button variant="ghost" onClick={onBack} leftIcon={ChevronLeft}>
-					{isFirstStep ? copy.videoStepFooter.editPrompt : copy.videoStepFooter.back}
+					{copy.videoStepFooter.back}
 				</Button>
 				<div className="flex items-center gap-2">
 					{actions}
