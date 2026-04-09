@@ -3,9 +3,11 @@ import {
 	VIDEO_VISUAL_STYLE_STYLES,
 	normalizeVideoVisualStyle,
 	type VideoCharacter,
+	type VideoSubcategory,
 	type VideoTemplate,
 	type VideoVisualStyle,
 } from "@framly/shared";
+import { getSubcategoryPromptProfile } from "./subcategoryProfiles";
 
 interface ScenePromptInput {
 	narration?: string | null;
@@ -164,6 +166,10 @@ const BANNED_IMAGE_PROMPT_PATTERNS = [
 	/\bthe project consists of\b/i,
 	/\ble projet consiste\b/i,
 	/\bla premiere scene\b/i,
+	/^\s*clothing\s*$/i,
+	/^\s*props\s*$/i,
+	/^\s*atmosphere\s*$/i,
+	/^\s*clothing,\s*props\s*$/i,
 ];
 
 // TikTok content safety: block explicit blood/gore/direct violence in image prompts
@@ -1184,6 +1190,29 @@ function splitIntoClauses(text: string): string[] {
 		.filter(Boolean);
 }
 
+function joinUniquePromptSegments(
+	segments: Array<string | null | undefined>,
+	delimiter = " ",
+): string {
+	const seen = new Set<string>();
+	const unique: string[] = [];
+
+	for (const segment of segments) {
+		const cleaned = cleanPrompt(segment);
+		if (!cleaned) continue;
+		const key = cleaned
+			.toLowerCase()
+			.replace(/[.,;:!?]+/g, "")
+			.replace(/\s+/g, " ")
+			.trim();
+		if (!key || seen.has(key)) continue;
+		seen.add(key);
+		unique.push(cleaned);
+	}
+
+	return unique.join(delimiter);
+}
+
 function removeHumanClauses(text?: string | null): string {
 	const cleaned = cleanPrompt(text);
 	if (!cleaned) return "";
@@ -1291,6 +1320,7 @@ function enrichImagePrompt(
 	options?: {
 		character?: VideoCharacter;
 		sourcePrompt?: string | null;
+		subCategory?: VideoSubcategory;
 		visualStyle?: VideoVisualStyle;
 	},
 ): string {
@@ -1301,15 +1331,17 @@ function enrichImagePrompt(
 		options?.character,
 	);
 	const historicalAnchor = inferHistoricalAnchor(contextText);
+	const subcategoryInstruction = getSubcategoryPromptProfile(
+		options?.subCategory,
+	).imageInstruction;
 
-	return [
+	return joinUniquePromptSegments([
 		prompt,
 		characterConstraint,
 		historicalCharacterConstraint,
 		historicalAnchor,
-	]
-		.filter(Boolean)
-		.join(" ");
+		subcategoryInstruction,
+	]);
 }
 
 function sanitizeNoCharacterPrompt(prompt: string): string {
@@ -1361,6 +1393,7 @@ function buildNoCharacterImagePrompt(
 		visualStyle?: VideoVisualStyle;
 		style?: string | null;
 		sourcePrompt?: string | null;
+		subCategory?: VideoSubcategory;
 	},
 ): string {
 	const style = resolveStyleString(options);
@@ -1377,12 +1410,11 @@ function buildNoCharacterImagePrompt(
 	const historicalAnchor = inferHistoricalAnchor(
 		[options?.sourcePrompt, scene.narration].filter(Boolean).join(" "),
 	);
-	const extraContext = [
+	const extraContext = joinUniquePromptSegments([
 		preservedContext && preservedContext !== subject ? preservedContext : null,
 		historicalAnchor,
-	]
-		.filter(Boolean)
-		.join(" ");
+		getSubcategoryPromptProfile(options?.subCategory).imageInstruction,
+	]);
 
 	return buildDetailedImagePrompt(subject, style, null, extraContext, {
 		sourcePrompt: options?.sourcePrompt,
@@ -1415,6 +1447,7 @@ function buildFallbackImagePrompt(
 		visualStyle?: VideoVisualStyle;
 		style?: string | null;
 		sourcePrompt?: string | null;
+		subCategory?: VideoSubcategory;
 	},
 ): string {
 	const subject =
@@ -1429,14 +1462,25 @@ function buildFallbackImagePrompt(
 	const extraContext = inferHistoricalAnchor(
 		[options?.sourcePrompt, narration].filter(Boolean).join(" "),
 	);
+	const subcategoryInstruction = getSubcategoryPromptProfile(
+		options?.subCategory,
+	).imageInstruction;
 
-	return buildDetailedImagePrompt(subject, style, character, extraContext, {
-		sourcePrompt: options?.sourcePrompt,
-		visualStyle: options?.visualStyle,
-		prohibitHumanPresence:
-			options?.character === "none" &&
-			shouldEnforceNoCharacterAbsence(options?.visualStyle),
-	});
+	return buildDetailedImagePrompt(
+		subcategoryInstruction
+			? `${subject}. ${subcategoryInstruction}`
+			: subject,
+		style,
+		character,
+		extraContext,
+		{
+			sourcePrompt: options?.sourcePrompt,
+			visualStyle: options?.visualStyle,
+			prohibitHumanPresence:
+				options?.character === "none" &&
+				shouldEnforceNoCharacterAbsence(options?.visualStyle),
+		},
+	);
 }
 
 export function resolveImagePrompt(
@@ -1447,6 +1491,7 @@ export function resolveImagePrompt(
 		visualStyle?: VideoVisualStyle;
 		style?: string | null;
 		sourcePrompt?: string | null;
+		subCategory?: VideoSubcategory;
 	},
 ): string {
 	const enforceNoCharacter =
@@ -1513,10 +1558,14 @@ export function resolveVideoPrompt(
 	options?: {
 		visualStyle?: VideoVisualStyle;
 		sourcePrompt?: string | null;
+		subCategory?: VideoSubcategory;
 	},
 ): string {
-	return (
+	const basePrompt =
 		sanitizeGeneratedVideoPrompt(scene.videoPrompt) ??
-		buildFallbackVideoPrompt(scene, options)
-	);
+		buildFallbackVideoPrompt(scene, options);
+	const subcategoryInstruction = getSubcategoryPromptProfile(
+		options?.subCategory,
+	).videoInstruction;
+	return joinUniquePromptSegments([basePrompt, subcategoryInstruction], ", ");
 }

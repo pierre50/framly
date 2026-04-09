@@ -101,8 +101,10 @@ export function isQuotaExhausted(
 }
 
 const NARRATION_CHARACTERS_PER_SECOND: Record<VideoLanguage, number> = {
+	// Keep a stricter editorial estimate here so the UI blocks obviously overlong
+	// narrations before they get trimmed during final assembly.
 	fr: 13,
-	en: 15,
+	en: 12,
 };
 
 export interface NarrationDurationValidationInput {

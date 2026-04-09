@@ -10,6 +10,7 @@ import {
 	type VideoAudioMode,
 	type VideoCharacter,
 	type VideoLanguage,
+	type VideoSubcategory,
 	type VideoTemplate,
 	type VideoTone,
 	type VideoVisualStyle,
@@ -48,6 +49,7 @@ import {
 	resolveImagePrompt,
 	resolveVideoPrompt,
 } from "../../services/video/scenePrompts";
+import { getSubcategoryPromptProfile } from "../../services/video/subcategoryProfiles";
 
 interface DecomposeResult {
 	scenes: DecomposedScene[];
@@ -650,6 +652,7 @@ interface DecomposePromptOptions {
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle: VideoVisualStyle;
+	subCategory: VideoSubcategory;
 	audioMode: VideoAudioMode;
 	provider: TextGenerationProvider;
 	openaiApiKey?: string;
@@ -667,6 +670,7 @@ export async function decomposePrompt({
 	character,
 	tone,
 	visualStyle,
+	subCategory,
 	audioMode,
 	provider,
 	openaiApiKey,
@@ -685,6 +689,7 @@ export async function decomposePrompt({
 	const toneInstruction = RULE_TONE_INSTRUCTION[tone];
 	const audioModeInstruction = RULE_AUDIO_MODE_INSTRUCTION[audioMode];
 	const presetInstruction = RULE_PRESET_INSTRUCTION[normalizedVisualStyle];
+	const subcategoryProfile = getSubcategoryPromptProfile(subCategory);
 	const continuityPack = buildPromptContinuityPackFromRules(
 		prompt,
 		normalizedVisualStyle,
@@ -841,6 +846,12 @@ ${toneInstruction}
 ${audioModeInstruction}
 
 ${presetInstruction}
+
+${
+	subcategoryProfile.decomposeInstruction
+		? `SUBCATEGORY PROFILE:\n${subcategoryProfile.decomposeInstruction}`
+		: ""
+}
 
 ${characterInstruction}
 
@@ -1036,6 +1047,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 					style,
 					character,
 					visualStyle,
+					subCategory,
 					sourcePrompt: `${prompt}. ${sceneContinuityContext}`,
 				},
 			),
@@ -1047,6 +1059,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				},
 				{
 					visualStyle: normalizedVisualStyle,
+					subCategory,
 					sourcePrompt: `${prompt}. ${sceneContinuityContext}`,
 				},
 			),

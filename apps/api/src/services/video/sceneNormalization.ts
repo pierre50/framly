@@ -20,19 +20,27 @@ type LegacyScene = Partial<VideoScene> & {
 
 export function normalizeScene(scene: LegacyScene): VideoScene {
 	const narration = scene.narration ?? "";
+	const rawImagePrompt =
+		scene.imagePrompt ?? scene.promptImage ?? scene.image_prompt ?? null;
+	const rawVideoPrompt =
+		scene.videoPrompt ?? scene.promptVideo ?? scene.video_prompt ?? null;
 	return {
 		id: scene.id ?? "",
 		order: scene.order ?? 0,
 		narration,
-		imagePrompt: resolveImagePrompt({
-			narration,
-			imagePrompt:
-				scene.imagePrompt ?? scene.promptImage ?? scene.image_prompt ?? null,
-		}),
-		videoPrompt: resolveVideoPrompt({
-			videoPrompt:
-				scene.videoPrompt ?? scene.promptVideo ?? scene.video_prompt ?? null,
-		}),
+		imagePrompt:
+			rawImagePrompt ??
+			resolveImagePrompt({
+				narration,
+				imagePrompt: null,
+			}),
+		videoPrompt:
+			rawVideoPrompt ??
+			resolveVideoPrompt({
+				narration,
+				imagePrompt: rawImagePrompt,
+				videoPrompt: null,
+			}),
 		duration: scene.duration ?? 5,
 		audioUrl: scene.audioUrl ?? scene.audio_url ?? null,
 		audioDurationSeconds:

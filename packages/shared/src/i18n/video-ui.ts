@@ -4,6 +4,7 @@ import type {
 	VideoAudioMode,
 	VideoCategory,
 	VideoCharacter,
+	VideoSubcategory,
 	VideoTemplate,
 	VideoVisualStyle,
 } from "../types/video.js";
@@ -131,6 +132,8 @@ export type VideoUiCopy = {
 		typeLabel: string;
 		typeHelp: string;
 		typeHelperText: string;
+		subcategoryLabel: string;
+		subcategoryHelp: string;
 		ideaLabel: string;
 		ambienceLabel: string;
 		ambienceOptional: string;
@@ -192,6 +195,7 @@ export type VideoUiCopy = {
 		templates: Record<VideoTemplate, TemplateCopy>;
 		audioModes: Record<VideoAudioMode, OptionCopy>;
 		characters: Record<VideoCharacter, OptionCopy>;
+		subcategories: Record<VideoSubcategory, OptionCopy>;
 		ambienceDescriptions: Record<string, string>;
 	};
 	videoStepFooter: { back: string };
@@ -406,6 +410,9 @@ const fr: VideoUiCopy = {
 			"Choisis le traitement principal à l'intérieur de cette catégorie.",
 		typeHelperText:
 			"Choisis d'abord une catégorie puis un type pour afficher la suite des réglages.",
+		subcategoryLabel: "Sous-catégorie",
+		subcategoryHelp:
+			"Affûte le profil visuel et narratif à l'intérieur du type choisi.",
 		ideaLabel: "Ton idée",
 		ambienceLabel: "Ambiance musicale",
 		ambienceOptional:
@@ -498,115 +505,115 @@ const fr: VideoUiCopy = {
 		},
 		languageOptions: { fr: "Français", en: "English" },
 		categories: {
-			explain: {
-				label: "Expliquer",
-				description: "Comprendre un sujet, une cause ou un mécanisme",
+			knowledge: {
+				label: "Comprendre",
+				description: "Histoire, science, documentaire, mécanismes et explications concrètes",
 			},
-			transform: {
-				label: "Transformer",
-				description: "Montrer une progression physique ou un avant / après",
+			transformation: {
+				label: "Transformation",
+				description: "Build, rénovation, restauration, makeover, progression visuelle nette",
 			},
-			atmosphere: {
-				label: "Atmosphère",
-				description: "Installer une ambiance, un lieu, une texture",
+			speculative: {
+				label: "Réalité détournée",
+				description: "What if, collision d'univers, contradiction absurde, monde dévié",
 			},
-			concept: {
-				label: "Concept",
-				description: "Idée virale, collision d'univers, hypothèse forte",
+			embodied: {
+				label: "Immersion",
+				description: "Corps, mental, POV, sensation vécue ou perception de l'intérieur",
 			},
-			feel: {
-				label: "Ressenti",
-				description: "Faire vivre une sensation ou un état intérieur",
+			atmospheric: {
+				label: "Ambiance",
+				description: "Dreamcore, liminal, analog horror, VHS, PS2, image d'atmosphère forte",
 			},
 		},
 		visualStyles: {
 			none: {
-				label: "Général",
-				description: "Explication claire sans traitement imposé trop fort",
+				label: "Explainer",
+				description: "Base polyvalente, claire, utile quand le sujet prime sur l'esthétique",
 			},
 			historical: {
 				label: "Historique",
-				description: "Causes, dates, acteurs, mécanismes lisibles",
+				description: "Reconstitution, institutions, bataille, époque rendue concrète",
 			},
 			science: {
 				label: "Science",
-				description: "Vulgarisation claire, logique, pédagogique",
+				description: "Mécanisme visible, chaîne de cause à effet, pédagogie forte",
 			},
 			documentary: {
 				label: "Documentaire",
-				description: "Observation concrète, ton ancré dans le réel",
+				description: "Réel, preuve, observation, geste, matière, cas concret",
 			},
 			construction: {
-				label: "Travaux",
-				description: "Chantier, progression physique, etapes visibles",
+				label: "Construction",
+				description: "Chantier, build, outils, progression spatiale lisible",
 			},
 			before_after: {
-				label: "Avant / Après",
-				description: "Transformation lisible, contraste début / fin",
+				label: "Rénovation",
+				description: "Pièce, cuisine, salle de bain ou façade remise à neuf, avec payoff clair",
 			},
 			restoration: {
 				label: "Restauration",
-				description: "Réparation, remise en état, matières et détail",
+				description: "Réparation, usure, matière, détail tactile, remise en état",
 			},
 			makeover: {
 				label: "Makeover",
-				description: "Upgrade visuel, reveal premium, transformation propre",
+				description: "Upgrade premium, stylisme, décor ou espace transformé",
 			},
 			what_if: {
 				label: "What If",
-				description: "Hypothèse virale, divergence claire, hook rapide",
+				description: "Réalité divergente, monde alternatif, hook viral",
 			},
 			mashup: {
 				label: "Mashup",
-				description: "Collision d'univers ou d'époques, contraste fort",
+				description: "Collision lisible entre deux univers, codes ou époques",
 			},
 			absurd: {
-				label: "Absurd",
-				description: "Premisse absurde, energie virale, surprise immediate",
+				label: "Absurde",
+				description: "Contradiction visuelle nette, gag deadpan, viral court",
 			},
 			body: {
-				label: "Body",
-				description: "Sensations physiques, effets sur le corps, immersion",
+				label: "Corps",
+				description: "Symptôme, fatigue, survie, détérioration ou signal physique",
 			},
 			mental: {
 				label: "Mental",
-				description: "État intérieur, perception, spirale émotionnelle",
+				description: "Perception, boucle mentale, glissement émotionnel ou cognitif",
 			},
 			pov: {
 				label: "POV",
-				description: "Tu vis la scene de l'interieur, en experience directe",
+				description: "Expérience vécue, métier, routine ou situation en immersion directe",
 			},
 			dreamcore: {
 				label: "Dreamcore",
-				description: "Rêve nostalgique, lieux vides, douceur étrange",
+				description: "Nostalgie douce, lieux d'enfance, vide étrange, flottement",
 			},
 			liminal: {
 				label: "Liminal",
-				description: "Espaces de transition vides, silence, malaise calme",
+				description: "Architecture de transition, poolrooms, vide fluorescent, malaise calme",
 			},
 			weirdcore: {
 				label: "Weirdcore",
-				description: "Internet bizarre, signalétique absurde, logique cassée",
+				description: "Logique cassée, signalétique absurde, chaos symbolique lisible",
 			},
 			analog_horror: {
 				label: "Analog Horror",
-				description: "VHS, archive sale, menace implicite, tension",
+				description: "Menace retrouvée, emergency broadcast, preuve sale, tension",
 			},
 			archive_vhs: {
 				label: "Archive / VHS",
-				description: "Document retrouvé, bande usée, reportage, preuve",
+				description: "Document retrouvé, training tape, reportage dégradé, preuve",
 			},
 			ps2: {
 				label: "PS2",
-				description: "Nostalgie jeu 2000s, low-poly, brouillard numérique",
+				description: "Low-poly, niveau perdu, brouillard numérique, nostalgie jeu 2000s",
 			},
 			disposable_film: {
 				label: "Disposable Film",
-				description: "Flash brut, photo vécue, grain, souvenir imparfait",
+				description: "Flash brut, nuit vécue, grain, souvenir imparfait et spontané",
 			},
 			editorial: {
 				label: "Editorial",
-				description: "Mode, lumière sculptée, image premium très composée",
+				description: "Image de mode ou de produit très dirigée, pose nette, lumière sculptée",
 			},
 		},
 		templates: {
@@ -645,6 +652,269 @@ const fr: VideoUiCopy = {
 			scientist: { label: "Scientifique", description: "Éducatif" },
 			astronaut: { label: "Astronaute", description: "Futuriste" },
 			knight: { label: "Chevalier", description: "Médiéval" },
+		},
+		subcategories: {
+			auto: { label: "Auto", description: "Laisse Framly choisir le meilleur profil" },
+			knowledge_direct: {
+				label: "Explainer direct",
+				description: "Explication claire, concrète, sans mise en scène lourde",
+			},
+			historical_reconstruction: {
+				label: "Reconstitution",
+				description: "Époque précise, scène incarnée, vraie sensation de reconstitution",
+			},
+			historical_power_shift: {
+				label: "Pouvoir & bascule",
+				description: "Institutions, chute, pouvoir, tournant historique",
+			},
+			historical_daily_life: {
+				label: "Vie quotidienne",
+				description: "Gestes, matières, corps, lieux et détails vécus",
+			},
+			historical_battle_turning_point: {
+				label: "Bataille & tournant",
+				description: "Choc militaire, commandement, rupture stratégique, conséquence visible",
+			},
+			historical_empire_decline: {
+				label: "Déclin d'empire",
+				description: "Frontières, institutions, fatigue du système, chute progressive",
+			},
+			science_body_mechanism: {
+				label: "Mécanisme du corps",
+				description: "Cause, réaction physique, effet visible à l'écran",
+			},
+			science_chain_reaction: {
+				label: "Chaîne d'effets",
+				description: "Une conséquence entraîne la suivante, beat après beat",
+			},
+			science_hidden_process: {
+				label: "Processus invisible",
+				description: "Rendre visible ce qui se passe hors-champ",
+			},
+			science_scale_comparison: {
+				label: "Échelle & comparaison",
+				description: "Comparer tailles, ordres de grandeur, vitesse ou intensité",
+			},
+			science_disaster_process: {
+				label: "Processus catastrophe",
+				description: "Chaîne de rupture, emballement, accident ou effondrement physique",
+			},
+			documentary_observation: {
+				label: "Observation réelle",
+				description: "Lieu, geste, preuve, détail concret, sans sur-style",
+			},
+			documentary_case_study: {
+				label: "Cas concret",
+				description: "Un exemple fort pour raconter le sujet",
+			},
+			documentary_material_process: {
+				label: "Processus matière",
+				description: "Outils, matière, étapes, transformation lisible",
+			},
+			documentary_hidden_labor: {
+				label: "Travail invisible",
+				description: "Main-d'œuvre, logistique, backstage, effort réel souvent caché",
+			},
+			build_ground_up: {
+				label: "Construction neuve",
+				description: "Partir du sol nu jusqu'à une vraie structure lisible",
+			},
+			build_pool_project: {
+				label: "Projet piscine",
+				description: "Terrassement, bassin, margelles, eau, reveal chantier très concret",
+			},
+			build_outdoor_feature: {
+				label: "Aménagement extérieur",
+				description: "Deck, terrasse, allée, jardin ou élément outdoor en progression",
+			},
+			build_structural_progress: {
+				label: "Progression structurelle",
+				description: "Murs, ossature, volumes, étapes de build très lisibles",
+			},
+			construction_build_progress: {
+				label: "Progression chantier",
+				description: "Étapes de build, matériaux, changement spatial clair",
+			},
+			construction_reveal: {
+				label: "Reveal transformation",
+				description: "Contraste fort entre état initial et résultat",
+			},
+			before_after_extreme_contrast: {
+				label: "Avant / après extrême",
+				description: "Écart visuel maximal entre le début et la fin, très shareable",
+			},
+			renovation_room_refresh: {
+				label: "Rénovation pièce",
+				description: "Une pièce passe d'usée ou datée à nette et cohérente",
+			},
+			renovation_kitchen_redesign: {
+				label: "Rénovation cuisine",
+				description: "Cuisine refaite avec matériaux, implantation et payoff très clairs",
+			},
+			renovation_bathroom_upgrade: {
+				label: "Upgrade salle de bain",
+				description: "Petite ou vieille salle de bain transformée en upgrade propre et lisible",
+			},
+			renovation_facade_refresh: {
+				label: "Rafraîchissement façade",
+				description: "Extérieur, façade ou devanture remis à niveau avec contraste fort",
+			},
+			restoration_material_repair: {
+				label: "Réparation matière",
+				description: "Usure, geste technique, détail tactile, remise en état",
+			},
+			restoration_furniture: {
+				label: "Restauration meuble",
+				description: "Bois, vernis, assemblage, meuble sauvé avec détail matière",
+			},
+			restoration_vehicle: {
+				label: "Restauration véhicule",
+				description: "Auto, moto, vélo ou pièce mécanique remise en état",
+			},
+			restoration_metalwork: {
+				label: "Restauration métal",
+				description: "Rouille, polissage, soudure, métal rendu de nouveau désirable",
+			},
+			restoration_object_detail: {
+				label: "Restauration objet",
+				description: "Petit objet, outil ou pièce avec progression tactile très lisible",
+			},
+			makeover_space_upgrade: {
+				label: "Upgrade espace",
+				description: "Transformation premium d'un lieu ou d'un sujet",
+			},
+			makeover_personal_style: {
+				label: "Upgrade silhouette",
+				description: "Style, attitude, image de soi, reveal personnel plus mode",
+			},
+			makeover_desk_setup: {
+				label: "Setup upgrade",
+				description: "Desk, studio, gaming ou workspace passé au niveau supérieur",
+			},
+			what_if_world_simulation: {
+				label: "Monde alternatif",
+				description: "Explorer les conséquences d'un monde changé",
+			},
+			what_if_historical_divergence: {
+				label: "Divergence historique",
+				description: "Et si un tournant du passé basculait autrement ?",
+			},
+			what_if_visual_punchline: {
+				label: "Punchline visuelle",
+				description: "Hook immédiat, payoff rapide, idée lisible d'un coup",
+			},
+			mashup_world_collision: {
+				label: "Collision d'univers",
+				description: "Deux mondes se télescopent dans la même image",
+			},
+			mashup_character_swap: {
+				label: "Swap personnage",
+				description: "Un personnage iconique déplacé dans le mauvais monde ou rôle",
+			},
+			absurd_grounded_gag: {
+				label: "Gag absurde ancré",
+				description: "Absurde compact, lisible, basé sur une vraie contradiction",
+			},
+			absurd_deadpan_escalation: {
+				label: "Escalade deadpan",
+				description: "Le non-sens s'aggrave scène après scène sans perdre son sérieux",
+			},
+			body_visible_symptom: {
+				label: "Symptôme visible",
+				description: "Le corps montre tout de suite ce qui ne va pas",
+			},
+			body_survival_breakdown: {
+				label: "Dégradation survie",
+				description: "Fatigue, faim, manque, perte de contrôle progressive",
+			},
+			body_internal_deterioration: {
+				label: "Dégradation interne",
+				description: "Mécanisme interne, organes, détérioration peu visible rendue claire",
+			},
+			mental_perception_drift: {
+				label: "Dérive mentale",
+				description: "Perception, isolement, glissement émotionnel ou cognitif",
+			},
+			mental_loop_routine: {
+				label: "Boucle mentale",
+				description: "Routine répétée, enfermement perceptif, spirale comportementale",
+			},
+			pov_day_in_life: {
+				label: "POV immersif",
+				description: "Une expérience vécue en première personne, très directe",
+			},
+			pov_profession_experience: {
+				label: "POV métier",
+				description: "Voir une situation depuis le corps et les gestes d'un rôle précis",
+			},
+			pov_urbex_exploration: {
+				label: "POV urbex",
+				description: "Explorer un lieu abandonné en première personne, avec tension et découverte",
+			},
+			dreamcore_empty_drift: {
+				label: "Dérive vide",
+				description: "Espace vide, douceur étrange, montée nostalgique lente",
+			},
+			dreamcore_childhood_space: {
+				label: "Enfance perdue",
+				description: "Aire de jeu, salle d'attente, lieu enfantin devenu étrange",
+			},
+			liminal_architecture: {
+				label: "Architecture liminale",
+				description: "Couloirs, halls, escaliers, lieux de transition vides",
+			},
+			liminal_poolrooms: {
+				label: "Poolrooms",
+				description: "Eau calme, carrelage, vide fluorescent, espace impossible",
+			},
+			weirdcore_broken_logic: {
+				label: "Logique cassée",
+				description: "Objets, signes et règles faux mais cohérents",
+			},
+			weirdcore_symbolic_clutter: {
+				label: "Clutter symbolique",
+				description: "Accumulation d'objets, signes, formes enfantines et incohérences",
+			},
+			analog_horror_recovered_threat: {
+				label: "Menace retrouvée",
+				description: "Indice enregistré, anomalie, peur implicite, preuve sale",
+			},
+			analog_horror_emergency_broadcast: {
+				label: "Emergency broadcast",
+				description: "Alerte TV, consigne publique, bascule inquiétante et institutionnelle",
+			},
+			archive_vhs_found_document: {
+				label: "Document retrouvé",
+				description: "Archive, bande, preuve visuelle, crédibilité documentaire",
+			},
+			archive_vhs_training_tape: {
+				label: "Training tape",
+				description: "Vidéo d'instruction datée, corporate, éducative, un peu étrange",
+			},
+			ps2_forgotten_level: {
+				label: "Niveau oublié",
+				description: "Landmark low-poly, brouillard, sensation de level perdu",
+			},
+			ps2_boss_arena: {
+				label: "Arène PS2",
+				description: "Boss room, espace low-poly héroïque ou inquiétant, très jeu vidéo",
+			},
+			disposable_film_lived_memory: {
+				label: "Souvenir vécu",
+				description: "Moment brut, flash, vie réelle, mémoire imparfaite",
+			},
+			disposable_film_night_out: {
+				label: "Nuit vécue",
+				description: "Sortie, flash, mouvement, chaleur sociale, souvenir brut",
+			},
+			editorial_fashion_tableau: {
+				label: "Tableau fashion",
+				description: "Silhouette, lumière, pose, texture, image premium posée",
+			},
+			editorial_product_glamour: {
+				label: "Glamour produit",
+				description: "Objet, packaging, texture, désirabilité, campagne premium",
+			},
 		},
 		ambienceDescriptions: {
 			"limanal-voicemod": "Ambiance étrange, lente, presque vide",
@@ -892,6 +1162,9 @@ const en: VideoUiCopy = {
 		typeHelp: "Choose the main treatment inside that category.",
 		typeHelperText:
 			"Choose a category, then a type, to reveal the rest of the settings.",
+		subcategoryLabel: "Subcategory",
+		subcategoryHelp:
+			"Sharpen the visual and narrative profile inside the selected type.",
 		ideaLabel: "Your idea",
 		ambienceLabel: "Background track",
 		ambienceOptional: "Optional, chosen before final generation",
@@ -981,116 +1254,116 @@ const en: VideoUiCopy = {
 			editorial: "Ex: Chic silhouette in an empty gas station",
 		},
 		categories: {
-			explain: {
-				label: "Explain",
-				description: "Understand a topic, a cause, or a mechanism",
+			knowledge: {
+				label: "Understand",
+				description: "History, science, documentary, mechanisms, and concrete explanations",
 			},
-			transform: {
-				label: "Transform",
-				description: "Show physical progression or a before / after",
+			transformation: {
+				label: "Transformation",
+				description: "Build, renovation, restoration, makeover, clear visual progression",
 			},
-			atmosphere: {
+			speculative: {
+				label: "Bent reality",
+				description: "What if, world collision, absurd contradiction, altered reality",
+			},
+			embodied: {
+				label: "Immersion",
+				description: "Body, mind, POV, lived sensation, or perception from the inside",
+			},
+			atmospheric: {
 				label: "Atmosphere",
-				description: "Build a mood, a place, a texture",
-			},
-			concept: {
-				label: "Concept",
-				description: "Viral idea, world collision, sharp hypothesis",
-			},
-			feel: {
-				label: "Feel",
-				description: "Make an inner state or sensation felt",
+				description: "Dreamcore, liminal, analog horror, VHS, PS2, strong mood-driven imagery",
 			},
 		},
 		visualStyles: {
 			none: {
-				label: "General",
-				description: "Clear explanation without a heavy imposed treatment",
+				label: "Explainer",
+				description: "Versatile clear base when the subject matters more than the aesthetic",
 			},
 			historical: {
 				label: "Historical",
-				description: "Dates, actors, causes, and concrete mechanisms",
+				description: "Reenactment, institutions, battles, and eras made concrete",
 			},
 			science: {
 				label: "Science",
-				description: "Clear educational logic, readable mechanisms",
+				description: "Visible mechanisms, cause and effect, premium explainers",
 			},
 			documentary: {
 				label: "Documentary",
-				description: "Observed reality, grounded evidence, real-world framing",
+				description: "Reality, evidence, observation, gesture, matter, case study",
 			},
 			construction: {
 				label: "Construction",
 				description:
-					"Visible build stages, chantier realism, physical progress",
+					"Build stages, tools, materials, readable spatial progress",
 			},
 			before_after: {
-				label: "Before / After",
-				description: "Clear transformation between start and finish",
+				label: "Renovation",
+				description: "Room, kitchen, bathroom, or facade refreshed with a clear payoff",
 			},
 			restoration: {
 				label: "Restoration",
-				description: "Repair, recovery, materials, tactile progression",
+				description: "Repair, wear, materials, tactile detail, visible renewal",
 			},
 			makeover: {
 				label: "Makeover",
-				description: "Polished upgrade, premium reveal, visual improvement",
+				description: "Premium upgrade, styling, space or subject transformation",
 			},
 			what_if: {
 				label: "What If",
-				description: "Viral hypothesis, clear divergence, quick hook",
+				description: "Divergent reality, alternate world, viral hook",
 			},
 			mashup: {
 				label: "Mashup",
-				description: "World or era collision, impossible contrast",
+				description: "Readable collision between worlds, codes, or eras",
 			},
 			absurd: {
 				label: "Absurd",
-				description: "Wild premise, fast surprise, strong viral energy",
+				description: "Strong visual contradiction, deadpan gag, short-form viral energy",
 			},
 			body: {
 				label: "Body",
-				description: "Physical sensation, body signals, immersive effects",
+				description: "Symptoms, fatigue, survival, deterioration, physical signals",
 			},
 			mental: {
 				label: "Mental",
-				description: "Inner state, perception shift, emotional spiral",
+				description: "Perception, routine loops, emotional or cognitive slipping",
 			},
 			pov: {
 				label: "POV",
-				description: "First-person experience, direct subjective immersion",
+				description: "A lived routine, profession, or situation from the inside",
 			},
 			dreamcore: {
 				label: "Dreamcore",
-				description: "Nostalgic dream, empty places, uncanny softness",
+				description: "Soft nostalgia, childhood spaces, empty drift, strange comfort",
 			},
 			liminal: {
 				label: "Liminal",
-				description: "Empty transition spaces, silence, quiet discomfort",
+				description: "Transition architecture, poolrooms, fluorescent emptiness, calm dread",
 			},
 			weirdcore: {
 				label: "Weirdcore",
-				description: "Weird internet, absurd signage, broken logic",
+				description: "Broken logic, strange signage, symbolic clutter, legible wrongness",
 			},
 			analog_horror: {
 				label: "Analog Horror",
-				description: "VHS, dirty archive, implicit threat, tension",
+				description: "Recovered threat, emergency broadcast, dirty evidence, dread",
 			},
 			archive_vhs: {
 				label: "Archive / VHS",
-				description: "Recovered document, worn tape, report, evidence",
+				description: "Found document, training tape, degraded reportage, visual proof",
 			},
 			ps2: {
 				label: "PS2",
-				description: "2000s game nostalgia, low-poly, digital fog",
+				description: "Low-poly landmarks, lost level, digital fog, 2000s game nostalgia",
 			},
 			disposable_film: {
 				label: "Disposable Film",
-				description: "Raw flash, lived-in photo, grain, imperfect memory",
+				description: "Raw flash, night out, grain, imperfect lived memory",
 			},
 			editorial: {
 				label: "Editorial",
-				description: "Fashion, sculpted light, premium composed image",
+				description: "Strongly directed fashion or product image-making with pose and sculpted light",
 			},
 		},
 		templates: {
@@ -1129,6 +1402,269 @@ const en: VideoUiCopy = {
 			scientist: { label: "Scientist", description: "Educational" },
 			astronaut: { label: "Astronaut", description: "Futuristic" },
 			knight: { label: "Knight", description: "Medieval" },
+		},
+		subcategories: {
+			auto: { label: "Auto", description: "Let Framly choose the best profile" },
+			knowledge_direct: {
+				label: "Direct explainer",
+				description: "Clear and concrete explanation without heavy staging",
+			},
+			historical_reconstruction: {
+				label: "Reconstruction",
+				description: "Precise era, embodied scene, strong reenactment feel",
+			},
+			historical_power_shift: {
+				label: "Power shift",
+				description: "Institutions, collapse, power, historical turning point",
+			},
+			historical_daily_life: {
+				label: "Daily life",
+				description: "Gestures, materials, bodies, places, lived details",
+			},
+			historical_battle_turning_point: {
+				label: "Battle turning point",
+				description: "Military shock, command, strategic rupture, visible consequence",
+			},
+			historical_empire_decline: {
+				label: "Empire decline",
+				description: "Frontiers, institutions, system fatigue, gradual collapse",
+			},
+			science_body_mechanism: {
+				label: "Body mechanism",
+				description: "Cause, physical reaction, visible on-screen effect",
+			},
+			science_chain_reaction: {
+				label: "Chain reaction",
+				description: "One consequence triggers the next beat after beat",
+			},
+			science_hidden_process: {
+				label: "Hidden process",
+				description: "Make off-screen processes visible and readable",
+			},
+			science_scale_comparison: {
+				label: "Scale comparison",
+				description: "Compare sizes, orders of magnitude, speed, or intensity",
+			},
+			science_disaster_process: {
+				label: "Disaster process",
+				description: "Failure chain, runaway process, accident, or physical collapse",
+			},
+			documentary_observation: {
+				label: "Real observation",
+				description: "Place, gesture, proof, concrete detail, no over-styling",
+			},
+			documentary_case_study: {
+				label: "Case study",
+				description: "A strong example to carry the topic",
+			},
+			documentary_material_process: {
+				label: "Material process",
+				description: "Tools, matter, steps, readable transformation",
+			},
+			documentary_hidden_labor: {
+				label: "Hidden labor",
+				description: "Workers, logistics, backstage effort, real unseen work",
+			},
+			build_ground_up: {
+				label: "Ground-up build",
+				description: "Start from bare ground and build a clear structure step by step",
+			},
+			build_pool_project: {
+				label: "Pool project",
+				description: "Excavation, basin, coping, water, and a very tangible chantier reveal",
+			},
+			build_outdoor_feature: {
+				label: "Outdoor build",
+				description: "Deck, patio, path, garden, or other outdoor feature in visible progress",
+			},
+			build_structural_progress: {
+				label: "Structural progress",
+				description: "Walls, framing, volumes, and build stages made very legible",
+			},
+			construction_build_progress: {
+				label: "Build progression",
+				description: "Build stages, materials, clear spatial change",
+			},
+			construction_reveal: {
+				label: "Transformation reveal",
+				description: "Strong contrast between the starting state and result",
+			},
+			before_after_extreme_contrast: {
+				label: "Extreme before/after",
+				description: "Maximum visual contrast between start and finish, highly shareable",
+			},
+			renovation_room_refresh: {
+				label: "Room renovation",
+				description: "A worn or dated room becomes clean, coherent, and visibly upgraded",
+			},
+			renovation_kitchen_redesign: {
+				label: "Kitchen redesign",
+				description: "Kitchen refresh with materials, layout, and payoff that read instantly",
+			},
+			renovation_bathroom_upgrade: {
+				label: "Bathroom upgrade",
+				description: "A small or tired bathroom turned into a clear premium upgrade",
+			},
+			renovation_facade_refresh: {
+				label: "Facade refresh",
+				description: "Exterior or storefront renewed with strong old-versus-new contrast",
+			},
+			restoration_material_repair: {
+				label: "Material repair",
+				description: "Wear, technique, tactile detail, restoration",
+			},
+			restoration_furniture: {
+				label: "Furniture restoration",
+				description: "Wood, varnish, joinery, and a piece of furniture saved through craft detail",
+			},
+			restoration_vehicle: {
+				label: "Vehicle restoration",
+				description: "Car, bike, motorcycle, or mechanical build brought back to life",
+			},
+			restoration_metalwork: {
+				label: "Metal restoration",
+				description: "Rust, polish, welding, and metal made desirable again",
+			},
+			restoration_object_detail: {
+				label: "Object restoration",
+				description: "Small object, tool, or component with very tactile readable progress",
+			},
+			makeover_space_upgrade: {
+				label: "Space upgrade",
+				description: "Premium transformation of a place or subject",
+			},
+			makeover_personal_style: {
+				label: "Style upgrade",
+				description: "Fashion, posture, self-image, more personal reveal energy",
+			},
+			makeover_desk_setup: {
+				label: "Setup upgrade",
+				description: "Desk, studio, gaming, or workspace taken to the next level",
+			},
+			what_if_world_simulation: {
+				label: "World simulation",
+				description: "Explore the consequences of a changed world",
+			},
+			what_if_historical_divergence: {
+				label: "Historical divergence",
+				description: "What if a key moment in history unfolded differently?",
+			},
+			what_if_visual_punchline: {
+				label: "Visual punchline",
+				description: "Immediate hook, quick payoff, instantly readable idea",
+			},
+			mashup_world_collision: {
+				label: "World collision",
+				description: "Two worlds crash into the same frame",
+			},
+			mashup_character_swap: {
+				label: "Character swap",
+				description: "An iconic character dropped into the wrong world or role",
+			},
+			absurd_grounded_gag: {
+				label: "Grounded absurd gag",
+				description: "Compact absurdity built on a clear contradiction",
+			},
+			absurd_deadpan_escalation: {
+				label: "Deadpan escalation",
+				description: "The nonsense escalates scene by scene without breaking seriousness",
+			},
+			body_visible_symptom: {
+				label: "Visible symptom",
+				description: "The body immediately shows what is going wrong",
+			},
+			body_survival_breakdown: {
+				label: "Survival breakdown",
+				description: "Fatigue, hunger, deprivation, gradual loss of control",
+			},
+			body_internal_deterioration: {
+				label: "Internal deterioration",
+				description: "Internal mechanism, organs, invisible damage made screen-readable",
+			},
+			mental_perception_drift: {
+				label: "Perception drift",
+				description: "Perception, isolation, emotional or cognitive slipping",
+			},
+			mental_loop_routine: {
+				label: "Mental loop",
+				description: "Repeated routine, trapped perception, behavioral spiral",
+			},
+			pov_day_in_life: {
+				label: "Immersive POV",
+				description: "A direct first-person lived experience",
+			},
+			pov_profession_experience: {
+				label: "POV profession",
+				description: "See a situation through the body and gestures of a specific role",
+			},
+			pov_urbex_exploration: {
+				label: "POV urbex",
+				description: "Explore an abandoned place in first person with tension and discovery",
+			},
+			dreamcore_empty_drift: {
+				label: "Empty drift",
+				description: "Empty space, strange softness, slow nostalgic rise",
+			},
+			dreamcore_childhood_space: {
+				label: "Lost childhood space",
+				description: "Playrooms, waiting rooms, childhood places turned uncanny",
+			},
+			liminal_architecture: {
+				label: "Liminal architecture",
+				description: "Corridors, halls, stairwells, empty transition spaces",
+			},
+			liminal_poolrooms: {
+				label: "Poolrooms",
+				description: "Still water, tiles, fluorescent emptiness, impossible space",
+			},
+			weirdcore_broken_logic: {
+				label: "Broken logic",
+				description: "Objects, signs, and rules that feel wrong but coherent",
+			},
+			weirdcore_symbolic_clutter: {
+				label: "Symbolic clutter",
+				description: "Accumulated objects, signs, childish shapes, and wrongness",
+			},
+			analog_horror_recovered_threat: {
+				label: "Recovered threat",
+				description: "Recorded clue, anomaly, implied fear, dirty evidence",
+			},
+			analog_horror_emergency_broadcast: {
+				label: "Emergency broadcast",
+				description: "TV warning, public instruction, institutional dread, bad signal",
+			},
+			archive_vhs_found_document: {
+				label: "Found document",
+				description: "Archive, tape, visual proof, documentary credibility",
+			},
+			archive_vhs_training_tape: {
+				label: "Training tape",
+				description: "Dated corporate or educational instruction video with strange undertones",
+			},
+			ps2_forgotten_level: {
+				label: "Forgotten level",
+				description: "Low-poly landmark, fog, lost-level feeling",
+			},
+			ps2_boss_arena: {
+				label: "PS2 boss arena",
+				description: "Boss room, low-poly arena, dramatic or uncanny game-space",
+			},
+			disposable_film_lived_memory: {
+				label: "Lived memory",
+				description: "Raw moment, flash, real life, imperfect memory",
+			},
+			disposable_film_night_out: {
+				label: "Night out memory",
+				description: "Going out, flash, movement, warmth, messy but alive memory",
+			},
+			editorial_fashion_tableau: {
+				label: "Fashion tableau",
+				description: "Silhouette, light, pose, texture, premium staged image",
+			},
+			editorial_product_glamour: {
+				label: "Product glamour",
+				description: "Object, packaging, texture, desirability, premium campaign energy",
+			},
 		},
 		ambienceDescriptions: {
 			"limanal-voicemod": "Strange, slow, almost empty atmosphere",

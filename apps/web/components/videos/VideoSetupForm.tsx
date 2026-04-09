@@ -5,6 +5,7 @@ import type {
 	VideoAudioMode,
 	VideoCategory,
 	VideoCharacter,
+	VideoSubcategory,
 	VideoTemplate,
 	VideoTone,
 	VideoVisualStyle,
@@ -18,9 +19,12 @@ import {
 	getSuggestedAmbienceTrackIds,
 	getTemplateMeta,
 	getVideoCategoryOptions,
+	getVideoSubcategoryOptions,
 	getVisualStyleCategory,
 	getVisualStyleDefaults,
 	getVisualStyleOptions,
+	isVideoSubcategoryCompatible,
+	normalizeVideoSubcategory,
 	normalizeVideoVisualStyle,
 	TARGET_DURATION_OPTIONS,
 } from "@framly/shared";
@@ -91,11 +95,11 @@ const TEMPLATE_ICONS: Record<VideoTemplate, React.ElementType> = {
 };
 
 const CATEGORY_ICONS: Record<VideoCategory, React.ElementType> = {
-	explain: BookOpen,
-	transform: Construction,
-	atmosphere: MoonStar,
-	concept: Brain,
-	feel: HeartPulse,
+	knowledge: BookOpen,
+	transformation: Construction,
+	speculative: Brain,
+	embodied: HeartPulse,
+	atmospheric: MoonStar,
 };
 
 const VISUAL_STYLE_ICONS: Record<VideoVisualStyle, React.ElementType> = {
@@ -268,6 +272,7 @@ export interface VideoSetupValues {
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle: VideoVisualStyle;
+	subCategory: VideoSubcategory;
 	audioMode: VideoAudioMode;
 	keepSourceAudioWhenAvailable: boolean;
 	subtitleEnabled: boolean;
@@ -326,6 +331,9 @@ export function VideoSetupForm({
 		useState<VideoCategory | null>(
 			getVisualStyleCategory(initialValues.visualStyle),
 		);
+	const [subCategory, setSubCategory] = useState<VideoSubcategory>(
+		normalizeVideoSubcategory(initialValues.subCategory),
+	);
 	const [audioMode, setAudioMode] = useState<VideoAudioMode>(
 		initialValues.audioMode,
 	);
@@ -355,6 +363,10 @@ export function VideoSetupForm({
 	const visualStyleOptions = getVisualStyleOptions(
 		appLanguage,
 		selectedCategory,
+	);
+	const subcategoryOptions = getVideoSubcategoryOptions(
+		appLanguage,
+		normalizedVisualStyle,
 	);
 	const promptPlaceholder =
 		copy.videoSetup.promptPlaceholders[normalizedVisualStyle];
@@ -421,6 +433,7 @@ export function VideoSetupForm({
 		);
 		setVisualStyle(normalizeVideoVisualStyle(initialValues.visualStyle));
 		setSelectedCategory(getVisualStyleCategory(initialValues.visualStyle));
+		setSubCategory(normalizeVideoSubcategory(initialValues.subCategory));
 		setAudioMode(initialValues.audioMode);
 		setKeepSourceAudioWhenAvailable(
 			initialValues.keepSourceAudioWhenAvailable,
@@ -441,6 +454,7 @@ export function VideoSetupForm({
 		initialValues.character,
 		initialValues.tone,
 		initialValues.visualStyle,
+		initialValues.subCategory,
 		initialValues.audioMode,
 		initialValues.keepSourceAudioWhenAvailable,
 		initialValues.subtitleEnabled,
@@ -506,6 +520,7 @@ export function VideoSetupForm({
 
 		setHasSelectedType(false);
 		setVisualStyle("none");
+		setSubCategory("auto");
 	}
 
 	function handleTypeSelect(nextVisualStyle: VideoVisualStyle) {
@@ -523,6 +538,11 @@ export function VideoSetupForm({
 		shouldAutoScrollRef.current = requireVibeSelection;
 		setVisualStyle(normalizedNextVisualStyle);
 		setSelectedCategory(getVisualStyleCategory(normalizedNextVisualStyle));
+		setSubCategory((current) =>
+			isVideoSubcategoryCompatible(current, normalizedNextVisualStyle)
+				? current
+				: "auto",
+		);
 		setHasSelectedType(true);
 		if (defaults.audioMode) setAudioMode(defaults.audioMode);
 		if (defaults.character) setCharacter(defaults.character);
@@ -639,6 +659,32 @@ export function VideoSetupForm({
 
 			{shouldShowPostTypeFields ? (
 				<div ref={postTypeFieldsRef} className={revealAnimationClassName}>
+					<FormField
+						id="subcategory"
+						label={copy.videoSetup.subcategoryLabel}
+						action={
+							<Typography variant="sm" color="muted">
+								{copy.videoSetup.subcategoryHelp}
+							</Typography>
+						}
+					>
+						<select
+							id="subcategory"
+							value={subCategory}
+							disabled={isReadOnly}
+							onChange={(event) =>
+								setSubCategory(event.target.value as VideoSubcategory)
+							}
+							className="flex h-12 w-full rounded-(--radius) border border-border bg-background px-4 text-sm text-foreground outline-none transition-colors focus:border-primary/60 disabled:cursor-not-allowed disabled:opacity-60"
+						>
+							{subcategoryOptions.map((option) => (
+								<option key={option.id} value={option.id}>
+									{option.label} - {option.description}
+								</option>
+							))}
+						</select>
+					</FormField>
+
 					<FormField
 						id="prompt"
 						label={copy.videoSetup.ideaLabel}
@@ -1167,6 +1213,7 @@ export function VideoSetupForm({
 									character,
 									tone,
 									visualStyle,
+									subCategory,
 									audioMode,
 									keepSourceAudioWhenAvailable,
 									subtitleEnabled,

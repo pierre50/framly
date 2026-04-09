@@ -40,15 +40,18 @@ Le flow principal:
 ### Ce que l'utilisateur peut configurer aujourd'hui
 - template: `educatif`, `cinema`, `anime`
 - duree cible: `15`, `30`, `45`, `60` secondes
-- categorie de contenu dans l'UI setup: `explain`, `transform`, `atmosphere`, `concept`, `feel`
+- categorie de contenu dans l'UI setup: `knowledge`, `transformation`, `speculative`, `embodied`, `atmospheric`
 - type de video persiste via `visualStyle`, avec notamment:
   `none`, `historical`, `science`, `documentary`, `construction`, `before_after`, `restoration`, `makeover`, `what_if`, `mashup`, `absurd`, `body`, `mental`, `pov`, `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
+- une sous-categorie manuelle (`subCategory`) peut maintenant etre choisie dans le setup pour affiner le profil interne sans changer le flow UX principal; elle est stockee sur `projects.sub_category` avec `auto` par defaut
 - mapping reel `categorie -> type` dans l'UI:
-  - `explain` -> `none`, `historical`, `science`, `documentary`
-  - `transform` -> `construction`, `before_after`, `restoration`, `makeover`
-  - `concept` -> `what_if`, `mashup`, `absurd`
-  - `feel` -> `body`, `mental`, `pov`
-  - `atmosphere` -> `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
+  - `knowledge` -> `none`, `historical`, `science`, `documentary`
+  - `transformation` -> `construction`, `before_after` (presente en UI comme `Renovation`), `restoration`, `makeover`
+  - `speculative` -> `what_if`, `mashup`, `absurd`
+  - `embodied` -> `body`, `mental`, `pov`
+  - `atmospheric` -> `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
+- la sous-categorie reste compatible avec le `type` choisi, mais le catalog manuel est maintenant plus riche et plus concret: par exemple `historical_battle_turning_point`, `historical_empire_decline`, `science_disaster_process`, `documentary_hidden_labor`, `build_pool_project`, `renovation_kitchen_redesign`, `restoration_vehicle`, `makeover_desk_setup`, `what_if_historical_divergence`, `liminal_poolrooms`, `analog_horror_emergency_broadcast`, `editorial_product_glamour`, etc.
+- une nouvelle sous-categorie `pov_urbex_exploration` existe aussi pour les videos d'exploration abandonnee en premiere personne, avec grammaire visuelle dediee (lampe, couloirs, objets, portes, decouverte)
 - personnage central: `none`, `everyman`, `skeleton`, `napoleon`, `samurai`, `scientist`, `astronaut`, `knight`
 - ton: encore stocke et utilise cote pipeline (`humor`, `serious`, `dramatic`), mais n'est plus expose comme choix principal dans le setup; il est maintenant derive du type choisi
 - l'ancien concept de "vibe" plate a ete remplace dans l'UI par `categorie -> type`
@@ -102,6 +105,7 @@ Le setup n'est plus un formulaire plat. Il guide deja assez fortement la creatio
 
 - selection de la categorie en premier
 - selection du type juste apres la categorie
+- selection optionnelle d'une sous-categorie juste apres le type pour affuter le rendu sans ouvrir un nouveau flow de recommandation IA
 - reveal progressif des reglages apres le type
 - placeholder du prompt adapte au type choisi
 - le ton n'est plus selectionne manuellement dans l'UI; il est derive du type
@@ -218,6 +222,12 @@ Chaque scene contient notamment:
 
 Points notables:
 - la decomposition tient compte du template, du ton derive, du type (`visualStyle`), du personnage, de la langue et du mode audio
+- le moteur de prompt tient maintenant aussi compte d'une sous-categorie manuelle partagee (`VideoSubcategory`) definie dans `packages/shared/src/constants/video.ts`
+- le catalog manuel a ete elargi pour mieux coller aux usages short-form reels: reconstitution historique, declin d'empire, chaines de cause, labour invisible, world simulation, divergence historique, poolrooms, emergency broadcast, niveau PS2 oublie, glamour produit, etc.
+- cote back, cette sous-categorie est traduite par un dictionnaire de profils dans `apps/api/src/services/video/subcategoryProfiles.ts`, puis injectee dans la decomposition et dans les resolvers de prompts image/video
+- les resolvers image/video dedupliquent maintenant les segments repetes d'instructions de profil pour eviter les prompts gonfles ou dupliques
+- le fallback `pov` a aussi ete durci pour les prompts d'exploration / urbex: en cas de decomposition IA ratee, il ne retombe plus sur des scenes meta type `le sujet progresse ici`, mais sur un mini arc concret d'exploration / indice / reveal
+- ce catalog reste volontairement manuel pour l'instant: pas de premier call IA de classification, pas de changement majeur d'UX sur le setup
 - le setup produit maintenant un cadrage editorial plus explicite via `categorie -> type`, sans ajouter de champ libre supplementaire
 - la duree totale cible influence le plan des scenes
 - le prompt engineering pousse des narrations concretes, visuelles et compatibles short-form
@@ -239,7 +249,7 @@ Points notables:
 - la regle image ajoute aussi une contrainte explicite dans le prompt systeme: jamais de sang, plaies ouvertes ou gore; les moments violents doivent etre suggeres via reactions, expression ou cadrage symbolique
 - la logique de decompose commence aussi a etre redecoupee dans `apps/api/src/ai/video` avec des modules dedies pour les regles de type/decomposition, les fallbacks specialises, et la validation post-generation, afin de sortir progressivement `decomposePrompt.ts` du role de gros fichier monolithique
 - le gros bloc legacy de regles/plans/fallbacks a maintenant ete retire du chemin principal de `decomposePrompt.ts`; les erreurs TypeScript restantes cote API sont a ce stade hors de ce fichier (`generateVideo.ts`, `assemble.service.ts`)
-- la famille `Transform` commence aussi a etre geree via des sous-profils de transformation reutilisables (`pool`, `interior_room`, `kitchen`, `bathroom`, `generic_build`) pour mieux verrouiller les etapes, le lexique, et surtout les fallback prompts image/video sur des cas comme piscine aujourd'hui ou renovation de chambre demain
+- la famille `transformation` a ete nettoyee: `before_after` n'est plus presente comme simple payoff abstrait mais comme une vraie famille visible `Renovation`, et les sous-profils manuels distinguent maintenant `build`, `renovation`, `restoration` et `makeover` avec des cas plus concrets (`build_pool_project`, `renovation_bathroom_upgrade`, `restoration_furniture`, `makeover_desk_setup`, etc.)
 - le planner de base de `Transform` est maintenant aussi "scene-count aware" via ces sous-profils: il compresse ou detaille les etapes (`site prep`, `excavation`, `structure`, `finishing`, `reveal`, etc.) selon le nombre de scenes disponibles au lieu de repartir d'un canevas narratif trop generique
 
 Implementation:
@@ -263,6 +273,7 @@ Le systeme stocke aussi:
 - l'assemblage final conserve lui aussi un chemin de stockage stable (`final.mp4`) mais renvoie desormais une URL publique versionnee (`?v=...`) apres chaque reassemblage, pour eviter qu'un navigateur rejoue un ancien MP4 en cache avec l'ancienne voix / les anciens sous-titres
 - le wizard aligne desormais mieux l'UX de `Scenes`, `Images` et `Videos`: meme logique de verrouillage quand une generation est en cours, badges de statut derives de l'asset attendu a l'etape courante (voix / image / video), preview audio desactive pendant `generating_audio`, et CTA batch qui restent bloques tant que les scenes ciblees ne sont pas vraiment sorties de generation
 - un validateur shared (`packages/shared/src/utils/validation.ts`) estime maintenant un plafond de caracteres par scene selon la langue (`fr` / `en`) et la duree (`5`, `7`, `10`): le textarea `ScenesStep` affiche le budget estime, le compteur restant et un etat "texte trop long", mais cette regle ne bloque plus ni la saisie locale ni l'API (`preview-audio`, `create video`, `PATCH /scenes`) afin de laisser a l'utilisateur la liberte de garder un texte long et de corriger ensuite via regeneration audio / reedition
+- le budget estime de narration a ete retune pour mieux coller aux scripts reels produits par la decomposition et a la vitesse de voix ciblee: il reste indicatif, mais il est moins agressif qu'avant (par ex. une scene FR de `5s` n'est plus plafonnee a ~65 caracteres, ce qui produisait trop de faux positifs rouges)
 - quand une narration est regeneree sur un projet dont les clips video sont deja prets, la phase audio recale maintenant le projet vers `videos_ready` avec `dirty_from_step = 4` afin de guider vers un vrai re-assemblage; le worker d'assemblage ignore aussi desormais les scenes `audioStale` / `videoStale` pour eviter de remixer une ancienne voix dans une nouvelle version finale
 - quand le provider `piper` est utilise, l'API demande maintenant le `wav` brut au serveur local puis applique un post-traitement leger cote Node.js avant stockage (`high-pass`, EQ correctif, resampling `48 kHz`, limiteur doux, reencodage MP3) pour reduire l'effet "telephone" sans sur-comprimer la voix
 - dans un flow de reapplication (`dirty_from_step` actif), revenir sur une etape precedente ne la remet plus en simple `review`: l'etape reste actionable avec un vrai bouton `Continuer` pour reenfiler la suite du wizard jusqu'a la derniere etape a reappliquer

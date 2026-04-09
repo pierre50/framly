@@ -36,6 +36,7 @@ export const useCreateVideo = () => {
 				character: payload.character,
 				tone: payload.tone,
 					visualStyle: payload.visualStyle,
+					subCategory: payload.subCategory,
 					audioMode: payload.audioMode,
 					keepSourceAudioWhenAvailable: payload.keepSourceAudioWhenAvailable,
 					targetDurationSeconds: payload.targetDurationSeconds,

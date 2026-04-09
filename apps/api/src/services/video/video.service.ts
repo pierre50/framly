@@ -17,6 +17,7 @@ import type {
 	VideoLanguage,
 	VideoListItem,
 	VideoScene,
+	VideoSubcategory,
 	VideoTemplate,
 	VideoTone,
 	VideoVisualStyle,
@@ -24,6 +25,8 @@ import type {
 import {
 	API_ERROR_CODES,
 	getAmbienceTrackById,
+	isVideoSubcategoryCompatible,
+	normalizeVideoSubcategory,
 	normalizeVideoVisualStyle,
 	VIDEO_PROJECT_CREDIT_COST,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
@@ -78,6 +81,17 @@ export class VideoService {
 		visualStyle: VideoVisualStyle | null | undefined,
 	): VideoVisualStyle {
 		return normalizeVideoVisualStyle(visualStyle);
+	}
+
+	private getNormalizedSubCategory(
+		subCategory: VideoSubcategory | null | undefined,
+		visualStyle: VideoVisualStyle | null | undefined,
+	): VideoSubcategory {
+		const normalizedSubCategory = normalizeVideoSubcategory(subCategory);
+		if (isVideoSubcategoryCompatible(normalizedSubCategory, visualStyle)) {
+			return normalizedSubCategory ?? "auto";
+		}
+		return "auto";
 	}
 
 	private async recoverOrphanedGeneration(video: Video): Promise<boolean> {
@@ -355,6 +369,10 @@ export class VideoService {
 
 	async decompose(payload: DecomposeVideoBody): Promise<DecomposedScene[]> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
+		const subCategory = this.getNormalizedSubCategory(
+			payload.subCategory,
+			visualStyle,
+		);
 		const result = await decomposePrompt({
 			prompt: payload.prompt,
 			template: payload.template as VideoTemplate,
@@ -364,6 +382,7 @@ export class VideoService {
 			character: payload.character as VideoCharacter,
 			tone: payload.tone as VideoTone,
 			visualStyle,
+			subCategory,
 			audioMode: (payload.audioMode ?? "narration") as VideoAudioMode,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
 				this.fastify.config.DECOMPOSE_PROVIDER ||
@@ -430,7 +449,7 @@ export class VideoService {
 		const { data: video } = await this.fastify.supabase
 			.from("projects")
 			.select(
-				"status, user_id, prompt, template, character, visual_style, audio_mode, scenes, dirty_from_step",
+				"status, user_id, prompt, template, character, visual_style, sub_category, audio_mode, scenes, dirty_from_step",
 			)
 			.eq("id", id)
 			.eq("user_id", userId)
@@ -447,6 +466,10 @@ export class VideoService {
 		}
 
 		const previousScenes = normalizeScenes(video.scenes);
+		const subCategory = this.getNormalizedSubCategory(
+			(video.sub_category as VideoSubcategory | null | undefined) ?? "auto",
+			video.visual_style,
+		);
 		let dirtyFromStep = (video.dirty_from_step ?? null) as VideoDirtyStep | null;
 		let hasDraftChanges = false;
 		const hasNarration = (video.audio_mode ?? "narration") !== "none";
@@ -457,10 +480,12 @@ export class VideoService {
 				template: video.template,
 				character: video.character,
 				visualStyle: video.visual_style,
+				subCategory,
 				sourcePrompt: video.prompt,
 			});
 			const resolvedVideoPrompt = resolveVideoPrompt(s, {
 				visualStyle: video.visual_style,
+				subCategory,
 				sourcePrompt: video.prompt,
 			});
 
@@ -558,6 +583,10 @@ export class VideoService {
 
 	async create(userId: string, payload: CreateVideoBody): Promise<Video> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
+		const subCategory = this.getNormalizedSubCategory(
+			payload.subCategory,
+			visualStyle,
+		);
 		const { data: profile, error: profileError } = await this.fastify.supabase
 			.from("profiles")
 			.select("credits")
@@ -577,10 +606,12 @@ export class VideoService {
 				template: payload.template,
 				character: payload.character,
 				visualStyle,
+				subCategory,
 				sourcePrompt: payload.prompt,
 			}),
 			videoPrompt: resolveVideoPrompt(s, {
 				visualStyle,
+				subCategory,
 				sourcePrompt: payload.prompt,
 			}),
 			imageUrl: null,
@@ -609,6 +640,7 @@ export class VideoService {
 				scene_count: payload.scenes.length,
 					target_duration_seconds: payload.targetDurationSeconds ?? null,
 					visual_style: visualStyle,
+					sub_category: subCategory,
 					audio_mode: payload.audioMode ?? "narration",
 					keep_source_audio_when_available:
 						payload.keepSourceAudioWhenAvailable ?? false,
@@ -663,6 +695,10 @@ export class VideoService {
 		payload: CreateVideoBody,
 	): Promise<void> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
+		const subCategory = this.getNormalizedSubCategory(
+			payload.subCategory,
+			visualStyle,
+		);
 		const { data: video } = await this.fastify.supabase
 			.from("projects")
 			.select("id")
@@ -680,10 +716,12 @@ export class VideoService {
 				template: payload.template,
 				character: payload.character,
 				visualStyle,
+				subCategory,
 				sourcePrompt: payload.prompt,
 			}),
 			videoPrompt: resolveVideoPrompt(scene, {
 				visualStyle,
+				subCategory,
 				sourcePrompt: payload.prompt,
 			}),
 			imageUrl: null,
@@ -711,6 +749,7 @@ export class VideoService {
 				scene_count: payload.scenes.length,
 					target_duration_seconds: payload.targetDurationSeconds ?? null,
 					visual_style: visualStyle,
+					sub_category: subCategory,
 					audio_mode: payload.audioMode ?? "narration",
 					keep_source_audio_when_available:
 						payload.keepSourceAudioWhenAvailable ?? false,

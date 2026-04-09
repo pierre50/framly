@@ -50,6 +50,13 @@ function getPromptSubject(prompt: string): string {
 	const cleaned = prompt.replace(/\s+/g, " ").trim();
 	if (!cleaned) return "le sujet";
 
+	const povMatch = cleaned.match(
+		/\bPOV\b\s*(?:d['’]une?|de|of)?\s*([^.!?\n]+)$/i,
+	);
+	if (povMatch?.[1]) {
+		return cleanupExtractedSubject(povMatch[1]);
+	}
+
 	const subjectMatch = cleaned.match(
 		/\b(?:sujet|topic)\s*:\s*([^.!?\n]+(?:\s[^.!?\n]+){0,15})/i,
 	);
@@ -72,8 +79,13 @@ function getPromptSubject(prompt: string): string {
 	}
 
 	const topic = cleanupExtractedSubject(cleaned);
-	if (looksLikeInstruction(topic) || topic.split(/\s+/).length > 12) {
+	if (looksLikeInstruction(topic)) {
 		return "le sujet";
+	}
+
+	const words = topic.split(/\s+/).filter(Boolean);
+	if (words.length > 18) {
+		return words.slice(0, 18).join(" ");
 	}
 
 	return topic;
@@ -95,6 +107,10 @@ function looksLikeInstruction(text: string): boolean {
 	return /\b(fais|cr[eé]e|g[eé]n[eé]re|write|make|create|video tiktok courte|tiktok courte)\b/i.test(
 		text,
 	);
+}
+
+function isGenericSubject(text: string): boolean {
+	return /\b(hobby oubli[eé]|forgotten hobby|hobby|sujet|topic)\b/i.test(text);
 }
 
 function buildGenericFakeScene(
@@ -146,10 +162,16 @@ function buildStyleFallbackScene(
 			return {
 				narration:
 					scene.order === 1
-						? `${subject} commence par un symptôme ou un fait visible. Le hook doit montrer tout de suite ce qui se passe réellement.`
+						? isGenericSubject(subject)
+							? "On voit d'abord un phénomène concret. Quelque chose réagit, change, ou se dérègle sous nos yeux."
+							: `${subject} commence par un symptôme ou un fait visible. Le hook doit montrer tout de suite ce qui se passe réellement.`
 						: scene.intent === "payoff"
-							? `Au final, ${subject} s'explique par un mécanisme clair, avec des effets concrets et visibles.`
-							: `Cette scène montre une nouvelle étape du mécanisme derrière ${subject}, avec une cause et un effet lisibles.`,
+							? isGenericSubject(subject)
+								? "À la fin, on comprend le mécanisme grâce à une cause claire et un effet visible."
+								: `Au final, ${subject} s'explique par un mécanisme clair, avec des effets concrets et visibles.`
+							: isGenericSubject(subject)
+								? "Le mécanisme se précise avec une nouvelle réaction visible et facile à suivre."
+								: `Cette scène montre une nouvelle étape du mécanisme derrière ${subject}, avec une cause et un effet lisibles.`,
 				imagePrompt: `Clear science-explainer frame showing ${subject} through one visible bodily, physical, or technical mechanism, grounded details, and clean educational readability, ${style}`,
 				videoPrompt:
 					scene.order === 1
@@ -160,10 +182,16 @@ function buildStyleFallbackScene(
 			return {
 				narration:
 					scene.order === 1
-						? `Le sujet est concret dès le départ. ${subject} s'ouvre sur une preuve, un lieu ou une situation réelle immédiatement lisible.`
+						? isGenericSubject(subject)
+							? "Au premier regard, ce hobby semble étrange. Puis un geste, un objet ou une matière le rend tout de suite concret."
+							: `Le sujet est concret dès le départ. ${subject} s'ouvre sur une preuve, un lieu ou une situation réelle immédiatement lisible.`
 						: scene.intent === "payoff"
-							? `Au final, ${subject} tient par des faits, un process clair et une conséquence qu'on peut vraiment montrer.`
-							: `Cette scène apporte une nouvelle preuve visuelle ou une nouvelle étape réelle dans ${subject}.`,
+							? isGenericSubject(subject)
+								? "À la fin, ce n'est plus juste une curiosité: on comprend ce qui attire vraiment les gens vers ce hobby."
+								: `Au final, ${subject} tient par des faits, un process clair et une conséquence qu'on peut vraiment montrer.`
+							: isGenericSubject(subject)
+								? "Un nouveau détail concret montre comment ce hobby fonctionne vraiment, dans la matière et dans le geste."
+								: `Cette scène apporte une nouvelle preuve visuelle ou une nouvelle étape réelle dans ${subject}.`,
 				imagePrompt: `Grounded documentary scene showing ${subject} with believable real-world detail, one clear proof or process beat, and an observational frame, ${style}`,
 				videoPrompt:
 					scene.order === 1
@@ -297,6 +325,9 @@ function buildStyleFallbackScene(
 						: "Immersive drift revealing the next perception shift or emotional escalation",
 			};
 		case "pov":
+			if (looksLikePovExploration(prompt)) {
+				return buildPovExplorationFallbackScene(prompt, scene, style);
+			}
 			return {
 				narration:
 					scene.order === 1
@@ -426,6 +457,107 @@ function buildStyleFallbackScene(
 		default:
 			return buildGenericFakeScene(prompt, scene, style);
 	}
+}
+
+function looksLikePovExploration(prompt: string): boolean {
+	const normalized = prompt.toLowerCase();
+	return [
+		"urbex",
+		"exploration",
+		"abandoned",
+		"abandonné",
+		"abandonnée",
+		"abandonné",
+		"abandonne",
+		"forbidden",
+		"interdite",
+		"interdit",
+		"titanic",
+	].some((keyword) => normalized.includes(keyword));
+}
+
+function inferPovExplorationTarget(prompt: string): {
+	location: string;
+	reveal: string;
+} {
+	const normalized = prompt.toLowerCase();
+
+	const location = normalized.includes("titanic")
+		? "le Titanic abandonné"
+		: normalized.includes("hotel") || normalized.includes("hôtel")
+			? "cet hôtel abandonné"
+			: normalized.includes("mall") || normalized.includes("centre commercial")
+				? "ce centre commercial abandonné"
+				: normalized.includes("school") || normalized.includes("école")
+					? "cette école abandonnée"
+					: "ce lieu abandonné";
+
+	const reveal =
+		normalized.includes("trésor") || normalized.includes("treasure")
+			? "un trésor oublié"
+			: normalized.includes("monstre") || normalized.includes("monster")
+				? "une présence monstrueuse"
+				: normalized.includes("salle restée intacte") ||
+					  normalized.includes("intact room")
+					? "une salle restée intacte"
+					: "une découverte interdite";
+
+	return { location, reveal };
+}
+
+function buildPovExplorationFallbackScene(
+	prompt: string,
+	scene: PlannedScene,
+	style: string,
+): FakeSceneContent {
+	const { location, reveal } = inferPovExplorationTarget(prompt);
+	const byOrder: Record<number, FakeSceneContent> = {
+		1: {
+			narration: `On entre dans ${location}. Le couloir est noyé dans l'ombre et quelque chose promet déjà qu'on n'aurait pas dû venir ici.`,
+			imagePrompt: `First-person urbex frame inside ${location}, dark corridor, flashlight spill across damp walls and abandoned objects, strange shadows, forbidden exploration mood, ${style}`,
+			videoPrompt:
+				"Slow first-person approach into the dark corridor, flashlight-led reveal, cautious head turn, immediate forbidden exploration tension",
+		},
+		2: {
+			narration: `Un premier salon de luxe détruit apparaît. Tout est ruiné, mais certains détails semblent encore trop intacts pour être normaux.`,
+			imagePrompt: `First-person exploration of a destroyed luxury salon inside ${location}, decayed furniture, wet wood paneling, dust, broken objects, eerie reflections, flashlight spill, ${style}`,
+			videoPrompt:
+				"Cautious first-person move into the ruined luxury salon, looking over broken objects and decayed details, uneasy pause in the shadows",
+		},
+		3: {
+			narration: `Le grand escalier émerge du silence. Plus on avance, plus l'impression d'un lieu figé et surveillé devient forte.`,
+			imagePrompt: `First-person view approaching the silent grand staircase inside ${location}, decayed luxury, damp wood, drifting dust, deep shadows, forbidden stillness, ${style}`,
+			videoPrompt:
+				"Slow first-person rise toward the silent grand staircase, flashlight revealing carved details, tension building with each step",
+		},
+		4: {
+			narration: `Un indice attire le regard: une porte, un symbole, un objet oublié. Quelque part plus loin, une pièce semble avoir échappé au naufrage.`,
+			imagePrompt: `First-person urbex clue moment inside ${location}, forgotten object near a sealed doorway, strange symbol or key detail, dust, water damage, tense discovery beat, ${style}`,
+			videoPrompt:
+				"First-person look down at a suspicious object, then slow turn toward a sealed doorway, discovery tension rising",
+		},
+		5: {
+			narration: `On suit la piste jusqu'à une salle presque intacte. L'air semble plus lourd, comme si quelque chose attendait encore derrière la dernière porte.`,
+			imagePrompt: `First-person approach to an almost intact hidden room inside ${location}, preserved luxury details, heavy darkness, doorway tension, flashlight beam cutting through dust, ${style}`,
+			videoPrompt:
+				"Slow first-person approach toward the almost intact hidden room, flashlight shaking slightly as the doorway fills the frame",
+		},
+		6: {
+			narration: `La porte cède enfin. À l'intérieur, ${reveal} repose dans le silence, intact au milieu du luxe détruit.`,
+			imagePrompt: `First-person discovery of ${reveal} inside a hidden intact room within ${location}, preserved luxury, dust in the beam of light, treasure-like reveal, eerie stillness, ${style}`,
+			videoPrompt:
+				"Final first-person reveal into the intact hidden room, flashlight landing on the forgotten treasure, long uneasy pause on the discovery",
+		},
+	};
+
+	return (
+		byOrder[scene.order] ?? {
+			narration: `On progresse plus loin dans ${location}. Chaque nouvel espace rapproche de ${reveal}.`,
+			imagePrompt: `First-person urbex exploration deeper inside ${location}, abandoned luxury, dust, shadows, discovery-oriented framing, ${style}`,
+			videoPrompt:
+				"Slow cautious first-person exploration move deeper into the abandoned space, discovery tension rising",
+		}
+	);
 }
 
 function buildFakeRomeScene(

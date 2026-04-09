@@ -59,6 +59,7 @@ export function VideoWizardContent() {
 						language: wizard.video.language || "fr",
 						character: wizard.video.character || "none",
 						visualStyle: normalizeVideoVisualStyle(wizard.video.visualStyle),
+						subCategory: wizard.video.subCategory ?? "auto",
 							tone:
 								wizard.video.tone ||
 								getDefaultToneForVisualStyle(wizard.video.visualStyle),
