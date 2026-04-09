@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
 	const isMaintenance = process.env.NEXT_PUBLIC_MAINTENANCE_MODE === "true";
 	const pathname = request.nextUrl.pathname;
 

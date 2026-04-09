@@ -26,10 +26,11 @@ export default function NewVideoPage() {
 		language: "fr",
 		character: "none" as VideoCharacter,
 		visualStyle: "none",
-		tone: getDefaultToneForVisualStyle("none"),
-		audioMode: "narration",
-		subtitleEnabled: true,
-		ambienceTrackId: null,
+			tone: getDefaultToneForVisualStyle("none"),
+			audioMode: "narration",
+			keepSourceAudioWhenAvailable: false,
+			subtitleEnabled: true,
+			ambienceTrackId: null,
 	};
 
 	async function handleCreateVideo(values: VideoSetupValues) {
@@ -40,11 +41,12 @@ export default function NewVideoPage() {
 			language: values.language,
 			character: values.character,
 			tone: values.tone,
-			visualStyle: values.visualStyle,
-			audioMode: values.audioMode,
-			subtitleEnabled: values.subtitleEnabled,
-			ambienceTrackId: values.ambienceTrackId,
-		});
+				visualStyle: values.visualStyle,
+				audioMode: values.audioMode,
+				keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
+				subtitleEnabled: values.subtitleEnabled,
+				ambienceTrackId: values.ambienceTrackId,
+			});
 	}
 
 	return (

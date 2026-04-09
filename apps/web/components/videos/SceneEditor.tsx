@@ -2,12 +2,14 @@
 
 import { getVideoUiCopy } from "@framly/shared";
 import type { DecomposedScene } from "@framly/shared";
-import { SCENE_DURATION_OPTIONS } from "@framly/shared";
+import {
+	getNarrationDurationValidation,
+	type VideoLanguage,
+} from "@framly/shared";
 import { FileText, Loader2, Mic, Pause, Play, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
-import { ToggleButton } from "@/components/ui/ToggleButton";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
 import { AudioWaveform } from "./AudioWaveform";
@@ -26,6 +28,7 @@ interface SceneEditorProps {
 	emptyStateLabel?: string;
 	textPlaceholder?: string;
 	helperText?: string;
+	narrationLanguage?: VideoLanguage;
 	onChange: (updated: DecomposedScene) => void;
 	onGenerateAudio: () => void;
 }
@@ -40,6 +43,7 @@ export function SceneEditor({
 	emptyStateLabel,
 	textPlaceholder,
 	helperText,
+	narrationLanguage = "fr",
 	onChange,
 	onGenerateAudio,
 }: SceneEditorProps) {
@@ -60,6 +64,11 @@ export function SceneEditor({
 		emptyStateLabel ?? copy.sceneEditor.scriptValidation;
 	const resolvedTextPlaceholder =
 		textPlaceholder ?? copy.sceneEditor.narrationPlaceholder;
+	const narrationValidation = getNarrationDurationValidation({
+		narration: scene.narration,
+		duration: scene.duration,
+		language: narrationLanguage,
+	});
 
 	useEffect(() => {
 		if (!isAudioPreviewDisabled || !audioRef.current) return;
@@ -71,7 +80,14 @@ export function SceneEditor({
 	function handleNarrationChange(narration: string) {
 		if (isInteractionLocked) return;
 		setIsPlaying(false);
-		onChange({ ...scene, narration, audioUrl: null });
+		onChange({
+			...scene,
+			narration,
+			audioUrl: null,
+			audioDurationSeconds: null,
+			narrationFitStatus: null,
+			narrationFitAttempts: null,
+		});
 	}
 
 	function handleCancel() {
@@ -142,8 +158,8 @@ export function SceneEditor({
 						) : (
 							<button
 								type="button"
-								onClick={onGenerateAudio}
-								disabled={isInteractionLocked}
+							onClick={onGenerateAudio}
+							disabled={isInteractionLocked || narrationValidation.isTooLong}
 								className="flex h-full w-full flex-col items-center justify-center gap-2 bg-transparent px-2 text-muted-foreground transition-colors hover:bg-background/20 disabled:cursor-not-allowed"
 							>
 								<Mic className="h-5 w-5" />
@@ -165,35 +181,22 @@ export function SceneEditor({
 			header={
 				<SceneItemHeader index={index} status={effectiveStatus} />
 			}
-			footer={
-				<div className="flex items-center justify-between gap-3">
-					<div className="flex gap-1">
-						{SCENE_DURATION_OPTIONS.map((d) => (
-							<ToggleButton
-								key={d}
-								selected={scene.duration === d}
-								disabled={isInteractionLocked}
-								onClick={() => onChange({ ...scene, duration: d })}
-								className="h-7 w-10 rounded text-xs"
-							>
-								{d}s
-							</ToggleButton>
-						))}
-					</div>
-					{savedScene.current && !hasAudio && !readOnly && (
-						<Button
-							variant="ghost"
-							size="sm"
+				footer={
+					<div className="flex justify-end gap-3">
+						{savedScene.current && !hasAudio && !readOnly ? (
+							<Button
+								variant="ghost"
+								size="sm"
 							onClick={handleCancel}
 							disabled={isInteractionLocked}
 							leftIcon={X}
 							className="shrink-0"
-						>
-							{copy.sceneEditor.cancel}
-						</Button>
-					)}
-				</div>
-			}
+							>
+								{copy.sceneEditor.cancel}
+							</Button>
+						) : null}
+					</div>
+				}
 		>
 			<Textarea
 				value={scene.narration}
@@ -202,6 +205,27 @@ export function SceneEditor({
 				className="min-h-20 resize-none text-sm"
 				placeholder={resolvedTextPlaceholder}
 			/>
+			<Typography
+				variant="xs"
+				className={
+					narrationValidation.isTooLong
+						? "mt-3 text-destructive"
+						: "mt-3 text-muted-foreground"
+				}
+			>
+				{narrationValidation.isTooLong
+					? copy.sceneEditor.narrationTooLong(
+							narrationValidation.characterCount,
+							narrationValidation.maxCharacterCount,
+						)
+					: `${copy.sceneEditor.narrationLimitHint(
+							narrationValidation.maxCharacterCount,
+							scene.duration,
+						)} ${copy.sceneEditor.narrationCharactersRemaining(
+							narrationValidation.remainingCharacters,
+							narrationValidation.maxCharacterCount,
+						)}`}
+			</Typography>
 			{scene.errorMessage ? (
 				<Typography variant="xs" className="mt-3 text-destructive">
 					{scene.errorMessage}

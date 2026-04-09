@@ -2,6 +2,7 @@
 
 import {
 	type DecomposedScene,
+	getNarrationDurationValidation,
 	getVideoUiCopy,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
 	type VideoDirtyStep,
@@ -22,10 +23,71 @@ import {
 	getUnlockedStep,
 	getVisibleStep,
 	getViewMode,
-	resolveEditableSceneDurations,
 	toDecomposedScene,
 	type VideoStep,
 } from "./videoWizard.utils";
+
+function areStringArraysEqual(left: string[], right: string[]) {
+	return (
+		left.length === right.length &&
+		left.every((value, index) => value === right[index])
+	);
+}
+
+function areScenesEqual(
+	left: ReturnType<typeof toDecomposedScene>[],
+	right: ReturnType<typeof toDecomposedScene>[],
+) {
+	return (
+		left.length === right.length &&
+		left.every((scene, index) => {
+			const other = right[index];
+			return (
+				other &&
+				scene.id === other.id &&
+				scene.order === other.order &&
+				scene.narration === other.narration &&
+				scene.imagePrompt === other.imagePrompt &&
+				scene.videoPrompt === other.videoPrompt &&
+				scene.duration === other.duration &&
+				scene.audioUrl === other.audioUrl &&
+				scene.audioDurationSeconds === other.audioDurationSeconds &&
+				scene.narrationFitStatus === other.narrationFitStatus &&
+				scene.narrationFitAttempts === other.narrationFitAttempts &&
+				scene.audioStale === other.audioStale &&
+				scene.imageStale === other.imageStale &&
+				scene.videoStale === other.videoStale &&
+				scene.status === other.status &&
+				scene.errorMessage === other.errorMessage
+			);
+		})
+	);
+}
+
+function mergePendingScenesWithVideo(
+	localScenes: ReturnType<typeof toDecomposedScene>[],
+	remoteScenes: ReturnType<typeof toDecomposedScene>[],
+) {
+	const remoteById = new Map(remoteScenes.map((scene) => [scene.id, scene]));
+
+	return localScenes.map((scene) => {
+		const remoteScene = remoteById.get(scene.id);
+		if (!remoteScene) return scene;
+
+		return {
+			...remoteScene,
+			order: scene.order,
+			narration: scene.narration,
+			imagePrompt: scene.imagePrompt,
+			videoPrompt: scene.videoPrompt,
+			duration: scene.duration,
+		};
+	});
+}
+
+function mergePromptDrafts(localPrompts: string[], remotePrompts: string[]) {
+	return remotePrompts.map((prompt, index) => localPrompts[index] ?? prompt);
+}
 
 export function useVideoWizardController(videoId: string) {
 	const { language } = useLanguage();
@@ -79,38 +141,58 @@ export function useVideoWizardController(videoId: string) {
 	const promptInitKeyRef = useRef<string | null>(null);
 
 	useEffect(() => {
-		if (
-			video?.status === "pending" &&
-			video.scenes.length > 0 &&
-			!pendingScenes
-		) {
-			setPendingScenes(video.scenes.map(toDecomposedScene));
-		}
-	}, [video, pendingScenes]);
+		if (!video) return;
+		const nextScenes = video.scenes.map(toDecomposedScene);
+		setPendingScenes((currentScenes) => {
+			if (!currentScenes) {
+				return nextScenes;
+			}
+
+			if (!hasLocalDraftChangesUpTo(1)) {
+				return areScenesEqual(currentScenes, nextScenes)
+					? currentScenes
+					: nextScenes;
+			}
+
+			const mergedScenes = mergePendingScenesWithVideo(currentScenes, nextScenes);
+			return areScenesEqual(currentScenes, mergedScenes)
+				? currentScenes
+				: mergedScenes;
+		});
+	}, [video, localDraftFromStep]);
 
 	useEffect(() => {
 		if (!video) return;
-		if (
-			video.status !== "pending" ||
-			video.scenes.some(
-				(scene) =>
-					!!scene.audioUrl ||
-					scene.status === "generating_audio" ||
-					scene.status === "error",
-			)
-		) {
-			setPendingScenes(video.scenes.map(toDecomposedScene));
-		}
-	}, [video]);
-
-	useEffect(() => {
-		if (!video) return;
-		const key = `${video.id}_${video.updatedAt}_${video.scenes.length}`;
-		if (promptInitKeyRef.current === key) return;
+		const imagePromptValues = video.scenes.map((scene) => scene.imagePrompt);
+		const videoPromptValues = video.scenes.map((scene) => scene.videoPrompt);
+		const key = `${video.id}_${video.scenes.map((scene) => scene.id).join("_")}`;
+		const isFirstHydration = promptInitKeyRef.current !== key;
 		promptInitKeyRef.current = key;
-		setImagePrompts(video.scenes.map((scene) => scene.imagePrompt));
-		setVideoPrompts(video.scenes.map((scene) => scene.videoPrompt));
-	}, [video]);
+
+		setImagePrompts((current) => {
+			if (isFirstHydration || !hasLocalDraftChangesUpTo(2)) {
+				return areStringArraysEqual(current, imagePromptValues)
+					? current
+					: imagePromptValues;
+			}
+			const mergedPrompts = mergePromptDrafts(current, imagePromptValues);
+			return areStringArraysEqual(current, mergedPrompts)
+				? current
+				: mergedPrompts;
+		});
+
+		setVideoPrompts((current) => {
+			if (isFirstHydration || !hasLocalDraftChangesUpTo(3)) {
+				return areStringArraysEqual(current, videoPromptValues)
+					? current
+					: videoPromptValues;
+			}
+			const mergedPrompts = mergePromptDrafts(current, videoPromptValues);
+			return areStringArraysEqual(current, mergedPrompts)
+				? current
+				: mergedPrompts;
+		});
+	}, [video, localDraftFromStep]);
 
 	useEffect(() => {
 		if (!video) return;
@@ -245,29 +327,6 @@ export function useVideoWizardController(videoId: string) {
 		return Boolean(localDraftFromStep && localDraftFromStep <= step);
 	}
 
-	function normalizeSceneOrders(
-		scenes: ReturnType<typeof toDecomposedScene>[],
-	): ReturnType<typeof toDecomposedScene>[] {
-		return scenes.map((scene, index) => ({
-			...scene,
-			order: index + 1,
-		}));
-	}
-
-	function rebalanceSceneDurations(
-		scenes: ReturnType<typeof toDecomposedScene>[],
-	): ReturnType<typeof toDecomposedScene>[] {
-		if (!video) return scenes;
-		const durations = resolveEditableSceneDurations(
-			video.targetDurationSeconds ?? 30,
-			scenes.length,
-		);
-		return scenes.map((scene, index) => ({
-			...scene,
-			duration: durations[index] ?? scene.duration,
-		}));
-	}
-
 	function updatePendingScene(
 		index: number,
 		updated: ReturnType<typeof toDecomposedScene>,
@@ -279,57 +338,6 @@ export function useVideoWizardController(videoId: string) {
 					sceneIndex === index ? updated : scene,
 				) ?? null,
 		);
-	}
-
-	function createEmptyScene(index: number): DecomposedScene {
-		return {
-			id:
-				typeof crypto !== "undefined" && "randomUUID" in crypto
-					? crypto.randomUUID()
-					: `scene_${Date.now()}_${index}`,
-			order: index + 1,
-			narration: "",
-			imagePrompt: "",
-			videoPrompt: "",
-			duration: 5,
-			audioUrl: null,
-			audioDurationSeconds: null,
-			narrationFitStatus: null,
-			narrationFitAttempts: null,
-			audioStale: false,
-			imageStale: false,
-			videoStale: false,
-			status: "pending",
-			errorMessage: null,
-		};
-	}
-
-	function handleAddScene() {
-		setLocalDraftFromStep(1);
-		setPendingScenes((previousScenes) => {
-			const currentScenes =
-				previousScenes ?? video?.scenes.map(toDecomposedScene);
-			if (!currentScenes) return null;
-			const nextScenes = [
-				...currentScenes,
-				createEmptyScene(currentScenes.length),
-			];
-			return rebalanceSceneDurations(normalizeSceneOrders(nextScenes));
-		});
-	}
-
-	function handleRemoveScene(index: number) {
-		setLocalDraftFromStep(1);
-		setPendingScenes((previousScenes) => {
-			const currentScenes =
-				previousScenes ?? video?.scenes.map(toDecomposedScene);
-			if (!currentScenes || currentScenes.length <= 2)
-				return currentScenes ?? null;
-			const nextScenes = currentScenes.filter(
-				(_, sceneIndex) => sceneIndex !== index,
-			);
-			return rebalanceSceneDurations(normalizeSceneOrders(nextScenes));
-		});
 	}
 
 	async function handleGenerateAudio(index: number) {
@@ -363,7 +371,7 @@ export function useVideoWizardController(videoId: string) {
 		if (!pendingScenes) return;
 
 		const scenesWithoutAudio = pendingScenes
-			.filter((scene) => !scene.audioUrl)
+			.filter((scene) => !scene.audioUrl || scene.audioStale)
 			.map((scene) => ({
 				id: scene.id,
 				narration: scene.narration,
@@ -399,10 +407,11 @@ export function useVideoWizardController(videoId: string) {
 			language: values.language,
 			character: values.character,
 			tone: values.tone,
-			visualStyle: values.visualStyle,
-			audioMode: values.audioMode,
-			subtitleEnabled: values.subtitleEnabled,
-			ambienceTrackId: values.ambienceTrackId,
+				visualStyle: values.visualStyle,
+				audioMode: values.audioMode,
+				keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
+				subtitleEnabled: values.subtitleEnabled,
+				ambienceTrackId: values.ambienceTrackId,
 		});
 		if (!result) return;
 
@@ -414,10 +423,11 @@ export function useVideoWizardController(videoId: string) {
 			targetDurationSeconds: values.targetDurationSeconds,
 			scenes: result,
 			tone: values.tone,
-			visualStyle: values.visualStyle,
-			audioMode: values.audioMode,
-			subtitleEnabled: values.subtitleEnabled,
-			ambienceTrackId: values.ambienceTrackId,
+				visualStyle: values.visualStyle,
+				audioMode: values.audioMode,
+				keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
+				subtitleEnabled: values.subtitleEnabled,
+				ambienceTrackId: values.ambienceTrackId,
 		});
 
 		setPendingScenes(result);
@@ -647,6 +657,13 @@ export function useVideoWizardController(videoId: string) {
 		? (pendingScenes ?? video.scenes.map(toDecomposedScene))
 		: [];
 	const hasNarration = video ? video.audioMode !== "none" : true;
+	const invalidPendingNarrationCount = editableScenes.filter((scene) =>
+		getNarrationDurationValidation({
+			narration: scene.narration,
+			duration: scene.duration,
+			language: video?.language ?? "fr",
+		}).isTooLong,
+	).length;
 	const effectiveDirtyFromStep =
 		localDraftFromStep ?? video?.dirtyFromStep ?? null;
 	const hasDraftChanges = Boolean(localDraftFromStep || video?.hasDraftChanges);
@@ -664,8 +681,11 @@ export function useVideoWizardController(videoId: string) {
 
 	const isPendingScenesStepReady = hasNarration
 		? editableScenes.length > 0 &&
+			invalidPendingNarrationCount === 0 &&
 			editableScenes.every((scene) => !!scene.audioUrl && !scene.audioStale)
-		: editableScenes.length > 0 && missingPendingNarrationCount === 0;
+		: editableScenes.length > 0 &&
+			missingPendingNarrationCount === 0 &&
+			invalidPendingNarrationCount === 0;
 	const unlockedStep = video
 		? getUnlockedStep(video, hasNarration, isPendingScenesStepReady)
 		: 1;
@@ -957,6 +977,7 @@ export function useVideoWizardController(videoId: string) {
 		isAudioGenerationBusy,
 		isCancellingGeneration,
 		missingPendingNarrationCount,
+		invalidPendingNarrationCount,
 		effectiveMissingPendingAudioCount,
 		isPendingScenesStepReady,
 		allScenesErrored,
@@ -1003,8 +1024,6 @@ export function useVideoWizardController(videoId: string) {
 		handleRegenerationStart,
 		handleRegenerationEnd,
 		updatePendingScene,
-		handleAddScene,
-		handleRemoveScene,
 		openPreview,
 		saveSceneDraft,
 		handleImagePromptChange,

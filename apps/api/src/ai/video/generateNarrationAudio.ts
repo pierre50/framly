@@ -1,5 +1,10 @@
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { fal } from "@fal-ai/client";
 import type { VideoLanguage, VideoTone } from "@framly/shared";
+import { execa } from "execa";
+import ffmpegStatic from "ffmpeg-static";
 import OpenAI from "openai";
 import type { SpeechCreateParams } from "openai/resources/audio/speech";
 
@@ -10,6 +15,15 @@ const KOKORO_BASE_URL = "http://localhost:8880/v1";
 const KOKORO_MODEL = "kokoro";
 const PIPER_BASE_URL = "http://localhost:8881/v1";
 const PIPER_MODEL = "piper";
+const PIPER_POST_PROCESS_FILTER =
+	[
+		"highpass=f=80",
+		"equalizer=f=180:width_type=h:width=140:g=1.8",
+		"equalizer=f=3200:width_type=h:width=1800:g=-2.2",
+		"equalizer=f=10000:width_type=h:width=4500:g=1.2",
+		"alimiter=limit=0.95",
+	]
+		.join(",");
 
 interface FalAudioFile {
 	url?: string;
@@ -225,7 +239,7 @@ async function generateKokoroNarrationAudio(
 
 async function generatePiperNarrationAudio(
 	narration: string,
-	tone?: VideoTone,
+	_tone?: VideoTone,
 	language: VideoLanguage = "fr",
 ): Promise<Buffer> {
 	const piper = new OpenAI({
@@ -241,11 +255,14 @@ async function generatePiperNarrationAudio(
 			model: PIPER_MODEL,
 			voice,
 			input: formatted,
-			response_format: "mp3",
-			speed: tone ? TONE_SPEED[tone] : 1,
+			response_format: "wav",
+			// Piper sounds noticeably artificial once we push tone-based speed changes.
+			// Keep a neutral playback rate here and let tone be carried by the script itself.
+			speed: 1,
 		});
 
-		return Buffer.from(await response.arrayBuffer());
+		const wavBuffer = Buffer.from(await response.arrayBuffer());
+		return postProcessPiperNarrationAudio(wavBuffer);
 	} catch (error) {
 		throw new Error(
 			`Piper local indisponible sur ${PIPER_BASE_URL}. Vérifiez que le serveur tourne. Cause: ${
@@ -255,11 +272,46 @@ async function generatePiperNarrationAudio(
 	}
 }
 
+async function postProcessPiperNarrationAudio(wavBuffer: Buffer): Promise<Buffer> {
+	const ffmpegPath = ffmpegStatic || "ffmpeg";
+	const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "framly-piper-"));
+	const inputPath = path.join(tempDir, "input.wav");
+	const outputPath = path.join(tempDir, "output.mp3");
+
+	try {
+		await fs.writeFile(inputPath, wavBuffer);
+
+		await execa(ffmpegPath, [
+			"-y",
+			"-i",
+			inputPath,
+			"-af",
+			PIPER_POST_PROCESS_FILTER,
+			"-ar",
+			"48000",
+			"-c:a",
+			"libmp3lame",
+			"-q:a",
+			"2",
+			outputPath,
+		]);
+
+		return await fs.readFile(outputPath);
+	} catch (error) {
+		throw new Error(
+			`Post-traitement Piper impossible. Vérifiez ffmpeg. Cause: ${
+				error instanceof Error ? error.message : String(error)
+			}`,
+		);
+	} finally {
+		await fs.rm(tempDir, { recursive: true, force: true });
+	}
+}
+
 function mapPiperVoice(language: VideoLanguage): string {
 	switch (language) {
 		case "fr":
 			return "fr_FR-tom-medium";
-		case "en":
 		default:
 			return "en_US-ryan-medium";
 	}
@@ -288,7 +340,6 @@ function mapFalEmotion(
 			return "happy";
 		case "dramatic":
 			return "fearful";
-		case "serious":
 		default:
 			return "neutral";
 	}
@@ -309,7 +360,6 @@ function mapKokoroVoice(language: VideoLanguage, _tone?: VideoTone): string {
 	switch (language) {
 		case "fr":
 			return "ff_siwis";
-		case "en":
 		default:
 			return "am_onyx";
 	}

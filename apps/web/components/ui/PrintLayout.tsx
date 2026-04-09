@@ -1,8 +1,8 @@
 "use client";
 
+import { FREE_PLAN } from "@framly/shared";
 import { Download } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { useUser } from "@/context/UserContext";
 import { usePrint } from "@/hooks/usePrint";
 import { cn } from "@/lib/utils";
 import { Brand } from "./Brand";
@@ -25,7 +25,6 @@ export const PrintLayout = ({
 	className,
 }: PrintLayoutProps) => {
 	const { copy, language } = useLanguage();
-	const { plan } = useUser();
 	const resolvedFileName = fileName ?? copy.app.ui.printLayout.defaultFileName;
 	const { printRef, handlePrint, debugHTML } = usePrint(resolvedFileName);
 
@@ -56,7 +55,7 @@ export const PrintLayout = ({
 				</div>
 			</div>
 
-			{showDownloadButton && plan.limits.canExportPdf && (
+			{showDownloadButton && FREE_PLAN.limits.canExportPdf && (
 				<div className="p-6 pt-0">
 					<Button
 						className="no-print"

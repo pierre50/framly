@@ -1,8 +1,7 @@
 "use client";
 
-import type { DecomposedScene } from "@framly/shared";
+import type { DecomposedScene, VideoLanguage } from "@framly/shared";
 import { getVideoUiCopy } from "@framly/shared";
-import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { SceneEditor } from "@/components/videos/SceneEditor";
@@ -13,6 +12,7 @@ import { VideoStepFooter } from "./VideoStepFooter";
 interface ScenesStepProps {
 	scenes: DecomposedScene[];
 	hasNarration: boolean;
+	narrationLanguage: VideoLanguage;
 	generatingIds: Set<string>;
 	isEditable: boolean;
 	isReviewMode: boolean;
@@ -20,6 +20,7 @@ interface ScenesStepProps {
 	isGenerationBusy: boolean;
 	isCancellingGeneration?: boolean;
 	missingNarrationCount: number;
+	invalidNarrationCount: number;
 	missingAudioCount: number;
 	isStepReady: boolean;
 	onBack: () => void;
@@ -29,13 +30,12 @@ interface ScenesStepProps {
 	onResumeCurrentStep: () => void;
 	onChangeScene: (index: number, scene: DecomposedScene) => void;
 	onGenerateAudio: (index: number) => void;
-	onAddScene: () => void;
-	onRemoveScene: (index: number) => void;
 }
 
 export function ScenesStep({
 	scenes,
 	hasNarration,
+	narrationLanguage,
 	generatingIds,
 	isEditable,
 	isReviewMode,
@@ -43,6 +43,7 @@ export function ScenesStep({
 	isGenerationBusy,
 	isCancellingGeneration = false,
 	missingNarrationCount,
+	invalidNarrationCount,
 	missingAudioCount,
 	isStepReady,
 	onBack,
@@ -52,34 +53,13 @@ export function ScenesStep({
 	onResumeCurrentStep,
 	onChangeScene,
 	onGenerateAudio,
-	onAddScene,
-	onRemoveScene,
 }: ScenesStepProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
 	const isSceneInteractionLocked = isGenerationBusy;
-	const canRemoveScene =
-		isEditable && scenes.length > 2 && !isSceneInteractionLocked;
 
 	return (
 		<>
-			<div className="flex items-center justify-between gap-3">
-				<Typography variant="sm" color="muted">
-					{copy.voicesStep.minimumScenesNotice}
-				</Typography>
-				{isEditable ? (
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={Plus}
-						onClick={onAddScene}
-						disabled={isSceneInteractionLocked}
-					>
-						{copy.voicesStep.addScene}
-					</Button>
-				) : null}
-			</div>
-
 			<div className="flex flex-col gap-3">
 				{scenes.map((scene, index) => (
 					<div key={scene.id} className="flex flex-col gap-2">
@@ -103,27 +83,21 @@ export function ScenesStep({
 							helperText={
 								hasNarration ? undefined : copy.sceneEditor.noVoiceHelper
 							}
+							narrationLanguage={narrationLanguage}
 							onChange={(updated) => onChangeScene(index, updated)}
 							onGenerateAudio={() => onGenerateAudio(index)}
 						/>
-						{isEditable ? (
-							<div className="flex justify-end">
-								<Button
-									variant="ghost"
-									size="sm"
-									leftIcon={Trash2}
-									onClick={() => onRemoveScene(index)}
-									disabled={!canRemoveScene}
-								>
-									{copy.voicesStep.removeScene}
-								</Button>
-							</div>
-						) : null}
 					</div>
 				))}
 			</div>
 
-			{!hasNarration ? (
+			{invalidNarrationCount > 0 ? (
+				<VideoPhaseNotice tone="danger">
+					<Typography variant="sm" color="muted">
+						{copy.voicesStep.narrationTooLongNotice(invalidNarrationCount)}
+					</Typography>
+				</VideoPhaseNotice>
+			) : !hasNarration ? (
 				<VideoPhaseNotice tone="success">
 					<Typography variant="sm" color="muted">
 						{missingNarrationCount > 0
@@ -138,7 +112,9 @@ export function ScenesStep({
 							<Button
 								variant="outline"
 								onClick={onGenerateAllAudio}
-								disabled={isSceneInteractionLocked}
+								disabled={
+									isSceneInteractionLocked || invalidNarrationCount > 0
+								}
 								loading={isGeneratingAllAudio}
 							>
 								{copy.voicesStep.generateMissing(missingAudioCount)}

@@ -1,5 +1,6 @@
 import type {
 	SceneStatus,
+	TargetDurationOption,
 	VideoAudioMode,
 	VideoCategory,
 	VideoCharacter,
@@ -114,6 +115,15 @@ export type VideoUiCopy = {
 		generateVoice: string;
 		cancel: string;
 		generatedVoiceHint: string;
+		narrationLimitHint: (maxCharacters: number, duration: 5 | 7 | 10) => string;
+		narrationCharactersRemaining: (
+			remainingCharacters: number,
+			maxCharacters: number,
+		) => string;
+		narrationTooLong: (
+			characterCount: number,
+			maxCharacters: number,
+		) => string;
 	};
 	videoSetup: {
 		categoryLabel: string;
@@ -141,8 +151,14 @@ export type VideoUiCopy = {
 		noSearchResultPrefix: string;
 		imageStyleLabel: string;
 		imageStyleHelp: string;
-		audioModeLabel: string;
-		characterLabel: string;
+			audioModeLabel: string;
+			keepSourceAudioLabel: string;
+			keepSourceAudioHelp: string;
+			keepSourceAudioEnabled: string;
+			keepSourceAudioEnabledDescription: string;
+			keepSourceAudioDisabled: string;
+			keepSourceAudioDisabledDescription: string;
+			characterLabel: string;
 		narrationSectionBadge: string;
 		narrationSectionDescription: string;
 		voiceLanguageLabel: string;
@@ -150,12 +166,20 @@ export type VideoUiCopy = {
 		subtitlesSaved: string;
 		subtitlesEnabled: string;
 		subtitlesEnabledDescription: string;
-		subtitlesDisabled: string;
-		subtitlesDisabledDescription: string;
-		targetDurationLabel: string;
-		targetDurationHelp: string;
-		creditLabel: string;
-		promptPlaceholders: Record<
+			subtitlesDisabled: string;
+			subtitlesDisabledDescription: string;
+			targetDurationLabel: string;
+			targetDurationHelp: string;
+			recommendedDurationBadge: string;
+			recommendedDurationLabel: (duration: TargetDurationOption) => string;
+			recommendedDurationReasonQuick: string;
+			recommendedDurationReasonBalanced: string;
+			recommendedDurationReasonDense: string;
+			recommendedDurationReasonVisual: string;
+			recommendedDurationReasonAtmospheric: string;
+			applyRecommendedDuration: string;
+			creditLabel: string;
+			promptPlaceholders: Record<
 			Exclude<VideoVisualStyle, "readable" | "cinematic" | "dream" | "surreal">,
 			string
 		>;
@@ -195,6 +219,7 @@ export type VideoUiCopy = {
 	voicesStep: {
 		noNarrationNotice: string;
 		noNarrationPendingNotice: (count: number) => string;
+		narrationTooLongNotice: (count: number) => string;
 		generateMissing: (count: number) => string;
 		waitingNotice: string;
 		readyNotice: string;
@@ -366,6 +391,12 @@ const fr: VideoUiCopy = {
 		cancel: "Annuler",
 		generatedVoiceHint:
 			"Clique sur le bouton audio à gauche pour écouter la voix générée.",
+		narrationLimitHint: (maxCharacters, duration) =>
+			`${maxCharacters} caractères max estimés pour ${duration}s.`,
+		narrationCharactersRemaining: (remainingCharacters, maxCharacters) =>
+			`${remainingCharacters} caractères restants sur ${maxCharacters}.`,
+		narrationTooLong: (characterCount, maxCharacters) =>
+			`Texte trop long: ${characterCount} caractères pour ${maxCharacters} max.`,
 	},
 	videoSetup: {
 		categoryLabel: "Catégorie",
@@ -398,9 +429,18 @@ const fr: VideoUiCopy = {
 			"Aucune recommandation claire pour l'instant. Ouvre la bibliothèque pour parcourir toutes les ambiances.",
 		noSearchResultPrefix: "Aucune ambiance ne correspond à",
 		imageStyleLabel: "Style d'image",
-		imageStyleHelp: "Change uniquement le rendu visuel global de l'image.",
-		audioModeLabel: "Mode audio",
-		characterLabel: "Personnage central",
+			imageStyleHelp: "Change uniquement le rendu visuel global de l'image.",
+			audioModeLabel: "Mode audio",
+			keepSourceAudioLabel: "Son du clip",
+			keepSourceAudioHelp:
+				"Sans narration. Garde le son du clip s'il existe.",
+			keepSourceAudioEnabled: "Conserver si disponible",
+			keepSourceAudioEnabledDescription:
+				"Garde le son natif des clips quand il existe. Sinon, l'ambiance reste utilisée comme fallback.",
+			keepSourceAudioDisabled: "Toujours couper",
+			keepSourceAudioDisabledDescription:
+				"Ignore le son natif des clips et garde un rendu piloté seulement par l'ambiance.",
+			characterLabel: "Personnage central",
 		narrationSectionBadge: "Lié à la narration",
 		narrationSectionDescription:
 			"Ces champs apparaissent uniquement quand la narration est active.",
@@ -410,11 +450,24 @@ const fr: VideoUiCopy = {
 		subtitlesEnabled: "Activés",
 		subtitlesEnabledDescription:
 			"Prépare des sous-titres synchronisés dans le pipeline.",
-		subtitlesDisabled: "Désactivés",
-		subtitlesDisabledDescription: "Génère la vidéo sans couche de sous-titres.",
-		targetDurationLabel: "Durée cible",
-		targetDurationHelp: "· pense TikTok/Reels : 15 à 60 secondes",
-		creditLabel: "5 crédits",
+			subtitlesDisabled: "Désactivés",
+			subtitlesDisabledDescription: "Génère la vidéo sans couche de sous-titres.",
+			targetDurationLabel: "Durée cible",
+			targetDurationHelp: "· pense TikTok/Reels : 15 à 60 secondes",
+			recommendedDurationBadge: "Recommandé",
+			recommendedDurationLabel: (duration) => `Durée conseillée : ${duration}s`,
+			recommendedDurationReasonQuick:
+				"Concept direct et très hooké: un format court garde plus d'impact.",
+			recommendedDurationReasonBalanced:
+				"Bon format par défaut pour laisser respirer l'idée sans ralentir le rythme.",
+			recommendedDurationReasonDense:
+				"Le concept semble plus dense ou plus narratif: un format plus long aidera à mieux l'exploiter.",
+			recommendedDurationReasonVisual:
+				"Ce type fonctionne mieux avec une progression visuelle lisible et plusieurs beats de transformation.",
+			recommendedDurationReasonAtmospheric:
+				"Ce type gagne souvent à avoir un peu plus d'espace pour installer l'ambiance et la montée.",
+			applyRecommendedDuration: "Appliquer",
+			creditLabel: "5 crédits",
 		promptPlaceholders: {
 			none: "Ex : Explique pourquoi la chute de Rome a changé le monde en 60 secondes...",
 			historical:
@@ -641,6 +694,8 @@ const fr: VideoUiCopy = {
 			"Ce projet est en mode sans narration. Vérifie les scènes, puis passe directement aux images.",
 		noNarrationPendingNotice: (count) =>
 			`${count} scene${count > 1 ? "s" : ""} doi${count > 1 ? "vent" : "t"} encore etre validee${count > 1 ? "s" : ""} avant de passer aux images.`,
+		narrationTooLongNotice: (count) =>
+			`${count} scène${count > 1 ? "s dépassent" : " dépasse"} la limite estimée pour leur durée.`,
 		generateMissing: (count) => `Générer les ${count} voix manquantes`,
 		waitingNotice:
 			"La suite reste manuelle : on attend que toutes les voix soient prêtes avant de lancer les images.",
@@ -822,6 +877,12 @@ const en: VideoUiCopy = {
 		cancel: "Cancel",
 		generatedVoiceHint:
 			"Click the audio button on the left to listen to the generated voice.",
+		narrationLimitHint: (maxCharacters, duration) =>
+			`Estimated max ${maxCharacters} characters for ${duration}s.`,
+		narrationCharactersRemaining: (remainingCharacters, maxCharacters) =>
+			`${remainingCharacters} characters left out of ${maxCharacters}.`,
+		narrationTooLong: (characterCount, maxCharacters) =>
+			`Text too long: ${characterCount} characters for ${maxCharacters} max.`,
 	},
 	videoSetup: {
 		...fr.videoSetup,
@@ -854,9 +915,18 @@ const en: VideoUiCopy = {
 			"No clear recommendation yet. Open the library to browse all tracks.",
 		noSearchResultPrefix: "No track matches",
 		imageStyleLabel: "Image style",
-		imageStyleHelp: "Only changes the overall visual rendering of the image.",
-		audioModeLabel: "Audio mode",
-		characterLabel: "Main character",
+			imageStyleHelp: "Only changes the overall visual rendering of the image.",
+			audioModeLabel: "Audio mode",
+			keepSourceAudioLabel: "Clip sound",
+			keepSourceAudioHelp:
+				"Only without narration. Keep the clip sound when available.",
+			keepSourceAudioEnabled: "Keep when available",
+			keepSourceAudioEnabledDescription:
+				"Preserve the clip's native sound when it exists. Otherwise the background track stays the fallback.",
+			keepSourceAudioDisabled: "Always mute",
+			keepSourceAudioDisabledDescription:
+				"Ignore native clip sound and keep a render driven only by the background track.",
+			characterLabel: "Main character",
 		narrationSectionBadge: "Linked to narration",
 		narrationSectionDescription:
 			"These fields only appear when narration is enabled.",
@@ -866,12 +936,25 @@ const en: VideoUiCopy = {
 		subtitlesEnabled: "Enabled",
 		subtitlesEnabledDescription:
 			"Prepare synchronized subtitles inside the pipeline.",
-		subtitlesDisabled: "Disabled",
-		subtitlesDisabledDescription:
-			"Generate the video without a subtitle layer.",
-		targetDurationLabel: "Target duration",
-		targetDurationHelp: "· think TikTok/Reels: 15 to 60 seconds",
-		languageOptions: { fr: "French", en: "English" },
+			subtitlesDisabled: "Disabled",
+			subtitlesDisabledDescription:
+				"Generate the video without a subtitle layer.",
+			targetDurationLabel: "Target duration",
+			targetDurationHelp: "· think TikTok/Reels: 15 to 60 seconds",
+			recommendedDurationBadge: "Recommended",
+			recommendedDurationLabel: (duration) => `Recommended duration: ${duration}s`,
+			recommendedDurationReasonQuick:
+				"Direct, hook-first concept: a shorter format usually lands harder.",
+			recommendedDurationReasonBalanced:
+				"Good default format to let the idea breathe without slowing the pace.",
+			recommendedDurationReasonDense:
+				"The concept feels denser or more narrative-driven: a longer format should exploit it better.",
+			recommendedDurationReasonVisual:
+				"This type works better with a visible progression and several transformation beats.",
+			recommendedDurationReasonAtmospheric:
+				"This type often benefits from a bit more room to install atmosphere and escalation.",
+			applyRecommendedDuration: "Apply",
+			languageOptions: { fr: "French", en: "English" },
 		promptPlaceholders: {
 			none: "Ex: Explain why the fall of Rome changed the world in 60 seconds...",
 			historical: "Ex: Explain the reasons behind the fall of the Roman Empire",
@@ -1095,6 +1178,8 @@ const en: VideoUiCopy = {
 			"This project is in no-narration mode. Review the scenes, then go straight to images.",
 		noNarrationPendingNotice: (count) =>
 			`${count} scene${count > 1 ? "s still need" : " still needs"} validation before moving on to images.`,
+		narrationTooLongNotice: (count) =>
+			`${count} scene${count > 1 ? "s exceed" : " exceeds"} the estimated limit for its duration.`,
 		generateMissing: (count) => `Generate ${count} missing voices`,
 		waitingNotice:
 			"The rest stays manual: we wait until every voice is ready before starting images.",

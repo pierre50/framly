@@ -1,5 +1,6 @@
 import type { AppLanguage } from "../i18n/web.js";
 import { getWebCopy } from "../i18n/web.js";
+import type { VideoLanguage } from "../types/video.js";
 
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 export const ALLOWED_MIME_TYPES = [
@@ -45,7 +46,7 @@ export interface SignUpInput {
 	lastName: string;
 }
 
-export interface InitialSignupValues {}
+export type InitialSignupValues = Partial<Pick<SignUpInput, "email" | "firstName" | "lastName">>;
 
 export interface SignInInput {
 	email: string;
@@ -97,4 +98,63 @@ export function isQuotaExhausted(
 	analysesRemaining: number,
 ): boolean {
 	return planLimits.maxAnalyses !== -1 && analysesRemaining <= 0;
+}
+
+const NARRATION_CHARACTERS_PER_SECOND: Record<VideoLanguage, number> = {
+	fr: 13,
+	en: 15,
+};
+
+export interface NarrationDurationValidationInput {
+	narration: string;
+	duration: 5 | 7 | 10;
+	language?: VideoLanguage;
+}
+
+export interface NarrationDurationValidationResult {
+	normalizedNarration: string;
+	characterCount: number;
+	maxCharacterCount: number;
+	remainingCharacters: number;
+	overflowCharacters: number;
+	isTooLong: boolean;
+}
+
+export function normalizeNarrationForTiming(narration: string): string {
+	return narration.replace(/\s+/g, " ").trim();
+}
+
+export function countNarrationTimingCharacters(narration: string): number {
+	return normalizeNarrationForTiming(narration).length;
+}
+
+export function getNarrationCharacterLimit(
+	duration: 5 | 7 | 10,
+	language: VideoLanguage = "fr",
+): number {
+	return Math.max(
+		1,
+		Math.floor(duration * NARRATION_CHARACTERS_PER_SECOND[language]),
+	);
+}
+
+export function getNarrationDurationValidation(
+	input: NarrationDurationValidationInput,
+): NarrationDurationValidationResult {
+	const normalizedNarration = normalizeNarrationForTiming(input.narration);
+	const characterCount = normalizedNarration.length;
+	const maxCharacterCount = getNarrationCharacterLimit(
+		input.duration,
+		input.language ?? "fr",
+	);
+	const remainingCharacters = maxCharacterCount - characterCount;
+
+	return {
+		normalizedNarration,
+		characterCount,
+		maxCharacterCount,
+		remainingCharacters,
+		overflowCharacters: Math.max(-remainingCharacters, 0),
+		isTooLong: remainingCharacters < 0,
+	};
 }

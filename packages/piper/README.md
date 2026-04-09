@@ -26,6 +26,16 @@ pnpm --filter @framly/piper stop
 
 Le serveur tourne sur `http://localhost:8881`.
 
+Le backend API Framly demande maintenant le `wav` brut a Piper, puis applique un
+post-traitement leger cote Node.js avant stockage:
+- coupe-bas doux
+- EQ correctif leger
+- resampling `48 kHz`
+- limiteur doux
+- encodage MP3 propre
+
+L'objectif est de reduire l'effet "telephone" sans denaturer la voix.
+
 ## Variables .env dans apps/api
 
 ```

@@ -13,9 +13,6 @@ export type VideoStep = 0 | 1 | 2 | 3 | 4 | 5;
 export type WizardViewMode = "active" | "review" | "draft";
 
 const TARGET_DURATION_PRESETS: TargetDurationOption[] = [15, 30, 45, 60];
-const SCENE_DURATION_OPTIONS = [5, 7, 10] as const;
-
-type SceneDurationOption = (typeof SCENE_DURATION_OPTIONS)[number];
 
 function getFinalStepMeta(
 	status: VideoStatus,
@@ -32,17 +29,13 @@ function getFinalStepMeta(
 				? copy.page.stepMeta.videoReady
 				: status === "error"
 					? copy.page.stepMeta.assemblyFailed
-					: status === "videos_ready"
-						? copy.page.stepMeta.assemblyReady
-						: copy.page.stepMeta.assemblyInProgress,
+					: copy.page.stepMeta.assemblyInProgress,
 		subtitle:
 			status === "done"
 				? copy.page.stepMeta.finalVideoAvailable
 				: status === "error"
 					? copy.page.stepMeta.assemblyFailedSubtitle
-					: status === "videos_ready"
-						? copy.page.stepMeta.assemblyReadySubtitle
-						: copy.page.stepMeta.assemblingScenes,
+					: copy.page.stepMeta.assemblingScenes,
 	};
 }
 
@@ -66,72 +59,6 @@ export function inferTargetDurationSeconds(video: Video): TargetDurationOption {
 			? current
 			: closest,
 	);
-}
-
-export function resolveEditableSceneDurations(
-	targetDurationSeconds: TargetDurationOption,
-	sceneCount: number,
-): SceneDurationOption[] {
-	let bestDurations: SceneDurationOption[] = Array.from(
-		{ length: sceneCount },
-		() => 5,
-	);
-	let bestScore = Number.POSITIVE_INFINITY;
-
-	function scoreDurations(durations: SceneDurationOption[]) {
-		const total = durations.reduce((sum, duration) => sum + duration, 0);
-		const firstDuration = durations[0] ?? 5;
-		const lastDuration = durations[durations.length - 1] ?? 5;
-		const distancePenalty = Math.abs(total - targetDurationSeconds) * 100;
-		const edgePenalty =
-			Math.abs(firstDuration - 5) * 4 + Math.abs(lastDuration - 5) * 4;
-		const movementPenalty = durations.reduce((penalty, duration, index) => {
-			if (index === 0) return penalty;
-			const previous = durations[index - 1] ?? duration;
-			return penalty + Math.abs(duration - previous);
-		}, 0);
-
-		return distancePenalty + edgePenalty + movementPenalty;
-	}
-
-	function build(
-		index: number,
-		current: SceneDurationOption[],
-		currentTotal: number,
-	) {
-		if (index === sceneCount) {
-			const currentScore = scoreDurations(current);
-			if (currentScore < bestScore) {
-				bestScore = currentScore;
-				bestDurations = [...current];
-			}
-			return;
-		}
-
-		const remaining = sceneCount - index - 1;
-		for (const duration of SCENE_DURATION_OPTIONS) {
-			const nextTotal = currentTotal + duration;
-			const minPossible = nextTotal + remaining * 5;
-			const maxPossible = nextTotal + remaining * 10;
-			const minDistance = Math.min(
-				Math.abs(targetDurationSeconds - minPossible),
-				Math.abs(targetDurationSeconds - maxPossible),
-				minPossible <= targetDurationSeconds &&
-					targetDurationSeconds <= maxPossible
-					? 0
-					: Number.POSITIVE_INFINITY,
-			);
-
-			if (minDistance * 100 > bestScore) continue;
-
-			current.push(duration);
-			build(index + 1, current, nextTotal);
-			current.pop();
-		}
-	}
-
-	build(0, [], 0);
-	return bestDurations;
 }
 
 export function toDecomposedScene(

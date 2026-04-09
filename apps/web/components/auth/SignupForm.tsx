@@ -17,7 +17,7 @@ import { IdentityFields } from "./IdentifyFields";
 import { PasswordRequirements } from "./PasswordRequirement";
 
 export function SignUpForm({
-	_initialValues,
+	initialValues,
 }: {
 	initialValues?: InitialSignupValues;
 }) {
@@ -25,11 +25,11 @@ export function SignUpForm({
 	const { login } = useUser();
 	const [loading, setLoading] = useState(false);
 	const [formData, setFormData] = useState({
-		email: "",
+		email: initialValues?.email ?? "",
 		password: "",
 		confirmPassword: "",
-		firstName: "",
-		lastName: "",
+		firstName: initialValues?.firstName ?? "",
+		lastName: initialValues?.lastName ?? "",
 	});
 
 	const passwordValidation = validatePasswordFrontend(formData.password);

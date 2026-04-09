@@ -1,6 +1,7 @@
 "use client";
 
 import { getVideoUiCopy } from "@framly/shared";
+import { Check } from "lucide-react";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
@@ -48,7 +49,7 @@ export function Stepper({ steps, activeIndex }: StepperProps) {
 									)}
 									aria-current={isActive ? "step" : undefined}
 								>
-									{isDone ? "✓" : i + 1}
+									{isDone ? <Check className="h-4 w-4" /> : i + 1}
 								</span>
 								{i < steps.length - 1 ? (
 									<span

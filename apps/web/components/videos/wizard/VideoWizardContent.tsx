@@ -59,11 +59,13 @@ export function VideoWizardContent() {
 						language: wizard.video.language || "fr",
 						character: wizard.video.character || "none",
 						visualStyle: normalizeVideoVisualStyle(wizard.video.visualStyle),
-						tone:
-							wizard.video.tone ||
-							getDefaultToneForVisualStyle(wizard.video.visualStyle),
-						audioMode: wizard.video.audioMode || "narration",
-						subtitleEnabled: wizard.video.subtitleEnabled ?? true,
+							tone:
+								wizard.video.tone ||
+								getDefaultToneForVisualStyle(wizard.video.visualStyle),
+							audioMode: wizard.video.audioMode || "narration",
+							keepSourceAudioWhenAvailable:
+								wizard.video.keepSourceAudioWhenAvailable ?? false,
+							subtitleEnabled: wizard.video.subtitleEnabled ?? true,
 						ambienceTrackId: wizard.video.ambienceTrackId ?? null,
 					}}
 					title={wizard.copy.page.editBriefTitle}
@@ -97,6 +99,7 @@ export function VideoWizardContent() {
 				<ScenesStep
 					scenes={wizard.editableScenes}
 					hasNarration={wizard.hasNarration}
+					narrationLanguage={wizard.video.language}
 					generatingIds={wizard.audioGeneratingIds}
 					isEditable={true}
 					isReviewMode={wizard.isReviewMode}
@@ -104,6 +107,7 @@ export function VideoWizardContent() {
 					isGenerationBusy={wizard.isAudioGenerationBusy}
 					isCancellingGeneration={wizard.isCancellingGeneration}
 					missingNarrationCount={wizard.missingPendingNarrationCount}
+					invalidNarrationCount={wizard.invalidPendingNarrationCount}
 					missingAudioCount={wizard.effectiveMissingPendingAudioCount}
 					isStepReady={wizard.isPendingScenesStepReady}
 					onBack={wizard.handleBack}
@@ -126,13 +130,11 @@ export function VideoWizardContent() {
 							}
 						}
 						wizard.setDisplayStep(wizard.currentProjectStep);
-					}}
-					onChangeScene={wizard.updatePendingScene}
-					onGenerateAudio={wizard.handleGenerateAudio}
-					onAddScene={wizard.handleAddScene}
-					onRemoveScene={wizard.handleRemoveScene}
-				/>
-			);
+						}}
+						onChangeScene={wizard.updatePendingScene}
+						onGenerateAudio={wizard.handleGenerateAudio}
+					/>
+				);
 			break;
 		case 2:
 			body = (

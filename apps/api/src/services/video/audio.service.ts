@@ -1,5 +1,3 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 import type {
 	NarrationFitStatus,
 	VideoLanguage,
@@ -70,6 +68,10 @@ export async function generateAndStoreNarrationAudio(
 			context?.language ?? "fr",
 		);
 		const audioDurationSeconds = await measureAudioDuration(audioBuffer);
+		const narrationFitStatus = getNarrationFitStatus(
+			audioDurationSeconds,
+			targetDuration,
+		);
 		const audioUrl = await uploadAudioBuffer(
 			fastify,
 			storagePath,
@@ -82,7 +84,7 @@ export async function generateAndStoreNarrationAudio(
 			audioUrl,
 			narration,
 			narrationFitAttempts: 1,
-			narrationFitStatus: "ok",
+			narrationFitStatus,
 		};
 	}
 

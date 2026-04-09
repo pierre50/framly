@@ -1,6 +1,5 @@
 "use client";
 
-import type { FileData } from "@framly/shared";
 import { Download, Eye, Loader2, Trash2, X } from "lucide-react";
 import {
 	AlertDialog,
@@ -23,6 +22,14 @@ import { SecureMedia } from "@/components/ui/SecureMedia";
 import { cn } from "@/lib/utils";
 import { Card } from "../ui/Card";
 import { Typography } from "../ui/Typography";
+
+export interface FileData {
+	id: string;
+	name: string;
+	url: string;
+	type: string;
+	size?: number | null;
+}
 
 interface FilePreviewProps {
 	fileData: FileData;

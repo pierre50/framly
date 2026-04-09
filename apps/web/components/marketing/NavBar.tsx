@@ -57,8 +57,7 @@ export const Navbar = () => {
 							{navLinks.map((item) => {
 								const isActive =
 									pathname === item.href ||
-									(item.href !== "/" &&
-										!item.href.includes("#") &&
+									(!item.href.includes("#") &&
 										pathname.startsWith(item.href));
 
 								return (
@@ -145,8 +144,7 @@ export const Navbar = () => {
 						{navLinks.map((item) => {
 							const isActive =
 								pathname === item.href ||
-								(item.href !== "/" &&
-									!item.href.includes("#") &&
+								(!item.href.includes("#") &&
 									pathname.startsWith(item.href));
 
 							return (

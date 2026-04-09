@@ -1,7 +1,7 @@
 "use client";
 
-import { getVideoUiCopy } from "@framly/shared";
 import type { SceneStatus, VideoScene } from "@framly/shared";
+import { getVideoUiCopy } from "@framly/shared";
 import { ImageIcon, Loader2, RefreshCw, Video } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,7 +13,10 @@ import { apiClient } from "@/lib/api-client";
 import { SceneCardFrame } from "./SceneCardFrame";
 import { SceneItemHeader } from "./SceneItemHeader";
 import { SceneThumbnailPanel } from "./SceneThumbnailPanel";
-import { getAssetSceneStatus, getVideoToneFromSceneStatus } from "./videoStyles";
+import {
+	getAssetSceneStatus,
+	getVideoToneFromSceneStatus,
+} from "./videoStyles";
 
 interface SceneGenerationCardProps {
 	scene: VideoScene;
@@ -112,13 +115,19 @@ export function SceneGenerationCard({
 
 		try {
 			if (phase === "image") {
-				await apiClient.post(`/projects/${videoId}/scenes/${index}/regenerate-image`, {
-					imagePrompt: promptValue,
-				});
+				await apiClient.post(
+					`/projects/${videoId}/scenes/${index}/regenerate-image`,
+					{
+						imagePrompt: promptValue,
+					},
+				);
 			} else {
-				await apiClient.post(`/projects/${videoId}/scenes/${index}/regenerate-video`, {
-					videoPrompt: promptValue,
-				});
+				await apiClient.post(
+					`/projects/${videoId}/scenes/${index}/regenerate-video`,
+					{
+						videoPrompt: promptValue,
+					},
+				);
 			}
 		} catch {
 			toast.error(
@@ -161,7 +170,6 @@ export function SceneGenerationCard({
 						<video
 							src={scene.videoUrl}
 							className="h-full w-full object-cover"
-							autoPlay
 							muted
 							loop
 							playsInline
@@ -219,7 +227,10 @@ export function SceneGenerationCard({
 		>
 			<div className="flex flex-col gap-3">
 				<div className="flex flex-col gap-1">
-					<Typography variant="xs" className="uppercase tracking-[0.12em] text-muted-foreground">
+					<Typography
+						variant="xs"
+						className="uppercase tracking-[0.12em] text-muted-foreground"
+					>
 						{phase === "image"
 							? copy.sceneGenerationCard.imagePromptLabel
 							: copy.sceneGenerationCard.videoPromptLabel}
@@ -239,10 +250,17 @@ export function SceneGenerationCard({
 
 				{scene.narration ? (
 					<div className="flex flex-col gap-1">
-						<Typography variant="xs" className="uppercase tracking-[0.12em] text-muted-foreground">
+						<Typography
+							variant="xs"
+							className="uppercase tracking-[0.12em] text-muted-foreground"
+						>
 							{copy.sceneGenerationCard.narrationLabel}
 						</Typography>
-						<Typography variant="sm" color="muted" className="line-clamp-4 leading-relaxed">
+						<Typography
+							variant="sm"
+							color="muted"
+							className="line-clamp-4 leading-relaxed"
+						>
 							{scene.narration}
 						</Typography>
 					</div>

@@ -11,7 +11,10 @@ import type {
 	UpdateVideoMetaBody,
 	UpdateVideoLastVisitedStepBody,
 } from "@framly/shared";
-import { API_ERROR_CODES, getApiErrorMessage } from "@framly/shared";
+import {
+	API_ERROR_CODES,
+	getApiErrorMessage,
+} from "@framly/shared";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { guardAuthenticated } from "@/routes/guards/video.guards";
@@ -176,6 +179,7 @@ const decomposeBodySchema = z.object({
 	tone: toneSchema,
 	visualStyle: visualStyleSchema.optional(),
 	audioMode: audioModeSchema.optional(),
+	keepSourceAudioWhenAvailable: z.boolean().optional(),
 	subtitleEnabled: z.boolean().optional(),
 	ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
 });
@@ -187,12 +191,13 @@ const createVideoBodySchema = z
 		language: languageSchema,
 		character: characterSchema,
 		scenes: z.array(sceneSchema).min(1, "Les scenes sont requises").max(7),
-		tone: toneSchema,
-		visualStyle: visualStyleSchema.optional(),
-		audioMode: audioModeSchema.optional(),
-		targetDurationSeconds: targetDurationSchema.optional(),
-		subtitleEnabled: z.boolean().optional(),
-		ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
+			tone: toneSchema,
+			visualStyle: visualStyleSchema.optional(),
+			audioMode: audioModeSchema.optional(),
+			keepSourceAudioWhenAvailable: z.boolean().optional(),
+			targetDurationSeconds: targetDurationSchema.optional(),
+			subtitleEnabled: z.boolean().optional(),
+			ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
 	})
 	.superRefine(requireNarrationWhenEnabled);
 
@@ -420,11 +425,20 @@ export async function videoRoutes(fastify: FastifyInstance) {
 	}>("/:id/preview-audio", async (request, reply) => {
 		const params = parseOrReply(reply, videoIdParamSchema, request.params);
 		if (!params) return;
-		const body = parseOrReply(reply, previewAudioBodySchema, request.body);
-		if (!body) return;
 
 		try {
 			const { userId } = guardAuthenticated(request, reply);
+			const video = await videoService.getById(params.id, userId);
+			if (!video) {
+				return reply.status(404).send({
+					error: translateApiError(reply, API_ERROR_CODES.videoNotFound),
+					code: API_ERROR_CODES.videoNotFound,
+				});
+			}
+
+			const body = parseOrReply(reply, previewAudioBodySchema, request.body);
+			if (!body) return;
+
 			const results = await videoService.previewAudio(
 				userId,
 				body.scenes,
@@ -849,15 +863,14 @@ export async function videoRoutes(fastify: FastifyInstance) {
 				});
 			}
 
-			const bodySchema =
-				video.audioMode === "none"
-					? updateScenesBodySchema
-					: updateScenesBodySchema.superRefine((body, ctx) => {
-							requireNarrationWhenEnabled(
-								{ ...body, audioMode: video.audioMode },
-								ctx,
-							);
-						});
+			const bodySchema = updateScenesBodySchema.superRefine((body, ctx) => {
+				if (video.audioMode !== "none") {
+					requireNarrationWhenEnabled(
+						{ ...body, audioMode: video.audioMode },
+						ctx,
+					);
+				}
+			});
 			const body = parseOrReply(reply, bodySchema, request.body);
 			if (!body) return;
 

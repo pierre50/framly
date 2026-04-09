@@ -141,6 +141,7 @@ export interface Video {
 	tone: VideoTone;
 	visualStyle: VideoVisualStyle;
 	audioMode: VideoAudioMode;
+	keepSourceAudioWhenAvailable: boolean;
 	subtitleEnabled: boolean;
 	ambienceTrackId: string | null;
 	sceneCount: SceneCountOption;
@@ -183,6 +184,7 @@ export interface DecomposeVideoBody {
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;
 	audioMode?: VideoAudioMode;
+	keepSourceAudioWhenAvailable?: boolean;
 	subtitleEnabled?: boolean;
 	ambienceTrackId?: string | null;
 }
@@ -196,6 +198,7 @@ export interface CreateVideoBody {
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;
 	audioMode?: VideoAudioMode;
+	keepSourceAudioWhenAvailable?: boolean;
 	targetDurationSeconds?: TargetDurationOption;
 	subtitleEnabled?: boolean;
 	ambienceTrackId?: string | null;

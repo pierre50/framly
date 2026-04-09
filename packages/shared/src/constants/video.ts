@@ -16,7 +16,6 @@ export const TARGET_DURATION_OPTIONS = [15, 30, 45, 60] as const;
 
 type CharacterOption = {
 	id: VideoCharacter;
-	emoji: string;
 };
 
 type TemplateOption = {
@@ -25,28 +24,25 @@ type TemplateOption = {
 
 type CategoryOption = {
 	id: VideoCategory;
-	emoji: string;
 };
 
 type VisualStyleOption = {
 	id: VideoVisualStyle;
-	emoji: string;
 };
 
 type AudioModeOption = {
 	id: VideoAudioMode;
-	emoji: string;
 };
 
 export const CHARACTER_OPTIONS: readonly CharacterOption[] = [
-	{ id: "none", emoji: "🎬" },
-	{ id: "everyman", emoji: "👤" },
-	{ id: "skeleton", emoji: "💀" },
-	{ id: "napoleon", emoji: "👑" },
-	{ id: "samurai", emoji: "⚔️" },
-	{ id: "scientist", emoji: "🔬" },
-	{ id: "astronaut", emoji: "🚀" },
-	{ id: "knight", emoji: "🛡️" },
+	{ id: "none" },
+	{ id: "everyman" },
+	{ id: "skeleton" },
+	{ id: "napoleon" },
+	{ id: "samurai" },
+	{ id: "scientist" },
+	{ id: "astronaut" },
+	{ id: "knight" },
 ];
 
 export const TEMPLATE_META: readonly TemplateOption[] = [
@@ -119,36 +115,36 @@ export const VIDEO_GENERATION_CANCEL_REQUESTED =
 	"__video_generation_cancel_requested__";
 
 export const VIDEO_CATEGORY_OPTIONS: readonly CategoryOption[] = [
-	{ id: "explain", emoji: "📚" },
-	{ id: "transform", emoji: "🏗️" },
-	{ id: "atmosphere", emoji: "🌫️" },
-	{ id: "concept", emoji: "🧠" },
-	{ id: "feel", emoji: "🫀" },
+	{ id: "explain" },
+	{ id: "transform" },
+	{ id: "atmosphere" },
+	{ id: "concept" },
+	{ id: "feel" },
 ];
 
 export const VISUAL_STYLE_OPTIONS: readonly VisualStyleOption[] = [
-	{ id: "none", emoji: "✨" },
-	{ id: "historical", emoji: "🏛️" },
-	{ id: "science", emoji: "🧪" },
-	{ id: "documentary", emoji: "🎥" },
-	{ id: "construction", emoji: "🏗️" },
-	{ id: "before_after", emoji: "↔️" },
-	{ id: "restoration", emoji: "🛠️" },
-	{ id: "makeover", emoji: "🪄" },
-	{ id: "what_if", emoji: "🧠" },
-	{ id: "mashup", emoji: "⚡" },
-	{ id: "absurd", emoji: "🤯" },
-	{ id: "body", emoji: "🫀" },
-	{ id: "mental", emoji: "🫥" },
-	{ id: "pov", emoji: "👁️" },
-	{ id: "dreamcore", emoji: "🌙" },
-	{ id: "liminal", emoji: "🚪" },
-	{ id: "weirdcore", emoji: "🌀" },
-	{ id: "analog_horror", emoji: "📼" },
-	{ id: "archive_vhs", emoji: "📺" },
-	{ id: "ps2", emoji: "🎮" },
-	{ id: "disposable_film", emoji: "📸" },
-	{ id: "editorial", emoji: "🧷" },
+	{ id: "none" },
+	{ id: "historical" },
+	{ id: "science" },
+	{ id: "documentary" },
+	{ id: "construction" },
+	{ id: "before_after" },
+	{ id: "restoration" },
+	{ id: "makeover" },
+	{ id: "what_if" },
+	{ id: "mashup" },
+	{ id: "absurd" },
+	{ id: "body" },
+	{ id: "mental" },
+	{ id: "pov" },
+	{ id: "dreamcore" },
+	{ id: "liminal" },
+	{ id: "weirdcore" },
+	{ id: "analog_horror" },
+	{ id: "archive_vhs" },
+	{ id: "ps2" },
+	{ id: "disposable_film" },
+	{ id: "editorial" },
 ];
 
 export function getVisualStyleDefaults(
@@ -241,8 +237,8 @@ export function getVisualStyleDefaults(
 }
 
 export const AUDIO_MODE_OPTIONS: readonly AudioModeOption[] = [
-	{ id: "narration", emoji: "🎙️" },
-	{ id: "none", emoji: "🔇" },
+	{ id: "narration" },
+	{ id: "none" },
 ];
 
 export const AMBIENCE_TRACKS = [

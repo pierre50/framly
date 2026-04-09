@@ -1,11 +1,11 @@
 "use client";
 
-import type { ProjectFile } from "@framly/shared";
 import { cn } from "@/lib/utils";
 import { FilePreview } from "./FilePreview";
+import type { FileData } from "./FilePreview";
 
 interface DocumentGridProps {
-	files: ProjectFile[];
+	files: FileData[];
 	columns?: string;
 	onDelete?: (fileId: string) => void;
 }

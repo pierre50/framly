@@ -52,6 +52,8 @@ Le flow principal:
 - la langue configuree dans le setup couvre a la fois la narration et le texte narratif/sous-titres; elle reste donc visible quand les sous-titres sont actives, meme sans narration (`audioMode = none && subtitleEnabled`)
 - piste d'ambiance optionnelle: preset musical choisi avant generation, puis reutilise a l'assemblage final
 - UX ambiance musicale: l'UI montre d'abord `Aucune ambiance` + les suggestions, puis ouvre la bibliotheque complete avec recherche
+- le setup conserve `15 / 30 / 45 / 60` comme seul vrai choix de duree user, mais affiche maintenant aussi une duree recommandee calculee a partir du type choisi et de la densite du prompt, avec application en un clic
+- quand `audioMode = none`, le setup expose maintenant aussi un toggle `son natif du clip`: s'il est actif, l'assemblage garde le son source des clips quand il existe et n'ajoute l'ambiance qu'en fallback si aucun son natif n'est present
 - langue: `fr` et `en` actives dans l'UI
 - la traduction commence aussi a etre branchee cote API pour le flux video: une premiere couche shared de codes/messages d'erreur permet deja de renvoyer certaines erreurs backend video en `fr` ou `en` au lieu de dependre uniquement de strings FR hard-codees
 - sous-titres: actives par defaut dans le setup, toggle stocke en base et incrustation finale geree par l'assemblage quand l'option est active, y compris en mode sans narration audio si les scenes contiennent du texte
@@ -69,7 +71,7 @@ Important:
 - si `audioMode = narration`, la revue des scenes inclut la generation et la validation des voix
 - si `audioMode = none`, l'etape `Scenes` reste une etape de validation obligatoire du texte de scene / narration, sans generation de voix, et ne doit pas etre consideree comme validee automatiquement juste apres la decomposition
 - les etapes aval sont lancees explicitement par l'utilisateur
-- l'etape finale ne passe plus par un ecran intermediaire "Pret pour l'assemblage": `Finale` n'affiche plus que 3 etats produit (`assemblage en cours`, `erreur d'assemblage`, `video finale prete`) et l'assemblage se declenche automatiquement quand le projet arrive a cette etape avec des clips exploitables
+- l'etape finale ne passe plus par aucun etat intermediaire "Pret pour l'assemblage", y compris dans le header/step meta: `Finale` n'affiche plus que 3 etats produit (`assemblage en cours`, `erreur d'assemblage`, `video finale prete`) et l'assemblage se declenche automatiquement quand le projet arrive a cette etape avec des clips exploitables
 - quand l'utilisateur revient en arriere depuis une etape avancee, `Scenes`, `Images` et `Videos` restent des etapes actives et editables; seul le brief initial (`Prompt`) reste en consultation / regeneration dediee
 - l'app memorise la vraie derniere etape consultee pour reprendre un projet, pas simplement l'etape la plus avancee atteinte auparavant
 - l'utilisateur peut revenir sur une etape precedente apres coup, enregistrer un draft, puis reappliquer seulement les etapes impactees sans perdre visuellement les assets deja generes
@@ -97,6 +99,7 @@ Le setup n'est plus un formulaire plat. Il guide deja assez fortement la creatio
 - reveal progressif des reglages apres le type
 - placeholder du prompt adapte au type choisi
 - le ton n'est plus selectionne manuellement dans l'UI; il est derive du type
+- le setup utilise maintenant un langage visuel uniforme base sur des icones, sans melange emoji / icones dans les cartes de selection
 - bloc "Ambiance musicale" compacte par defaut
 - affichage initial de `Aucune ambiance` + recommandations
 - ouverture de la bibliotheque complete via un CTA dedie
@@ -236,7 +239,7 @@ Implementation:
 ### 2. Script / narration
 L'etape UI correspondante s'appelle desormais `ScenesStep` (ancien nom: `VoicesStep`, puis `ScriptStep`). Elle sert a la fois en mode narration et en mode sous-titres sans voix.
 
-L'utilisateur peut maintenant y ajouter ou supprimer des scenes manuellement, avec un garde-fou a minimum `2` scenes et une redistribution automatique des durees (`5`, `7`, `10`) pour rester au plus proche de la duree cible du projet.
+L'utilisateur peut maintenant y editer le texte de chaque scene, mais plus la structure elle-meme: l'ajout / suppression de scenes et l'edition manuelle des durees `5` / `7` / `10` ont ete retires pour garder la duree globale comme vraie source de rythme.
 
 Quand le mode audio est `narration`, chaque scene peut generer une voix off.
 
@@ -249,7 +252,9 @@ Le systeme stocke aussi:
 - les previews / regenerations audio conservent le meme chemin de stockage mais renvoient maintenant une URL publique versionnee (`?v=...`) pour eviter les erreurs de lecture HTTP `416 Range Not Satisfiable` quand un MP3 upserte change de taille entre deux ecoutes
 - l'assemblage final conserve lui aussi un chemin de stockage stable (`final.mp4`) mais renvoie desormais une URL publique versionnee (`?v=...`) apres chaque reassemblage, pour eviter qu'un navigateur rejoue un ancien MP4 en cache avec l'ancienne voix / les anciens sous-titres
 - le wizard aligne desormais mieux l'UX de `Scenes`, `Images` et `Videos`: meme logique de verrouillage quand une generation est en cours, badges de statut derives de l'asset attendu a l'etape courante (voix / image / video), preview audio desactive pendant `generating_audio`, et CTA batch qui restent bloques tant que les scenes ciblees ne sont pas vraiment sorties de generation
+- un validateur shared (`packages/shared/src/utils/validation.ts`) estime maintenant un plafond de caracteres par scene selon la langue (`fr` / `en`) et la duree (`5`, `7`, `10`): le textarea `ScenesStep` affiche le budget estime, le compteur restant et un etat "texte trop long", mais cette regle ne bloque plus ni la saisie locale ni l'API (`preview-audio`, `create video`, `PATCH /scenes`) afin de laisser a l'utilisateur la liberte de garder un texte long et de corriger ensuite via regeneration audio / reedition
 - quand une narration est regeneree sur un projet dont les clips video sont deja prets, la phase audio recale maintenant le projet vers `videos_ready` avec `dirty_from_step = 4` afin de guider vers un vrai re-assemblage; le worker d'assemblage ignore aussi desormais les scenes `audioStale` / `videoStale` pour eviter de remixer une ancienne voix dans une nouvelle version finale
+- quand le provider `piper` est utilise, l'API demande maintenant le `wav` brut au serveur local puis applique un post-traitement leger cote Node.js avant stockage (`high-pass`, EQ correctif, resampling `48 kHz`, limiteur doux, reencodage MP3) pour reduire l'effet "telephone" sans sur-comprimer la voix
 - dans un flow de reapplication (`dirty_from_step` actif), revenir sur une etape precedente ne la remet plus en simple `review`: l'etape reste actionable avec un vrai bouton `Continuer` pour reenfiler la suite du wizard jusqu'a la derniere etape a reappliquer
 - l'etape `Videos` se comporte maintenant comme `Images`: le batch `Generer les X videos manquantes` reste local a l'etape pour lancer les clips de scene, tandis que le footer sert uniquement a la navigation finale (`Generer la video`, `Regenerer la video` ou `Continuer`) et reste bloque tant que tous les clips attendus ne sont pas prets
 - le header du wizard n'affiche plus de texte dedie `Mode consultation`; seul le message de brouillon reste utilise quand il apporte une vraie information sur la prochaine etape a reappliquer
@@ -294,7 +299,7 @@ Implementation:
 
 Note audio provider:
 - le provider audio reste selectionnable via `AUDIO_PROVIDER` (`openai`, `fal`, `kokoro`, ou `piper`)
-- **piper**: provider local recommande pour le dev; serveur FastAPI Python sur `http://localhost:8881/v1`, modele open-source piper-tts; voix `fr_FR-tom-medium` (FR masculin) et `en_US-ryan-medium` (EN masculin); demarre automatiquement avec `pnpm dev` via le package `@framly/piper`
+- **piper**: provider local recommande pour le dev; serveur FastAPI Python sur `http://localhost:8881/v1`, modele open-source piper-tts; voix `fr_FR-tom-medium` (FR masculin) et `en_US-ryan-medium` (EN masculin); demarre automatiquement avec `pnpm dev` via le package `@framly/piper`; l'API recupere desormais le `wav` brut puis applique un nettoyage audio leger avant stockage MP3 pour adoucir le rendu
 - **kokoro**: provider local alternatif via API OpenAI-compatible sur `http://localhost:8880/v1`, modele `kokoro`, voix `ff_siwis` (FR feminin) ou `am_onyx` (EN); necessite que le conteneur Docker tourne en local
 - un mode `LOW_QUALITY=true` est disponible: reduit `gpt-4o` → `gpt-4o-mini` pour la decomposition et `tts-1-hd` → `tts-1` pour la narration
 - le profil FAL FR a ete retune pour rester plutot masculin / grave tout en reduisant les deformations trop aggressives de pitch / timbre
@@ -334,8 +339,11 @@ Le service:
 - mixe cette ambience sous la narration quand il y a une voix off, ou l'attache seule sinon
 - applique un finishing plus TikTok-ready: re-encodage uniforme, cuts/fades legers selon le preset, mix voix/ambience plus propre
 - peut incruster les sous-titres directement dans la video finale quand `subtitleEnabled` est actif, avec wrapping en 2 lignes, marges de securite, preset visuel plus proche des captions CapCut et segmentation courte repartie sur la duree de narration de chaque scene
+- le timing des sous-titres se cale maintenant en priorite sur la duree audio effectivement exploitable dans le montage: la duree voix mesuree est bornee par `scene.duration`, puis une tres courte marge de sortie est ajoutee; en absence d'audio, le fallback reste base sur la duree visible de la scene
 - tailles de police des sous-titres calibrees pour matcher les captions TikTok: 52px de base (14 chars/ligne), outline 3.0 — chaque style visuel a ses overrides (ex: 44px pour `analog_horror`/`archive_vhs`, 46px pour `editorial`)
-- calcul de duree visible des sous-titres: `max(1.2, sceneDuration - 0.5)` — le gap de 0.5s (au lieu de 0.3s) evite le freeze video quand la duree du dernier beat depasse legerement la fin du clip
+- calcul de la fenetre sous-titres: fallback visuel `max(0.9, sceneDuration - 0.06)`, mais si la scene a une voix on utilise plutot `min(audioDurationSeconds, sceneDuration) + 0.06s` (borne par la fenetre visible) pour coller au debit reel sans depasser le clip
+- le provider Piper n'est plus considere implicitement "fit": son `narrationFitStatus` est maintenant calcule comme les autres providers a partir de la duree audio mesuree
+- cote TTS local, Piper n'applique plus de variation de `speed` selon le ton (`humor` / `serious` / `dramatic`): on garde maintenant une vitesse neutre (`1.0`) pour eviter un rendu trop "trafique" ou artificiel
 - ajout d'un `tpad=stop_mode=clone` dans le pipeline de rendu video: evite les glitches de fin de clip quand la scene est plus courte que sa fenetre allouee
 - concatene le tout en MP4
 - stocke le rendu final dans Supabase Storage
@@ -378,14 +386,15 @@ Le wizard sait:
 - basculer automatiquement vers la video finale quand l'assemblage est termine
 - le `viewMode` (actif vs. revue) se base maintenant sur `lastVisitedStep` et non sur `projectStep`, ce qui evite un mauvais affichage quand l'utilisateur retourne sur une etape precedente apres la finalisation
 - `lastVisitedStep` est maintenant applique au state React lors de l'hydratation initiale du video, pas seulement stocke en ref, et suit de nouveau l'etape actuellement consultee au lieu de rester fige sur l'etape la plus lointaine deja atteinte
-- les prompts image et video ne sont plus reinitialises a chaque mise a jour de l'objet video via polling; ils ne se rechargent que quand le nombre de scenes change (ref `promptInitKeyRef`)
+- le polling du wizard n'ecrase plus brutalement les brouillons locaux: l'etat `Scenes` fusionne maintenant les champs edites localement avec les statuts/assets backend qui evoluent en arriere-plan, ce qui preserve les textes en cours d'edition tout en laissant remonter les vrais `audioUrl`, statuts et erreurs
+- les prompts image et video ne sont plus reinitialises sur chaque `updatedAt` du projet; ils se resynchronisent par scene et conservent les edits locaux tant qu'un brouillon de l'etape correspondante existe
 - les prompts image et video sont maintenant toujours editables, meme quand l'etape est en mode revue (`isReadOnly` force a `false` dans `ImagesStep` et `VideosStep`)
 - pendant une regeneration de scene deja lancee, les autres CTA et champs de generation de l'etape (`Images` / `Videos`) sont immediatement verrouilles cote front, puis un `refresh()` explicite recale l'UI sans attendre le poll suivant; cela evite les doubles clics qui finissaient en `SCENES_LOCKED_DURING_GENERATION`
 - fix: en mode `audioMode = none`, le bouton "Continuer" de l'etape `Scenes` envoie maintenant une sauvegarde `PATCH /projects/:id/scenes` avec les scenes pendantes avant de passer a l'etape suivante — sans quoi les modifications de narration n'etaient pas persistees
 - l'etape `Scenes` est maintenant explicitement nommee `ScenesStep` dans le code (`VoicesStep` → `ScriptStep` → `ScenesStep`) pour rester alignee avec le wording produit
 - `ScenesStep` reste editable meme en mode revue (`isEditable` ne depend plus de `!isReviewMode`); avant, revenir sur l'etape depuis une etape avancee la rendait en lecture seule
 - `onResumeCurrentStep` dans `ScenesStep` sauvegarde maintenant les scenes (`PATCH /projects/:id/scenes`) avant de naviguer vers l'etape courante, evitant la perte des modifications en mode revue
-- `ScenesStep` permet maintenant d'ajouter ou supprimer des scenes a chaud, avec un minimum de `2` scenes et une redistribution automatique des durees pour coller au mieux a la duree cible
+- `ScenesStep` reste un ecran d'edition du texte et de la voix, mais n'expose plus d'outils de restructuration (ajout/suppression de scene, durees `5` / `7` / `10`) afin de garder un wizard plus guide et plus stable
 - `errorMessage` est maintenant remis a `null` explicitement quand une scene passe en etat `generating_image`, `generating_video` ou `done`, evitant que des erreurs obsoletes restent affichees
 
 Implementation:
@@ -465,12 +474,13 @@ Schema correspondant:
 - statut `videos_ready`
 - stockage du toggle sous-titres
 - provider audio `kokoro` (local TTS OpenAI-compatible)
-- provider audio `piper` (local TTS piper-tts, voix FR masculine `fr_FR-tom-medium` + EN masculine `en_US-ryan-medium`, demarre avec `pnpm dev`)
+- provider audio `piper` (local TTS piper-tts, voix FR masculine `fr_FR-tom-medium` + EN masculine `en_US-ryan-medium`, demarre avec `pnpm dev`, avec post-traitement audio leger cote API pour attenuer l'effet telephone)
 - langue `en` activee dans l'UI (plus de "Bientot")
 - mode `LOW_QUALITY` pour reduire les couts de dev/test
 - filtrage gore dans les prompts image (conformite TikTok)
 - regle de non-repetition inter-scenes renforcee dans le planner
 - sous-titres calibres TikTok: 52px, 14 chars/ligne, gap de fin 0.5s pour eviter le freeze
+- garde-fou shared narration/duree dans `ScenesStep` conserve comme guidance UI, sans blocage API correspondant
 - fix persistance scenes en mode sans narration avant de passer a l'etape Images
 - prompts image/video toujours editables (y compris en revue)
 - `errorMessage` remis a null lors des transitions de statut scene
