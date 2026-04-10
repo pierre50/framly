@@ -1,10 +1,11 @@
 "use client";
 
 import { getVideoUiCopy } from "@framly/shared";
-import { Loader2, RefreshCw, XCircle } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
+import { StepErrorBox } from "./StepErrorBox";
 import { VideoStepFooter } from "./VideoStepFooter";
 
 interface AssemblyStepProps {
@@ -61,24 +62,11 @@ export function AssemblyStep({
 						</Typography>
 					</>
 				) : hasError ? (
-					<div className="flex flex-col items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-8 text-center">
-						<XCircle className="h-8 w-8 text-destructive" />
-						<Typography variant="h3">
-							{copy.assemblyStep.failedTitle}
-						</Typography>
-						<Typography color="muted">
-							{copy.assemblyStep.failedDescription}
-						</Typography>
-						{errorMessage ? (
-							<div className="w-full rounded-xl border border-destructive/20 bg-background/70 p-3 text-left">
-								<Typography
-									variant="sm"
-									className="break-words font-mono text-destructive"
-								>
-									{errorMessage}
-								</Typography>
-							</div>
-						) : null}
+					<StepErrorBox
+						title={copy.assemblyStep.failedTitle}
+						description={copy.assemblyStep.failedDescription}
+						errorMessage={errorMessage}
+					>
 						{isReviewMode ? null : (
 							<Button
 								leftIcon={isRetryingAssembly ? undefined : RefreshCw}
@@ -95,7 +83,7 @@ export function AssemblyStep({
 								)}
 							</Button>
 						)}
-					</div>
+					</StepErrorBox>
 				) : (
 					<>
 						<Typography variant="h3">{copy.assemblyStep.doneTitle}</Typography>

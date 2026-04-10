@@ -7,8 +7,8 @@ import type React from "react";
 import { use, useEffect, useState } from "react";
 import { VideoFavoriteButton } from "@/components/videos/VideoFavoriteButton";
 import { useLanguage } from "@/context/LanguageContext";
+import { useProjects } from "@/context/ProjectsContext";
 import { NavHeader } from "@/components/ui/NavHeader";
-import { apiClient } from "@/lib/api-client";
 
 export default function VideoLayout({
 	children,
@@ -19,26 +19,17 @@ export default function VideoLayout({
 }) {
 	const { id } = use(params);
 	const { copy } = useLanguage();
+	const { videos } = useProjects();
 	const pathname = usePathname();
 	const [title, setTitle] = useState<string | null>(null);
 	const [isFavorite, setIsFavorite] = useState(false);
+	const currentProject = videos.find((video) => video.id === id) ?? null;
 
 	useEffect(() => {
-		apiClient
-			.get(`/projects/${id}`)
-			.then((res) => {
-				const projectTitle: string | null = res?.data?.title ?? null;
-				const prompt: string = res?.data?.prompt;
-				const favorite = Boolean(res?.data?.isFavorite);
-				if (projectTitle) {
-					setTitle(projectTitle);
-				} else if (prompt) {
-					setTitle(prompt);
-				}
-				setIsFavorite(favorite);
-			})
-			.catch(() => {});
-	}, [id]);
+		if (!currentProject) return;
+		setTitle(currentProject.title ?? null);
+		setIsFavorite(Boolean(currentProject.isFavorite));
+	}, [currentProject]);
 
 	useEffect(() => {
 		function handleProjectUpdated(event: Event) {

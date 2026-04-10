@@ -35,7 +35,7 @@ async function handleResponse(res: Response) {
 		let errorMessage = "Une erreur est survenue";
 		try {
 			const errorData = await res.json();
-			errorMessage = errorData.message || errorMessage;
+			errorMessage = errorData.message || errorData.error || errorMessage;
 		} catch (_error) {}
 
 		throw new Error(errorMessage);

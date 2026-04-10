@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
+import { VideoStepFooter } from "./VideoStepFooter";
 
 interface StoryboardStepProps {
 	scenes: StoryboardSceneBrief[];
@@ -17,7 +18,6 @@ interface StoryboardStepProps {
 	onChangeScene: (index: number, scene: StoryboardSceneBrief) => void;
 	onAddScene: () => void;
 	onRemoveScene: (index: number) => void;
-	hideBackButton?: boolean;
 	continueDisabledOverride?: boolean;
 }
 
@@ -32,7 +32,6 @@ export function StoryboardStep({
 	onChangeScene,
 	onAddScene,
 	onRemoveScene,
-	hideBackButton = false,
 	continueDisabledOverride,
 }: StoryboardStepProps) {
 	const { language } = useLanguage();
@@ -51,13 +50,7 @@ export function StoryboardStep({
 
 	return (
 		<div className="flex flex-col gap-6">
-			<div className="flex items-start justify-between gap-4 rounded-lg border border-border/60 bg-card/60 p-4">
-				<div className="flex flex-col gap-1">
-					<Typography variant="h3">{copy.storyboardStep.title}</Typography>
-					<Typography variant="sm" color="muted">
-						{copy.storyboardStep.subtitle}
-					</Typography>
-				</div>
+			<div className="flex items-center justify-end gap-4 rounded-lg border border-border/60 bg-card/60 px-4 py-3">
 				<div className="flex flex-col items-end gap-1 text-right">
 					<Typography variant="sm">
 						{copy.storyboardStep.totalDuration(
@@ -69,9 +62,9 @@ export function StoryboardStep({
 						variant="xs"
 						className={
 							durationDelta === 0
-								? "text-emerald-600"
+								? "text-success"
 								: durationDelta < 0
-									? "text-amber-600"
+									? "text-warning"
 									: "text-destructive"
 						}
 					>
@@ -153,35 +146,33 @@ export function StoryboardStep({
 						</div>
 					</div>
 				))}
-			</div>
 
-			<div className="flex items-center justify-between gap-3">
-				<Button
+				<button
 					type="button"
-					variant="outline"
-					leftIcon={Plus}
 					onClick={onAddScene}
 					disabled={!canAddScene || isLoading}
+					className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border/60 bg-card/60 px-4 py-6 text-center transition-colors hover:border-primary/40 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
 				>
-					{copy.storyboardStep.addScene}
-				</Button>
-
-				<div className="flex gap-3">
-					{hideBackButton ? null : (
-						<Button
-							type="button"
-							variant="ghost"
-							onClick={onBack}
-							disabled={isLoading}
-						>
-							{copy.storyboardStep.backToBrief}
-						</Button>
-					)}
-					<Button type="button" onClick={onContinue} loading={isLoading} disabled={!canContinue}>
-						{copy.storyboardStep.continue}
-					</Button>
-				</div>
+					<div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border/70 bg-background text-muted-foreground">
+						<Plus className="h-4.5 w-4.5" />
+					</div>
+					<div className="flex flex-col gap-1">
+						<Typography variant="sm" className="font-medium">
+							{copy.storyboardStep.addScene}
+						</Typography>
+						<Typography variant="xs" color="muted">
+							{copy.storyboardStep.addSceneHint}
+						</Typography>
+					</div>
+				</button>
 			</div>
+
+			<VideoStepFooter
+				onBack={onBack}
+				continueLabel={copy.storyboardStep.continue}
+				continueDisabled={!canContinue}
+				onContinue={onContinue}
+			/>
 		</div>
 	);
 }

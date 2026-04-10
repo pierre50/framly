@@ -4,7 +4,6 @@ import type {
 	VideoAudioMode,
 	VideoCharacter,
 	VideoLanguage,
-	VideoSubcategory,
 	VideoTone,
 	VideoVisualStyle,
 } from "@framly/shared";
@@ -361,22 +360,6 @@ Structure: CONSTAT BRUTAL
 "Il a conquis l'Europe. Il ne survivra pas au périph."
 `;
 
-export const VIDEO_PROMPT_FEW_SHOT = `
-VIDEO PROMPT EXAMPLES:
-
-High energy:
-- "Fast handheld zoom in, subject stumbles backward"
-- "Whip pan right, chaos fills frame"
-
-Emotional:
-- "Slow push in, subject stares unblinking"
-- "Slow dolly back revealing emptiness"
-
-Punchline:
-- "Static shot, subject turns away"
-- "Slow zoom out revealing absurd context"
-`;
-
 function normalizeSearchText(text: string): string {
 	return text
 		.normalize("NFD")
@@ -554,385 +537,81 @@ function inferSceneAmbience(
 		case "mental":
 			return "subjective perception, emotional drift, dissociation or dread made visually coherent";
 		case "pov":
-			if (intent === "hook") return "first entry into the forbidden or unfamiliar space, threshold tension, first sensory detail lands hard";
-			if (intent === "payoff" || intent === "climax") return "shocking discovery, one explosive reveal that pays off the entire buildup";
-			if (intent === "escalation" || intent === "reveal") return "isolation closing in, something feels wrong, one alarming detail raises the stakes";
+			if (intent === "hook")
+				return "first entry into the forbidden or unfamiliar space, threshold tension, first sensory detail lands hard";
+			if (intent === "payoff" || intent === "climax")
+				return "shocking discovery, one explosive reveal that pays off the entire buildup";
+			if (intent === "escalation" || intent === "reveal")
+				return "isolation closing in, something feels wrong, one alarming detail raises the stakes";
 			return "cautious first-person exploration, one new space or object discovered, unease growing";
 		case "dreamcore":
-			if (intent === "hook") return "nostalgic space encountered for the first time — soft threshold light, barely-wrong stillness, memory not yet formed";
-			if (intent === "payoff" || intent === "release") return "memory dissolves — unresolved drift, the dream does not end cleanly, emotionally suspended without closure";
-			if (intent === "distortion" || intent === "escalation") return "wrongness deepens — familiar shapes losing meaning, emotional dislocation intensifying without explanation";
+			if (intent === "hook")
+				return "nostalgic space encountered for the first time — soft threshold light, barely-wrong stillness, memory not yet formed";
+			if (intent === "payoff" || intent === "release")
+				return "memory dissolves — unresolved drift, the dream does not end cleanly, emotionally suspended without closure";
+			if (intent === "distortion" || intent === "escalation")
+				return "wrongness deepens — familiar shapes losing meaning, emotional dislocation intensifying without explanation";
 			return "soft haze, pastel emptiness, nostalgic stillness, emotionally loaded silence";
 		case "liminal":
-			if (intent === "hook") return "familiar empty architecture — eerie normality, fluorescent hum, nothing obviously wrong yet";
-			if (intent === "payoff" || intent === "release") return "wrongness crystallizes — the familiar space has become impossible, no logical exit, suspended forever";
-			if (intent === "distortion" || intent === "escalation") return "wrongness confirmed — something is off about this specific space, familiarity breaking down";
+			if (intent === "hook")
+				return "familiar empty architecture — eerie normality, fluorescent hum, nothing obviously wrong yet";
+			if (intent === "payoff" || intent === "release")
+				return "wrongness crystallizes — the familiar space has become impossible, no logical exit, suspended forever";
+			if (intent === "distortion" || intent === "escalation")
+				return "wrongness confirmed — something is off about this specific space, familiarity breaking down";
 			return "fluorescent quiet, empty transitional architecture, eerie familiarity, suspended time";
 		case "weirdcore":
-			if (intent === "hook") return "first wrong sign or broken rule — one coherent contradiction, world feels subtly off but readable";
-			if (intent === "payoff" || intent === "release") return "full broken world — the wrongness is everywhere, coherent chaos fully revealed, no normal left";
-			if (intent === "distortion" || intent === "escalation") return "contradiction spreads — second broken rule compounds the first, reality losing grip scene by scene";
+			if (intent === "hook")
+				return "first wrong sign or broken rule — one coherent contradiction, world feels subtly off but readable";
+			if (intent === "payoff" || intent === "release")
+				return "full broken world — the wrongness is everywhere, coherent chaos fully revealed, no normal left";
+			if (intent === "distortion" || intent === "escalation")
+				return "contradiction spreads — second broken rule compounds the first, reality losing grip scene by scene";
 			return "broken symbolism, strange signage, uncanny childlike wrongness, coherent visual confusion";
 		case "analog_horror":
-			if (intent === "hook") return "normal-looking document — barely wrong in one detail, unease not yet readable, institutional calm";
-			if (intent === "payoff" || intent === "climax") return "dread confirmed — the threat is real, evidence undeniable, too late to look away";
-			if (intent === "escalation" || intent === "reveal") return "anomaly pattern forming — threat implied more clearly, wrongness accumulating across documents";
+			if (intent === "hook")
+				return "normal-looking document — barely wrong in one detail, unease not yet readable, institutional calm";
+			if (intent === "payoff" || intent === "climax")
+				return "dread confirmed — the threat is real, evidence undeniable, too late to look away";
+			if (intent === "escalation" || intent === "reveal")
+				return "anomaly pattern forming — threat implied more clearly, wrongness accumulating across documents";
 			return "degraded media evidence, surveillance dread, ominous realism, threat barely visible";
 		case "archive_vhs":
-			if (intent === "hook") return "recovered document — dated footage, institutional context established, something worth recording";
-			if (intent === "payoff" || intent === "climax") return "the recording reveals its final implication — what was documented, what it means, what cannot be unseen";
-			if (intent === "escalation" || intent === "reveal") return "document deepens — archived detail becomes more significant, implication grows";
+			if (intent === "hook")
+				return "recovered document — dated footage, institutional context established, something worth recording";
+			if (intent === "payoff" || intent === "climax")
+				return "the recording reveals its final implication — what was documented, what it means, what cannot be unseen";
+			if (intent === "escalation" || intent === "reveal")
+				return "document deepens — archived detail becomes more significant, implication grows";
 			return "dated documentary texture, recovered footage realism, archival wear, institutional unease";
 		case "ps2":
-			if (intent === "hook") return "level entrance — familiar retro geometry, fog ahead, an explorable space opening up";
-			if (intent === "payoff" || intent === "climax") return "uncanny discovery — the landmark reveals something wrong about this level, boss-room logic";
-			if (intent === "exploration") return "navigating deeper — low-poly route unfolds, retro emptiness with one memorable detail ahead";
+			if (intent === "hook")
+				return "level entrance — familiar retro geometry, fog ahead, an explorable space opening up";
+			if (intent === "payoff" || intent === "climax")
+				return "uncanny discovery — the landmark reveals something wrong about this level, boss-room logic";
+			if (intent === "exploration")
+				return "navigating deeper — low-poly route unfolds, retro emptiness with one memorable detail ahead";
 			return "foggy retro 3D emptiness, low-poly nostalgia, explorable digital solitude";
 		case "disposable_film":
-			if (intent === "hook") return "first candid flash — spontaneous energy, social moment still forming, memory not yet fixed";
-			if (intent === "payoff" || intent === "climax") return "crystallizing image — the flash captures something that cannot be unseen, memory burns in";
-			if (intent === "escalation") return "lived beat deepens — another flash, another real moment, the night is still going";
+			if (intent === "hook")
+				return "first candid flash — spontaneous energy, social moment still forming, memory not yet fixed";
+			if (intent === "payoff" || intent === "climax")
+				return "crystallizing image — the flash captures something that cannot be unseen, memory burns in";
+			if (intent === "escalation")
+				return "lived beat deepens — another flash, another real moment, the night is still going";
 			return "flash-lit candid realism, grain, imperfect memory, lived-in spontaneity";
 		case "editorial":
-			if (intent === "hook") return "mood established — sculpted opening light, subject introduced with intention, premium atmosphere";
-			if (intent === "payoff" || intent === "climax") return "peak composition — maximum styling payoff, the image earns its place in a magazine";
-			if (intent === "escalation") return "styling evolves — silhouette, texture, or light intensifies, the subject commands more presence";
+			if (intent === "hook")
+				return "mood established — sculpted opening light, subject introduced with intention, premium atmosphere";
+			if (intent === "payoff" || intent === "climax")
+				return "peak composition — maximum styling payoff, the image earns its place in a magazine";
+			if (intent === "escalation")
+				return "styling evolves — silhouette, texture, or light intensifies, the subject commands more presence";
 			return "sculpted light, premium styling, strong silhouette, magazine-grade control";
-		case "none":
 		default:
 			return usesNarrativeArc(visualStyle)
 				? "clear readable tension, grounded realism, strong contrast, decisive visual storytelling"
 				: "readable atmosphere, clean depth, strong subject separation, emotionally coherent mood";
-	}
-}
-
-const SUBCATEGORY_GOAL_SETS: Partial<
-	Record<VideoSubcategory, Record<number, string[]>>
-> = {
-	pov_urbex_exploration: {
-		1: ["Shocking reveal"],
-		2: ["Entry into the forbidden space", "Shocking reveal"],
-		3: ["Entry into the forbidden space", "Deeper exploration, something feels wrong", "Shocking reveal"],
-		4: ["Entry into the forbidden space", "Exploration, first discovery", "Tension rises, wrongness confirmed", "Shocking reveal"],
-		5: ["Entry into the forbidden space", "First corridor, first detail", "Deeper room, unexpected find", "Isolation peaks, danger signal", "Shocking reveal"],
-		6: ["Entry into the forbidden space", "First corridor", "Unexpected space", "Strange clue or wrongness", "Tension peaks, danger clear", "Shocking reveal"],
-		7: ["Entry into the forbidden space", "First corridor", "Unexpected space", "Strange clue", "Something is wrong", "Tension peaks", "Shocking reveal"],
-	},
-	historical_empire_decline: {
-		3: ["Imperial power at its peak — the first crack appears", "Systematic decay accelerates — institutions fail", "Final collapse — control lost permanently"],
-		4: ["Imperial power at its peak — first crack", "Frontier strain, military overreach visible", "Administration and supply break down", "Final collapse — power transferred or vanished"],
-		5: ["Imperial power at its peak", "Frontier pressure, first military failures", "Taxation and administration breaking", "Authority visibly evaporating", "Final collapse — a new power fills the void"],
-		6: ["Imperial power at its peak", "Frontier stretched too far", "Military overreach, treasury draining", "Barbarian incursions or provincial revolts", "Authority collapses in practice", "Power transfers — empire ends"],
-		7: ["Imperial power at its peak", "First crack — frontier crisis", "Military overreach confirmed", "Treasury and administration failing", "Provincial rebellions multiply", "Central authority dissolves", "Power transfers — a new world begins"],
-	},
-	historical_battle_turning_point: {
-		3: ["Battle lines set — terrain and stakes", "The decisive tactical shift", "Aftermath — who won and why it changed history"],
-		4: ["Forces face off — terrain and tactics", "First exchange — momentum established", "The decisive turning point", "Aftermath — permanent consequence"],
-		5: ["Forces face off — terrain and stakes", "Opening moves — momentum shifts", "Crisis point — one side breaks", "The decisive breakthrough", "Aftermath — the world changed"],
-		6: ["Forces face off", "Opening exchanges", "A flank breaks or commander falls", "Crisis — one side collapses", "The decisive breakthrough", "Aftermath and consequences"],
-		7: ["Forces face off", "Opening exchanges", "Flanking move or tactical trap", "Crisis — one side collapses", "Breakthrough accelerates", "Rout or surrender", "Aftermath and long-term consequence"],
-	},
-	science_disaster_process: {
-		3: ["Normal state — invisible risk building", "Trigger — first system fails, chain reaction starts", "Unstoppable cascade — final catastrophic outcome"],
-		4: ["Normal state — invisible risk", "Trigger event — first failure", "Chain reaction beyond control", "Final catastrophic outcome"],
-		5: ["Normal state — invisible risk", "Trigger event", "First system fails visibly", "Cascade — failures compound", "Final catastrophic outcome"],
-		6: ["Normal state", "Pressure builds invisibly", "Trigger — first crack", "Chain reaction — failures multiply", "Cascade beyond control", "Final catastrophic outcome"],
-		7: ["Normal state", "Pressure builds", "Trigger event", "First system breaks", "Cascade begins", "Point of no return", "Final catastrophic outcome"],
-	},
-	science_chain_reaction: {
-		3: ["Initial cause — condition set", "Reaction 1 triggers reaction 2", "Final consequence — the scale surprises"],
-		4: ["Initial cause", "First reaction visible", "Second reaction amplifies the first", "Final consequence — magnitude lands"],
-		5: ["Initial cause", "First reaction", "Second reaction — scale increases", "Third — critical threshold crossed", "Final consequence"],
-		6: ["Initial cause", "Reaction 1", "Reaction 2", "Reaction 3 — threshold crossed", "Reaction 4 — unstoppable", "Final consequence"],
-		7: ["Initial cause", "Reaction 1", "Reaction 2", "Reaction 3", "Reaction 4 — threshold", "Reaction 5 — unstoppable", "Final consequence"],
-	},
-	body_survival_breakdown: {
-		3: ["Body under stress — first visible symptoms", "Depletion deepens — improvisation fails", "Critical threshold — survival in doubt"],
-		4: ["Body under stress — first symptoms", "Reserves depleting — performance drops", "Critical depletion — survival mode", "Final threshold — collapse or escape"],
-		5: ["Body under stress", "First depletion signals", "Reserves failing — improvisation", "Critical depletion — desperation", "Final state — collapse or survival"],
-	},
-	mental_perception_drift: {
-		3: ["Normal state — first wrongness slips in", "Perception slipping — distortion visible", "Full drift — reality unmoored"],
-		4: ["Normal state — first wrongness", "Distortion deepens — trust breaks", "Perception collapsing", "Full drift — no return to normal"],
-		5: ["Normal state — first wrongness", "Isolation sets in", "Distortion accelerates", "Perception collapses", "New abnormal becomes the only reality"],
-	},
-	analog_horror_recovered_threat: {
-		3: ["Normal-looking document — subtle anomaly spotted", "Evidence reviewed — implied threat becomes clearer", "Final record — something was definitely there"],
-		4: ["Normal-looking document — subtle anomaly", "Anomaly confirmed — threat implied", "Evidence chain — the threat had a pattern", "Final record — too late to ignore"],
-		5: ["Normal-looking document", "First anomaly", "Second anomaly — pattern emerging", "Threat implied — timeline established", "Final record — what it means"],
-	},
-	what_if_world_simulation: {
-		3: ["Changed premise revealed immediately", "First visible world consequence", "Second-order consequence — world fully altered"],
-		4: ["Changed premise revealed immediately", "First world consequence", "Second consequence — ripple effect visible", "Final state — the world this creates"],
-		5: ["Changed premise revealed", "Immediate consequence", "Second-order effect", "Third consequence — world unrecognizable", "Final state"],
-	},
-	what_if_historical_divergence: {
-		3: ["The changed decision — alternate moment established", "First divergence — institutions or power shifts", "The alternate world this created"],
-		4: ["The changed decision", "First institutional divergence", "Material world visible consequence", "Final alternate reality"],
-		5: ["The changed decision", "First political consequence", "Material world changes", "Social and cultural divergence", "Final alternate world state"],
-	},
-	documentary_hidden_labor: {
-		3: ["The polished result — what nobody sees", "Hidden labor revealed — who actually does this", "Scale and cost — the invisible system exposed"],
-		4: ["The polished result — what nobody sees", "First hidden layer — workers and logistics", "Deeper hidden system — scale and repetition", "The human cost — what this labor demands"],
-		5: ["Polished result shown", "First hidden layer", "Second hidden layer", "Scale of the invisible system", "The human cost and stakes"],
-	},
-};
-
-interface DiscoveryRevealPayload {
-	entryBeat: string;
-	firstDiscovery: string;
-	deepDiscovery: string;
-	dangerSignal: string;
-	accessClue: string;
-	payoffReveal: string;
-}
-
-type StoryPlanFamily =
-	| "discovery_reveal"
-	| "system_consequence"
-	| "evidence_uncovering"
-	| "default";
-
-function resolveStoryPlanFamily(
-	visualStyle: CanonicalVisualStyle,
-	subCategory?: VideoSubcategory | null,
-): StoryPlanFamily {
-	if (subCategory === "pov_urbex_exploration") return "discovery_reveal";
-	if (
-		subCategory === "science_disaster_process" ||
-		subCategory === "science_chain_reaction" ||
-		subCategory === "what_if_world_simulation" ||
-		subCategory === "what_if_historical_divergence" ||
-		subCategory === "historical_empire_decline"
-	) {
-		return "system_consequence";
-	}
-	if (
-		subCategory === "documentary_hidden_labor" ||
-		subCategory === "analog_horror_recovered_threat"
-	) {
-		return "evidence_uncovering";
-	}
-	if (visualStyle === "pov") return "discovery_reveal";
-	return "default";
-}
-
-function inferDiscoveryRevealPayload(prompt: string): DiscoveryRevealPayload {
-	const normalized = normalizeSearchText(prompt);
-	const wantsMonster = includesAnySearchPhrase(normalized, [
-		"monster",
-		"monstre",
-		"creature",
-		"creature presence",
-		"beast",
-		"entity",
-		"shadow entity",
-	]);
-	const wantsTreasure = includesAnySearchPhrase(normalized, [
-		"treasure",
-		"tresor",
-		"cache",
-		"gold",
-		"jewelry",
-		"bijoux",
-		"artifact",
-		"artefact",
-	]);
-
-	if (
-		includesAnySearchPhrase(normalized, [
-			"titanic",
-			"ocean liner",
-			"shipwreck",
-			"wreck",
-			"sunken ship",
-			"paquebot",
-		])
-	) {
-		if (wantsMonster) {
-			return {
-				entryBeat:
-					"the abandoned Titanic service corridor, flashlight catching salt-stained brass and wet wood paneling",
-				firstDiscovery:
-					"a ruined first-class salon with overturned chairs and one untouched silver object still gleaming",
-				deepDiscovery:
-					"the grand staircase emerging from darkness, too intact and too still for a dead ship",
-				dangerSignal:
-					"a boiler-room grating shaking softly as a massive shadow moves behind steam and black water",
-				accessClue:
-					"a sealed iron hatch marked with fresh scratches and a corridor leading straight toward it",
-				payoffReveal:
-					"the hatch opening onto a flooded boiler room where a huge living presence moves in the beam of the flashlight",
-			};
-		}
-
-		if (wantsTreasure) {
-			return {
-				entryBeat:
-					"the abandoned Titanic corridor, flashlight spill revealing salt-stained brass, peeling wallpaper, and water damage",
-				firstDiscovery:
-					"a destroyed luxury salon with rotting wood paneling and one untouched silver service piece still in place",
-				deepDiscovery:
-					"the grand staircase rising out of darkness, black water reflecting carved banisters and collapsed chandeliers",
-				dangerSignal:
-					"an eerily dry section of corridor with luggage tags and footprints where the sea should have erased everything",
-				accessClue:
-					"a sealed first-class door with a dry brass handle, intact key tag, and no corrosion around the lock",
-				payoffReveal:
-					"an intact first-class suite with jewelry case, silverware, and untouched luggage frozen as if the sinking never reached it",
-			};
-		}
-
-		return {
-			entryBeat:
-				"the abandoned Titanic corridor, flashlight spill revealing salt-stained brass, peeling wallpaper, and standing black water",
-			firstDiscovery:
-				"a destroyed first-class salon with collapsed furniture, rotting wood paneling, and one object still impossibly untouched",
-			deepDiscovery:
-				"the grand staircase emerging from darkness, too preserved and too silent to belong to a wreck",
-			dangerSignal:
-				"an unnaturally intact stretch of corridor where the air feels dry and every sound suddenly stops",
-			accessClue:
-				"a sealed first-class door with polished brass, untouched luggage, and a dining cart waiting outside",
-			payoffReveal:
-				"an intact first-class suite beyond the sealed door, table still set and luggage untouched as if time stopped before the sinking",
-		};
-	}
-
-	if (
-		includesAnySearchPhrase(normalized, [
-			"hospital",
-			"asylum",
-			"hopital",
-			"sanatorium",
-		])
-	) {
-		return {
-			entryBeat:
-				"the abandoned medical corridor, flashlight sliding across chipped tiles and dead operating lights",
-			firstDiscovery:
-				"an examination room left half-prepared with rusted instruments and one object still unnervingly clean",
-			deepDiscovery:
-				"a surgery wing or patient ward that feels preserved instead of ruined",
-			dangerSignal:
-				"a locked door with recent marks, power where there should be none, or a monitor flickering alone",
-			accessClue:
-				"a sealed operating room or archive door connected to the strange signal",
-			payoffReveal:
-				wantsMonster
-					? "an active operating space or hidden ward where something living still moves under the emergency light"
-					: "a preserved operating room or patient archive left untouched behind the sealed door",
-		};
-	}
-
-	if (includesAnySearchPhrase(normalized, ["hotel", "palace", "resort"])) {
-		return {
-			entryBeat:
-				"the abandoned hotel corridor, flashlight catching carpet rot, peeling wallpaper, and closed luxury doors",
-			firstDiscovery:
-				"a ruined lobby or suite entrance with one personal object left in perfect condition",
-			deepDiscovery:
-				"a grand stairwell or ballroom still holding its shape under dust and silence",
-			dangerSignal:
-				"an upper hallway where the decay stops too abruptly and every door looks recently touched",
-			accessClue:
-				"a locked premium suite or staff-only door tied to the strange untouched detail",
-			payoffReveal:
-				wantsTreasure
-					? "a preserved suite full of valuables and luggage no one ever came back for"
-					: wantsMonster
-						? "a preserved suite hiding a presence that should not still be there"
-						: "a preserved suite or ballroom untouched behind the locked door, frozen in impossible stillness",
-		};
-	}
-
-	return {
-		entryBeat:
-			"the first forbidden corridor, flashlight landing on decay, dust, and the texture of abandonment",
-		firstDiscovery:
-			"a new ruined room with one object or detail that feels too intact to belong there",
-		deepDiscovery:
-			"a larger space deeper inside the site where the place starts feeling preserved instead of dead",
-		dangerSignal:
-			"an alarming sign that something is wrong here beyond ordinary decay",
-		accessClue:
-			"a sealed door, strange symbol, or hidden passage clearly pointing toward the final discovery",
-		payoffReveal:
-			wantsMonster
-				? "the hidden space finally opening onto a living presence or impossible threat"
-				: wantsTreasure
-					? "the hidden space finally revealing a cache of valuables or preserved artifacts"
-					: "the hidden space finally opening onto a preserved room or object that should not still exist",
-	};
-}
-
-function buildDiscoveryRevealGoals(
-	payload: DiscoveryRevealPayload,
-	sceneCount: number,
-): string[] {
-	const goalsByCount: Record<number, string[]> = {
-		1: [`Final reveal — ${payload.payoffReveal}`],
-		2: [
-			`Entry — ${payload.entryBeat}`,
-			`Final reveal — ${payload.payoffReveal}`,
-		],
-		3: [
-			`Entry — ${payload.entryBeat}`,
-			`Access clue — ${payload.accessClue}`,
-			`Final reveal — ${payload.payoffReveal}`,
-		],
-		4: [
-			`Entry — ${payload.entryBeat}`,
-			`First discovery — ${payload.firstDiscovery}`,
-			`Access clue — ${payload.accessClue}`,
-			`Final reveal — ${payload.payoffReveal}`,
-		],
-		5: [
-			`Entry — ${payload.entryBeat}`,
-			`First discovery — ${payload.firstDiscovery}`,
-			`Wrongness confirmed — ${payload.dangerSignal}`,
-			`Access clue — ${payload.accessClue}`,
-			`Final reveal — ${payload.payoffReveal}`,
-		],
-		6: [
-			`Entry — ${payload.entryBeat}`,
-			`First discovery — ${payload.firstDiscovery}`,
-			`Deeper discovery — ${payload.deepDiscovery}`,
-			`Wrongness confirmed — ${payload.dangerSignal}`,
-			`Access clue — ${payload.accessClue}`,
-			`Final reveal — ${payload.payoffReveal}`,
-		],
-		7: [
-			`Entry — ${payload.entryBeat}`,
-			`First discovery — ${payload.firstDiscovery}`,
-			`Deeper discovery — ${payload.deepDiscovery}`,
-			`Tension rising — ${payload.dangerSignal}`,
-			`Access clue — ${payload.accessClue}`,
-			`Threshold breached — approach to ${payload.payoffReveal}`,
-			`Final reveal — ${payload.payoffReveal}`,
-		],
-	};
-
-		return goalsByCount[sceneCount] ?? goalsByCount[5] ?? [];
-	}
-
-function buildStoryDrivenGoals(
-	prompt: string,
-	visualStyle: CanonicalVisualStyle,
-	sceneCount: number,
-	subCategory?: VideoSubcategory | null,
-): string[] | null {
-	switch (resolveStoryPlanFamily(visualStyle, subCategory)) {
-		case "discovery_reveal":
-			return buildDiscoveryRevealGoals(
-				inferDiscoveryRevealPayload(prompt),
-				sceneCount,
-			);
-		case "system_consequence":
-		case "evidence_uncovering":
-		case "default":
-		default:
-			return null;
 	}
 }
 
@@ -941,7 +620,6 @@ export function resolveScenePlan(
 	visualStyle: CanonicalVisualStyle,
 	targetDurationSeconds?: TargetDurationOption,
 	sceneCount?: SceneCountOption,
-	subCategory?: VideoSubcategory | null,
 ): PlannedScene[] {
 	if (
 		visualStyle === "construction" ||
@@ -958,9 +636,9 @@ export function resolveScenePlan(
 
 	const presetDurations: Record<TargetDurationOption, Array<5 | 7 | 10>> = {
 		15: [5, 5, 5],
-		30: [5, 5, 7, 7, 5],
-		45: [5, 7, 10, 7, 10, 5],
-		60: [5, 7, 10, 10, 10, 10, 7],
+		30: [5, 5, 5, 5, 10],
+		45: [5, 5, 5, 10, 10, 10],
+		60: [5, 5, 10, 10, 10, 10, 10],
 	};
 
 	const narrativeGoalSets: Record<number, string[]> = {
@@ -1021,24 +699,10 @@ export function resolveScenePlan(
 				(index === 0 || index === fallbackCount - 1 ? 5 : 7) as 5 | 7 | 10,
 		);
 
-	const subcategoryGoals = subCategory
-		? (SUBCATEGORY_GOAL_SETS[subCategory]?.[durations.length] ?? null)
-		: null;
-	const storyDrivenGoals = buildStoryDrivenGoals(
-		prompt,
-		visualStyle,
-		durations.length,
-		subCategory,
-	);
 	const goalsByStyle = usesNarrativeArc(visualStyle)
 		? narrativeGoalSets
 		: atmosphericGoalSets;
-	const goals =
-		storyDrivenGoals ??
-		subcategoryGoals ??
-		goalsByStyle[durations.length] ??
-		goalsByStyle[4] ??
-		[];
+	const goals = goalsByStyle[durations.length] ?? goalsByStyle[4] ?? [];
 
 	return durations.map((duration, index) => {
 		const order = index + 1;
@@ -1101,7 +765,6 @@ export function getPlanningBiasInstruction(
 			return "For disposable film, build a memory sequence: candid flash moment → lived social beat → emotionally resonant detail → crystallizing final image.";
 		case "editorial":
 			return "For editorial, build a composed visual sequence: mood establishment → styling evolution → peak composition → premium payoff.";
-		case "none":
 		default:
 			return "Prefer the clearest short-form progression for the user's prompt.";
 	}
@@ -1187,7 +850,6 @@ export function normalizePlannedScenes(
 export function buildPromptContinuityPack(
 	prompt: string,
 	visualStyle: CanonicalVisualStyle,
-	subCategory?: VideoSubcategory | null,
 ): PromptContinuityPack {
 	switch (visualStyle) {
 		case "none":
@@ -1218,46 +880,6 @@ export function buildPromptContinuityPack(
 				visualStyle,
 			);
 		case "historical":
-			if (subCategory === "historical_battle_turning_point") {
-				return {
-					continuityFocus:
-						"Keep terrain, formations, and command logic consistent. Each scene must show a distinct tactical moment — never the same beat twice.",
-					requiredElements: [
-						"terrain, formation, or command decision visible",
-						"clear momentum shift between scenes",
-						"named forces, generals, or decisive locations when possible",
-					],
-					forbiddenElements: [
-						"generic war symbol without tactical logic",
-						"fantasy armor or anachronistic weapons",
-						"vague 'battle rages' language",
-					],
-					imageTemplate:
-						"camera angle + specific terrain or formation detail + command or tactical beat + visible momentum shift + period-accurate atmosphere",
-					videoTemplate:
-						"one urgent battlefield move revealing a decisive tactical shift, breakthrough, or collapse",
-				};
-			}
-			if (subCategory === "historical_empire_decline") {
-				return {
-					continuityFocus:
-						"Each scene must show a different system breaking — never repeat the same institution or mechanism.",
-					requiredElements: [
-						"specific failing institution, frontier, or mechanism per scene",
-						"named actors, places, or dates when possible",
-						"systemic logic: one failure causes the next",
-					],
-					forbiddenElements: [
-						"vague 'empire weakens' language without a specific cause",
-						"fantasy imagery or anachronistic elements",
-						"repeating the same frontier or institution across scenes",
-					],
-					imageTemplate:
-						"camera angle + specific failing institution or frontier detail + visible strain or breakdown + period-accurate material culture + grounded decay atmosphere",
-					videoTemplate:
-						"one escalating move revealing the next visible sign of imperial fatigue or loss of control",
-				};
-			}
 			return {
 				continuityFocus:
 					"Keep era, geography, institutions, architecture, and material culture anchored to the exact historical context across scenes.",
@@ -1297,46 +919,6 @@ export function buildPromptContinuityPack(
 					"one observational move revealing the next real process beat, proof, or satisfying tactile action",
 			};
 		case "science":
-			if (subCategory === "science_disaster_process") {
-				return {
-					continuityFocus:
-						"Each scene must show the next stage of the breakdown — never the same stage twice. The system must visibly get worse.",
-					requiredElements: [
-						"one distinct failure stage per scene",
-						"clear physical cause-and-effect between scenes",
-						"escalating scale — each failure larger than the last",
-					],
-					forbiddenElements: [
-						"vague 'disaster happens' language without a specific mechanism",
-						"repeating the same stage with different wording",
-						"abstract summary without visible physical consequence",
-					],
-					imageTemplate:
-						"camera angle + specific failure stage detail + physical rupture or collapse cue + escalating danger signal + unstoppable-feeling atmosphere",
-					videoTemplate:
-						"one escalating move revealing the next visible stage of the breakdown — faster and more unstable than the last",
-				};
-			}
-			if (subCategory === "science_chain_reaction") {
-				return {
-					continuityFocus:
-						"Each scene triggers the next. The chain must be readable — cause A produces B, B produces C. Never skip links.",
-					requiredElements: [
-						"one distinct reaction per scene",
-						"visible causal link to the next scene",
-						"scale increasing with each reaction",
-					],
-					forbiddenElements: [
-						"reaction without a visible cause",
-						"skipping reaction steps",
-						"abstract wonder language without a physical mechanism",
-					],
-					imageTemplate:
-						"camera angle + specific reaction detail + causal mechanism visible + scale or intensity cue + chain-link atmosphere",
-					videoTemplate:
-						"one chained reveal move carrying the viewer from this reaction directly into the next consequence",
-				};
-			}
 			return {
 				continuityFocus:
 					"Keep the same mechanism unfolding clearly from symptom or hook to visible explanation and consequence.",
@@ -1413,26 +995,6 @@ export function buildPromptContinuityPack(
 					"one punchy move making the absurd beat obvious and escalating the joke cleanly",
 			};
 		case "body":
-			if (subCategory === "body_survival_breakdown") {
-				return {
-					continuityFocus:
-						"Each scene must show a new stage of physical depletion — never the same symptom twice. The body must visibly get worse.",
-					requiredElements: [
-						"one distinct depletion or survival signal per scene",
-						"visible physical deterioration between scenes",
-						"concrete bodily or environmental detail — no abstract despair",
-					],
-					forbiddenElements: [
-						"vague 'exhaustion' language without a visible physical sign",
-						"repeating the same symptom",
-						"clean or comfortable environments",
-					],
-					imageTemplate:
-						"camera angle + specific depletion signal + visible bodily strain or environmental hardship + survival improvisation detail + desperate atmosphere",
-					videoTemplate:
-						"one visceral move showing the next stage of physical breakdown — weaker and more desperate than the last",
-				};
-			}
 			return {
 				continuityFocus:
 					"Keep the same bodily experience intensifying coherently from scene to scene.",
@@ -1452,26 +1014,6 @@ export function buildPromptContinuityPack(
 					"one immersive move that makes the viewer feel the next bodily beat directly",
 			};
 		case "mental":
-			if (subCategory === "mental_perception_drift") {
-				return {
-					continuityFocus:
-						"Each scene must show perception slipping further — never the same distortion twice. Reality must feel less solid with each beat.",
-					requiredElements: [
-						"one distinct perception shift or distortion per scene",
-						"escalating unreality — each scene more unmoored than the last",
-						"concrete visual wrongness — not abstract emotional language",
-					],
-					forbiddenElements: [
-						"clear logical narration once the drift begins",
-						"repeating the same distortion",
-						"explicit explanation of what is real",
-					],
-					imageTemplate:
-						"camera angle + specific perceptual distortion detail + isolation or wrongness cue + subjective reality break + drifting unmoored atmosphere",
-					videoTemplate:
-						"one subjective move revealing the next layer of perception slippage — stranger and more unmoored than before",
-				};
-			}
 			return {
 				continuityFocus:
 					"Keep the same perceptual or emotional experience intensifying coherently from scene to scene.",
@@ -1491,26 +1033,6 @@ export function buildPromptContinuityPack(
 					"one immersive move that makes the viewer feel the next perceptual beat directly",
 			};
 		case "pov":
-			if (subCategory === "pov_urbex_exploration") {
-				return {
-					continuityFocus:
-						"Keep the same forbidden abandoned space coherent across scenes. Each scene must show a distinct new room or discovery — never the same spot twice. Tension escalates from entry to shocking reveal.",
-					requiredElements: [
-						"first-person framing — visible hands, flashlight spill, or direct POV angle",
-						"one distinct new space or discovery per scene",
-						"progressive escalation from curiosity to dread to payoff",
-					],
-					forbiddenElements: [
-						"revisiting the same location or object across scenes",
-						"body-symptom or perception-drift vocabulary",
-						"clean, modern, or well-lit spaces — must feel abandoned and decayed",
-					],
-					imageTemplate:
-						"camera angle + specific abandoned space detail + flashlight spill or visible hands + one strong discovery or wrongness element + forbidden exploration atmosphere",
-					videoTemplate:
-						"one cautious first-person move — slow turn, flashlight-led reveal, or approach toward a doorway or object",
-				};
-			}
 			return {
 				continuityFocus:
 					"Keep the same first-person experience intensifying coherently from scene to scene.",
@@ -1587,26 +1109,6 @@ export function buildPromptContinuityPack(
 					"one unstable reveal move exposing the next broken-logic beat cleanly",
 			};
 		case "analog_horror":
-			if (subCategory === "analog_horror_emergency_broadcast") {
-				return {
-					continuityFocus:
-						"Keep the broadcast framing consistent. Each scene must degrade the official tone further — instructions become wrong, signal breaks, the threat underneath leaks through.",
-					requiredElements: [
-						"official broadcast or emergency framing per scene",
-						"one signal degradation or wrong instruction per scene",
-						"implied threat growing underneath the official tone",
-					],
-					forbiddenElements: [
-						"direct monster or gore reveal",
-						"clean modern video production look",
-						"abandoning the broadcast logic mid-piece",
-					],
-					imageTemplate:
-						"camera angle + broadcast or emergency alert frame + official text or graphic slightly wrong + signal degradation cue + institutional dread atmosphere",
-					videoTemplate:
-						"one broadcast-style interrupted move — reframe, signal break, or static cut revealing the next wrong instruction or hidden threat",
-				};
-			}
 			return {
 				continuityFocus:
 					"Keep the piece feeling like degraded evidence while each scene adds one stronger clue or implied threat.",

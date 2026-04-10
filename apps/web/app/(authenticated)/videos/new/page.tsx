@@ -1,10 +1,14 @@
 "use client";
 
-import type { TargetDurationOption, VideoCharacter } from "@framly/shared";
+import type {
+	CreateStoryboardProjectBody,
+	TargetDurationOption,
+	VideoCharacter,
+} from "@framly/shared";
 import { getDefaultToneForVisualStyle, getVideoUiCopy } from "@framly/shared";
 import { useSearchParams } from "next/navigation";
 import { useCreateVideo } from "@/components/dashboard/hooks/useCreateVideo";
-import { useDecomposeScenes } from "@/components/dashboard/hooks/useDecomposeScenes";
+import { useGenerateStoryboard } from "@/components/dashboard/hooks/useGenerateStoryboard";
 import {
 	VideoSetupForm,
 	type VideoSetupValues,
@@ -16,9 +20,10 @@ export default function NewVideoPage() {
 	const copy = getVideoUiCopy(language);
 	const searchParams = useSearchParams();
 	const { createStoryboardProject, isCreating } = useCreateVideo();
-	const { decomposeScenes, isDecomposing } = useDecomposeScenes();
+	const { generateStoryboard, isGeneratingStoryboard } =
+		useGenerateStoryboard();
 
-	const isLoading = isCreating || isDecomposing;
+	const isLoading = isCreating || isGeneratingStoryboard;
 	const initialValues: VideoSetupValues = {
 		prompt: searchParams.get("prompt") ?? "",
 		template:
@@ -28,16 +33,15 @@ export default function NewVideoPage() {
 		language: "fr",
 		character: "none" as VideoCharacter,
 		visualStyle: "none",
-		subCategory: "auto",
-			tone: getDefaultToneForVisualStyle("none"),
-			audioMode: "narration",
-			keepSourceAudioWhenAvailable: false,
-			subtitleEnabled: true,
-			ambienceTrackId: null,
+		tone: getDefaultToneForVisualStyle("none"),
+		audioMode: "narration",
+		keepSourceAudioWhenAvailable: false,
+		subtitleEnabled: true,
+		ambienceTrackId: null,
 	};
 
 	async function handleGenerateStoryboard(values: VideoSetupValues) {
-		const result = await decomposeScenes({
+		const proposal = await generateStoryboard({
 			prompt: values.prompt,
 			template: values.template,
 			targetDurationSeconds: values.targetDurationSeconds,
@@ -45,14 +49,14 @@ export default function NewVideoPage() {
 			character: values.character,
 			tone: values.tone,
 			visualStyle: values.visualStyle,
-			subCategory: values.subCategory,
 			audioMode: values.audioMode,
 			keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
 			subtitleEnabled: values.subtitleEnabled,
 			ambienceTrackId: values.ambienceTrackId,
 		});
-		if (!result) return;
-		await createStoryboardProject({
+		if (!proposal) return;
+
+		const payload: CreateStoryboardProjectBody = {
 			prompt: values.prompt,
 			template: values.template,
 			targetDurationSeconds: values.targetDurationSeconds,
@@ -60,19 +64,14 @@ export default function NewVideoPage() {
 			character: values.character,
 			tone: values.tone,
 			visualStyle: values.visualStyle,
-			subCategory: values.subCategory,
 			audioMode: values.audioMode,
 			keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
 			subtitleEnabled: values.subtitleEnabled,
 			ambienceTrackId: values.ambienceTrackId,
-			decomposeTraceGroupId: result.traceGroupId,
-			storyboardScenes: result.scenes.map((scene, index) => ({
-				id: scene.id,
-				order: index + 1,
-				duration: scene.duration,
-				brief: scene.narration,
-			})),
-		});
+			decomposeTraceGroupId: proposal.traceGroupId,
+			storyboardScenes: proposal.scenes,
+		};
+		await createStoryboardProject(payload);
 	}
 
 	return (

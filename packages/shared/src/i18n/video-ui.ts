@@ -4,7 +4,6 @@ import type {
 	VideoAudioMode,
 	VideoCategory,
 	VideoCharacter,
-	VideoSubcategory,
 	VideoTemplate,
 	VideoVisualStyle,
 } from "../types/video.js";
@@ -121,10 +120,7 @@ export type VideoUiCopy = {
 			remainingCharacters: number,
 			maxCharacters: number,
 		) => string;
-		narrationTooLong: (
-			characterCount: number,
-			maxCharacters: number,
-		) => string;
+		narrationTooLong: (characterCount: number, maxCharacters: number) => string;
 	};
 	storyboardStep: {
 		title: string;
@@ -134,6 +130,7 @@ export type VideoUiCopy = {
 		briefPlaceholder: string;
 		durationLabel: string;
 		addScene: string;
+		addSceneHint: string;
 		removeScene: string;
 		backToBrief: string;
 		continue: string;
@@ -149,8 +146,6 @@ export type VideoUiCopy = {
 		typeLabel: string;
 		typeHelp: string;
 		typeHelperText: string;
-		subcategoryLabel: string;
-		subcategoryHelp: string;
 		ideaLabel: string;
 		promptCharacterCount: (
 			characterCount: number,
@@ -176,14 +171,14 @@ export type VideoUiCopy = {
 		noSearchResultPrefix: string;
 		imageStyleLabel: string;
 		imageStyleHelp: string;
-			audioModeLabel: string;
-			keepSourceAudioLabel: string;
-			keepSourceAudioHelp: string;
-			keepSourceAudioEnabled: string;
-			keepSourceAudioEnabledDescription: string;
-			keepSourceAudioDisabled: string;
-			keepSourceAudioDisabledDescription: string;
-			characterLabel: string;
+		audioModeLabel: string;
+		keepSourceAudioLabel: string;
+		keepSourceAudioHelp: string;
+		keepSourceAudioEnabled: string;
+		keepSourceAudioEnabledDescription: string;
+		keepSourceAudioDisabled: string;
+		keepSourceAudioDisabledDescription: string;
+		characterLabel: string;
 		narrationSectionBadge: string;
 		narrationSectionDescription: string;
 		voiceLanguageLabel: string;
@@ -191,20 +186,20 @@ export type VideoUiCopy = {
 		subtitlesSaved: string;
 		subtitlesEnabled: string;
 		subtitlesEnabledDescription: string;
-			subtitlesDisabled: string;
-			subtitlesDisabledDescription: string;
-			targetDurationLabel: string;
-			targetDurationHelp: string;
-			recommendedDurationBadge: string;
-			recommendedDurationLabel: (duration: TargetDurationOption) => string;
-			recommendedDurationReasonQuick: string;
-			recommendedDurationReasonBalanced: string;
-			recommendedDurationReasonDense: string;
-			recommendedDurationReasonVisual: string;
-			recommendedDurationReasonAtmospheric: string;
-			applyRecommendedDuration: string;
-			creditLabel: string;
-			promptPlaceholders: Record<
+		subtitlesDisabled: string;
+		subtitlesDisabledDescription: string;
+		targetDurationLabel: string;
+		targetDurationHelp: string;
+		recommendedDurationBadge: string;
+		recommendedDurationLabel: (duration: TargetDurationOption) => string;
+		recommendedDurationReasonQuick: string;
+		recommendedDurationReasonBalanced: string;
+		recommendedDurationReasonDense: string;
+		recommendedDurationReasonVisual: string;
+		recommendedDurationReasonAtmospheric: string;
+		applyRecommendedDuration: string;
+		creditLabel: string;
+		promptPlaceholders: Record<
 			Exclude<VideoVisualStyle, "readable" | "cinematic" | "dream" | "surreal">,
 			string
 		>;
@@ -217,7 +212,6 @@ export type VideoUiCopy = {
 		templates: Record<VideoTemplate, TemplateCopy>;
 		audioModes: Record<VideoAudioMode, OptionCopy>;
 		characters: Record<VideoCharacter, OptionCopy>;
-		subcategories: Record<VideoSubcategory, OptionCopy>;
 		ambienceDescriptions: Record<string, string>;
 	};
 	videoStepFooter: { back: string };
@@ -296,13 +290,13 @@ export type VideoUiCopy = {
 };
 
 const fr: VideoUiCopy = {
-	steps: ["Prompt", "Scènes", "Images", "Vidéos", "Finale"],
+	steps: ["Brief", "Storyboard", "Script", "Images", "Vidéos", "Finale"],
 	page: {
 		newVideoTitle: "Nouvelle vidéo",
 		newVideoSubtitle:
 			"Choisis une direction forte pour guider le rendu et l'ambiance.",
-		generateScenes: "Générer les scènes",
-		generatingScenes: "Génération des scènes...",
+		generateScenes: "Créer le storyboard",
+		generatingScenes: "Création du storyboard...",
 		editBriefTitle: "Modifie ton brief",
 		editBriefReviewSubtitle:
 			"Voici le brief de départ de ce projet. Tu consultes le prompt initial sans changer l'étape en cours.",
@@ -430,12 +424,14 @@ const fr: VideoUiCopy = {
 			"Verrouille les beats avant de générer la narration, les images et les vidéos.",
 		sceneLabel: (order) => `Scène ${order}`,
 		briefLabel: "Beat de scène",
-		briefPlaceholder: "Décris ce qu'on voit, ce qui change et l'émotion à préserver...",
+		briefPlaceholder:
+			"Décris ce qu'on voit, ce qui change et l'émotion à préserver...",
 		durationLabel: "Durée",
 		addScene: "Ajouter une scène",
+		addSceneHint: "Crée un nouveau beat et rééquilibre la durée si besoin.",
 		removeScene: "Supprimer",
 		backToBrief: "Modifier le brief",
-		continue: "Créer la vidéo",
+		continue: "Continuer",
 		totalDuration: (current, target) => `${current}/${target}s`,
 		durationOk: "Durée cohérente",
 		durationTooShort: (seconds) => `Il manque ${seconds}s`,
@@ -450,9 +446,6 @@ const fr: VideoUiCopy = {
 			"Choisis le traitement principal à l'intérieur de cette catégorie.",
 		typeHelperText:
 			"Choisis d'abord une catégorie puis un type pour afficher la suite des réglages.",
-		subcategoryLabel: "Sous-catégorie",
-		subcategoryHelp:
-			"Affûte le profil visuel et narratif à l'intérieur du type choisi.",
 		ideaLabel: "Ton idée",
 		promptCharacterCount: (characterCount, maxCharacters) =>
 			`${characterCount}/${maxCharacters}`,
@@ -480,18 +473,17 @@ const fr: VideoUiCopy = {
 			"Aucune recommandation claire pour l'instant. Ouvre la bibliothèque pour parcourir toutes les ambiances.",
 		noSearchResultPrefix: "Aucune ambiance ne correspond à",
 		imageStyleLabel: "Style d'image",
-			imageStyleHelp: "Change uniquement le rendu visuel global de l'image.",
-			audioModeLabel: "Mode audio",
-			keepSourceAudioLabel: "Son du clip",
-			keepSourceAudioHelp:
-				"Sans narration. Garde le son du clip s'il existe.",
-			keepSourceAudioEnabled: "Conserver si disponible",
-			keepSourceAudioEnabledDescription:
-				"Garde le son natif des clips quand il existe. Sinon, l'ambiance reste utilisée comme fallback.",
-			keepSourceAudioDisabled: "Toujours couper",
-			keepSourceAudioDisabledDescription:
-				"Ignore le son natif des clips et garde un rendu piloté seulement par l'ambiance.",
-			characterLabel: "Personnage central",
+		imageStyleHelp: "Change uniquement le rendu visuel global de l'image.",
+		audioModeLabel: "Mode audio",
+		keepSourceAudioLabel: "Son du clip",
+		keepSourceAudioHelp: "Sans narration. Garde le son du clip s'il existe.",
+		keepSourceAudioEnabled: "Conserver si disponible",
+		keepSourceAudioEnabledDescription:
+			"Garde le son natif des clips quand il existe. Sinon, l'ambiance reste utilisée comme fallback.",
+		keepSourceAudioDisabled: "Toujours couper",
+		keepSourceAudioDisabledDescription:
+			"Ignore le son natif des clips et garde un rendu piloté seulement par l'ambiance.",
+		characterLabel: "Personnage central",
 		narrationSectionBadge: "Lié à la narration",
 		narrationSectionDescription:
 			"Ces champs apparaissent uniquement quand la narration est active.",
@@ -501,24 +493,24 @@ const fr: VideoUiCopy = {
 		subtitlesEnabled: "Activés",
 		subtitlesEnabledDescription:
 			"Prépare des sous-titres synchronisés dans le pipeline.",
-			subtitlesDisabled: "Désactivés",
-			subtitlesDisabledDescription: "Génère la vidéo sans couche de sous-titres.",
-			targetDurationLabel: "Durée cible",
-			targetDurationHelp: "· pense TikTok/Reels : 15 à 60 secondes",
-			recommendedDurationBadge: "Recommandé",
-			recommendedDurationLabel: (duration) => `Durée conseillée : ${duration}s`,
-			recommendedDurationReasonQuick:
-				"Concept direct et très hooké: un format court garde plus d'impact.",
-			recommendedDurationReasonBalanced:
-				"Bon format par défaut pour laisser respirer l'idée sans ralentir le rythme.",
-			recommendedDurationReasonDense:
-				"Le concept semble plus dense ou plus narratif: un format plus long aidera à mieux l'exploiter.",
-			recommendedDurationReasonVisual:
-				"Ce type fonctionne mieux avec une progression visuelle lisible et plusieurs beats de transformation.",
-			recommendedDurationReasonAtmospheric:
-				"Ce type gagne souvent à avoir un peu plus d'espace pour installer l'ambiance et la montée.",
-			applyRecommendedDuration: "Appliquer",
-			creditLabel: "5 crédits",
+		subtitlesDisabled: "Désactivés",
+		subtitlesDisabledDescription: "Génère la vidéo sans couche de sous-titres.",
+		targetDurationLabel: "Durée cible",
+		targetDurationHelp: "· pense TikTok/Reels : 15 à 60 secondes",
+		recommendedDurationBadge: "Recommandé",
+		recommendedDurationLabel: (duration) => `Durée conseillée : ${duration}s`,
+		recommendedDurationReasonQuick:
+			"Concept direct et très hooké: un format court garde plus d'impact.",
+		recommendedDurationReasonBalanced:
+			"Bon format par défaut pour laisser respirer l'idée sans ralentir le rythme.",
+		recommendedDurationReasonDense:
+			"Le concept semble plus dense ou plus narratif: un format plus long aidera à mieux l'exploiter.",
+		recommendedDurationReasonVisual:
+			"Ce type fonctionne mieux avec une progression visuelle lisible et plusieurs beats de transformation.",
+		recommendedDurationReasonAtmospheric:
+			"Ce type gagne souvent à avoir un peu plus d'espace pour installer l'ambiance et la montée.",
+		applyRecommendedDuration: "Appliquer",
+		creditLabel: "5 crédits",
 		promptPlaceholders: {
 			none: "Ex : Explique pourquoi la chute de Rome a changé le monde en 60 secondes...",
 			historical:
@@ -551,37 +543,45 @@ const fr: VideoUiCopy = {
 		categories: {
 			knowledge: {
 				label: "Comprendre",
-				description: "Histoire, science, documentaire, mécanismes et explications concrètes",
+				description:
+					"Histoire, science, documentaire, mécanismes et explications concrètes",
 			},
 			transformation: {
 				label: "Transformation",
-				description: "Build, rénovation, restauration, makeover, progression visuelle nette",
+				description:
+					"Build, rénovation, restauration, makeover, progression visuelle nette",
 			},
 			speculative: {
 				label: "Réalité détournée",
-				description: "What if, collision d'univers, contradiction absurde, monde dévié",
+				description:
+					"What if, collision d'univers, contradiction absurde, monde dévié",
 			},
 			embodied: {
 				label: "Immersion",
-				description: "Corps, mental, POV, sensation vécue ou perception de l'intérieur",
+				description:
+					"Corps, mental, POV, sensation vécue ou perception de l'intérieur",
 			},
 			atmospheric: {
 				label: "Ambiance",
-				description: "Dreamcore, liminal, analog horror, VHS, PS2, image d'atmosphère forte",
+				description:
+					"Dreamcore, liminal, analog horror, VHS, PS2, image d'atmosphère forte",
 			},
 		},
 		visualStyles: {
 			none: {
 				label: "Explainer",
-				description: "Base polyvalente, claire, utile quand le sujet prime sur l'esthétique",
+				description:
+					"Base polyvalente, claire, utile quand le sujet prime sur l'esthétique",
 			},
 			historical: {
 				label: "Historique",
-				description: "Reconstitution, institutions, bataille, époque rendue concrète",
+				description:
+					"Reconstitution, institutions, bataille, époque rendue concrète",
 			},
 			science: {
 				label: "Science",
-				description: "Mécanisme visible, chaîne de cause à effet, pédagogie forte",
+				description:
+					"Mécanisme visible, chaîne de cause à effet, pédagogie forte",
 			},
 			documentary: {
 				label: "Documentaire",
@@ -593,11 +593,13 @@ const fr: VideoUiCopy = {
 			},
 			before_after: {
 				label: "Rénovation",
-				description: "Pièce, cuisine, salle de bain ou façade remise à neuf, avec payoff clair",
+				description:
+					"Pièce, cuisine, salle de bain ou façade remise à neuf, avec payoff clair",
 			},
 			restoration: {
 				label: "Restauration",
-				description: "Réparation, usure, matière, détail tactile, remise en état",
+				description:
+					"Réparation, usure, matière, détail tactile, remise en état",
 			},
 			makeover: {
 				label: "Makeover",
@@ -617,47 +619,58 @@ const fr: VideoUiCopy = {
 			},
 			body: {
 				label: "Corps",
-				description: "Symptôme, fatigue, survie, détérioration ou signal physique",
+				description:
+					"Symptôme, fatigue, survie, détérioration ou signal physique",
 			},
 			mental: {
 				label: "Mental",
-				description: "Perception, boucle mentale, glissement émotionnel ou cognitif",
+				description:
+					"Perception, boucle mentale, glissement émotionnel ou cognitif",
 			},
 			pov: {
 				label: "POV",
-				description: "Expérience vécue, métier, routine ou situation en immersion directe",
+				description:
+					"Expérience vécue, métier, routine ou situation en immersion directe",
 			},
 			dreamcore: {
 				label: "Dreamcore",
-				description: "Nostalgie douce, lieux d'enfance, vide étrange, flottement",
+				description:
+					"Nostalgie douce, lieux d'enfance, vide étrange, flottement",
 			},
 			liminal: {
 				label: "Liminal",
-				description: "Architecture de transition, poolrooms, vide fluorescent, malaise calme",
+				description:
+					"Architecture de transition, poolrooms, vide fluorescent, malaise calme",
 			},
 			weirdcore: {
 				label: "Weirdcore",
-				description: "Logique cassée, signalétique absurde, chaos symbolique lisible",
+				description:
+					"Logique cassée, signalétique absurde, chaos symbolique lisible",
 			},
 			analog_horror: {
 				label: "Analog Horror",
-				description: "Menace retrouvée, emergency broadcast, preuve sale, tension",
+				description:
+					"Menace retrouvée, emergency broadcast, preuve sale, tension",
 			},
 			archive_vhs: {
 				label: "Archive / VHS",
-				description: "Document retrouvé, training tape, reportage dégradé, preuve",
+				description:
+					"Document retrouvé, training tape, reportage dégradé, preuve",
 			},
 			ps2: {
 				label: "PS2",
-				description: "Low-poly, niveau perdu, brouillard numérique, nostalgie jeu 2000s",
+				description:
+					"Low-poly, niveau perdu, brouillard numérique, nostalgie jeu 2000s",
 			},
 			disposable_film: {
 				label: "Disposable Film",
-				description: "Flash brut, nuit vécue, grain, souvenir imparfait et spontané",
+				description:
+					"Flash brut, nuit vécue, grain, souvenir imparfait et spontané",
 			},
 			editorial: {
 				label: "Editorial",
-				description: "Image de mode ou de produit très dirigée, pose nette, lumière sculptée",
+				description:
+					"Image de mode ou de produit très dirigée, pose nette, lumière sculptée",
 			},
 		},
 		templates: {
@@ -698,14 +711,18 @@ const fr: VideoUiCopy = {
 			knight: { label: "Chevalier", description: "Médiéval" },
 		},
 		subcategories: {
-			auto: { label: "Auto", description: "Laisse Framly choisir le meilleur profil" },
+			auto: {
+				label: "Auto",
+				description: "Laisse Framly choisir le meilleur profil",
+			},
 			knowledge_direct: {
 				label: "Explainer direct",
 				description: "Explication claire, concrète, sans mise en scène lourde",
 			},
 			historical_reconstruction: {
 				label: "Reconstitution",
-				description: "Époque précise, scène incarnée, vraie sensation de reconstitution",
+				description:
+					"Époque précise, scène incarnée, vraie sensation de reconstitution",
 			},
 			historical_power_shift: {
 				label: "Pouvoir & bascule",
@@ -717,11 +734,13 @@ const fr: VideoUiCopy = {
 			},
 			historical_battle_turning_point: {
 				label: "Bataille & tournant",
-				description: "Choc militaire, commandement, rupture stratégique, conséquence visible",
+				description:
+					"Choc militaire, commandement, rupture stratégique, conséquence visible",
 			},
 			historical_empire_decline: {
 				label: "Déclin d'empire",
-				description: "Frontières, institutions, fatigue du système, chute progressive",
+				description:
+					"Frontières, institutions, fatigue du système, chute progressive",
 			},
 			science_body_mechanism: {
 				label: "Mécanisme du corps",
@@ -737,11 +756,13 @@ const fr: VideoUiCopy = {
 			},
 			science_scale_comparison: {
 				label: "Échelle & comparaison",
-				description: "Comparer tailles, ordres de grandeur, vitesse ou intensité",
+				description:
+					"Comparer tailles, ordres de grandeur, vitesse ou intensité",
 			},
 			science_disaster_process: {
 				label: "Processus catastrophe",
-				description: "Chaîne de rupture, emballement, accident ou effondrement physique",
+				description:
+					"Chaîne de rupture, emballement, accident ou effondrement physique",
 			},
 			documentary_observation: {
 				label: "Observation réelle",
@@ -757,7 +778,8 @@ const fr: VideoUiCopy = {
 			},
 			documentary_hidden_labor: {
 				label: "Travail invisible",
-				description: "Main-d'œuvre, logistique, backstage, effort réel souvent caché",
+				description:
+					"Main-d'œuvre, logistique, backstage, effort réel souvent caché",
 			},
 			build_ground_up: {
 				label: "Construction neuve",
@@ -765,11 +787,13 @@ const fr: VideoUiCopy = {
 			},
 			build_pool_project: {
 				label: "Projet piscine",
-				description: "Terrassement, bassin, margelles, eau, reveal chantier très concret",
+				description:
+					"Terrassement, bassin, margelles, eau, reveal chantier très concret",
 			},
 			build_outdoor_feature: {
 				label: "Aménagement extérieur",
-				description: "Deck, terrasse, allée, jardin ou élément outdoor en progression",
+				description:
+					"Deck, terrasse, allée, jardin ou élément outdoor en progression",
 			},
 			build_structural_progress: {
 				label: "Progression structurelle",
@@ -785,7 +809,8 @@ const fr: VideoUiCopy = {
 			},
 			before_after_extreme_contrast: {
 				label: "Avant / après extrême",
-				description: "Écart visuel maximal entre le début et la fin, très shareable",
+				description:
+					"Écart visuel maximal entre le début et la fin, très shareable",
 			},
 			renovation_room_refresh: {
 				label: "Rénovation pièce",
@@ -793,15 +818,18 @@ const fr: VideoUiCopy = {
 			},
 			renovation_kitchen_redesign: {
 				label: "Rénovation cuisine",
-				description: "Cuisine refaite avec matériaux, implantation et payoff très clairs",
+				description:
+					"Cuisine refaite avec matériaux, implantation et payoff très clairs",
 			},
 			renovation_bathroom_upgrade: {
 				label: "Upgrade salle de bain",
-				description: "Petite ou vieille salle de bain transformée en upgrade propre et lisible",
+				description:
+					"Petite ou vieille salle de bain transformée en upgrade propre et lisible",
 			},
 			renovation_facade_refresh: {
 				label: "Rafraîchissement façade",
-				description: "Extérieur, façade ou devanture remis à niveau avec contraste fort",
+				description:
+					"Extérieur, façade ou devanture remis à niveau avec contraste fort",
 			},
 			restoration_material_repair: {
 				label: "Réparation matière",
@@ -809,7 +837,8 @@ const fr: VideoUiCopy = {
 			},
 			restoration_furniture: {
 				label: "Restauration meuble",
-				description: "Bois, vernis, assemblage, meuble sauvé avec détail matière",
+				description:
+					"Bois, vernis, assemblage, meuble sauvé avec détail matière",
 			},
 			restoration_vehicle: {
 				label: "Restauration véhicule",
@@ -817,11 +846,13 @@ const fr: VideoUiCopy = {
 			},
 			restoration_metalwork: {
 				label: "Restauration métal",
-				description: "Rouille, polissage, soudure, métal rendu de nouveau désirable",
+				description:
+					"Rouille, polissage, soudure, métal rendu de nouveau désirable",
 			},
 			restoration_object_detail: {
 				label: "Restauration objet",
-				description: "Petit objet, outil ou pièce avec progression tactile très lisible",
+				description:
+					"Petit objet, outil ou pièce avec progression tactile très lisible",
 			},
 			makeover_space_upgrade: {
 				label: "Upgrade espace",
@@ -829,11 +860,13 @@ const fr: VideoUiCopy = {
 			},
 			makeover_personal_style: {
 				label: "Upgrade silhouette",
-				description: "Style, attitude, image de soi, reveal personnel plus mode",
+				description:
+					"Style, attitude, image de soi, reveal personnel plus mode",
 			},
 			makeover_desk_setup: {
 				label: "Setup upgrade",
-				description: "Desk, studio, gaming ou workspace passé au niveau supérieur",
+				description:
+					"Desk, studio, gaming ou workspace passé au niveau supérieur",
 			},
 			what_if_world_simulation: {
 				label: "Monde alternatif",
@@ -853,15 +886,18 @@ const fr: VideoUiCopy = {
 			},
 			mashup_character_swap: {
 				label: "Swap personnage",
-				description: "Un personnage iconique déplacé dans le mauvais monde ou rôle",
+				description:
+					"Un personnage iconique déplacé dans le mauvais monde ou rôle",
 			},
 			absurd_grounded_gag: {
 				label: "Gag absurde ancré",
-				description: "Absurde compact, lisible, basé sur une vraie contradiction",
+				description:
+					"Absurde compact, lisible, basé sur une vraie contradiction",
 			},
 			absurd_deadpan_escalation: {
 				label: "Escalade deadpan",
-				description: "Le non-sens s'aggrave scène après scène sans perdre son sérieux",
+				description:
+					"Le non-sens s'aggrave scène après scène sans perdre son sérieux",
 			},
 			body_visible_symptom: {
 				label: "Symptôme visible",
@@ -873,7 +909,8 @@ const fr: VideoUiCopy = {
 			},
 			body_internal_deterioration: {
 				label: "Dégradation interne",
-				description: "Mécanisme interne, organes, détérioration peu visible rendue claire",
+				description:
+					"Mécanisme interne, organes, détérioration peu visible rendue claire",
 			},
 			mental_perception_drift: {
 				label: "Dérive mentale",
@@ -881,7 +918,8 @@ const fr: VideoUiCopy = {
 			},
 			mental_loop_routine: {
 				label: "Boucle mentale",
-				description: "Routine répétée, enfermement perceptif, spirale comportementale",
+				description:
+					"Routine répétée, enfermement perceptif, spirale comportementale",
 			},
 			pov_day_in_life: {
 				label: "POV immersif",
@@ -889,11 +927,13 @@ const fr: VideoUiCopy = {
 			},
 			pov_profession_experience: {
 				label: "POV métier",
-				description: "Voir une situation depuis le corps et les gestes d'un rôle précis",
+				description:
+					"Voir une situation depuis le corps et les gestes d'un rôle précis",
 			},
 			pov_urbex_exploration: {
 				label: "POV urbex",
-				description: "Explorer un lieu abandonné en première personne, avec tension et découverte",
+				description:
+					"Explorer un lieu abandonné en première personne, avec tension et découverte",
 			},
 			dreamcore_empty_drift: {
 				label: "Dérive vide",
@@ -901,7 +941,8 @@ const fr: VideoUiCopy = {
 			},
 			dreamcore_childhood_space: {
 				label: "Enfance perdue",
-				description: "Aire de jeu, salle d'attente, lieu enfantin devenu étrange",
+				description:
+					"Aire de jeu, salle d'attente, lieu enfantin devenu étrange",
 			},
 			liminal_architecture: {
 				label: "Architecture liminale",
@@ -909,7 +950,8 @@ const fr: VideoUiCopy = {
 			},
 			liminal_poolrooms: {
 				label: "Poolrooms",
-				description: "Eau calme, carrelage, vide fluorescent, espace impossible",
+				description:
+					"Eau calme, carrelage, vide fluorescent, espace impossible",
 			},
 			weirdcore_broken_logic: {
 				label: "Logique cassée",
@@ -917,7 +959,8 @@ const fr: VideoUiCopy = {
 			},
 			weirdcore_symbolic_clutter: {
 				label: "Clutter symbolique",
-				description: "Accumulation d'objets, signes, formes enfantines et incohérences",
+				description:
+					"Accumulation d'objets, signes, formes enfantines et incohérences",
 			},
 			analog_horror_recovered_threat: {
 				label: "Menace retrouvée",
@@ -925,15 +968,18 @@ const fr: VideoUiCopy = {
 			},
 			analog_horror_emergency_broadcast: {
 				label: "Emergency broadcast",
-				description: "Alerte TV, consigne publique, bascule inquiétante et institutionnelle",
+				description:
+					"Alerte TV, consigne publique, bascule inquiétante et institutionnelle",
 			},
 			archive_vhs_found_document: {
 				label: "Document retrouvé",
-				description: "Archive, bande, preuve visuelle, crédibilité documentaire",
+				description:
+					"Archive, bande, preuve visuelle, crédibilité documentaire",
 			},
 			archive_vhs_training_tape: {
 				label: "Training tape",
-				description: "Vidéo d'instruction datée, corporate, éducative, un peu étrange",
+				description:
+					"Vidéo d'instruction datée, corporate, éducative, un peu étrange",
 			},
 			ps2_forgotten_level: {
 				label: "Niveau oublié",
@@ -941,7 +987,8 @@ const fr: VideoUiCopy = {
 			},
 			ps2_boss_arena: {
 				label: "Arène PS2",
-				description: "Boss room, espace low-poly héroïque ou inquiétant, très jeu vidéo",
+				description:
+					"Boss room, espace low-poly héroïque ou inquiétant, très jeu vidéo",
 			},
 			disposable_film_lived_memory: {
 				label: "Souvenir vécu",
@@ -957,7 +1004,8 @@ const fr: VideoUiCopy = {
 			},
 			editorial_product_glamour: {
 				label: "Glamour produit",
-				description: "Objet, packaging, texture, désirabilité, campagne premium",
+				description:
+					"Objet, packaging, texture, désirabilité, campagne premium",
 			},
 		},
 		ambienceDescriptions: {
@@ -1072,13 +1120,13 @@ const fr: VideoUiCopy = {
 
 const en: VideoUiCopy = {
 	...fr,
-	steps: ["Prompt", "Scenes", "Images", "Videos", "Final"],
+	steps: ["Brief", "Storyboard", "Script", "Images", "Videos", "Final"],
 	page: {
 		newVideoTitle: "New video",
 		newVideoSubtitle:
 			"Choose a strong direction to guide the final look and atmosphere.",
-		generateScenes: "Generate scenes",
-		generatingScenes: "Generating scenes...",
+		generateScenes: "Create storyboard",
+		generatingScenes: "Creating storyboard...",
 		editBriefTitle: "Edit your brief",
 		editBriefReviewSubtitle:
 			"Here is the starting brief for this project. You are viewing the initial prompt without changing the current step.",
@@ -1200,16 +1248,18 @@ const en: VideoUiCopy = {
 	},
 	storyboardStep: {
 		title: "Storyboard",
-		subtitle:
-			"Lock the beats before generating narration, images, and videos.",
+		subtitle: "Lock the beats before generating narration, images, and videos.",
 		sceneLabel: (order) => `Scene ${order}`,
 		briefLabel: "Scene beat",
-		briefPlaceholder: "Describe what viewers see, what changes, and the emotion to preserve...",
+		briefPlaceholder:
+			"Describe what viewers see, what changes, and the emotion to preserve...",
 		durationLabel: "Duration",
 		addScene: "Add scene",
+		addSceneHint:
+			"Create a new beat and rebalance the total duration if needed.",
 		removeScene: "Remove",
 		backToBrief: "Edit brief",
-		continue: "Create video",
+		continue: "Continue",
 		totalDuration: (current, target) => `${current}/${target}s`,
 		durationOk: "Duration looks good",
 		durationTooShort: (seconds) => `${seconds}s missing`,
@@ -1224,9 +1274,6 @@ const en: VideoUiCopy = {
 		typeHelp: "Choose the main treatment inside that category.",
 		typeHelperText:
 			"Choose a category, then a type, to reveal the rest of the settings.",
-		subcategoryLabel: "Subcategory",
-		subcategoryHelp:
-			"Sharpen the visual and narrative profile inside the selected type.",
 		ideaLabel: "Your idea",
 		promptCharacterCount: (characterCount, maxCharacters) =>
 			`${characterCount}/${maxCharacters}`,
@@ -1254,18 +1301,18 @@ const en: VideoUiCopy = {
 			"No clear recommendation yet. Open the library to browse all tracks.",
 		noSearchResultPrefix: "No track matches",
 		imageStyleLabel: "Image style",
-			imageStyleHelp: "Only changes the overall visual rendering of the image.",
-			audioModeLabel: "Audio mode",
-			keepSourceAudioLabel: "Clip sound",
-			keepSourceAudioHelp:
-				"Only without narration. Keep the clip sound when available.",
-			keepSourceAudioEnabled: "Keep when available",
-			keepSourceAudioEnabledDescription:
-				"Preserve the clip's native sound when it exists. Otherwise the background track stays the fallback.",
-			keepSourceAudioDisabled: "Always mute",
-			keepSourceAudioDisabledDescription:
-				"Ignore native clip sound and keep a render driven only by the background track.",
-			characterLabel: "Main character",
+		imageStyleHelp: "Only changes the overall visual rendering of the image.",
+		audioModeLabel: "Audio mode",
+		keepSourceAudioLabel: "Clip sound",
+		keepSourceAudioHelp:
+			"Only without narration. Keep the clip sound when available.",
+		keepSourceAudioEnabled: "Keep when available",
+		keepSourceAudioEnabledDescription:
+			"Preserve the clip's native sound when it exists. Otherwise the background track stays the fallback.",
+		keepSourceAudioDisabled: "Always mute",
+		keepSourceAudioDisabledDescription:
+			"Ignore native clip sound and keep a render driven only by the background track.",
+		characterLabel: "Main character",
 		narrationSectionBadge: "Linked to narration",
 		narrationSectionDescription:
 			"These fields only appear when narration is enabled.",
@@ -1275,25 +1322,26 @@ const en: VideoUiCopy = {
 		subtitlesEnabled: "Enabled",
 		subtitlesEnabledDescription:
 			"Prepare synchronized subtitles inside the pipeline.",
-			subtitlesDisabled: "Disabled",
-			subtitlesDisabledDescription:
-				"Generate the video without a subtitle layer.",
-			targetDurationLabel: "Target duration",
-			targetDurationHelp: "· think TikTok/Reels: 15 to 60 seconds",
-			recommendedDurationBadge: "Recommended",
-			recommendedDurationLabel: (duration) => `Recommended duration: ${duration}s`,
-			recommendedDurationReasonQuick:
-				"Direct, hook-first concept: a shorter format usually lands harder.",
-			recommendedDurationReasonBalanced:
-				"Good default format to let the idea breathe without slowing the pace.",
-			recommendedDurationReasonDense:
-				"The concept feels denser or more narrative-driven: a longer format should exploit it better.",
-			recommendedDurationReasonVisual:
-				"This type works better with a visible progression and several transformation beats.",
-			recommendedDurationReasonAtmospheric:
-				"This type often benefits from a bit more room to install atmosphere and escalation.",
-			applyRecommendedDuration: "Apply",
-			languageOptions: { fr: "French", en: "English" },
+		subtitlesDisabled: "Disabled",
+		subtitlesDisabledDescription:
+			"Generate the video without a subtitle layer.",
+		targetDurationLabel: "Target duration",
+		targetDurationHelp: "· think TikTok/Reels: 15 to 60 seconds",
+		recommendedDurationBadge: "Recommended",
+		recommendedDurationLabel: (duration) =>
+			`Recommended duration: ${duration}s`,
+		recommendedDurationReasonQuick:
+			"Direct, hook-first concept: a shorter format usually lands harder.",
+		recommendedDurationReasonBalanced:
+			"Good default format to let the idea breathe without slowing the pace.",
+		recommendedDurationReasonDense:
+			"The concept feels denser or more narrative-driven: a longer format should exploit it better.",
+		recommendedDurationReasonVisual:
+			"This type works better with a visible progression and several transformation beats.",
+		recommendedDurationReasonAtmospheric:
+			"This type often benefits from a bit more room to install atmosphere and escalation.",
+		applyRecommendedDuration: "Apply",
+		languageOptions: { fr: "French", en: "English" },
 		promptPlaceholders: {
 			none: "Ex: Explain why the fall of Rome changed the world in 60 seconds...",
 			historical: "Ex: Explain the reasons behind the fall of the Roman Empire",
@@ -1322,33 +1370,40 @@ const en: VideoUiCopy = {
 		categories: {
 			knowledge: {
 				label: "Understand",
-				description: "History, science, documentary, mechanisms, and concrete explanations",
+				description:
+					"History, science, documentary, mechanisms, and concrete explanations",
 			},
 			transformation: {
 				label: "Transformation",
-				description: "Build, renovation, restoration, makeover, clear visual progression",
+				description:
+					"Build, renovation, restoration, makeover, clear visual progression",
 			},
 			speculative: {
 				label: "Bent reality",
-				description: "What if, world collision, absurd contradiction, altered reality",
+				description:
+					"What if, world collision, absurd contradiction, altered reality",
 			},
 			embodied: {
 				label: "Immersion",
-				description: "Body, mind, POV, lived sensation, or perception from the inside",
+				description:
+					"Body, mind, POV, lived sensation, or perception from the inside",
 			},
 			atmospheric: {
 				label: "Atmosphere",
-				description: "Dreamcore, liminal, analog horror, VHS, PS2, strong mood-driven imagery",
+				description:
+					"Dreamcore, liminal, analog horror, VHS, PS2, strong mood-driven imagery",
 			},
 		},
 		visualStyles: {
 			none: {
 				label: "Explainer",
-				description: "Versatile clear base when the subject matters more than the aesthetic",
+				description:
+					"Versatile clear base when the subject matters more than the aesthetic",
 			},
 			historical: {
 				label: "Historical",
-				description: "Reenactment, institutions, battles, and eras made concrete",
+				description:
+					"Reenactment, institutions, battles, and eras made concrete",
 			},
 			science: {
 				label: "Science",
@@ -1356,7 +1411,8 @@ const en: VideoUiCopy = {
 			},
 			documentary: {
 				label: "Documentary",
-				description: "Reality, evidence, observation, gesture, matter, case study",
+				description:
+					"Reality, evidence, observation, gesture, matter, case study",
 			},
 			construction: {
 				label: "Construction",
@@ -1365,7 +1421,8 @@ const en: VideoUiCopy = {
 			},
 			before_after: {
 				label: "Renovation",
-				description: "Room, kitchen, bathroom, or facade refreshed with a clear payoff",
+				description:
+					"Room, kitchen, bathroom, or facade refreshed with a clear payoff",
 			},
 			restoration: {
 				label: "Restoration",
@@ -1373,7 +1430,8 @@ const en: VideoUiCopy = {
 			},
 			makeover: {
 				label: "Makeover",
-				description: "Premium upgrade, styling, space or subject transformation",
+				description:
+					"Premium upgrade, styling, space or subject transformation",
 			},
 			what_if: {
 				label: "What If",
@@ -1385,43 +1443,53 @@ const en: VideoUiCopy = {
 			},
 			absurd: {
 				label: "Absurd",
-				description: "Strong visual contradiction, deadpan gag, short-form viral energy",
+				description:
+					"Strong visual contradiction, deadpan gag, short-form viral energy",
 			},
 			body: {
 				label: "Body",
-				description: "Symptoms, fatigue, survival, deterioration, physical signals",
+				description:
+					"Symptoms, fatigue, survival, deterioration, physical signals",
 			},
 			mental: {
 				label: "Mental",
-				description: "Perception, routine loops, emotional or cognitive slipping",
+				description:
+					"Perception, routine loops, emotional or cognitive slipping",
 			},
 			pov: {
 				label: "POV",
-				description: "A lived routine, profession, or situation from the inside",
+				description:
+					"A lived routine, profession, or situation from the inside",
 			},
 			dreamcore: {
 				label: "Dreamcore",
-				description: "Soft nostalgia, childhood spaces, empty drift, strange comfort",
+				description:
+					"Soft nostalgia, childhood spaces, empty drift, strange comfort",
 			},
 			liminal: {
 				label: "Liminal",
-				description: "Transition architecture, poolrooms, fluorescent emptiness, calm dread",
+				description:
+					"Transition architecture, poolrooms, fluorescent emptiness, calm dread",
 			},
 			weirdcore: {
 				label: "Weirdcore",
-				description: "Broken logic, strange signage, symbolic clutter, legible wrongness",
+				description:
+					"Broken logic, strange signage, symbolic clutter, legible wrongness",
 			},
 			analog_horror: {
 				label: "Analog Horror",
-				description: "Recovered threat, emergency broadcast, dirty evidence, dread",
+				description:
+					"Recovered threat, emergency broadcast, dirty evidence, dread",
 			},
 			archive_vhs: {
 				label: "Archive / VHS",
-				description: "Found document, training tape, degraded reportage, visual proof",
+				description:
+					"Found document, training tape, degraded reportage, visual proof",
 			},
 			ps2: {
 				label: "PS2",
-				description: "Low-poly landmarks, lost level, digital fog, 2000s game nostalgia",
+				description:
+					"Low-poly landmarks, lost level, digital fog, 2000s game nostalgia",
 			},
 			disposable_film: {
 				label: "Disposable Film",
@@ -1429,7 +1497,8 @@ const en: VideoUiCopy = {
 			},
 			editorial: {
 				label: "Editorial",
-				description: "Strongly directed fashion or product image-making with pose and sculpted light",
+				description:
+					"Strongly directed fashion or product image-making with pose and sculpted light",
 			},
 		},
 		templates: {
@@ -1470,7 +1539,10 @@ const en: VideoUiCopy = {
 			knight: { label: "Knight", description: "Medieval" },
 		},
 		subcategories: {
-			auto: { label: "Auto", description: "Let Framly choose the best profile" },
+			auto: {
+				label: "Auto",
+				description: "Let Framly choose the best profile",
+			},
 			knowledge_direct: {
 				label: "Direct explainer",
 				description: "Clear and concrete explanation without heavy staging",
@@ -1489,11 +1561,13 @@ const en: VideoUiCopy = {
 			},
 			historical_battle_turning_point: {
 				label: "Battle turning point",
-				description: "Military shock, command, strategic rupture, visible consequence",
+				description:
+					"Military shock, command, strategic rupture, visible consequence",
 			},
 			historical_empire_decline: {
 				label: "Empire decline",
-				description: "Frontiers, institutions, system fatigue, gradual collapse",
+				description:
+					"Frontiers, institutions, system fatigue, gradual collapse",
 			},
 			science_body_mechanism: {
 				label: "Body mechanism",
@@ -1513,7 +1587,8 @@ const en: VideoUiCopy = {
 			},
 			science_disaster_process: {
 				label: "Disaster process",
-				description: "Failure chain, runaway process, accident, or physical collapse",
+				description:
+					"Failure chain, runaway process, accident, or physical collapse",
 			},
 			documentary_observation: {
 				label: "Real observation",
@@ -1533,19 +1608,23 @@ const en: VideoUiCopy = {
 			},
 			build_ground_up: {
 				label: "Ground-up build",
-				description: "Start from bare ground and build a clear structure step by step",
+				description:
+					"Start from bare ground and build a clear structure step by step",
 			},
 			build_pool_project: {
 				label: "Pool project",
-				description: "Excavation, basin, coping, water, and a very tangible chantier reveal",
+				description:
+					"Excavation, basin, coping, water, and a very tangible chantier reveal",
 			},
 			build_outdoor_feature: {
 				label: "Outdoor build",
-				description: "Deck, patio, path, garden, or other outdoor feature in visible progress",
+				description:
+					"Deck, patio, path, garden, or other outdoor feature in visible progress",
 			},
 			build_structural_progress: {
 				label: "Structural progress",
-				description: "Walls, framing, volumes, and build stages made very legible",
+				description:
+					"Walls, framing, volumes, and build stages made very legible",
 			},
 			construction_build_progress: {
 				label: "Build progression",
@@ -1557,23 +1636,28 @@ const en: VideoUiCopy = {
 			},
 			before_after_extreme_contrast: {
 				label: "Extreme before/after",
-				description: "Maximum visual contrast between start and finish, highly shareable",
+				description:
+					"Maximum visual contrast between start and finish, highly shareable",
 			},
 			renovation_room_refresh: {
 				label: "Room renovation",
-				description: "A worn or dated room becomes clean, coherent, and visibly upgraded",
+				description:
+					"A worn or dated room becomes clean, coherent, and visibly upgraded",
 			},
 			renovation_kitchen_redesign: {
 				label: "Kitchen redesign",
-				description: "Kitchen refresh with materials, layout, and payoff that read instantly",
+				description:
+					"Kitchen refresh with materials, layout, and payoff that read instantly",
 			},
 			renovation_bathroom_upgrade: {
 				label: "Bathroom upgrade",
-				description: "A small or tired bathroom turned into a clear premium upgrade",
+				description:
+					"A small or tired bathroom turned into a clear premium upgrade",
 			},
 			renovation_facade_refresh: {
 				label: "Facade refresh",
-				description: "Exterior or storefront renewed with strong old-versus-new contrast",
+				description:
+					"Exterior or storefront renewed with strong old-versus-new contrast",
 			},
 			restoration_material_repair: {
 				label: "Material repair",
@@ -1581,11 +1665,13 @@ const en: VideoUiCopy = {
 			},
 			restoration_furniture: {
 				label: "Furniture restoration",
-				description: "Wood, varnish, joinery, and a piece of furniture saved through craft detail",
+				description:
+					"Wood, varnish, joinery, and a piece of furniture saved through craft detail",
 			},
 			restoration_vehicle: {
 				label: "Vehicle restoration",
-				description: "Car, bike, motorcycle, or mechanical build brought back to life",
+				description:
+					"Car, bike, motorcycle, or mechanical build brought back to life",
 			},
 			restoration_metalwork: {
 				label: "Metal restoration",
@@ -1593,7 +1679,8 @@ const en: VideoUiCopy = {
 			},
 			restoration_object_detail: {
 				label: "Object restoration",
-				description: "Small object, tool, or component with very tactile readable progress",
+				description:
+					"Small object, tool, or component with very tactile readable progress",
 			},
 			makeover_space_upgrade: {
 				label: "Space upgrade",
@@ -1601,11 +1688,13 @@ const en: VideoUiCopy = {
 			},
 			makeover_personal_style: {
 				label: "Style upgrade",
-				description: "Fashion, posture, self-image, more personal reveal energy",
+				description:
+					"Fashion, posture, self-image, more personal reveal energy",
 			},
 			makeover_desk_setup: {
 				label: "Setup upgrade",
-				description: "Desk, studio, gaming, or workspace taken to the next level",
+				description:
+					"Desk, studio, gaming, or workspace taken to the next level",
 			},
 			what_if_world_simulation: {
 				label: "World simulation",
@@ -1633,7 +1722,8 @@ const en: VideoUiCopy = {
 			},
 			absurd_deadpan_escalation: {
 				label: "Deadpan escalation",
-				description: "The nonsense escalates scene by scene without breaking seriousness",
+				description:
+					"The nonsense escalates scene by scene without breaking seriousness",
 			},
 			body_visible_symptom: {
 				label: "Visible symptom",
@@ -1645,7 +1735,8 @@ const en: VideoUiCopy = {
 			},
 			body_internal_deterioration: {
 				label: "Internal deterioration",
-				description: "Internal mechanism, organs, invisible damage made screen-readable",
+				description:
+					"Internal mechanism, organs, invisible damage made screen-readable",
 			},
 			mental_perception_drift: {
 				label: "Perception drift",
@@ -1661,11 +1752,13 @@ const en: VideoUiCopy = {
 			},
 			pov_profession_experience: {
 				label: "POV profession",
-				description: "See a situation through the body and gestures of a specific role",
+				description:
+					"See a situation through the body and gestures of a specific role",
 			},
 			pov_urbex_exploration: {
 				label: "POV urbex",
-				description: "Explore an abandoned place in first person with tension and discovery",
+				description:
+					"Explore an abandoned place in first person with tension and discovery",
 			},
 			dreamcore_empty_drift: {
 				label: "Empty drift",
@@ -1673,7 +1766,8 @@ const en: VideoUiCopy = {
 			},
 			dreamcore_childhood_space: {
 				label: "Lost childhood space",
-				description: "Playrooms, waiting rooms, childhood places turned uncanny",
+				description:
+					"Playrooms, waiting rooms, childhood places turned uncanny",
 			},
 			liminal_architecture: {
 				label: "Liminal architecture",
@@ -1681,7 +1775,8 @@ const en: VideoUiCopy = {
 			},
 			liminal_poolrooms: {
 				label: "Poolrooms",
-				description: "Still water, tiles, fluorescent emptiness, impossible space",
+				description:
+					"Still water, tiles, fluorescent emptiness, impossible space",
 			},
 			weirdcore_broken_logic: {
 				label: "Broken logic",
@@ -1689,7 +1784,8 @@ const en: VideoUiCopy = {
 			},
 			weirdcore_symbolic_clutter: {
 				label: "Symbolic clutter",
-				description: "Accumulated objects, signs, childish shapes, and wrongness",
+				description:
+					"Accumulated objects, signs, childish shapes, and wrongness",
 			},
 			analog_horror_recovered_threat: {
 				label: "Recovered threat",
@@ -1697,7 +1793,8 @@ const en: VideoUiCopy = {
 			},
 			analog_horror_emergency_broadcast: {
 				label: "Emergency broadcast",
-				description: "TV warning, public instruction, institutional dread, bad signal",
+				description:
+					"TV warning, public instruction, institutional dread, bad signal",
 			},
 			archive_vhs_found_document: {
 				label: "Found document",
@@ -1705,7 +1802,8 @@ const en: VideoUiCopy = {
 			},
 			archive_vhs_training_tape: {
 				label: "Training tape",
-				description: "Dated corporate or educational instruction video with strange undertones",
+				description:
+					"Dated corporate or educational instruction video with strange undertones",
 			},
 			ps2_forgotten_level: {
 				label: "Forgotten level",
@@ -1713,7 +1811,8 @@ const en: VideoUiCopy = {
 			},
 			ps2_boss_arena: {
 				label: "PS2 boss arena",
-				description: "Boss room, low-poly arena, dramatic or uncanny game-space",
+				description:
+					"Boss room, low-poly arena, dramatic or uncanny game-space",
 			},
 			disposable_film_lived_memory: {
 				label: "Lived memory",
@@ -1721,7 +1820,8 @@ const en: VideoUiCopy = {
 			},
 			disposable_film_night_out: {
 				label: "Night out memory",
-				description: "Going out, flash, movement, warmth, messy but alive memory",
+				description:
+					"Going out, flash, movement, warmth, messy but alive memory",
 			},
 			editorial_fashion_tableau: {
 				label: "Fashion tableau",
@@ -1729,7 +1829,8 @@ const en: VideoUiCopy = {
 			},
 			editorial_product_glamour: {
 				label: "Product glamour",
-				description: "Object, packaging, texture, desirability, premium campaign energy",
+				description:
+					"Object, packaging, texture, desirability, premium campaign energy",
 			},
 		},
 		ambienceDescriptions: {

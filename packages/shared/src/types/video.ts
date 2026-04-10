@@ -35,73 +35,6 @@ export type VideoVisualStyle =
 	| "disposable_film"
 	| "editorial"
 	| LegacyVideoVisualStyle;
-export type VideoSubcategory =
-	| "auto"
-	| "knowledge_direct"
-	| "historical_reconstruction"
-	| "historical_power_shift"
-	| "historical_daily_life"
-	| "historical_battle_turning_point"
-	| "historical_empire_decline"
-	| "science_body_mechanism"
-	| "science_chain_reaction"
-	| "science_hidden_process"
-	| "science_scale_comparison"
-	| "science_disaster_process"
-	| "documentary_observation"
-	| "documentary_case_study"
-	| "documentary_material_process"
-	| "documentary_hidden_labor"
-	| "build_ground_up"
-	| "build_pool_project"
-	| "build_outdoor_feature"
-	| "build_structural_progress"
-	| "construction_build_progress"
-	| "construction_reveal"
-	| "before_after_extreme_contrast"
-	| "renovation_room_refresh"
-	| "renovation_kitchen_redesign"
-	| "renovation_bathroom_upgrade"
-	| "renovation_facade_refresh"
-	| "restoration_material_repair"
-	| "restoration_furniture"
-	| "restoration_vehicle"
-	| "restoration_metalwork"
-	| "restoration_object_detail"
-	| "makeover_space_upgrade"
-	| "makeover_personal_style"
-	| "makeover_desk_setup"
-	| "what_if_world_simulation"
-	| "what_if_historical_divergence"
-	| "what_if_visual_punchline"
-	| "mashup_world_collision"
-	| "mashup_character_swap"
-	| "absurd_grounded_gag"
-	| "absurd_deadpan_escalation"
-	| "body_visible_symptom"
-	| "body_survival_breakdown"
-	| "body_internal_deterioration"
-	| "mental_perception_drift"
-	| "mental_loop_routine"
-	| "pov_day_in_life"
-	| "pov_profession_experience"
-	| "pov_urbex_exploration"
-	| "dreamcore_empty_drift"
-	| "dreamcore_childhood_space"
-	| "liminal_architecture"
-	| "liminal_poolrooms"
-	| "weirdcore_broken_logic"
-	| "weirdcore_symbolic_clutter"
-	| "analog_horror_recovered_threat"
-	| "analog_horror_emergency_broadcast"
-	| "archive_vhs_found_document"
-	| "archive_vhs_training_tape"
-	| "ps2_forgotten_level"
-	| "ps2_boss_arena"
-	| "disposable_film_lived_memory"
-	| "disposable_film_night_out"
-	| "editorial_fashion_tableau"
-	| "editorial_product_glamour";
 export type VideoAudioMode = "narration" | "none";
 export type PublicationPlatform = "tiktok" | "youtube_short" | "youtube";
 export type PublicationSyncStatus = "pending" | "synced" | "error";
@@ -158,6 +91,7 @@ export type SceneSignalMap = Record<string, string | null>;
 export interface DecomposedScene {
 	id: string;
 	order: number;
+	storyboardSceneId?: string | null;
 	narration: string;
 	sceneKeyword?: string | null;
 	visualSubject?: string | null;
@@ -269,7 +203,6 @@ export interface Video {
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle: VideoVisualStyle;
-	subCategory: VideoSubcategory;
 	audioMode: VideoAudioMode;
 	keepSourceAudioWhenAvailable: boolean;
 	subtitleEnabled: boolean;
@@ -317,7 +250,21 @@ export interface DecomposeVideoBody {
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;
-	subCategory?: VideoSubcategory;
+	audioMode?: VideoAudioMode;
+	keepSourceAudioWhenAvailable?: boolean;
+	subtitleEnabled?: boolean;
+	ambienceTrackId?: string | null;
+}
+
+export interface GenerateStoryboardBody {
+	prompt: string;
+	template: VideoTemplate;
+	sceneCount?: SceneCountOption;
+	targetDurationSeconds?: TargetDurationOption;
+	language: VideoLanguage;
+	character: VideoCharacter;
+	tone: VideoTone;
+	visualStyle?: VideoVisualStyle;
 	audioMode?: VideoAudioMode;
 	keepSourceAudioWhenAvailable?: boolean;
 	subtitleEnabled?: boolean;
@@ -332,7 +279,6 @@ export interface CreateVideoBody {
 	scenes: DecomposedScene[];
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;
-	subCategory?: VideoSubcategory;
 	audioMode?: VideoAudioMode;
 	keepSourceAudioWhenAvailable?: boolean;
 	targetDurationSeconds?: TargetDurationOption;
@@ -348,7 +294,6 @@ export interface CreateStoryboardProjectBody {
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;
-	subCategory?: VideoSubcategory;
 	audioMode?: VideoAudioMode;
 	keepSourceAudioWhenAvailable?: boolean;
 	targetDurationSeconds?: TargetDurationOption;

@@ -22,8 +22,8 @@ import {
 	getPreviousViewedStep,
 	getStepMeta,
 	getUnlockedStep,
-	getVisibleStep,
 	getViewMode,
+	getVisibleStep,
 	toDecomposedScene,
 	type VideoStep,
 } from "./videoWizard.utils";
@@ -158,7 +158,10 @@ export function useVideoWizardController(videoId: string) {
 					: nextScenes;
 			}
 
-			const mergedScenes = mergePendingScenesWithVideo(currentScenes, nextScenes);
+			const mergedScenes = mergePendingScenesWithVideo(
+				currentScenes,
+				nextScenes,
+			);
 			return areScenesEqual(currentScenes, mergedScenes)
 				? currentScenes
 				: mergedScenes;
@@ -372,11 +375,12 @@ export function useVideoWizardController(videoId: string) {
 		index: number,
 		updated: StoryboardSceneBrief,
 	) {
-		setPendingStoryboardScenes((previousScenes) =>
-			previousScenes?.map((scene, sceneIndex) =>
-				sceneIndex === index
-					? { ...updated, order: index + 1 }
-					: { ...scene, order: sceneIndex + 1 }
+		setPendingStoryboardScenes(
+			(previousScenes) =>
+				previousScenes?.map((scene, sceneIndex) =>
+					sceneIndex === index
+						? { ...updated, order: index + 1 }
+						: { ...scene, order: sceneIndex + 1 },
 				) ?? null,
 		);
 	}
@@ -475,12 +479,11 @@ export function useVideoWizardController(videoId: string) {
 			language: values.language,
 			character: values.character,
 			tone: values.tone,
-				visualStyle: values.visualStyle,
-				subCategory: values.subCategory,
-				audioMode: values.audioMode,
-				keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
-				subtitleEnabled: values.subtitleEnabled,
-				ambienceTrackId: values.ambienceTrackId,
+			visualStyle: values.visualStyle,
+			audioMode: values.audioMode,
+			keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
+			subtitleEnabled: values.subtitleEnabled,
+			ambienceTrackId: values.ambienceTrackId,
 		});
 		if (!result) return;
 		const { scenes, traceGroupId } = result;
@@ -493,13 +496,12 @@ export function useVideoWizardController(videoId: string) {
 			targetDurationSeconds: values.targetDurationSeconds,
 			scenes,
 			tone: values.tone,
-				visualStyle: values.visualStyle,
-				subCategory: values.subCategory,
-				audioMode: values.audioMode,
-				keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
-				subtitleEnabled: values.subtitleEnabled,
-				ambienceTrackId: values.ambienceTrackId,
-				decomposeTraceGroupId: traceGroupId,
+			visualStyle: values.visualStyle,
+			audioMode: values.audioMode,
+			keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
+			subtitleEnabled: values.subtitleEnabled,
+			ambienceTrackId: values.ambienceTrackId,
+			decomposeTraceGroupId: traceGroupId,
 		});
 
 		setPendingScenes(scenes);
@@ -536,31 +538,58 @@ export function useVideoWizardController(videoId: string) {
 			character: video.character,
 			tone: video.tone,
 			visualStyle: video.visualStyle,
-			subCategory: video.subCategory,
 			audioMode: video.audioMode,
 			keepSourceAudioWhenAvailable: video.keepSourceAudioWhenAvailable,
 			subtitleEnabled: video.subtitleEnabled,
 			ambienceTrackId: video.ambienceTrackId,
 		});
 		if (!result) return;
-		const { scenes, traceGroupId } = result;
+		const previousScenes = video.scenes.map(toDecomposedScene);
+		const previousScenesByStoryboardId = new Map(
+			previousScenes
+				.filter((scene) => scene.storyboardSceneId)
+				.map((scene) => [scene.storyboardSceneId as string, scene]),
+		);
+		const scenes = result.scenes.map((scene, index) => ({
+			...scene,
+			id:
+				(scene.storyboardSceneId
+					? previousScenesByStoryboardId.get(scene.storyboardSceneId)?.id
+					: null) ??
+				previousScenes[index]?.id ??
+				scene.id,
+			audioUrl:
+				(scene.storyboardSceneId
+					? previousScenesByStoryboardId.get(scene.storyboardSceneId)?.audioUrl
+					: null) ??
+				previousScenes[index]?.audioUrl ??
+				scene.audioUrl ??
+				null,
+			audioDurationSeconds:
+				(scene.storyboardSceneId
+					? previousScenesByStoryboardId.get(scene.storyboardSceneId)
+							?.audioDurationSeconds
+					: null) ??
+				previousScenes[index]?.audioDurationSeconds ??
+				scene.audioDurationSeconds ??
+				null,
+			status:
+				(scene.storyboardSceneId
+					? previousScenesByStoryboardId.get(scene.storyboardSceneId)?.status
+					: null) ??
+				previousScenes[index]?.status ??
+				scene.status ??
+				"pending",
+			errorMessage:
+				(scene.storyboardSceneId
+					? previousScenesByStoryboardId.get(scene.storyboardSceneId)
+							?.errorMessage
+					: null) ??
+				previousScenes[index]?.errorMessage ??
+				null,
+		}));
 
-		await apiClient.post(`/projects/${videoId}/rebuild`, {
-			prompt: video.prompt,
-			template: video.template,
-			language: video.language,
-			character: video.character,
-			targetDurationSeconds: video.targetDurationSeconds,
-			scenes,
-			tone: video.tone,
-			visualStyle: video.visualStyle,
-			subCategory: video.subCategory,
-			audioMode: video.audioMode,
-			keepSourceAudioWhenAvailable: video.keepSourceAudioWhenAvailable,
-			subtitleEnabled: video.subtitleEnabled,
-			ambienceTrackId: video.ambienceTrackId,
-			decomposeTraceGroupId: traceGroupId,
-		});
+		await apiClient.patch(`/projects/${videoId}/scenes`, { scenes });
 
 		setPendingScenes(scenes);
 		setImagePrompts(scenes.map((scene) => scene.imagePrompt));
@@ -676,9 +705,7 @@ export function useVideoWizardController(videoId: string) {
 		);
 		const hasAssembleableScenes =
 			nonErroredScenes.length > 0 &&
-			nonErroredScenes.every(
-				(scene) => !!scene.videoUrl && !scene.audioStale,
-			);
+			nonErroredScenes.every((scene) => !!scene.videoUrl && !scene.audioStale);
 
 		if (video.status === "assembling" || video.status === "generating_videos") {
 			return false;
@@ -789,6 +816,9 @@ export function useVideoWizardController(videoId: string) {
 		? (pendingScenes ?? video.scenes.map(toDecomposedScene))
 		: [];
 	const editableStoryboardScenes = pendingStoryboardScenes ?? [];
+	const hasStoryboardFlow =
+		(video?.storyboardScenes?.length ?? 0) > 0 ||
+		editableStoryboardScenes.length > 0;
 	const storyboardTargetDuration =
 		video?.targetDurationSeconds ??
 		editableStoryboardScenes.reduce<number>(
@@ -810,12 +840,13 @@ export function useVideoWizardController(videoId: string) {
 		storyboardDurationDelta === 0;
 	const isStoryboardStatus = video?.status === "storyboard_ready";
 	const hasNarration = video ? video.audioMode !== "none" : true;
-	const invalidPendingNarrationCount = editableScenes.filter((scene) =>
-		getNarrationDurationValidation({
-			narration: scene.narration,
-			duration: scene.duration,
-			language: video?.language ?? "fr",
-		}).isTooLong,
+	const invalidPendingNarrationCount = editableScenes.filter(
+		(scene) =>
+			getNarrationDurationValidation({
+				narration: scene.narration,
+				duration: scene.duration,
+				language: video?.language ?? "fr",
+			}).isTooLong,
 	).length;
 	const effectiveDirtyFromStep =
 		localDraftFromStep ?? video?.dirtyFromStep ?? null;
@@ -848,9 +879,10 @@ export function useVideoWizardController(videoId: string) {
 			? effectiveDirtyFromStep
 			: unlockedStep;
 	const projectStep = getVisibleStep(rawProjectStep) as Exclude<VideoStep, 0>;
-	const currentProjectStep = getVisibleStep(
-		rawCurrentProjectStep,
-	) as Exclude<VideoStep, 0>;
+	const currentProjectStep = getVisibleStep(rawCurrentProjectStep) as Exclude<
+		VideoStep,
+		0
+	>;
 	const visibleDisplayStep = getVisibleStep(displayStep);
 	const viewMode = getViewMode(
 		visibleDisplayStep,
@@ -951,10 +983,7 @@ export function useVideoWizardController(videoId: string) {
 		: 0;
 	const missingVideosCount = video
 		? video.scenes.filter(
-				(scene) =>
-					scene.imageUrl &&
-					!scene.imageStale &&
-					!scene.videoUrl,
+				(scene) => scene.imageUrl && !scene.imageStale && !scene.videoUrl,
 			).length
 		: 0;
 	const staleImagesCount = video
@@ -997,9 +1026,9 @@ export function useVideoWizardController(videoId: string) {
 				status: "pending" as const,
 				errorMessage: null,
 			}));
-	const isAssemblyStageBusy = isStartingAssembly || video?.status === "assembling";
-	const isFinalStepBusy =
+	const isAssemblyStageBusy =
 		isStartingAssembly || video?.status === "assembling";
+	const isFinalStepBusy = isStartingAssembly || video?.status === "assembling";
 	const localizedStepMeta = getStepMeta(
 		visibleDisplayStep,
 		video?.status ?? "pending",
@@ -1029,7 +1058,10 @@ export function useVideoWizardController(videoId: string) {
 			? getDraftStepLabel(effectiveDirtyFromStep, hasNarration, copy)
 			: undefined;
 	const isPromptReviewMode =
-		visibleDisplayStep === 0 && lastVisitedStep >= 1 && !isStoryboardStatus;
+		visibleDisplayStep === 0 &&
+		lastVisitedStep >= 1 &&
+		!isStoryboardStatus &&
+		!hasStoryboardFlow;
 
 	function handleImagePromptChange(index: number, value: string) {
 		setLocalDraftFromStep((current) =>
@@ -1122,6 +1154,7 @@ export function useVideoWizardController(videoId: string) {
 		isDecomposing,
 		isPromptReviewMode,
 		isStoryboardStatus,
+		hasStoryboardFlow,
 		isReviewMode,
 		isDraftMode,
 		projectStep,

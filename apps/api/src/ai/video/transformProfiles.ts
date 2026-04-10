@@ -785,9 +785,9 @@ export function resolveTransformScenePlan(
 ): PlannedScene[] {
 	const presetDurations: Record<15 | 30 | 45 | 60, Array<5 | 7 | 10>> = {
 		15: [5, 5, 5],
-		30: [5, 7, 10, 7],
-		45: [5, 7, 10, 7, 10],
-		60: [5, 7, 10, 10, 10],
+		30: [5, 5, 10, 10],
+		45: [5, 10, 10, 10, 10],
+		60: [10, 10, 10, 10, 10, 10],
 	};
 
 	const desiredCount =

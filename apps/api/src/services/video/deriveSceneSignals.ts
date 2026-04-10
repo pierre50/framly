@@ -1,4 +1,4 @@
-import type { SceneSignalMap, VideoSubcategory, VideoVisualStyle } from "@framly/shared";
+import type { SceneSignalMap, VideoVisualStyle } from "@framly/shared";
 import { normalizeVideoVisualStyle } from "@framly/shared";
 
 type CanonicalVisualStyle = Exclude<
@@ -21,7 +21,6 @@ interface SceneSignalDeriveInput {
 	ambience?: string | null;
 	sourcePrompt?: string | null;
 	visualStyle?: VideoVisualStyle;
-	subCategory?: VideoSubcategory | null;
 }
 
 function clean(value?: string | null): string | null {
@@ -201,36 +200,6 @@ export function deriveSceneSignals(
 		case "editorial":
 		case "disposable_film":
 			assign("cameraDistance", inferCameraDistance(text));
-			break;
-		default:
-			break;
-	}
-
-	switch (input.subCategory) {
-		case "science_hidden_process":
-			assign("hiddenLayer", compact(input.visualSubject ?? input.discoveryPoint, 8));
-			break;
-		case "science_scale_comparison":
-			assign("scaleAnchor", compact(input.visualSubject ?? input.locationAnchor, 6));
-			break;
-		case "documentary_hidden_labor":
-			assign("humanEffortCue", compact(input.discoveryPoint ?? input.goal, 8));
-			break;
-		case "what_if_historical_divergence":
-			assign("institutionAnchor", compact(input.locationAnchor ?? input.sceneKeyword, 6));
-			break;
-		case "mashup_character_swap":
-			assign("roleMismatch", compact(input.discoveryPoint ?? input.visualSubject, 8));
-			break;
-		case "pov_urbex_exploration":
-			assign("tensionCue", compact(input.discoveryPoint ?? input.motionBeat, 8));
-			break;
-		case "analog_horror_emergency_broadcast":
-			assign("broadcastCue", inferProofDetail(text));
-			break;
-		case "editorial_product_glamour":
-			assign("luxuryCue", compact(input.visualSubject ?? input.discoveryPoint, 6));
-			assign("surfacePriority", compact(input.visualSubject, 6));
 			break;
 		default:
 			break;

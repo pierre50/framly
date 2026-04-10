@@ -9,12 +9,12 @@ import {
 	Plus,
 	RefreshCw,
 	Share2,
-	XCircle,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
+import { StepErrorBox } from "./StepErrorBox";
 import { VideoStepFooter } from "./VideoStepFooter";
 
 interface FinalVideoStepProps {
@@ -197,24 +197,11 @@ export function FinalVideoStep({
 					</div>
 				</div>
 			) : (
-				<div className="flex flex-col items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-8 text-center">
-					<XCircle className="h-8 w-8 text-destructive" />
-					<Typography variant="h3">
-						{copy.finalVideoStep.assemblyFailed}
-					</Typography>
-					<Typography color="muted" variant="sm">
-						{copy.finalVideoStep.assemblyFailedDescription}
-					</Typography>
-					{video.errorMessage ? (
-						<div className="w-full rounded-xl border border-destructive/20 bg-background/70 p-3 text-left">
-							<Typography
-								variant="sm"
-								className="break-words font-mono text-destructive"
-							>
-								{video.errorMessage}
-							</Typography>
-						</div>
-					) : null}
+				<StepErrorBox
+					title={copy.finalVideoStep.assemblyFailed}
+					description={copy.finalVideoStep.assemblyFailedDescription}
+					errorMessage={video.errorMessage}
+				>
 					<div className="flex gap-2">
 						<Button variant="outline" leftIcon={Plus} onClick={onNewVideo}>
 							{copy.finalVideoStep.newVideo}
@@ -234,7 +221,7 @@ export function FinalVideoStep({
 							)}
 						</Button>
 					</div>
-				</div>
+				</StepErrorBox>
 			)}
 
 			<VideoStepFooter onBack={onBack} />

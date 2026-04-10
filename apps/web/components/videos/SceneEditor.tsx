@@ -1,9 +1,9 @@
 "use client";
 
-import { getVideoUiCopy } from "@framly/shared";
 import type { DecomposedScene } from "@framly/shared";
 import {
 	getNarrationDurationValidation,
+	getVideoUiCopy,
 	type VideoLanguage,
 } from "@framly/shared";
 import { FileText, Loader2, Mic, Pause, Play, X } from "lucide-react";
@@ -16,7 +16,10 @@ import { AudioWaveform } from "./AudioWaveform";
 import { SceneCardFrame } from "./SceneCardFrame";
 import { SceneItemHeader } from "./SceneItemHeader";
 import { SceneThumbnailPanel } from "./SceneThumbnailPanel";
-import { getAudioSceneStatus, getVideoToneFromSceneStatus } from "./videoStyles";
+import {
+	getAudioSceneStatus,
+	getVideoToneFromSceneStatus,
+} from "./videoStyles";
 
 interface SceneEditorProps {
 	scene: DecomposedScene;
@@ -95,7 +98,8 @@ export function SceneEditor({
 	}
 
 	function toggleAudioPreview() {
-		if (!audioRef.current || !hasPlayableAudio || isAudioPreviewDisabled) return;
+		if (!audioRef.current || !hasPlayableAudio || isAudioPreviewDisabled)
+			return;
 
 		if (isPlaying) {
 			audioRef.current.pause();
@@ -140,7 +144,7 @@ export function SceneEditor({
 								{isPlaying ? (
 									<Pause className="h-5 w-5" />
 								) : (
-									<Play className="h-5 w-5 translate-x-[1px]" />
+									<Play className="h-5 w-5 translate-x-px" />
 								)}
 							</button>
 							<AudioWaveform />
@@ -158,12 +162,16 @@ export function SceneEditor({
 						) : (
 							<button
 								type="button"
-							onClick={onGenerateAudio}
-							disabled={isInteractionLocked || narrationValidation.isTooLong}
+								onClick={onGenerateAudio}
+								disabled={isInteractionLocked || narrationValidation.isTooLong}
 								className="flex h-full w-full flex-col items-center justify-center gap-2 bg-transparent px-2 text-muted-foreground transition-colors hover:bg-background/20 disabled:cursor-not-allowed"
 							>
 								<Mic className="h-5 w-5" />
-								<Typography variant="xs" color="muted" className="leading-tight">
+								<Typography
+									variant="xs"
+									color="muted"
+									className="leading-tight"
+								>
 									{copy.sceneEditor.generateVoice}
 								</Typography>
 							</button>
@@ -178,25 +186,23 @@ export function SceneEditor({
 					)}
 				</SceneThumbnailPanel>
 			}
-			header={
-				<SceneItemHeader index={index} status={effectiveStatus} />
-			}
-				footer={
-					<div className="flex justify-end gap-3">
-						{savedScene.current && !hasAudio && !readOnly ? (
-							<Button
-								variant="ghost"
-								size="sm"
+			header={<SceneItemHeader index={index} status={effectiveStatus} />}
+			footer={
+				<div className="flex justify-end gap-3">
+					{savedScene.current && !hasAudio && !readOnly ? (
+						<Button
+							variant="ghost"
+							size="sm"
 							onClick={handleCancel}
 							disabled={isInteractionLocked}
 							leftIcon={X}
 							className="shrink-0"
-							>
-								{copy.sceneEditor.cancel}
-							</Button>
-						) : null}
-					</div>
-				}
+						>
+							{copy.sceneEditor.cancel}
+						</Button>
+					) : null}
+				</div>
+			}
 		>
 			<Textarea
 				value={scene.narration}

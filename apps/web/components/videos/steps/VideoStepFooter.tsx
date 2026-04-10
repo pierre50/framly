@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface VideoStepFooterProps {
-	onBack: () => void;
+	onBack?: () => void;
 	actions?: ReactNode;
 	continueLabel?: string;
 	continueDisabled?: boolean;
@@ -31,11 +31,13 @@ export function VideoStepFooter({
 
 	return (
 		<div className="sticky bottom-0 mt-2 border-t bg-background/95 px-1 py-4 backdrop-blur">
-			<div className="flex items-center justify-between gap-3">
-				<Button variant="ghost" onClick={onBack} leftIcon={ChevronLeft}>
-					{copy.videoStepFooter.back}
-				</Button>
-				<div className="flex items-center gap-2">
+			<div className="flex items-center gap-3">
+				{onBack ? (
+					<Button variant="ghost" onClick={onBack} leftIcon={ChevronLeft}>
+						{copy.videoStepFooter.back}
+					</Button>
+				) : null}
+				<div className="ml-auto flex items-center gap-2">
 					{actions}
 					{continueLabel && onContinue ? (
 						<Button onClick={handleContinue} disabled={continueDisabled}>

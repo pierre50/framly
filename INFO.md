@@ -32,7 +32,7 @@ Le flow principal:
 1. l'utilisateur ouvre `/videos/new`
 2. il decrit son sujet
 3. il choisit des presets de direction creative
-4. Framly genere les scenes
+4. Framly propose un storyboard initial via un appel IA borne, sur une structure de scenes calculee par le backend
 5. l'utilisateur ajuste si besoin
 6. il lance les etapes suivantes manuellement
 7. Framly produit les assets puis assemble la video finale
@@ -43,15 +43,13 @@ Le flow principal:
 - categorie de contenu dans l'UI setup: `knowledge`, `transformation`, `speculative`, `embodied`, `atmospheric`
 - type de video persiste via `visualStyle`, avec notamment:
   `none`, `historical`, `science`, `documentary`, `construction`, `before_after`, `restoration`, `makeover`, `what_if`, `mashup`, `absurd`, `body`, `mental`, `pov`, `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
-- une sous-categorie manuelle (`subCategory`) peut maintenant etre choisie dans le setup pour affiner le profil interne sans changer le flow UX principal; elle est stockee sur `projects.sub_category` avec `auto` par defaut
 - mapping reel `categorie -> type` dans l'UI:
   - `knowledge` -> `none`, `historical`, `science`, `documentary`
   - `transformation` -> `construction`, `before_after` (presente en UI comme `Renovation`), `restoration`, `makeover`
   - `speculative` -> `what_if`, `mashup`, `absurd`
   - `embodied` -> `body`, `mental`, `pov`
-  - `atmospheric` -> `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
-- la sous-categorie reste compatible avec le `type` choisi, mais le catalog manuel est maintenant plus riche et plus concret: par exemple `historical_battle_turning_point`, `historical_empire_decline`, `science_disaster_process`, `documentary_hidden_labor`, `build_pool_project`, `renovation_kitchen_redesign`, `restoration_vehicle`, `makeover_desk_setup`, `what_if_historical_divergence`, `liminal_poolrooms`, `analog_horror_emergency_broadcast`, `editorial_product_glamour`, etc.
-- une nouvelle sous-categorie `pov_urbex_exploration` existe aussi pour les videos d'exploration abandonnee en premiere personne, avec grammaire visuelle dediee (lampe, couloirs, objets, portes, decouverte)
+- `atmospheric` -> `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
+`categorie -> type -> storyboard`
 - personnage central: `none`, `everyman`, `skeleton`, `napoleon`, `samurai`, `scientist`, `astronaut`, `knight`
 - ton: encore stocke et utilise cote pipeline (`humor`, `serious`, `dramatic`), mais n'est plus expose comme choix principal dans le setup; il est maintenant derive du type choisi
 - l'ancien concept de "vibe" plate a ete remplace dans l'UI par `categorie -> type`
@@ -70,18 +68,27 @@ Le flow principal:
 ### Parcours video reel dans l'UI
 Le wizard video n'est plus seulement "prompt -> magie noire". Il est semi-guide:
 
-1. `Prompt`
-2. `Scenes`
-3. `Images`
-4. `Videos`
-5. `Finale`
+1. `Brief` (setup form)
+2. `Storyboard` (ajustement des beats de scenes avant decomposition)
+3. `Script` (narration / validation)
+4. `Images`
+5. `Vidéos`
+6. `Finale`
+
+Le stepper affiche ces 6 etapes. Les noms dans le code restent `ScenesStep`, `VideosStep`, etc. — seul le label UI a change.
+
+Le storyboard est une etape intermediaire entre le brief et le script: apres la generation du storyboard par l'IA, l'utilisateur ajuste les beats de scenes puis lance la decomposition. Techniquement le storyboard partage `displayStep = 0` avec le setup form, discrimine par `hasStoryboardFlow`. Il s'affiche avec le meme `VideoStepHeader` (stepper, `activeIndex = 1`) que les autres etapes. Navigation:
+- retour depuis Storyboard → setup form en lecture seule (`showBriefFromStoryboard = true`, `isReadOnlyBrief = true`)
+- continuer depuis Storyboard → decomposition des scenes, `displayStep = 1`
+- retour depuis Script → Storyboard (pas le setup form)
+- `isPromptReviewMode` exclut desormais `hasStoryboardFlow` pour eviter les conflits de navigation
 
 Important:
 - si `audioMode = narration`, la revue des scenes inclut la generation et la validation des voix
-- si `audioMode = none`, l'etape `Scenes` reste une etape de validation obligatoire du texte de scene / narration, sans generation de voix, et ne doit pas etre consideree comme validee automatiquement juste apres la decomposition
+- si `audioMode = none`, l'etape `Script` reste une etape de validation obligatoire du texte de scene / narration, sans generation de voix, et ne doit pas etre consideree comme validee automatiquement juste apres la decomposition
 - les etapes aval sont lancees explicitement par l'utilisateur
 - l'etape finale ne passe plus par aucun etat intermediaire "Pret pour l'assemblage", y compris dans le header/step meta: `Finale` n'affiche plus que 3 etats produit (`assemblage en cours`, `erreur d'assemblage`, `video finale prete`) et l'assemblage se declenche automatiquement quand le projet arrive a cette etape avec des clips exploitables
-- quand l'utilisateur revient en arriere depuis une etape avancee, `Scenes`, `Images` et `Videos` restent des etapes actives et editables; seul le brief initial (`Prompt`) reste en consultation / regeneration dediee
+- quand l'utilisateur revient en arriere depuis une etape avancee, `Script`, `Images` et `Vidéos` restent des etapes actives et editables; seul le brief initial (`Brief`) reste en consultation / regeneration dediee; le storyboard reste accessible depuis le retour de l'etape Script
 - l'app memorise la vraie derniere etape consultee pour reprendre un projet, pas simplement l'etape la plus avancee atteinte auparavant
 - l'utilisateur peut revenir sur une etape precedente apres coup, enregistrer un draft, puis reappliquer seulement les etapes impactees sans perdre visuellement les assets deja generes
 - le CTA "generer les assets manquants" du wizard persiste d'abord les prompts locaux, puis lance une generation batch ciblee par `sceneIds` pour eviter les conflits de statut quand plusieurs scenes manquent en meme temps
@@ -107,7 +114,6 @@ Le setup n'est plus un formulaire plat. Il guide deja assez fortement la creatio
 
 - selection de la categorie en premier
 - selection du type juste apres la categorie
-- selection optionnelle d'une sous-categorie juste apres le type pour affuter le rendu sans ouvrir un nouveau flow de recommandation IA
 - reveal progressif des reglages apres le type
 - placeholder du prompt adapte au type choisi
 - le champ prompt du setup accepte maintenant jusqu'a `5000` caracteres cote UI (aligne avec l'API) et bloque la generation si le brief fait moins de `25` caracteres, avec un message d'aide traduit
@@ -131,7 +137,7 @@ Le modele actif est desormais lisible:
 ### Hypothese de cout unitaire
 En lisant les providers reels du repo au 2026-04-08, le cout variable d'une video reste surtout porte par la generation video:
 
-- decomposition texte: `gpt-4o` (ou `gpt-4o-mini` en mode `lowQuality`)
+- decomposition texte: `gpt-4o` (ou `gpt-4o-mini` en mode `lowQuality`) via OpenAI, ou `anthropic/claude-3.5-sonnet` via `fal-ai/any-llm` selon le provider configure (`TextGenerationProvider: "openai" | "fal"`)
 - narration: `tts-1-hd` (ou `tts-1` en mode `lowQuality`), `fal` ou `kokoro` (local)
 - image: `fal-ai/flux-general`
 - video: `fal-ai/kling-video/v2/master/image-to-video` par defaut
@@ -165,6 +171,7 @@ Ce pricing reste coherent avec un studio IA encore couteux a produire, tout en g
 ### Frontend
 - `apps/web`
 - Next.js App Router
+- `reactStrictMode` est explicitement desactive dans `apps/web/next.config.js` pour eviter les doubles executions client en developpement qui dupliquaient certains fetchs montes via `useEffect`
 - auth guard global + providers utilisateur/videos
 - systeme de composants UI interne (`Button`, `ToggleButton`, `SearchInput`, `Badge`, etc.)
 
@@ -204,16 +211,25 @@ Fichiers centraux:
 - `packages/shared/src/constants/pricing.ts`
 - le wizard detail de `/videos/[id]` n'est plus concentre dans une seule page: la page Next est maintenant tres fine et delegue la logique a `apps/web/components/videos/wizard/useVideoWizardController.ts`, `VideoWizardProvider.tsx`, `VideoWizardContent.tsx` et `videoWizard.utils.ts`
 - le layout detail de `/videos/[id]` porte aussi maintenant la navigation projet (`Studio`, `Historique`, `IA`, `Reglages`) dans `apps/web/app/(authenticated)/videos/[id]/layout.tsx`, avec les routes dediees `history/page.tsx`, `ai/page.tsx` et `settings/page.tsx`
+- ce layout detail ne refetch plus directement `/projects/:id` au montage uniquement pour le header; il derive maintenant le titre / favori depuis le contexte projets deja synchronise par le polling du wizard
 
 ---
 
 ## Pipeline video reel
 
-### 1. Decomposition
-La decomposition se fait maintenant en 2 passes:
+### 1. Storyboard puis decomposition
+La creation ne passe plus directement par une decomposition IA complete.
 
-1. planification IA du nombre de scenes, de leur duree (`5`, `7`, `10`) et de leur role
-2. generation des scenes structurees a partir de ce plan
+1. le setup demande d'abord une proposition de storyboard
+2. le backend calcule la structure (nombre de scenes, durees `5`, `7`, `10`, ordre)
+3. une passe IA "storyboard only" remplit les beats de scenes sans generer encore narration finale ni prompts media
+4. un draft `storyboard_ready` est cree avec ces scenes pre-remplies
+5. l'utilisateur edite les beats
+6. la decomposition IA finale n'intervient qu'au moment de continuer depuis le storyboard, en respectant ces `sceneBriefs` comme source de verite
+
+Important:
+- la proposition initiale de storyboard doit maintenant respecter exactement la duree cible choisie; le mismatch de temps n'est plus cense apparaitre avant une edition manuelle des scenes
+- les `brief` de storyboard sont generes dans la langue du projet (`fr` ou `en`), pas en anglais par defaut
 
 Observabilite:
 - les appels provider de decomposition, generation image et generation video sont maintenant journalises dans `project_ai_calls`
@@ -226,7 +242,7 @@ Chaque scene contient notamment:
 - `narration`
 - `sceneKeyword` transitoire cote decompose IA, utilise ensuite par le backend comme ancre visuelle compacte
 - plusieurs ancres structurees en plus de `sceneKeyword`: `visualSubject`, `discoveryPoint`, `motionBeat`, `locationAnchor`, `transitionType`, pour mieux separer sujet visuel, point de decouverte, mouvement, ancrage de lieu et role du passage entre scenes
-- un objet libre `sceneSignals` peut maintenant aussi stocker des signaux optionnels attendus seulement pour certaines familles (`mechanismFocus`, `proofDetail`, `visualContrast`, `worldRule`, `cameraDistance`, etc.), afin d'adapter la sortie du LLM au `visualStyle` / `subCategory` sans figer tous les cas dans le schema commun
+- un objet libre `sceneSignals` peut maintenant aussi stocker des signaux optionnels attendus seulement pour certaines familles (`mechanismFocus`, `proofDetail`, `visualContrast`, `worldRule`, `cameraDistance`, etc.), afin d'adapter la sortie du LLM au `visualStyle` et, en legacy, a certains profils internes sans figer tous les cas dans le schema commun
 - `imagePrompt`
 - le backend applique maintenant un garde-fou de longueur sur `narration` pendant la decomposition pour respecter le plafond de caracteres par duree/langue, y compris quand la scene retombe sur un fallback
 - `videoPrompt`
@@ -234,9 +250,9 @@ Chaque scene contient notamment:
 
 Points notables:
 - la decomposition tient compte du template, du ton derive, du type (`visualStyle`), du personnage, de la langue et du mode audio
-- le moteur de prompt tient maintenant aussi compte d'une sous-categorie manuelle partagee (`VideoSubcategory`) definie dans `packages/shared/src/constants/video.ts`
-- le catalog manuel a ete elargi pour mieux coller aux usages short-form reels: reconstitution historique, declin d'empire, chaines de cause, labour invisible, world simulation, divergence historique, poolrooms, emergency broadcast, niveau PS2 oublie, glamour produit, etc.
-- cote back, cette sous-categorie est traduite par un dictionnaire de profils dans `apps/api/src/services/video/subcategoryProfiles.ts`, puis injectee dans la decomposition et dans les resolvers de prompts image/video
+- le storyboard initial est maintenant propose par une IA bornee, mais uniquement sous forme de `sceneBriefs`; la narration, les `imagePrompt` et les `videoPrompt` ne sont generes qu'apres validation du storyboard
+- le catalog manual a ete elargi pour mieux coller aux usages short-form reels: reconstitution historique, declin d'empire, chaines de cause, labour invisible, world simulation, divergence historique, poolrooms, emergency broadcast, niveau PS2 oublie, glamour produit, etc.
+- cote back, la sous-categorie peut etre traduite en profils de scene specifiques via `decomposeRules.ts` (`SUBCATEGORY_GOAL_SETS`, `buildPromptContinuityPackFromRules`), mais ce niveau de personnalisation n'est pas encore expose dans le setup principal
 - les resolvers image/video dedupliquent maintenant les segments repetes d'instructions de profil pour eviter les prompts gonfles ou dupliques
 - le fallback `pov` a aussi ete durci pour les prompts d'exploration / urbex: en cas de decomposition IA ratee, il ne retombe plus sur des scenes meta type `le sujet progresse ici`, mais sur un mini arc concret d'exploration / indice / reveal
 - ce catalog reste volontairement manuel pour l'instant: pas de premier call IA de classification, pas de changement majeur d'UX sur le setup
@@ -248,12 +264,15 @@ Points notables:
 - ce storyboard n'est plus seulement local: les projets peuvent maintenant etre crees en statut `storyboard_ready` avec `storyboard_scenes` stocke en base, avant la vraie decomposition finale
 - quand ce storyboard manuel est present, la decomposition finale accepte maintenant `sceneBriefs[]` et traite ces beats comme un plan verrouille: elle peut les clarifier et les transformer en narration / `imagePrompt` / `videoPrompt`, mais ne doit plus reinventer un autre arc narratif
 - un endpoint dedie cree maintenant ce brouillon storyboard (`POST /projects/storyboard`) et un second permet de sauvegarder ses edits (`PATCH /projects/:id/storyboard`) avant de lancer la materialisation des scenes finales
+- le bouton `Continuer` du storyboard ne passe plus par un reset global du projet: il redecompose depuis `storyboard_scenes`, conserve les `id` de scenes quand possible puis reapplique le resultat via la meme logique que `PATCH /projects/:id/scenes`, ce qui reutilise les stale flags existants (`audioStale`, `imageStale`, `videoStale`, `dirtyFromStep`) au lieu de tout invalider aveuglement
+- modifier une scene storyboard met donc surtout a jour la scene derivee correspondante et invalide en aval ce qui depend d'elle; ajouter ou supprimer une scene reste plus disruptif car l'ordre et la timeline changent, mais la logique reste centralisee dans le meme diff de scenes que le reste du produit
+- les scenes derivees portent maintenant aussi un `storyboardSceneId`, ce qui permet de les rematcher proprement meme si l'utilisateur ajoute ou supprime une scene au milieu du storyboard; la comparaison backend n'est plus strictement indexee
+- la somme des durees du storyboard est maintenant validee aussi cote backend (pas seulement dans le front) lors de la creation et de la mise a jour du brouillon storyboard, pour forcer une timeline strictement coherente avec la duree cible choisie
 - la decomposition utilise maintenant un premier appel "directeur creatif" qui construit le plan verrouille du film: idee centrale, details a preserver, reveal principal, interdits, logique TikTok et scene briefs ordonnes avec `userBeat`, `visualBeat`, `reveal`, duree et intention
 - le deuxieme appel n'est plus cense reinventer l'arc: il execute le plan verrouille du directeur creatif et ecrit les narrations, `sceneKeyword`, champs visuels structures et `imagePrompt` / `videoPrompt` finaux
 - les scenes suivent une progression explicite `hook -> developpement -> payoff` ou un arc atmospherique selon le type choisi
 - chaque scene est maintenant davantage dirigee comme un beat de reel avec une intention, une energie et une ambiance explicites
 - les prompts image et video dependent a nouveau prioritairement de l'IA pendant la decomposition: le backend conserve les prompts proposes quand ils sont exploitables, puis agit comme filet de securite minimal (nettoyage, securite, longueur, fallback si prompt vraiment inutilisable)
-- les sous-categories sont maintenant traitees comme une influence faible pour la generation des prompts: le `type` / `visualStyle` reste la vraie direction creative, tandis que `subCategory` est conserve en base et cote produit sans imposer de template narratif aux scenes
 - le planner reste surtout pilote par le prompt utilisateur et le `type`; les sous-categories ne doivent plus imposer de payoff narratif specialise comme une porte, une salle intacte ou une menace abstraite si le prompt ne le demande pas
 - le fallback narratif / image / video ne choisit plus de canevas sujet-specifique par detection de mots-cles (`Rome`, `Pompéi`, `piscine`, `Titanic` / urbex, etc.); si l'IA renvoie une scene exploitable elle est conservee, et en cas de scene vide le backend retombe seulement sur un fallback generique par style
 - les ancres historiques de prompts media privilegient encore des details specifiques a Pompéi quand le sujet le demande, mais elles ne servent plus a declencher un scenario fallback complet cote backend
@@ -271,13 +290,12 @@ Points notables:
 - `scenePrompts.ts` garde un chemin deterministe de secours via `buildImagePromptFromScene(...)` et `buildVideoPromptFromScene(...)`, mais la decomposition initiale prefere maintenant les prompts finaux ecrits par l'IA quand ils passent les garde-fous
 - cote prompt building, les sous-categories ne sont plus recopiees telles quelles dans les prompts finaux quand elles servent surtout de consignes, et elles ne doivent plus injecter d'objets narratifs obligatoires si le prompt user ne les contient pas
 - la fabrique de prompts est maintenant plus explicitement separee entre image et video pour coller au pipeline image-to-video: `imagePrompt` porte l'essentiel du look, des matieres, de la lumiere, du decor et du detail thumbnail/TikTok; `videoPrompt` se concentre davantage sur le mouvement, le beat de reveal, le rythme de lecture et le point d'atterrissage du plan
-- cette separation vaut maintenant surtout pour les `type` / `visualStyle`; les profils `subCategory` restent disponibles mais sont neutralises (`auto`) dans le chemin principal de generation pour eviter de transformer une tendance en template
 - cote video, les builders filtrent maintenant une partie des clauses trop "look-first" pour privilegier camera move, action lisible, hook/payoff et tenue du sujet dans le cadre, ce qui reduit les `videoPrompt` surcharges et plus faibles pour un rendu short-form/TikTok
 - les phrases editoriales des profils de sous-categorie (`Favor...`, `Use...`, `Treat...`) restent normalisables en fragments prompt-friendly dans le resolver, mais le chemin principal evite de les appliquer fortement pour ne pas polluer `imagePrompt` / `videoPrompt` avec une taxonomie trop rigide
 - la passe finale de `scenePrompts.ts` ne reinjecte plus automatiquement des beats du prompt utilisateur dans les prompts finaux; la preservation du brief doit venir du plan directeur et du deuxieme appel IA, pas d'un collage backend
 - la decomposition ne se contente plus de renvoyer `narration + sceneKeyword + duration`: elle demande aussi maintenant des champs compacts intermediaires (`visualSubject`, `discoveryPoint`, `motionBeat`, `locationAnchor`, `transitionType`) pour limiter les heuristiques aval lors de la composition des prompts media
 - les `sceneKeyword` qui ressemblent a un prompt complet ou a une liste de styles (`photorealistic cinematic frame`, `dramatic natural lighting`, etc.) sont maintenant rejetes/compactes avant d'arriver dans les prompts finaux, afin d'eviter qu'une seule scene retombe dans une soupe de fallback
-- la decompose expose maintenant aussi un registre adaptatif de champs attendus par famille dans `apps/api/src/ai/video/decomposeSignalFields.ts`: le prompt systeme attend un bloc `sceneSignals` different selon le `visualStyle` et la `subCategory` (par ex. `mechanismFocus` en science, `proofDetail` en documentaire, `worldRule` en `what_if`, `luxuryCue` en editorial produit, etc.)
+- la decompose expose maintenant aussi un registre adaptatif de champs attendus par famille dans `apps/api/src/ai/video/decomposeSignalFields.ts`: le prompt systeme attend un bloc `sceneSignals` different selon le `visualStyle`, `proofDetail` en documentaire, `worldRule` en `what_if`, `luxuryCue` en editorial produit, etc.)
 - en plus de ces signaux attendus cote LLM, le backend derive maintenant aussi ses propres signaux via `apps/api/src/services/video/deriveSceneSignals.ts` pour completer ou normaliser ce qui manque (`mechanismFocus`, `proofDetail`, `heroObject`, `cameraDistance`, `worldRule`, etc.) avant la composition finale des prompts
 - `scenePrompts.ts` garde une passe de qualite backend legere sur les prompts finaux: elle signale surtout les champs structurels manquants, les prompts video trop surcharges et les hooks/payoffs sans point de decouverte; les warnings de repetition inter-scenes et de `motionBeat` paraphrase ont ete retires pour eviter de bruiter des sorties IA correctes
 - cette passe de qualite s'applique a la decomposition initiale, aux branches fallback/fake data et aussi aux scenes ensuite modifiees via `create` / `updateScenes`, ce qui unifie le niveau de qualite des prompts stockes dans `projects.scenes`

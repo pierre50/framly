@@ -34,7 +34,7 @@ export function Stepper({ steps, activeIndex }: StepperProps) {
 					return (
 						<div
 							key={label}
-							className="flex min-w-[112px] flex-1 flex-col gap-2.5"
+							className="flex min-w-28 flex-1 flex-col gap-2.5"
 						>
 							<div className="flex items-center gap-2">
 								<span

@@ -6,6 +6,7 @@ import {
 } from "@framly/shared";
 import { XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
@@ -24,6 +25,13 @@ import { inferTargetDurationSeconds } from "./videoWizard.utils";
 export function VideoWizardContent() {
 	const router = useRouter();
 	const wizard = useVideoWizardContext();
+	const [showBriefFromStoryboard, setShowBriefFromStoryboard] = useState(false);
+
+	useEffect(() => {
+		if (wizard.displayStep !== 0 && showBriefFromStoryboard) {
+			setShowBriefFromStoryboard(false);
+		}
+	}, [wizard.displayStep, showBriefFromStoryboard]);
 
 	if (wizard.error) {
 		return (
@@ -46,34 +54,36 @@ export function VideoWizardContent() {
 	}
 
 	const video = wizard.video;
+	const isReadOnlyBrief = wizard.isPromptReviewMode || showBriefFromStoryboard;
 
 	let body = null;
 
 	switch (wizard.displayStep) {
 		case 0:
-			body = wizard.isStoryboardStatus ? (
-				<StoryboardStep
-					scenes={wizard.editableStoryboardScenes}
-					targetDurationSeconds={wizard.storyboardTargetDuration}
-					isLoading={wizard.isDecomposing}
-					onBack={() => router.push("/videos")}
-					onContinue={wizard.handleStoryboardContinue}
-					onChangeScene={wizard.updatePendingStoryboardScene}
-					onAddScene={wizard.addPendingStoryboardScene}
-					onRemoveScene={wizard.removePendingStoryboardScene}
-					hideBackButton
-					continueDisabledOverride={!wizard.isStoryboardReady}
-				/>
-			) : (
-				<VideoSetupForm
-					initialValues={{
-						prompt: wizard.video.prompt,
-						template: wizard.video.template,
-						targetDurationSeconds: inferTargetDurationSeconds(wizard.video),
-						language: wizard.video.language || "fr",
-						character: wizard.video.character || "none",
-						visualStyle: normalizeVideoVisualStyle(wizard.video.visualStyle),
-						subCategory: wizard.video.subCategory ?? "auto",
+			if (wizard.hasStoryboardFlow && !showBriefFromStoryboard) {
+				body = (
+					<StoryboardStep
+						scenes={wizard.editableStoryboardScenes}
+						targetDurationSeconds={wizard.storyboardTargetDuration}
+						isLoading={wizard.isDecomposing}
+						onBack={() => setShowBriefFromStoryboard(true)}
+						onContinue={wizard.handleStoryboardContinue}
+						onChangeScene={wizard.updatePendingStoryboardScene}
+						onAddScene={wizard.addPendingStoryboardScene}
+						onRemoveScene={wizard.removePendingStoryboardScene}
+						continueDisabledOverride={!wizard.isStoryboardReady}
+					/>
+				);
+			} else {
+				body = (
+					<VideoSetupForm
+						initialValues={{
+							prompt: wizard.video.prompt,
+							template: wizard.video.template,
+							targetDurationSeconds: inferTargetDurationSeconds(wizard.video),
+							language: wizard.video.language || "fr",
+							character: wizard.video.character || "none",
+							visualStyle: normalizeVideoVisualStyle(wizard.video.visualStyle),
 							tone:
 								wizard.video.tone ||
 								getDefaultToneForVisualStyle(wizard.video.visualStyle),
@@ -81,33 +91,40 @@ export function VideoWizardContent() {
 							keepSourceAudioWhenAvailable:
 								wizard.video.keepSourceAudioWhenAvailable ?? false,
 							subtitleEnabled: wizard.video.subtitleEnabled ?? true,
-						ambienceTrackId: wizard.video.ambienceTrackId ?? null,
-					}}
-					title={wizard.copy.page.editBriefTitle}
-					subtitle={
-						wizard.isPromptReviewMode
-							? wizard.copy.page.editBriefReviewSubtitle
-							: wizard.copy.page.editBriefRegenerateSubtitle
-					}
-					submitLabel={wizard.copy.page.regenerateScenes}
-					submitLoadingLabel={wizard.copy.page.regeneratingScenes}
-					isLoading={wizard.isDecomposing}
-					isReadOnly={wizard.isPromptReviewMode}
-					stepperActiveIndex={
-						wizard.isPromptReviewMode ? wizard.currentProjectStep : 0
-					}
-					secondaryAction={
-						wizard.isPromptReviewMode ? (
-							<Button
-								onClick={() => wizard.setDisplayStep(wizard.currentProjectStep)}
-							>
-								{wizard.copy.page.returnToCurrentStep}
-							</Button>
-						) : undefined
-					}
-					onSubmit={wizard.handleRebuildVideo}
-				/>
-			);
+							ambienceTrackId: wizard.video.ambienceTrackId ?? null,
+						}}
+						title={wizard.copy.page.editBriefTitle}
+						subtitle={
+							isReadOnlyBrief
+								? wizard.copy.page.editBriefReviewSubtitle
+								: wizard.copy.page.editBriefRegenerateSubtitle
+						}
+						submitLabel={wizard.copy.page.regenerateScenes}
+						submitLoadingLabel={wizard.copy.page.regeneratingScenes}
+						isLoading={wizard.isDecomposing}
+						isReadOnly={isReadOnlyBrief}
+						stepperActiveIndex={
+							wizard.isPromptReviewMode ? wizard.currentStepMeta.activeIndex : 0
+						}
+						secondaryAction={
+							showBriefFromStoryboard ? (
+								<Button onClick={() => setShowBriefFromStoryboard(false)}>
+									{wizard.copy.page.returnToCurrentStep}
+								</Button>
+							) : wizard.isPromptReviewMode ? (
+								<Button
+									onClick={() =>
+										wizard.setDisplayStep(wizard.currentProjectStep)
+									}
+								>
+									{wizard.copy.page.returnToCurrentStep}
+								</Button>
+							) : undefined
+						}
+						onSubmit={wizard.handleRebuildVideo}
+					/>
+				);
+			}
 			break;
 		case 1:
 			body = (
@@ -134,10 +151,7 @@ export function VideoWizardContent() {
 					}
 					onGenerateAllAudio={wizard.handleGenerateAllAudio}
 					onResumeCurrentStep={async () => {
-						if (
-							wizard.pendingScenes &&
-							wizard.hasLocalDraftChangesUpTo(1)
-						) {
+						if (wizard.pendingScenes && wizard.hasLocalDraftChangesUpTo(1)) {
 							try {
 								await wizard.saveSceneDraft(wizard.pendingScenes, 1);
 							} catch {
@@ -145,11 +159,11 @@ export function VideoWizardContent() {
 							}
 						}
 						wizard.setDisplayStep(wizard.currentProjectStep);
-						}}
-						onChangeScene={wizard.updatePendingScene}
-						onGenerateAudio={wizard.handleGenerateAudio}
-					/>
-				);
+					}}
+					onChangeScene={wizard.updatePendingScene}
+					onGenerateAudio={wizard.handleGenerateAudio}
+				/>
+			);
 			break;
 		case 2:
 			body = (
@@ -229,9 +243,9 @@ export function VideoWizardContent() {
 							? () => {
 									wizard.videoBatchCancelRequestedRef.current = true;
 								}
-								: !wizard.isReviewMode && wizard.hasQueuedVideoGeneration
-									? wizard.handleCancelQueuedGeneration
-									: undefined
+							: !wizard.isReviewMode && wizard.hasQueuedVideoGeneration
+								? wizard.handleCancelQueuedGeneration
+								: undefined
 					}
 					onGenerateMissingVideos={wizard.handleGenerateMissingVideos}
 					onResumeCurrentStep={() =>
@@ -244,8 +258,7 @@ export function VideoWizardContent() {
 				/>
 			);
 			break;
-		case 4:
-		case 5:
+		default:
 			body = (
 				<FinalVideoStep
 					video={wizard.video}
@@ -263,7 +276,15 @@ export function VideoWizardContent() {
 
 	return (
 		<div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10">
-			{wizard.displayStep === 0 ? null : (
+			{wizard.displayStep === 0 &&
+			wizard.hasStoryboardFlow &&
+			!showBriefFromStoryboard ? (
+				<VideoStepHeader
+					activeIndex={1}
+					title={wizard.copy.storyboardStep.title}
+					subtitle={wizard.copy.storyboardStep.subtitle}
+				/>
+			) : wizard.displayStep !== 0 ? (
 				<VideoStepHeader
 					activeIndex={
 						wizard.isReviewMode
@@ -280,7 +301,7 @@ export function VideoWizardContent() {
 							: undefined
 					}
 				/>
-			)}
+			) : null}
 
 			{wizard.shouldShowTopErrorBanner ? (
 				<div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">

@@ -23,7 +23,7 @@ function getFinalStepMeta(
 	},
 ) {
 	return {
-		activeIndex: status === "done" ? 5 : 4,
+		activeIndex: status === "done" ? 6 : 5,
 		title:
 			status === "done"
 				? copy.page.stepMeta.videoReady
@@ -67,6 +67,7 @@ export function toDecomposedScene(
 	return {
 		id: scene.id,
 		order: scene.order,
+		storyboardSceneId: scene.storyboardSceneId ?? null,
 		narration: scene.narration,
 		sceneKeyword: scene.sceneKeyword ?? null,
 		visualSubject: scene.visualSubject ?? null,
@@ -101,6 +102,7 @@ export function buildSceneDraftPayload(
 	return scenes.map((scene, index) => ({
 		id: scene.id,
 		order: scene.order,
+		storyboardSceneId: scene.storyboardSceneId ?? null,
 		narration: scene.narration,
 		sceneKeyword: scene.sceneKeyword ?? null,
 		visualSubject: scene.visualSubject ?? null,
@@ -236,7 +238,7 @@ export function getStepMeta(
 	switch (step) {
 		case 1:
 			return {
-				activeIndex: 1,
+				activeIndex: 2,
 				title: hasNarration
 					? copy.page.stepMeta.scenesAndVoices
 					: copy.page.stepMeta.scenesOnly,
@@ -246,7 +248,7 @@ export function getStepMeta(
 			};
 		case 2:
 			return {
-				activeIndex: 2,
+				activeIndex: 3,
 				title:
 					counts.imagesReady >= counts.total || status === "images_ready"
 						? copy.page.stepMeta.imagesReady
@@ -260,7 +262,7 @@ export function getStepMeta(
 			};
 		case 3:
 			return {
-				activeIndex: 3,
+				activeIndex: 4,
 				title:
 					counts.videosReady >= counts.total || status === "videos_ready"
 						? copy.page.stepMeta.videosReady
@@ -282,7 +284,7 @@ export function getStepMeta(
 			});
 		default:
 			return {
-				activeIndex: 1,
+				activeIndex: 0,
 				title: copy.page.stepMeta.scenesAndVoices,
 				subtitle: undefined,
 			};
@@ -300,11 +302,11 @@ export function getDraftStepLabel(
 				? copy.page.stepMeta.scenesAndVoices
 				: copy.page.stepMeta.scenesOnly;
 		case 2:
-			return copy.steps[2] ?? copy.page.stepMeta.imagesReady;
+			return copy.steps[3] ?? copy.page.stepMeta.imagesReady;
 		case 3:
-			return copy.steps[3] ?? copy.page.stepMeta.videosReady;
+			return copy.steps[4] ?? copy.page.stepMeta.videosReady;
 		case 4:
-			return copy.steps[4] ?? copy.page.stepMeta.assemblyInProgress;
+			return copy.steps[5] ?? copy.page.stepMeta.assemblyInProgress;
 		case 5:
 			return copy.page.stepMeta.videoReady;
 		default:

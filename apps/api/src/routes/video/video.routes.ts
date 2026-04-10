@@ -6,17 +6,15 @@ import type {
 	CreateVideoBody,
 	DecomposedScene,
 	DecomposeVideoBody,
+	GenerateStoryboardBody,
 	UpdateProjectPublicationBody,
 	UpdateStoryboardProjectBody,
 	UpdateVideoArchiveBody,
 	UpdateVideoFavoriteBody,
-	UpdateVideoMetaBody,
 	UpdateVideoLastVisitedStepBody,
+	UpdateVideoMetaBody,
 } from "@framly/shared";
-import {
-	API_ERROR_CODES,
-	getApiErrorMessage,
-} from "@framly/shared";
+import { API_ERROR_CODES, getApiErrorMessage } from "@framly/shared";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { guardAuthenticated } from "@/routes/guards/video.guards";
@@ -101,74 +99,7 @@ const visualStyleSchema = z.enum([
 	"dream",
 	"surreal",
 ]);
-const subCategorySchema = z.enum([
-	"auto",
-	"knowledge_direct",
-	"historical_reconstruction",
-	"historical_power_shift",
-	"historical_daily_life",
-	"historical_battle_turning_point",
-	"historical_empire_decline",
-	"science_body_mechanism",
-	"science_chain_reaction",
-	"science_hidden_process",
-	"science_scale_comparison",
-	"science_disaster_process",
-	"documentary_observation",
-	"documentary_case_study",
-	"documentary_material_process",
-	"documentary_hidden_labor",
-	"build_ground_up",
-	"build_pool_project",
-	"build_outdoor_feature",
-	"build_structural_progress",
-	"construction_build_progress",
-	"construction_reveal",
-	"before_after_extreme_contrast",
-	"renovation_room_refresh",
-	"renovation_kitchen_redesign",
-	"renovation_bathroom_upgrade",
-	"renovation_facade_refresh",
-	"restoration_material_repair",
-	"restoration_furniture",
-	"restoration_vehicle",
-	"restoration_metalwork",
-	"restoration_object_detail",
-	"makeover_space_upgrade",
-	"makeover_personal_style",
-	"makeover_desk_setup",
-	"what_if_world_simulation",
-	"what_if_historical_divergence",
-	"what_if_visual_punchline",
-	"mashup_world_collision",
-	"mashup_character_swap",
-	"absurd_grounded_gag",
-	"absurd_deadpan_escalation",
-	"body_visible_symptom",
-	"body_survival_breakdown",
-	"body_internal_deterioration",
-	"mental_perception_drift",
-	"mental_loop_routine",
-	"pov_day_in_life",
-	"pov_profession_experience",
-	"pov_urbex_exploration",
-	"dreamcore_empty_drift",
-	"dreamcore_childhood_space",
-	"liminal_architecture",
-	"liminal_poolrooms",
-	"weirdcore_broken_logic",
-	"weirdcore_symbolic_clutter",
-	"analog_horror_recovered_threat",
-	"analog_horror_emergency_broadcast",
-	"archive_vhs_found_document",
-	"archive_vhs_training_tape",
-	"ps2_forgotten_level",
-	"ps2_boss_arena",
-	"disposable_film_lived_memory",
-	"disposable_film_night_out",
-	"editorial_fashion_tableau",
-	"editorial_product_glamour",
-]);
+
 const audioModeSchema = z.enum(["narration", "none"]);
 const ambienceTrackIdSchema = z.enum([
 	"limanal-voicemod",
@@ -190,6 +121,11 @@ const imageProviderSchema = z.enum(["fal", "openai"]);
 const sceneSchema = z.object({
 	id: z.string().uuid("Identifiant de scene invalide"),
 	order: z.number().int().min(0).max(20),
+	storyboardSceneId: z
+		.string()
+		.uuid("Identifiant storyboard invalide")
+		.nullable()
+		.optional(),
 	narration: z.string().trim().max(5000),
 	sceneKeyword: z.string().trim().max(500).nullable().optional(),
 	visualSubject: z.string().trim().max(500).nullable().optional(),
@@ -197,7 +133,15 @@ const sceneSchema = z.object({
 	motionBeat: z.string().trim().max(500).nullable().optional(),
 	locationAnchor: z.string().trim().max(500).nullable().optional(),
 	transitionType: z
-		.enum(["enter", "approach", "observe", "discover", "escalate", "reveal", "payoff"])
+		.enum([
+			"enter",
+			"approach",
+			"observe",
+			"discover",
+			"escalate",
+			"reveal",
+			"payoff",
+		])
 		.nullable()
 		.optional(),
 	sceneSignals: z
@@ -208,7 +152,10 @@ const sceneSchema = z.object({
 	videoPrompt: z.string().trim().max(5000),
 	duration: sceneDurationSchema,
 	promptQualityScore: z.number().min(0).max(100).nullable().optional(),
-	promptQualityWarnings: z.array(z.string().trim().max(500)).nullable().optional(),
+	promptQualityWarnings: z
+		.array(z.string().trim().max(500))
+		.nullable()
+		.optional(),
 	promptRepairApplied: z.boolean().nullable().optional(),
 	audioUrl: z.string().url().nullable().optional(),
 	audioDurationSeconds: z.number().positive().max(300).nullable().optional(),
@@ -286,7 +233,6 @@ const decomposeBodySchema = z.object({
 	character: characterSchema,
 	tone: toneSchema,
 	visualStyle: visualStyleSchema.optional(),
-	subCategory: subCategorySchema.optional(),
 	audioMode: audioModeSchema.optional(),
 	keepSourceAudioWhenAvailable: z.boolean().optional(),
 	subtitleEnabled: z.boolean().optional(),
@@ -297,7 +243,11 @@ const storyboardSceneBriefSchema = z.object({
 	id: z.string().uuid("Identifiant de scene invalide").optional(),
 	order: z.number().int().min(1).max(7),
 	duration: sceneDurationSchema,
-	brief: z.string().trim().min(1, "La description de scene est requise").max(1500),
+	brief: z
+		.string()
+		.trim()
+		.min(1, "La description de scene est requise")
+		.max(1500),
 });
 
 const createVideoBodySchema = z
@@ -314,15 +264,14 @@ const createVideoBodySchema = z
 		language: languageSchema,
 		character: characterSchema,
 		scenes: z.array(sceneSchema).min(1, "Les scenes sont requises").max(7),
-			tone: toneSchema,
-			visualStyle: visualStyleSchema.optional(),
-			subCategory: subCategorySchema.optional(),
-			audioMode: audioModeSchema.optional(),
-			keepSourceAudioWhenAvailable: z.boolean().optional(),
-			targetDurationSeconds: targetDurationSchema.optional(),
-			subtitleEnabled: z.boolean().optional(),
-			ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
-			decomposeTraceGroupId: z.string().uuid().optional(),
+		tone: toneSchema,
+		visualStyle: visualStyleSchema.optional(),
+		audioMode: audioModeSchema.optional(),
+		keepSourceAudioWhenAvailable: z.boolean().optional(),
+		targetDurationSeconds: targetDurationSchema.optional(),
+		subtitleEnabled: z.boolean().optional(),
+		ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
+		decomposeTraceGroupId: z.string().uuid().optional(),
 	})
 	.superRefine(requireNarrationWhenEnabled);
 
@@ -340,7 +289,6 @@ const createStoryboardProjectBodySchema = z.object({
 	character: characterSchema,
 	tone: toneSchema,
 	visualStyle: visualStyleSchema.optional(),
-	subCategory: subCategorySchema.optional(),
 	audioMode: audioModeSchema.optional(),
 	keepSourceAudioWhenAvailable: z.boolean().optional(),
 	targetDurationSeconds: targetDurationSchema.optional(),
@@ -348,6 +296,28 @@ const createStoryboardProjectBodySchema = z.object({
 	ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
 	decomposeTraceGroupId: z.string().uuid().optional(),
 	storyboardScenes: z.array(storyboardSceneBriefSchema).min(1).max(7),
+});
+
+const generateStoryboardBodySchema = z.object({
+	prompt: z
+		.string()
+		.trim()
+		.min(
+			VIDEO_PROMPT_MIN_LENGTH,
+			`Le prompt doit contenir au moins ${VIDEO_PROMPT_MIN_LENGTH} caractères`,
+		)
+		.max(VIDEO_PROMPT_MAX_LENGTH),
+	template: templateSchema,
+	sceneCount: sceneCountSchema.optional(),
+	targetDurationSeconds: targetDurationSchema.optional(),
+	language: languageSchema,
+	character: characterSchema,
+	tone: toneSchema,
+	visualStyle: visualStyleSchema.optional(),
+	audioMode: audioModeSchema.optional(),
+	keepSourceAudioWhenAvailable: z.boolean().optional(),
+	subtitleEnabled: z.boolean().optional(),
+	ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
 });
 
 const updateStoryboardProjectBodySchema = z.object({
@@ -380,7 +350,11 @@ const updateVideoArchiveBodySchema = z.object({
 	isArchived: z.boolean(),
 });
 
-const publicationPlatformSchema = z.enum(["tiktok", "youtube_short", "youtube"]);
+const publicationPlatformSchema = z.enum([
+	"tiktok",
+	"youtube_short",
+	"youtube",
+]);
 const publicationSyncStatusSchema = z.enum(["pending", "synced", "error"]);
 const publicationMetricSchema = z.number().int().min(0).nullable().optional();
 const publicationDateSchema = z
@@ -399,8 +373,9 @@ const createProjectPublicationBodySchema = z.object({
 	commentCount: publicationMetricSchema,
 });
 
-const updateProjectPublicationBodySchema =
-	createProjectPublicationBodySchema.partial().extend({
+const updateProjectPublicationBodySchema = createProjectPublicationBodySchema
+	.partial()
+	.extend({
 		syncStatus: publicationSyncStatusSchema.optional(),
 		syncError: z.string().trim().max(500).nullable().optional(),
 	});
@@ -463,16 +438,14 @@ const LEGACY_VIDEO_ERROR_CODES: Record<string, ApiErrorCode> = {
 	"Impossible de modifier les scènes pendant une génération en cours":
 		API_ERROR_CODES.scenesLockedDuringGeneration,
 	"Les images ne sont pas encore prêtes": API_ERROR_CODES.imagesNotReady,
-	"Image requise pour générer la vidéo":
-		API_ERROR_CODES.imageRequiredForVideo,
+	"Image requise pour générer la vidéo": API_ERROR_CODES.imageRequiredForVideo,
 	"Aucune scène disponible pour l'assemblage":
 		API_ERROR_CODES.noSceneAvailableForAssembly,
 	"La narration est desactivee pour cette video":
 		API_ERROR_CODES.narrationDisabledForVideo,
 	"La narration est désactivée pour cette vidéo":
 		API_ERROR_CODES.narrationDisabledForVideo,
-	"Aucune scène valide à générer":
-		API_ERROR_CODES.noValidSceneToGenerate,
+	"Aucune scène valide à générer": API_ERROR_CODES.noValidSceneToGenerate,
 	"Cette publication existe déjà pour ce projet":
 		API_ERROR_CODES.duplicatePublication,
 	"Ambiance introuvable": API_ERROR_CODES.ambienceNotFound,
@@ -639,6 +612,26 @@ export async function videoRoutes(fastify: FastifyInstance) {
 		},
 	);
 
+	fastify.post<{ Body: GenerateStoryboardBody }>(
+		"/storyboard/propose",
+		async (request, reply) => {
+			const body = parseOrReply(
+				reply,
+				generateStoryboardBodySchema,
+				request.body,
+			);
+			if (!body) return;
+
+			try {
+				guardAuthenticated(request, reply);
+				const result = await videoService.generateStoryboard(body);
+				return { data: result };
+			} catch (error: unknown) {
+				return sendRouteError(fastify, reply, error);
+			}
+		},
+	);
+
 	fastify.post<{ Body: CreateVideoBody }>("/", async (request, reply) => {
 		const body = parseOrReply(reply, createVideoBodySchema, request.body);
 		if (!body) return;
@@ -667,7 +660,11 @@ export async function videoRoutes(fastify: FastifyInstance) {
 
 		try {
 			const { userId } = guardAuthenticated(request, reply);
-			await videoService.updateStoryboard(params.id, userId, body.storyboardScenes);
+			await videoService.updateStoryboard(
+				params.id,
+				userId,
+				body.storyboardScenes,
+			);
 			return { data: { ok: true } };
 		} catch (error: unknown) {
 			return sendRouteError(fastify, reply, error);
@@ -941,7 +938,11 @@ export async function videoRoutes(fastify: FastifyInstance) {
 	}>("/:id/archive", async (request, reply) => {
 		const params = parseOrReply(reply, videoIdParamSchema, request.params);
 		if (!params) return;
-		const body = parseOrReply(reply, updateVideoArchiveBodySchema, request.body);
+		const body = parseOrReply(
+			reply,
+			updateVideoArchiveBodySchema,
+			request.body,
+		);
 		if (!body) return;
 
 		try {
@@ -1027,7 +1028,11 @@ export async function videoRoutes(fastify: FastifyInstance) {
 	fastify.delete<{ Params: { id: string; publicationId: string } }>(
 		"/:id/publications/:publicationId",
 		async (request, reply) => {
-			const params = parseOrReply(reply, publicationParamsSchema, request.params);
+			const params = parseOrReply(
+				reply,
+				publicationParamsSchema,
+				request.params,
+			);
 			if (!params) return;
 
 			try {

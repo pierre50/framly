@@ -1,60 +1,57 @@
 import { randomUUID } from "node:crypto";
 import { fal } from "@fal-ai/client";
 import {
-	VIDEO_TEMPLATE_STYLES,
-	VIDEO_VISUAL_STYLE_STYLES,
-	getAmbienceTrackById,
-	normalizeVideoVisualStyle,
-	getNarrationCharacterLimit,
 	type DecomposedScene,
+	getAmbienceTrackById,
+	getNarrationCharacterLimit,
+	normalizeVideoVisualStyle,
 	type ProjectAiCallRequestKind,
 	type SceneCountOption,
 	type StoryboardSceneBrief,
 	type TargetDurationOption,
+	VIDEO_TEMPLATE_STYLES,
+	VIDEO_VISUAL_STYLE_STYLES,
 	type VideoAudioMode,
 	type VideoCharacter,
 	type VideoLanguage,
-	type VideoSubcategory,
 	type VideoTemplate,
 	type VideoTone,
 	type VideoVisualStyle,
 } from "@framly/shared";
 import OpenAI from "openai";
-import {
-	AUDIO_MODE_INSTRUCTION as RULE_AUDIO_MODE_INSTRUCTION,
-	buildCharacterInstruction as buildCharacterInstructionFromRules,
-	buildPromptContinuityPack as buildPromptContinuityPackFromRules,
-	buildSceneContinuityContext,
-	getPlanningBiasInstruction as getPlanningBiasInstructionFromRules,
-	GLOBAL_NARRATION_RULES as RULE_GLOBAL_NARRATION_RULES,
-	LANGUAGE_INSTRUCTION as RULE_LANGUAGE_INSTRUCTION,
-	NARRATION_FEW_SHOT as RULE_NARRATION_FEW_SHOT,
-	PRESET_INSTRUCTION as RULE_PRESET_INSTRUCTION,
-	resolveScenePlan as resolveScenePlanFromRules,
-	SCENE_CONTINUITY_RULES as RULE_SCENE_CONTINUITY_RULES,
-	TONE_INSTRUCTION as RULE_TONE_INSTRUCTION,
-	usesNarrativeArc as usesNarrativeArcFromRules,
-} from "./decomposeRules";
-import type { PlannedScene } from "./decomposeRules";
-import {
-	buildExpectedSceneSignalFieldsInstruction,
-} from "./decomposeSignalFields";
-import {
-	buildFakeDecomposition as buildFakeDecompositionFromFallbacks,
-	buildFallbackSceneContent as buildFallbackSceneContentFromFallbacks,
-} from "./decomposeFallbacks";
-import { isFakeMode } from "./fakeMode";
-import {
-	normalizeSceneNarration as normalizeSceneNarrationFromValidation,
-	normalizeSceneKeyword as normalizeSceneKeywordFromValidation,
-	violatesTypeQuality as violatesTypeQualityFromValidation,
-} from "./decomposeValidation";
+import { deriveSceneSignals } from "../../services/video/deriveSceneSignals";
 import {
 	buildImagePromptFromScene,
 	buildVideoPromptFromScene,
 	finalizeScenePromptPackages,
 } from "../../services/video/scenePrompts";
-import { deriveSceneSignals } from "../../services/video/deriveSceneSignals";
+import {
+	buildFakeDecomposition as buildFakeDecompositionFromFallbacks,
+	buildFallbackSceneContent as buildFallbackSceneContentFromFallbacks,
+} from "./decomposeFallbacks";
+import type { PlannedScene } from "./decomposeRules";
+import {
+	buildCharacterInstruction as buildCharacterInstructionFromRules,
+	buildPromptContinuityPack as buildPromptContinuityPackFromRules,
+	buildSceneContinuityContext,
+	getPlanningBiasInstruction as getPlanningBiasInstructionFromRules,
+	AUDIO_MODE_INSTRUCTION as RULE_AUDIO_MODE_INSTRUCTION,
+	GLOBAL_NARRATION_RULES as RULE_GLOBAL_NARRATION_RULES,
+	LANGUAGE_INSTRUCTION as RULE_LANGUAGE_INSTRUCTION,
+	NARRATION_FEW_SHOT as RULE_NARRATION_FEW_SHOT,
+	PRESET_INSTRUCTION as RULE_PRESET_INSTRUCTION,
+	SCENE_CONTINUITY_RULES as RULE_SCENE_CONTINUITY_RULES,
+	TONE_INSTRUCTION as RULE_TONE_INSTRUCTION,
+	resolveScenePlan as resolveScenePlanFromRules,
+	usesNarrativeArc as usesNarrativeArcFromRules,
+} from "./decomposeRules";
+import { buildExpectedSceneSignalFieldsInstruction } from "./decomposeSignalFields";
+import {
+	normalizeSceneKeyword as normalizeSceneKeywordFromValidation,
+	normalizeSceneNarration as normalizeSceneNarrationFromValidation,
+	violatesTypeQuality as violatesTypeQualityFromValidation,
+} from "./decomposeValidation";
+import { isFakeMode } from "./fakeMode";
 
 interface DecomposeResult {
 	scenes: DecomposedScene[];
@@ -97,6 +94,7 @@ interface ParsedCreativeDirection {
 interface ParsedCreativeScene {
 	order?: number;
 	duration?: number;
+	storyboardBrief?: string;
 	goal?: string;
 	intent?: string;
 	energy?: string;
@@ -137,7 +135,6 @@ export interface TextGenerationLogEntry {
 }
 
 const FAL_TEXT_MODEL = "anthropic/claude-3.5-sonnet";
-
 
 function extractJsonBlock(raw: string): string {
 	const trimmed = raw.trim();
@@ -223,7 +220,10 @@ function enforceNarrationCharacterLimit(params: {
 		shortened = candidate;
 	}
 
-	return shortened.replace(/[,:;.!?\s]+$/g, "") || normalized.slice(0, maxCharacters).trim();
+	return (
+		shortened.replace(/[,:;.!?\s]+$/g, "") ||
+		normalized.slice(0, maxCharacters).trim()
+	);
 }
 
 function getNarrationCharacterTargetRange(
@@ -364,6 +364,7 @@ function normalizeDirectorScenePlan(
 	intent: string;
 	energy: string;
 	ambience: string;
+	storyboardBrief: string;
 	userBeat: string;
 	visualBeat: string;
 	reveal: string;
@@ -379,7 +380,9 @@ function normalizeDirectorScenePlan(
 		return {
 			order: typeof scene?.order === "number" ? scene.order : fallback.order,
 			duration,
-			goal: normalizeCompactPromptField(scene?.goal, fallback.goal) ?? fallback.goal,
+			goal:
+				normalizeCompactPromptField(scene?.goal, fallback.goal) ??
+				fallback.goal,
 			intent:
 				normalizeCompactPromptField(scene?.intent, fallback.intent) ??
 				fallback.intent,
@@ -389,6 +392,11 @@ function normalizeDirectorScenePlan(
 			ambience:
 				normalizeCompactPromptField(scene?.ambience, fallback.ambience) ??
 				fallback.ambience,
+			storyboardBrief:
+				scene?.storyboardBrief?.trim().replace(/\s+/g, " ") ||
+				scene?.userBeat?.trim().replace(/\s+/g, " ") ||
+				scene?.goal?.trim().replace(/\s+/g, " ") ||
+				fallback.goal,
 			userBeat: normalizeCompactPromptField(scene?.userBeat) ?? "",
 			visualBeat: normalizeCompactPromptField(scene?.visualBeat) ?? "",
 			reveal: normalizeCompactPromptField(scene?.reveal) ?? "",
@@ -422,7 +430,7 @@ ${
 		? direction.scenes
 				.map(
 					(scene) =>
-						`- Scene ${scene.order} (${scene.duration}s): goal=${scene.goal}; userBeat=${scene.userBeat}; visualBeat=${scene.visualBeat}; reveal=${scene.reveal}; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${scene.forbidden.join("; ") || "None"}`,
+						`- Scene ${scene.order} (${scene.duration}s): goal=${scene.goal}; userBeat=${scene.userBeat}; visualBeat=${scene.visualBeat}; reveal=${scene.reveal}; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${scene.forbidden || []}.join("; ") || "None"}`,
 				)
 				.join("\n")
 		: "- None"
@@ -449,10 +457,9 @@ function buildOutputSettingsInstruction(params: {
 		.map((scene) => `scene ${scene.order}: ${scene.duration}s`)
 		.join(", ");
 	const ambienceTrack = getAmbienceTrackById(params.ambienceTrackId);
-	const ambience =
-		ambienceTrack
-			? `${ambienceTrack.label}; mood tags: ${ambienceTrack.tags.join(", ")}`
-			: "none selected";
+	const ambience = ambienceTrack
+		? `${ambienceTrack.label}; mood tags: ${ambienceTrack.tags.join(", ")}`
+		: "none selected";
 	const audio =
 		params.audioMode === "none"
 			? "no voice-over in the final video"
@@ -479,8 +486,7 @@ function buildEmotionalVisualInstruction(params: {
 }): string {
 	const needsImageOnlyClarity =
 		params.audioMode === "none" && !params.subtitleEnabled;
-	const emotionalTone =
-		params.tone === "dramatic" || params.tone === "serious";
+	const emotionalTone = params.tone === "dramatic" || params.tone === "serious";
 
 	if (!needsImageOnlyClarity && !emotionalTone) {
 		return `EMOTIONAL READABILITY:
@@ -495,6 +501,17 @@ function buildEmotionalVisualInstruction(params: {
 - Abandoned objects can support the emotion, but they should not replace the main emotional beat when the user's prompt asks for people or vulnerable characters.
 - Avoid long purely contemplative empty-street beats in the middle of the video unless the user explicitly asks for that pacing.
 - Make sadness come from a specific visible situation, not from generic atmosphere words like "somber", "contemplative", or "haunting".`;
+}
+
+function buildStoryboardLanguageInstruction(language: VideoLanguage): string {
+	return language === "fr"
+		? `STORYBOARD LANGUAGE:
+- Write every scene brief in French.
+- Keep the wording natural, short, and editable by a French-speaking user.
+- Do not return English scene briefs.`
+		: `STORYBOARD LANGUAGE:
+- Write every scene brief in English.
+- Keep the wording natural, short, and editable by an English-speaking user.`;
 }
 
 function resolveManualStoryboardPlan(
@@ -525,7 +542,11 @@ function resolveManualStoryboardPlan(
 			duration: scene.duration,
 			goal: scene.brief.slice(0, 500),
 			intent: isFirst ? "hook" : isLast ? "payoff" : "development",
-			energy: isFirst ? "clear opening beat" : isLast ? "resolved final beat" : "story progression",
+			energy: isFirst
+				? "clear opening beat"
+				: isLast
+					? "resolved final beat"
+					: "story progression",
 			ambience: "match the user's storyboard beat",
 		};
 	});
@@ -606,7 +627,8 @@ async function generateJsonText(params: {
 			});
 			const finishedAt = new Date();
 			const output = result.data as FalAnyLLMResponse;
-			const responseText = output.output ?? output.text ?? output.response ?? null;
+			const responseText =
+				output.output ?? output.text ?? output.response ?? null;
 			await emitLog({
 				traceGroupId,
 				step: "decompose",
@@ -774,7 +796,6 @@ interface DecomposePromptOptions {
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle: VideoVisualStyle;
-	subCategory: VideoSubcategory;
 	audioMode: VideoAudioMode;
 	keepSourceAudioWhenAvailable?: boolean;
 	subtitleEnabled?: boolean;
@@ -786,6 +807,199 @@ interface DecomposePromptOptions {
 	lowQuality?: boolean;
 	traceGroupId?: string;
 	onTextGenerationLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
+}
+
+interface StoryboardPromptOptions {
+	prompt: string;
+	template: VideoTemplate;
+	sceneCount?: SceneCountOption;
+	targetDurationSeconds?: TargetDurationOption;
+	language: VideoLanguage;
+	character: VideoCharacter;
+	tone: VideoTone;
+	visualStyle: VideoVisualStyle;
+	audioMode: VideoAudioMode;
+	keepSourceAudioWhenAvailable?: boolean;
+	subtitleEnabled?: boolean;
+	ambienceTrackId?: string | null;
+	provider: TextGenerationProvider;
+	openaiApiKey?: string;
+	falApiKey?: string;
+	lowQuality?: boolean;
+	traceGroupId?: string;
+	onTextGenerationLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
+}
+
+async function resolveCreativeDirectionPlan(params: StoryboardPromptOptions) {
+	const {
+		prompt,
+		template,
+		sceneCount,
+		targetDurationSeconds,
+		language,
+		character,
+		tone,
+		visualStyle,
+		audioMode,
+		keepSourceAudioWhenAvailable = false,
+		subtitleEnabled = true,
+		ambienceTrackId,
+		provider,
+		openaiApiKey,
+		falApiKey,
+		lowQuality = false,
+		traceGroupId = randomUUID(),
+		onTextGenerationLog,
+	} = params;
+	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
+	const style = [
+		VIDEO_TEMPLATE_STYLES[template],
+		VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle],
+	]
+		.filter(Boolean)
+		.join(", ");
+	const continuityPack = buildPromptContinuityPackFromRules(
+		prompt,
+		normalizedVisualStyle,
+	);
+	const plannedScenes = resolveScenePlanFromRules(
+		prompt,
+		normalizedVisualStyle,
+		targetDurationSeconds,
+		sceneCount,
+	);
+	const outputSettingsInstruction = buildOutputSettingsInstruction({
+		plannedScenes,
+		targetDurationSeconds,
+		audioMode,
+		subtitleEnabled,
+		keepSourceAudioWhenAvailable,
+		ambienceTrackId,
+	});
+	const emotionalVisualInstruction = buildEmotionalVisualInstruction({
+		audioMode,
+		subtitleEnabled,
+		tone,
+	});
+	const storyboardLanguageInstruction =
+		buildStoryboardLanguageInstruction(language);
+	const resolvedSceneCount = plannedScenes.length;
+
+	const creativeDirectionSystemPrompt = `You are a sharp TikTok creative director.
+
+Your job is to create the locked film plan.
+Do NOT write narration, image prompts, or video prompts.
+Do NOT let the selected type replace the user's story.
+
+Selected type: ${normalizedVisualStyle}
+Style hint: ${style}
+Scene count: ${resolvedSceneCount}
+${outputSettingsInstruction}
+${emotionalVisualInstruction}
+${storyboardLanguageInstruction}
+Target scene durations and rough roles:
+${plannedScenes
+	.map(
+		(scene) =>
+			`- Scene ${scene.order}: ${scene.duration}s, intent=${scene.intent}, baseline role=${scene.goal}`,
+	)
+	.join("\n")}
+
+Rules:
+- The user's prompt has priority over all style defaults.
+- Use the selected type only as filming grammar.
+- Do not invent a different final reveal.
+- Do not add category tropes unless the user asked for them.
+- Extract concrete must-preserve details: place, object, character, mood, reveal, transformation, and specific sequence.
+- Build exactly ${resolvedSceneCount} scene briefs.
+- Each scene brief must preserve one concrete beat from the user's prompt when possible.
+- If the user clearly mentions vulnerable people, family separation, abandonment, fear, or loss, preserve those human stakes as written. Do not reduce a people-focused brief to only empty streets or props.
+- The final scene must land the user's real payoff, not a generic category payoff.
+- Keep everything concise and useful for the next prompter call.
+
+Return valid JSON only with:
+{
+  "coreIdea": string,
+  "visualIdentity": string,
+  "mustPreserve": string[],
+  "mainReveal": string,
+  "progression": string[],
+  "doNotAdd": string[],
+  "typeUse": string,
+  "tiktokHook": string,
+  "scenes": [
+    {
+      "order": number,
+      "duration": 5 | 7 | 10,
+      "storyboardBrief": string,
+      "goal": string,
+      "intent": "hook" | "setup" | "development" | "escalation" | "reveal" | "climax" | "payoff",
+      "energy": string,
+      "ambience": string,
+      "userBeat": string,
+      "visualBeat": string,
+      "reveal": string,
+      "forbidden": string[]
+    }
+  ]
+}`;
+
+	const creativeDirectionRaw = await generateJsonText({
+		systemPrompt: creativeDirectionSystemPrompt,
+		userPrompt: `Prompt: ${prompt}`,
+		provider,
+		traceGroupId,
+		requestKind: "initial",
+		openaiApiKey,
+		falApiKey,
+		temperature: 0.6,
+		lowQuality,
+		onLog: onTextGenerationLog,
+	});
+	const parsedCreativeDirection =
+		tryParseJson<ParsedCreativeDirection>(creativeDirectionRaw);
+	const directorScenePlan = normalizeDirectorScenePlan(
+		parsedCreativeDirection,
+		plannedScenes,
+	);
+	const creativeDirection = {
+		...normalizeCreativeDirection(parsedCreativeDirection),
+		scenes: directorScenePlan,
+	};
+
+	return {
+		traceGroupId,
+		style,
+		continuityPack,
+		plannedScenes,
+		directorScenePlan,
+		creativeDirection,
+		creativeDirectionPrompt:
+			formatCreativeDirectionForPrompt(creativeDirection),
+		outputSettingsInstruction,
+		emotionalVisualInstruction,
+		normalizedVisualStyle,
+		characterInstruction: buildCharacterInstructionFromRules(
+			prompt,
+			character,
+			tone,
+		),
+	};
+}
+
+export async function generateStoryboardPrompt(
+	params: StoryboardPromptOptions,
+): Promise<{ scenes: StoryboardSceneBrief[]; traceGroupId: string }> {
+	const plan = await resolveCreativeDirectionPlan(params);
+	return {
+		traceGroupId: plan.traceGroupId,
+		scenes: plan.directorScenePlan.map((scene) => ({
+			id: randomUUID(),
+			order: scene.order,
+			duration: scene.duration,
+			brief: scene.storyboardBrief,
+		})),
+	};
 }
 
 export async function decomposePrompt({
@@ -811,52 +1025,68 @@ export async function decomposePrompt({
 	onTextGenerationLog,
 }: DecomposePromptOptions): Promise<DecomposeResult> {
 	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
-	const generationSubCategory: VideoSubcategory = "auto";
-	const style = [
-		VIDEO_TEMPLATE_STYLES[template],
-		VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle],
-	]
-		.filter(Boolean)
-		.join(", ");
 	const langInstruction = RULE_LANGUAGE_INSTRUCTION[language];
 	const toneInstruction = RULE_TONE_INSTRUCTION[tone];
 	const audioModeInstruction = RULE_AUDIO_MODE_INSTRUCTION[audioMode];
 	const presetInstruction = RULE_PRESET_INSTRUCTION[normalizedVisualStyle];
-	const continuityPack = buildPromptContinuityPackFromRules(
-		prompt,
-		normalizedVisualStyle,
-		generationSubCategory,
-	);
 	const manualStoryboardPlan = resolveManualStoryboardPlan(sceneBriefs);
+	const creativePlan = manualStoryboardPlan
+		? null
+		: await resolveCreativeDirectionPlan({
+				prompt,
+				template,
+				sceneCount,
+				targetDurationSeconds,
+				language,
+				character,
+				tone,
+				visualStyle,
+				audioMode,
+				keepSourceAudioWhenAvailable,
+				subtitleEnabled,
+				ambienceTrackId,
+				provider,
+				openaiApiKey,
+				falApiKey,
+				lowQuality,
+				traceGroupId,
+				onTextGenerationLog,
+			});
 	const plannedScenes =
-		manualStoryboardPlan ??
-		resolveScenePlanFromRules(
-			prompt,
-			normalizedVisualStyle,
-			targetDurationSeconds,
-			sceneCount,
-			generationSubCategory,
-		);
+		manualStoryboardPlan ?? creativePlan?.plannedScenes ?? [];
 	const manualStoryboardInstruction =
 		formatManualStoryboardInstruction(sceneBriefs);
-	const characterInstruction = buildCharacterInstructionFromRules(
-		prompt,
-		character,
-		tone,
-	);
-	const outputSettingsInstruction = buildOutputSettingsInstruction({
-		plannedScenes,
-		targetDurationSeconds,
-		audioMode,
-		subtitleEnabled,
-		keepSourceAudioWhenAvailable,
-		ambienceTrackId,
-	});
-	const emotionalVisualInstruction = buildEmotionalVisualInstruction({
-		audioMode,
-		subtitleEnabled,
-		tone,
-	});
+	const style =
+		creativePlan?.style ??
+		[
+			VIDEO_TEMPLATE_STYLES[template],
+			VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle],
+		]
+			.filter(Boolean)
+			.join(", ");
+	const continuityPack =
+		creativePlan?.continuityPack ??
+		buildPromptContinuityPackFromRules(prompt, normalizedVisualStyle);
+	const characterInstruction =
+		creativePlan?.characterInstruction ??
+		buildCharacterInstructionFromRules(prompt, character, tone);
+	const outputSettingsInstruction =
+		creativePlan?.outputSettingsInstruction ??
+		buildOutputSettingsInstruction({
+			plannedScenes,
+			targetDurationSeconds,
+			audioMode,
+			subtitleEnabled,
+			keepSourceAudioWhenAvailable,
+			ambienceTrackId,
+		});
+	const emotionalVisualInstruction =
+		creativePlan?.emotionalVisualInstruction ??
+		buildEmotionalVisualInstruction({
+			audioMode,
+			subtitleEnabled,
+			tone,
+		});
 
 	if (isFakeMode(fakeData)) {
 		await new Promise((r) => setTimeout(r, 1000));
@@ -881,7 +1111,10 @@ export async function decomposePrompt({
 				discoveryPoint: normalizeCompactPromptField(plannedScenes[index]?.goal),
 				motionBeat: normalizeCompactPromptField(scene.videoPrompt),
 				locationAnchor: normalizeCompactPromptField(scene.imagePrompt),
-				transitionType: normalizeTransitionType(null, plannedScenes[index]?.intent),
+				transitionType: normalizeTransitionType(
+					null,
+					plannedScenes[index]?.intent,
+				),
 				goal: plannedScenes[index]?.goal,
 				intent: plannedScenes[index]?.intent,
 				energy: plannedScenes[index]?.energy,
@@ -891,7 +1124,6 @@ export async function decomposePrompt({
 				style,
 				character,
 				visualStyle,
-				subCategory: generationSubCategory,
 				sourcePrompt: prompt,
 				continuityTemplate: continuityPack.videoTemplate,
 			},
@@ -904,11 +1136,15 @@ export async function decomposePrompt({
 				discoveryPoint: normalizeCompactPromptField(plannedScenes[index]?.goal),
 				motionBeat: normalizeCompactPromptField(scene.videoPrompt),
 				locationAnchor: normalizeCompactPromptField(scene.imagePrompt),
-				transitionType: normalizeTransitionType(null, plannedScenes[index]?.intent),
+				transitionType: normalizeTransitionType(
+					null,
+					plannedScenes[index]?.intent,
+				),
 				imagePrompt: fakePackages[index]?.imagePrompt ?? scene.imagePrompt,
 				videoPrompt: fakePackages[index]?.videoPrompt ?? scene.videoPrompt,
 				promptQualityScore: fakePackages[index]?.promptQualityScore ?? null,
-				promptQualityWarnings: fakePackages[index]?.promptQualityWarnings ?? null,
+				promptQualityWarnings:
+					fakePackages[index]?.promptQualityWarnings ?? null,
 				promptRepairApplied: fakePackages[index]?.promptRepairApplied ?? null,
 			})),
 		};
@@ -918,12 +1154,12 @@ export async function decomposePrompt({
 	const avgWordLen = language === "fr" ? 5.5 : 4.5;
 	const narrationLengthInstruction = `NARRATION LENGTH — TARGET RANGE + HARD LIMIT (count characters including spaces before submitting):
 ${plannedScenes
-		.map((scene) => {
-			const range = getNarrationCharacterTargetRange(scene.duration, language);
-			const approxWords = Math.round(range.ideal / avgWordLen);
-			return `- Scene ${scene.order} (${scene.duration}s): target ${range.min}-${range.ideal} characters, hard max ${range.max} (~${approxWords} words)`;
-		})
-		.join("\n")}
+	.map((scene) => {
+		const range = getNarrationCharacterTargetRange(scene.duration, language);
+		const approxWords = Math.round(range.ideal / avgWordLen);
+		return `- Scene ${scene.order} (${scene.duration}s): target ${range.min}-${range.ideal} characters, hard max ${range.max} (~${approxWords} words)`;
+	})
+	.join("\n")}
 Audio and subtitle settings do not change these targets: keep the narration text useful as planning metadata even when it is not rendered.
 If your narration is under the target range, add one concrete visual or tension detail.
 If your narration is over the hard max: cut sentences, not characters. Remove the least essential clause. Do not rephrase — shorten.`;
@@ -935,10 +1171,18 @@ If your narration is over the hard max: cut sentences, not characters. Remove th
 - Subtitles are disabled, so narration text is internal planning metadata unless voice-over is enabled.
 - Do not make the story depend on captions, title cards, readable signs, or on-screen writing.
 - Put essential meaning into visible action, objects, expressions, composition, and camera movement.`;
-	const atmosphericNarrationHint =
-		["pov", "dreamcore", "liminal", "weirdcore", "analog_horror", "archive_vhs", "ps2", "disposable_film"].includes(normalizedVisualStyle)
-			? "ATMOSPHERIC NARRATION: Write 1–2 compact lines within the target range. Visceral and felt, not explained. No padding, no context-setting prose."
-			: "";
+	const atmosphericNarrationHint = [
+		"pov",
+		"dreamcore",
+		"liminal",
+		"weirdcore",
+		"analog_horror",
+		"archive_vhs",
+		"ps2",
+		"disposable_film",
+	].includes(normalizedVisualStyle)
+		? "ATMOSPHERIC NARRATION: Write 1–2 compact lines within the target range. Visceral and felt, not explained. No padding, no context-setting prose."
+		: "";
 	const narrativeStructureInstruction = usesNarrativeArcFromRules(
 		normalizedVisualStyle,
 	)
@@ -1031,92 +1275,26 @@ ATMOSPHERE -> SPATIAL DETAIL -> EMOTIONAL SHIFT`;
 		}
 	})();
 	const expectedSceneSignalFieldsInstruction =
-		buildExpectedSceneSignalFieldsInstruction(
-			normalizedVisualStyle,
-			generationSubCategory,
-		);
+		buildExpectedSceneSignalFieldsInstruction(normalizedVisualStyle);
 
-	const creativeDirectionSystemPrompt = `You are a sharp TikTok creative director.
-
-Your job is to create the locked film plan.
-Do NOT write narration, image prompts, or video prompts.
-Do NOT let the selected type replace the user's story.
-
-Selected type: ${normalizedVisualStyle}
-Style hint: ${style}
-Scene count: ${resolvedSceneCount}
-${outputSettingsInstruction}
-${emotionalVisualInstruction}
-${manualStoryboardInstruction}
-Target scene durations and rough roles:
-${plannedScenes
-	.map(
-		(scene) =>
-			`- Scene ${scene.order}: ${scene.duration}s, intent=${scene.intent}, baseline role=${scene.goal}`,
-	)
-	.join("\n")}
-
-Rules:
-- The user's prompt has priority over all style defaults.
-- Use the selected type only as filming grammar.
-- Do not invent a different final reveal.
-- Do not add category tropes unless the user asked for them.
-- Extract concrete must-preserve details: place, object, character, mood, reveal, transformation, and specific sequence.
-- Build exactly ${resolvedSceneCount} scene briefs.
-- Each scene brief must preserve one concrete beat from the user's prompt when possible.
-- If the user clearly mentions vulnerable people, family separation, abandonment, fear, or loss, preserve those human stakes as written. Do not reduce a people-focused brief to only empty streets or props.
-- The final scene must land the user's real payoff, not a generic category payoff.
-- Keep everything concise and useful for the next prompter call.
-
-Return valid JSON only with:
-{
-  "coreIdea": string,
-  "visualIdentity": string,
-  "mustPreserve": string[],
-  "mainReveal": string,
-  "progression": string[],
-  "doNotAdd": string[],
-  "typeUse": string,
-  "tiktokHook": string,
-  "scenes": [
-    {
-      "order": number,
-      "duration": 5 | 7 | 10,
-      "goal": string,
-      "intent": "hook" | "setup" | "development" | "escalation" | "reveal" | "climax" | "payoff",
-      "energy": string,
-      "ambience": string,
-      "userBeat": string,
-      "visualBeat": string,
-      "reveal": string,
-      "forbidden": string[]
-    }
-  ]
-}`;
-
-	const creativeDirectionRaw = await generateJsonText({
-		systemPrompt: creativeDirectionSystemPrompt,
-		userPrompt: `Prompt: ${prompt}`,
-		provider,
-		traceGroupId,
-		requestKind: "initial",
-		openaiApiKey,
-		falApiKey,
-		temperature: 0.6,
-		lowQuality,
-		onLog: onTextGenerationLog,
-	});
-	const parsedCreativeDirection =
-		tryParseJson<ParsedCreativeDirection>(creativeDirectionRaw);
-	const directorScenePlan = normalizeDirectorScenePlan(
-		parsedCreativeDirection,
-		plannedScenes,
-	);
-	const creativeDirection = {
-		...normalizeCreativeDirection(parsedCreativeDirection),
-		scenes: directorScenePlan,
-	};
+	const directorScenePlan =
+		creativePlan?.directorScenePlan ??
+		plannedScenes.map((scene) => ({
+			...scene,
+			storyboardBrief: scene.goal,
+			userBeat: "",
+			visualBeat: "",
+			reveal: "",
+			forbidden: [],
+		}));
+	const creativeDirection =
+		creativePlan?.creativeDirection ??
+		({
+			...normalizeCreativeDirection(undefined),
+			scenes: directorScenePlan,
+		} as Required<ParsedCreativeDirection>);
 	const creativeDirectionPrompt =
+		creativePlan?.creativeDirectionPrompt ??
 		formatCreativeDirectionForPrompt(creativeDirection);
 	const directorPlanInstructions = directorScenePlan
 		.map(
@@ -1301,10 +1479,15 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				narration: scene.narration,
 				sceneKeyword: normalizeCompactPromptField(scene.imagePrompt),
 				visualSubject: normalizeCompactPromptField(scene.imagePrompt),
-				discoveryPoint: normalizeCompactPromptField(directorScenePlan[index]?.goal),
+				discoveryPoint: normalizeCompactPromptField(
+					directorScenePlan[index]?.goal,
+				),
 				motionBeat: normalizeCompactPromptField(scene.videoPrompt),
 				locationAnchor: normalizeCompactPromptField(scene.imagePrompt),
-				transitionType: normalizeTransitionType(null, directorScenePlan[index]?.intent),
+				transitionType: normalizeTransitionType(
+					null,
+					directorScenePlan[index]?.intent,
+				),
 				goal: directorScenePlan[index]?.goal,
 				intent: directorScenePlan[index]?.intent,
 				energy: directorScenePlan[index]?.energy,
@@ -1314,7 +1497,6 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				style,
 				character,
 				visualStyle,
-				subCategory: generationSubCategory,
 				sourcePrompt: prompt,
 				continuityTemplate: continuityPack.videoTemplate,
 			},
@@ -1324,10 +1506,15 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				...scene,
 				sceneKeyword: normalizeCompactPromptField(scene.imagePrompt),
 				visualSubject: normalizeCompactPromptField(scene.imagePrompt),
-				discoveryPoint: normalizeCompactPromptField(directorScenePlan[index]?.goal),
+				discoveryPoint: normalizeCompactPromptField(
+					directorScenePlan[index]?.goal,
+				),
 				motionBeat: normalizeCompactPromptField(scene.videoPrompt),
 				locationAnchor: normalizeCompactPromptField(scene.imagePrompt),
-				transitionType: normalizeTransitionType(null, directorScenePlan[index]?.intent),
+				transitionType: normalizeTransitionType(
+					null,
+					directorScenePlan[index]?.intent,
+				),
 				imagePrompt: fallbackPackages[index]?.imagePrompt ?? scene.imagePrompt,
 				videoPrompt: fallbackPackages[index]?.videoPrompt ?? scene.videoPrompt,
 				promptQualityScore: fallbackPackages[index]?.promptQualityScore ?? null,
@@ -1362,11 +1549,10 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 			s,
 		);
 		const narration = enforceNarrationCharacterLimit({
-			narration:
-				useFallbackForQuality
-			? fallbackScene.narration
-			: (normalizeSceneNarrationFromValidation(s?.narration) ??
-				fallbackScene.narration),
+			narration: useFallbackForQuality
+				? fallbackScene.narration
+				: (normalizeSceneNarrationFromValidation(s?.narration) ??
+					fallbackScene.narration),
 			duration,
 			language,
 		});
@@ -1378,6 +1564,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 		return {
 			id: randomUUID(),
 			order,
+			storyboardSceneId: sceneBriefs?.[index]?.id ?? null,
 			narration,
 			sceneKeyword: selectedSceneKeyword,
 			visualSubject: normalizeCompactPromptField(
@@ -1430,7 +1617,6 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				ambience: plannedScene.ambience,
 				sourcePrompt: prompt,
 				visualStyle,
-				subCategory: generationSubCategory,
 			}),
 			goal: plannedScene.goal,
 			intent: plannedScene.intent,
@@ -1468,7 +1654,6 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 			style,
 			character,
 			visualStyle,
-			subCategory: generationSubCategory,
 			sourcePrompt: prompt,
 			continuityTemplate: continuityPack.videoTemplate,
 		},
@@ -1477,6 +1662,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 	const scenes: DecomposedScene[] = sceneBlueprints.map((scene, index) => ({
 		id: scene.id,
 		order: scene.order,
+		storyboardSceneId: scene.storyboardSceneId ?? null,
 		narration: scene.narration,
 		sceneKeyword: scene.sceneKeyword,
 		visualSubject: scene.visualSubject,
@@ -1491,14 +1677,12 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				style,
 				character,
 				visualStyle,
-				subCategory: generationSubCategory,
 				sourcePrompt: `${prompt}. ${scene.sceneContinuityContext}`,
 			}),
 		videoPrompt:
 			promptPackages[index]?.videoPrompt ??
 			buildVideoPromptFromScene(scene, {
 				visualStyle: normalizedVisualStyle,
-				subCategory: generationSubCategory,
 				sourcePrompt: `${prompt}. ${scene.sceneContinuityContext}`,
 				continuityTemplate: continuityPack.videoTemplate,
 			}),

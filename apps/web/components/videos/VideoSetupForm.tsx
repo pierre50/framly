@@ -5,13 +5,11 @@ import type {
 	VideoAudioMode,
 	VideoCategory,
 	VideoCharacter,
-	VideoSubcategory,
 	VideoTemplate,
 	VideoTone,
 	VideoVisualStyle,
 } from "@framly/shared";
 import {
-	getVideoUiCopy,
 	getAmbienceTracks,
 	getAudioModeOptions,
 	getCharacterOptions,
@@ -19,19 +17,17 @@ import {
 	getSuggestedAmbienceTrackIds,
 	getTemplateMeta,
 	getVideoCategoryOptions,
-	getVideoSubcategoryOptions,
+	getVideoUiCopy,
 	getVisualStyleCategory,
 	getVisualStyleDefaults,
 	getVisualStyleOptions,
-	isVideoSubcategoryCompatible,
-	normalizeVideoSubcategory,
 	normalizeVideoVisualStyle,
 	TARGET_DURATION_OPTIONS,
 } from "@framly/shared";
 import {
 	ArrowRightLeft,
-	Brain,
 	BookOpen,
+	Brain,
 	Camera,
 	Clapperboard,
 	Construction,
@@ -75,8 +71,8 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { Textarea } from "@/components/ui/Textarea";
 import { ToggleButton } from "@/components/ui/ToggleButton";
 import { Typography } from "@/components/ui/Typography";
-import { useLanguage } from "@/context/LanguageContext";
 import { Stepper } from "@/components/videos/Stepper";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 
 type Language = "fr" | "en";
@@ -153,8 +149,11 @@ function countPromptDensitySignals(prompt: string) {
 
 	const wordCount = normalizedPrompt.split(" ").filter(Boolean).length;
 	const commaCount = (normalizedPrompt.match(/[,;:]/g) ?? []).length;
-	const clauseCount = (normalizedPrompt.match(/\b(avec|dans|qui|pendant|while|with|inside|through)\b/gi) ?? [])
-		.length;
+	const clauseCount = (
+		normalizedPrompt.match(
+			/\b(avec|dans|qui|pendant|while|with|inside|through)\b/gi,
+		) ?? []
+	).length;
 
 	let score = 0;
 	if (wordCount >= 10) score += 1;
@@ -220,7 +219,6 @@ function getDurationRecommendation(params: {
 				duration: isDenseConcept ? 45 : 30,
 				reason: isDenseConcept ? "dense" : "balanced",
 			};
-		case "none":
 		default:
 			return {
 				duration: isVeryDenseConcept ? 45 : isDenseConcept ? 30 : 15,
@@ -272,7 +270,6 @@ export interface VideoSetupValues {
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle: VideoVisualStyle;
-	subCategory: VideoSubcategory;
 	audioMode: VideoAudioMode;
 	keepSourceAudioWhenAvailable: boolean;
 	subtitleEnabled: boolean;
@@ -334,9 +331,6 @@ export function VideoSetupForm({
 		useState<VideoCategory | null>(
 			getVisualStyleCategory(initialValues.visualStyle),
 		);
-	const [subCategory, setSubCategory] = useState<VideoSubcategory>(
-		normalizeVideoSubcategory(initialValues.subCategory),
-	);
 	const [audioMode, setAudioMode] = useState<VideoAudioMode>(
 		initialValues.audioMode,
 	);
@@ -366,10 +360,6 @@ export function VideoSetupForm({
 	const visualStyleOptions = getVisualStyleOptions(
 		appLanguage,
 		selectedCategory,
-	);
-	const subcategoryOptions = getVideoSubcategoryOptions(
-		appLanguage,
-		normalizedVisualStyle,
 	);
 	const promptPlaceholder =
 		copy.videoSetup.promptPlaceholders[normalizedVisualStyle];
@@ -415,7 +405,7 @@ export function VideoSetupForm({
 					? [selectedAmbienceTrack]
 					: []),
 			]
-			: visibleSuggestedTracks;
+		: visibleSuggestedTracks;
 	const recommendedDurationReason =
 		durationRecommendation.reason === "quick"
 			? copy.videoSetup.recommendedDurationReasonQuick
@@ -439,11 +429,8 @@ export function VideoSetupForm({
 		);
 		setVisualStyle(normalizeVideoVisualStyle(initialValues.visualStyle));
 		setSelectedCategory(getVisualStyleCategory(initialValues.visualStyle));
-		setSubCategory(normalizeVideoSubcategory(initialValues.subCategory));
 		setAudioMode(initialValues.audioMode);
-		setKeepSourceAudioWhenAvailable(
-			initialValues.keepSourceAudioWhenAvailable,
-		);
+		setKeepSourceAudioWhenAvailable(initialValues.keepSourceAudioWhenAvailable);
 		setSubtitleEnabled(initialValues.subtitleEnabled);
 		setAmbienceTrackId(initialValues.ambienceTrackId);
 		setShowAllAmbienceTracks(false);
@@ -460,7 +447,6 @@ export function VideoSetupForm({
 		initialValues.character,
 		initialValues.tone,
 		initialValues.visualStyle,
-		initialValues.subCategory,
 		initialValues.audioMode,
 		initialValues.keepSourceAudioWhenAvailable,
 		initialValues.subtitleEnabled,
@@ -526,7 +512,6 @@ export function VideoSetupForm({
 
 		setHasSelectedType(false);
 		setVisualStyle("none");
-		setSubCategory("auto");
 	}
 
 	function handleTypeSelect(nextVisualStyle: VideoVisualStyle) {
@@ -544,11 +529,6 @@ export function VideoSetupForm({
 		shouldAutoScrollRef.current = requireVibeSelection;
 		setVisualStyle(normalizedNextVisualStyle);
 		setSelectedCategory(getVisualStyleCategory(normalizedNextVisualStyle));
-		setSubCategory((current) =>
-			isVideoSubcategoryCompatible(current, normalizedNextVisualStyle)
-				? current
-				: "auto",
-		);
 		setHasSelectedType(true);
 		if (defaults.audioMode) setAudioMode(defaults.audioMode);
 		if (defaults.character) setCharacter(defaults.character);
@@ -665,32 +645,6 @@ export function VideoSetupForm({
 
 			{shouldShowPostTypeFields ? (
 				<div ref={postTypeFieldsRef} className={revealAnimationClassName}>
-					<FormField
-						id="subcategory"
-						label={copy.videoSetup.subcategoryLabel}
-						action={
-							<Typography variant="sm" color="muted">
-								{copy.videoSetup.subcategoryHelp}
-							</Typography>
-						}
-					>
-						<select
-							id="subcategory"
-							value={subCategory}
-							disabled={isReadOnly}
-							onChange={(event) =>
-								setSubCategory(event.target.value as VideoSubcategory)
-							}
-							className="flex h-12 w-full rounded-(--radius) border border-border bg-background px-4 text-sm text-foreground outline-none transition-colors focus:border-primary/60 disabled:cursor-not-allowed disabled:opacity-60"
-						>
-							{subcategoryOptions.map((option) => (
-								<option key={option.id} value={option.id}>
-									{option.label} - {option.description}
-								</option>
-							))}
-						</select>
-					</FormField>
-
 					<FormField
 						id="prompt"
 						label={copy.videoSetup.ideaLabel}
@@ -1001,58 +955,58 @@ export function VideoSetupForm({
 						</div>
 					</FormField>
 
-						{audioMode === "none" ? (
-							<FormField
-								id="keep-source-audio"
-								label={copy.videoSetup.keepSourceAudioLabel}
-								action={
-									<Typography variant="sm" color="muted">
-										{copy.videoSetup.keepSourceAudioHelp}
-									</Typography>
-								}
-							>
-								<div className="grid grid-cols-2 gap-3">
-									<ToggleButton
-										selected={keepSourceAudioWhenAvailable}
-										disabled={isReadOnly}
+					{audioMode === "none" ? (
+						<FormField
+							id="keep-source-audio"
+							label={copy.videoSetup.keepSourceAudioLabel}
+							action={
+								<Typography variant="sm" color="muted">
+									{copy.videoSetup.keepSourceAudioHelp}
+								</Typography>
+							}
+						>
+							<div className="grid grid-cols-2 gap-3">
+								<ToggleButton
+									selected={keepSourceAudioWhenAvailable}
+									disabled={isReadOnly}
 									onClick={() => setKeepSourceAudioWhenAvailable(true)}
 									className="flex flex-col gap-2 p-4 text-left"
 								>
-										<OptionIcon
-											icon={Volume2}
-											selected={keepSourceAudioWhenAvailable}
-										/>
-										<div className="flex flex-col gap-0.5">
-											<span className="text-sm font-semibold">
-												{copy.videoSetup.keepSourceAudioEnabled}
-											</span>
-											<span className="text-xs leading-snug text-muted-foreground">
-												{copy.videoSetup.keepSourceAudioEnabledDescription}
-											</span>
-										</div>
-									</ToggleButton>
-									<ToggleButton
-										selected={!keepSourceAudioWhenAvailable}
-										disabled={isReadOnly}
+									<OptionIcon
+										icon={Volume2}
+										selected={keepSourceAudioWhenAvailable}
+									/>
+									<div className="flex flex-col gap-0.5">
+										<span className="text-sm font-semibold">
+											{copy.videoSetup.keepSourceAudioEnabled}
+										</span>
+										<span className="text-xs leading-snug text-muted-foreground">
+											{copy.videoSetup.keepSourceAudioEnabledDescription}
+										</span>
+									</div>
+								</ToggleButton>
+								<ToggleButton
+									selected={!keepSourceAudioWhenAvailable}
+									disabled={isReadOnly}
 									onClick={() => setKeepSourceAudioWhenAvailable(false)}
 									className="flex flex-col gap-2 p-4 text-left"
 								>
-										<OptionIcon
-											icon={VolumeX}
-											selected={!keepSourceAudioWhenAvailable}
-										/>
-										<div className="flex flex-col gap-0.5">
-											<span className="text-sm font-semibold">
-												{copy.videoSetup.keepSourceAudioDisabled}
-											</span>
-											<span className="text-xs leading-snug text-muted-foreground">
-												{copy.videoSetup.keepSourceAudioDisabledDescription}
-											</span>
-										</div>
-									</ToggleButton>
-								</div>
-							</FormField>
-						) : null}
+									<OptionIcon
+										icon={VolumeX}
+										selected={!keepSourceAudioWhenAvailable}
+									/>
+									<div className="flex flex-col gap-0.5">
+										<span className="text-sm font-semibold">
+											{copy.videoSetup.keepSourceAudioDisabled}
+										</span>
+										<span className="text-xs leading-snug text-muted-foreground">
+											{copy.videoSetup.keepSourceAudioDisabledDescription}
+										</span>
+									</div>
+								</ToggleButton>
+							</div>
+						</FormField>
+					) : null}
 
 					<FormField id="character" label={copy.videoSetup.characterLabel}>
 						<div className="grid grid-cols-4 gap-2">
@@ -1083,10 +1037,7 @@ export function VideoSetupForm({
 					</FormField>
 
 					{audioMode === "narration" || subtitleEnabled ? (
-						<FormField
-							id="language"
-							label={copy.videoSetup.voiceLanguageLabel}
-						>
+						<FormField id="language" label={copy.videoSetup.voiceLanguageLabel}>
 							<div className="flex gap-2">
 								{(["fr", "en"] as Language[]).map((lang) => {
 									return (
@@ -1163,10 +1114,10 @@ export function VideoSetupForm({
 								{copy.videoSetup.targetDurationHelp}
 							</Typography>
 						}
-						>
-							<div className="flex gap-2">
-								{TARGET_DURATION_OPTIONS.map((duration) => (
-									<ToggleButton
+					>
+						<div className="flex gap-2">
+							{TARGET_DURATION_OPTIONS.map((duration) => (
+								<ToggleButton
 									key={duration}
 									selected={targetDurationSeconds === duration}
 									disabled={isReadOnly}
@@ -1174,41 +1125,41 @@ export function VideoSetupForm({
 									className="h-10 min-w-16 px-3 text-sm"
 								>
 									{duration}s
-									</ToggleButton>
-								))}
-							</div>
-							<div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-4 py-3">
-								<div className="flex min-w-0 flex-1 flex-col gap-1">
-									<div className="flex items-center gap-2">
-										<Badge variant="secondary">
-											{copy.videoSetup.recommendedDurationBadge}
-										</Badge>
-										<Typography variant="sm" className="font-medium">
-											{copy.videoSetup.recommendedDurationLabel(
-												durationRecommendation.duration,
-											)}
-										</Typography>
-									</div>
-									<Typography variant="sm" color="muted">
-										{recommendedDurationReason}
+								</ToggleButton>
+							))}
+						</div>
+						<div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-4 py-3">
+							<div className="flex min-w-0 flex-1 flex-col gap-1">
+								<div className="flex items-center gap-2">
+									<Badge variant="secondary">
+										{copy.videoSetup.recommendedDurationBadge}
+									</Badge>
+									<Typography variant="sm" className="font-medium">
+										{copy.videoSetup.recommendedDurationLabel(
+											durationRecommendation.duration,
+										)}
 									</Typography>
 								</div>
-								{targetDurationSeconds !== durationRecommendation.duration ? (
-									<Button
-										variant="outline"
-										size="sm"
-										disabled={isReadOnly}
-										onClick={() =>
-											setTargetDurationSeconds(durationRecommendation.duration)
-										}
-									>
-										{copy.videoSetup.applyRecommendedDuration}
-									</Button>
-								) : null}
+								<Typography variant="sm" color="muted">
+									{recommendedDurationReason}
+								</Typography>
 							</div>
-						</FormField>
-					</div>
-				) : null}
+							{targetDurationSeconds !== durationRecommendation.duration ? (
+								<Button
+									variant="outline"
+									size="sm"
+									disabled={isReadOnly}
+									onClick={() =>
+										setTargetDurationSeconds(durationRecommendation.duration)
+									}
+								>
+									{copy.videoSetup.applyRecommendedDuration}
+								</Button>
+							) : null}
+						</div>
+					</FormField>
+				</div>
+			) : null}
 
 			<div className="flex items-center justify-between border-t pt-2">
 				<div className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -1228,7 +1179,6 @@ export function VideoSetupForm({
 									character,
 									tone,
 									visualStyle,
-									subCategory,
 									audioMode,
 									keepSourceAudioWhenAvailable,
 									subtitleEnabled,

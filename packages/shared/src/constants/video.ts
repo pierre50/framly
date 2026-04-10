@@ -1,15 +1,14 @@
+import { getVideoUiCopy } from "../i18n/video-ui.js";
+import type { AppLanguage } from "../i18n/web.js";
 import type {
 	LegacyVideoVisualStyle,
 	VideoAudioMode,
 	VideoCategory,
 	VideoCharacter,
-	VideoSubcategory,
 	VideoTemplate,
 	VideoTone,
 	VideoVisualStyle,
 } from "../types/video.js";
-import type { AppLanguage } from "../i18n/web.js";
-import { getVideoUiCopy } from "../i18n/video-ui.js";
 
 export const SCENE_COUNT_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 export const SCENE_DURATION_OPTIONS = [5, 7, 10] as const;
@@ -33,18 +32,6 @@ type VisualStyleOption = {
 
 type AudioModeOption = {
 	id: VideoAudioMode;
-};
-
-type SubcategoryOption = {
-	id: VideoSubcategory;
-	visualStyles: readonly VideoVisualStyle[];
-};
-
-const LEGACY_SUBCATEGORY_ALIASES: Partial<Record<VideoSubcategory, VideoSubcategory>> = {
-	construction_build_progress: "build_structural_progress",
-	construction_reveal: "build_structural_progress",
-	before_after_extreme_contrast: "renovation_room_refresh",
-	restoration_material_repair: "restoration_object_detail",
 };
 
 export const CHARACTER_OPTIONS: readonly CharacterOption[] = [
@@ -254,267 +241,6 @@ export const AUDIO_MODE_OPTIONS: readonly AudioModeOption[] = [
 	{ id: "none" },
 ];
 
-export const VIDEO_SUBCATEGORY_OPTIONS: readonly SubcategoryOption[] = [
-	{ id: "auto", visualStyles: VISUAL_STYLE_OPTIONS.map((option) => option.id) },
-	{ id: "knowledge_direct", visualStyles: ["none"] },
-	{
-		id: "historical_reconstruction",
-		visualStyles: ["historical"],
-	},
-	{
-		id: "historical_power_shift",
-		visualStyles: ["historical"],
-	},
-	{
-		id: "historical_daily_life",
-		visualStyles: ["historical"],
-	},
-	{
-		id: "historical_battle_turning_point",
-		visualStyles: ["historical"],
-	},
-	{
-		id: "historical_empire_decline",
-		visualStyles: ["historical"],
-	},
-	{
-		id: "science_body_mechanism",
-		visualStyles: ["science"],
-	},
-	{
-		id: "science_chain_reaction",
-		visualStyles: ["science"],
-	},
-	{
-		id: "science_hidden_process",
-		visualStyles: ["science"],
-	},
-	{
-		id: "science_scale_comparison",
-		visualStyles: ["science"],
-	},
-	{
-		id: "science_disaster_process",
-		visualStyles: ["science"],
-	},
-	{
-		id: "documentary_observation",
-		visualStyles: ["documentary"],
-	},
-	{
-		id: "documentary_case_study",
-		visualStyles: ["documentary"],
-	},
-	{
-		id: "documentary_material_process",
-		visualStyles: ["documentary"],
-	},
-	{
-		id: "documentary_hidden_labor",
-		visualStyles: ["documentary"],
-	},
-	{
-		id: "build_ground_up",
-		visualStyles: ["construction"],
-	},
-	{
-		id: "build_pool_project",
-		visualStyles: ["construction"],
-	},
-	{
-		id: "build_outdoor_feature",
-		visualStyles: ["construction"],
-	},
-	{
-		id: "build_structural_progress",
-		visualStyles: ["construction"],
-	},
-	{
-		id: "construction_build_progress",
-		visualStyles: ["construction", "before_after"],
-	},
-	{
-		id: "construction_reveal",
-		visualStyles: ["construction", "before_after"],
-	},
-	{
-		id: "before_after_extreme_contrast",
-		visualStyles: ["before_after"],
-	},
-	{
-		id: "renovation_room_refresh",
-		visualStyles: ["before_after"],
-	},
-	{
-		id: "renovation_kitchen_redesign",
-		visualStyles: ["before_after"],
-	},
-	{
-		id: "renovation_bathroom_upgrade",
-		visualStyles: ["before_after"],
-	},
-	{
-		id: "renovation_facade_refresh",
-		visualStyles: ["before_after"],
-	},
-	{
-		id: "restoration_material_repair",
-		visualStyles: ["restoration"],
-	},
-	{
-		id: "restoration_furniture",
-		visualStyles: ["restoration"],
-	},
-	{
-		id: "restoration_vehicle",
-		visualStyles: ["restoration"],
-	},
-	{
-		id: "restoration_metalwork",
-		visualStyles: ["restoration"],
-	},
-	{
-		id: "restoration_object_detail",
-		visualStyles: ["restoration"],
-	},
-	{
-		id: "makeover_space_upgrade",
-		visualStyles: ["makeover"],
-	},
-	{
-		id: "makeover_personal_style",
-		visualStyles: ["makeover", "editorial"],
-	},
-	{
-		id: "makeover_desk_setup",
-		visualStyles: ["makeover", "editorial"],
-	},
-	{
-		id: "what_if_world_simulation",
-		visualStyles: ["what_if"],
-	},
-	{
-		id: "what_if_historical_divergence",
-		visualStyles: ["what_if", "historical"],
-	},
-	{
-		id: "what_if_visual_punchline",
-		visualStyles: ["what_if"],
-	},
-	{
-		id: "mashup_world_collision",
-		visualStyles: ["mashup"],
-	},
-	{
-		id: "mashup_character_swap",
-		visualStyles: ["mashup"],
-	},
-	{
-		id: "absurd_grounded_gag",
-		visualStyles: ["absurd"],
-	},
-	{
-		id: "absurd_deadpan_escalation",
-		visualStyles: ["absurd"],
-	},
-	{
-		id: "body_visible_symptom",
-		visualStyles: ["body"],
-	},
-	{
-		id: "body_survival_breakdown",
-		visualStyles: ["body"],
-	},
-	{
-		id: "body_internal_deterioration",
-		visualStyles: ["body", "science"],
-	},
-	{
-		id: "mental_perception_drift",
-		visualStyles: ["mental"],
-	},
-	{
-		id: "mental_loop_routine",
-		visualStyles: ["mental"],
-	},
-	{
-		id: "pov_day_in_life",
-		visualStyles: ["pov"],
-	},
-	{
-		id: "pov_profession_experience",
-		visualStyles: ["pov", "documentary"],
-	},
-	{
-		id: "pov_urbex_exploration",
-		visualStyles: ["pov", "liminal", "analog_horror", "archive_vhs"],
-	},
-	{
-		id: "dreamcore_empty_drift",
-		visualStyles: ["dreamcore"],
-	},
-	{
-		id: "dreamcore_childhood_space",
-		visualStyles: ["dreamcore", "liminal"],
-	},
-	{
-		id: "liminal_architecture",
-		visualStyles: ["liminal"],
-	},
-	{
-		id: "liminal_poolrooms",
-		visualStyles: ["liminal", "dreamcore"],
-	},
-	{
-		id: "weirdcore_broken_logic",
-		visualStyles: ["weirdcore"],
-	},
-	{
-		id: "weirdcore_symbolic_clutter",
-		visualStyles: ["weirdcore"],
-	},
-	{
-		id: "analog_horror_recovered_threat",
-		visualStyles: ["analog_horror"],
-	},
-	{
-		id: "analog_horror_emergency_broadcast",
-		visualStyles: ["analog_horror", "archive_vhs"],
-	},
-	{
-		id: "archive_vhs_found_document",
-		visualStyles: ["archive_vhs"],
-	},
-	{
-		id: "archive_vhs_training_tape",
-		visualStyles: ["archive_vhs"],
-	},
-	{
-		id: "ps2_forgotten_level",
-		visualStyles: ["ps2"],
-	},
-	{
-		id: "ps2_boss_arena",
-		visualStyles: ["ps2"],
-	},
-	{
-		id: "disposable_film_lived_memory",
-		visualStyles: ["disposable_film"],
-	},
-	{
-		id: "disposable_film_night_out",
-		visualStyles: ["disposable_film"],
-	},
-	{
-		id: "editorial_fashion_tableau",
-		visualStyles: ["editorial"],
-	},
-	{
-		id: "editorial_product_glamour",
-		visualStyles: ["editorial"],
-	},
-] as const;
-
 export const AMBIENCE_TRACKS = [
 	{
 		id: "limanal-voicemod",
@@ -693,52 +419,6 @@ export function getAudioModeOptions(language: AppLanguage) {
 	return AUDIO_MODE_OPTIONS.map((option) => ({
 		...option,
 		...copy.videoSetup.audioModes[option.id],
-	}));
-}
-
-export function normalizeVideoSubcategory(
-	subCategory: VideoSubcategory | null | undefined,
-): VideoSubcategory {
-	if (!subCategory) return "auto";
-	return LEGACY_SUBCATEGORY_ALIASES[subCategory] ?? subCategory;
-}
-
-export function isVideoSubcategoryCompatible(
-	subCategory: VideoSubcategory | null | undefined,
-	visualStyle: VideoVisualStyle | null | undefined,
-) {
-	if (!subCategory || subCategory === "auto") return true;
-	const normalizedSubCategory = normalizeVideoSubcategory(subCategory);
-	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
-	const option = VIDEO_SUBCATEGORY_OPTIONS.find(
-		(item) => item.id === normalizedSubCategory,
-	);
-	if (!option) return false;
-	return option.visualStyles.includes(normalizedVisualStyle);
-}
-
-export function getVideoSubcategoryOptions(
-	language: AppLanguage,
-	visualStyle: VideoVisualStyle | null | undefined,
-) {
-	const copy = getVideoUiCopy(language);
-	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
-
-	return VIDEO_SUBCATEGORY_OPTIONS.filter(
-		(option) =>
-			option.id === "auto" ||
-			option.visualStyles.includes(normalizedVisualStyle),
-	)
-		.filter(
-			(option) =>
-				!Object.prototype.hasOwnProperty.call(
-					LEGACY_SUBCATEGORY_ALIASES,
-					option.id,
-				),
-		)
-		.map((option) => ({
-		...option,
-		...copy.videoSetup.subcategories[option.id],
 	}));
 }
 
