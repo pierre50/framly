@@ -1,12 +1,17 @@
+import { randomUUID } from "node:crypto";
 import type {
 	CreateProjectPublicationBody,
+	CreateStoryboardProjectBody,
 	CreateVideoBody,
 	DecomposedScene,
 	DecomposeVideoBody,
 	FinalVideoVersion,
+	ProjectAiCall,
 	ProjectPublication,
 	PublicationPlatform,
+	StoryboardSceneBrief,
 	UpdateProjectPublicationBody,
+	UpdateStoryboardProjectBody,
 	UpdateVideoArchiveBody,
 	UpdateVideoMetaBody,
 	UpdateVideoLastVisitedStepBody,
@@ -32,7 +37,10 @@ import {
 	VIDEO_GENERATION_CANCEL_REQUESTED,
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
-import type { TextGenerationProvider } from "../../ai/video/decomposePrompt";
+import type {
+	TextGenerationLogEntry,
+	TextGenerationProvider,
+} from "../../ai/video/decomposePrompt";
 import { decomposePrompt } from "../../ai/video/decomposePrompt";
 import type { ImageGenerationProvider } from "../../ai/video/generateImage";
 import { mapToCamel } from "../../utils/mapping";
@@ -55,7 +63,17 @@ import {
 	inferGenerationPhase,
 } from "./generationCancellation";
 import { normalizeScenes } from "./sceneNormalization";
-import { resolveImagePrompt, resolveVideoPrompt } from "./scenePrompts";
+import {
+	attachProjectAiCallsToProject,
+	createProjectAiCall,
+	listProjectAiCalls,
+} from "./projectAiCallStore";
+import {
+	finalizeScenePromptPackages,
+	resolveImagePrompt,
+	resolveVideoPrompt,
+} from "./scenePrompts";
+import { deriveSceneSignals } from "./deriveSceneSignals";
 import { ApiRouteError } from "@/utils/apiErrors";
 
 export class VideoService {
@@ -92,6 +110,35 @@ export class VideoService {
 			return normalizedSubCategory ?? "auto";
 		}
 		return "auto";
+	}
+
+	private async logTextGeneration(
+		projectId: string | undefined,
+		entry: TextGenerationLogEntry,
+	): Promise<void> {
+		await createProjectAiCall(this.fastify, {
+			projectId,
+			traceGroupId: entry.traceGroupId,
+			step: entry.step,
+			requestKind: entry.requestKind,
+			provider: entry.provider,
+			model: entry.model,
+			status: entry.status,
+			inputTokens: entry.inputTokens,
+			outputTokens: entry.outputTokens,
+			totalTokens: entry.totalTokens,
+			latencyMs: entry.latencyMs,
+			startedAt: entry.startedAt,
+			finishedAt: entry.finishedAt,
+			systemPrompt: entry.systemPrompt,
+			userPrompt: entry.userPrompt,
+			finalPrompt: entry.finalPrompt,
+			requestPayload: entry.requestPayload,
+			responsePayload: entry.responsePayload,
+			responseText: entry.responseText,
+			errorMessage: entry.errorMessage,
+			metadata: entry.metadata,
+		});
 	}
 
 	private async recoverOrphanedGeneration(video: Video): Promise<boolean> {
@@ -160,9 +207,30 @@ export class VideoService {
 	}
 
 	private buildProjectTitle(input: string | null | undefined) {
-		const normalized = (input ?? "").trim();
+		const normalized = (input ?? "")
+			.split(/\r?\n/)
+			.map((line) => line.trim())
+			.find(Boolean)
+			?.replace(/\s+/g, " ");
 		if (!normalized) return null;
-		return normalized.slice(0, 80);
+		if (normalized.length <= 80) return normalized;
+
+		const trimmed = normalized.slice(0, 77).trimEnd();
+		return `${trimmed}...`;
+	}
+
+	private normalizeStoryboardScenes(
+		storyboardScenes: StoryboardSceneBrief[],
+	): StoryboardSceneBrief[] {
+		return storyboardScenes
+			.map((scene, index) => ({
+				id: scene.id,
+				order: index + 1,
+				duration: scene.duration,
+				brief: scene.brief.trim().replace(/\s+/g, " "),
+			}))
+			.filter((scene) => scene.brief.length > 0)
+			.slice(0, 7);
 	}
 
 	private extractPublicationExternalId(
@@ -273,28 +341,6 @@ export class VideoService {
 		return mapToCamel<FinalVideoVersion[]>(data ?? []);
 	}
 
-	private async createFinalVideoVersion(videoId: string, videoUrl: string) {
-		const { data: existing, error: fetchError } = await this.fastify.supabase
-			.from("videos")
-			.select("version_number")
-			.eq("project_id", videoId)
-			.order("version_number", { ascending: false })
-			.limit(1)
-			.maybeSingle();
-
-		if (fetchError) throw new Error(fetchError.message);
-
-		const { error } = await this.fastify.supabase
-			.from("videos")
-			.insert({
-				project_id: videoId,
-				video_url: videoUrl,
-				version_number: (existing?.version_number ?? 0) + 1,
-			});
-
-		if (error) throw new Error(error.message);
-	}
-
 	private async wasCreditConsumedForVideo(userId: string, videoId: string) {
 		const { data, error } = await this.fastify.supabase
 			.from("credit_transactions")
@@ -367,23 +413,40 @@ export class VideoService {
 		return fetchVideo();
 	}
 
-	async decompose(payload: DecomposeVideoBody): Promise<DecomposedScene[]> {
+	async listAiCalls(id: string, userId: string): Promise<ProjectAiCall[]> {
+		await this.assertOwnedProject(id, userId);
+		return listProjectAiCalls(this.fastify, id);
+	}
+
+	async decompose(
+		payload: DecomposeVideoBody,
+		userId: string,
+	): Promise<{ scenes: DecomposedScene[]; traceGroupId: string }> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
 		const subCategory = this.getNormalizedSubCategory(
 			payload.subCategory,
 			visualStyle,
 		);
+		const traceGroupId = randomUUID();
+		if (payload.projectId) {
+			await this.assertOwnedProject(payload.projectId, userId);
+		}
 		const result = await decomposePrompt({
 			prompt: payload.prompt,
 			template: payload.template as VideoTemplate,
 			sceneCount: payload.sceneCount,
 			targetDurationSeconds: payload.targetDurationSeconds,
+			sceneBriefs: payload.sceneBriefs,
 			language: payload.language as VideoLanguage,
 			character: payload.character as VideoCharacter,
 			tone: payload.tone as VideoTone,
 			visualStyle,
 			subCategory,
 			audioMode: (payload.audioMode ?? "narration") as VideoAudioMode,
+			keepSourceAudioWhenAvailable:
+				payload.keepSourceAudioWhenAvailable ?? false,
+			subtitleEnabled: payload.subtitleEnabled ?? true,
+			ambienceTrackId: payload.ambienceTrackId ?? null,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
 				this.fastify.config.DECOMPOSE_PROVIDER ||
 				"openai") as TextGenerationProvider,
@@ -391,9 +454,133 @@ export class VideoService {
 			falApiKey: this.fastify.config.FAL_KEY,
 			fakeData: this.fastify.config.FAKE_DATA,
 			lowQuality: this.fastify.config.LOW_QUALITY === "true",
+			traceGroupId,
+			onTextGenerationLog: (entry) =>
+				this.logTextGeneration(payload.projectId, entry),
 		});
 		if (result.userError) throw new Error(result.userError);
-		return result.scenes;
+		return { scenes: result.scenes, traceGroupId };
+	}
+
+	async createStoryboardDraft(
+		userId: string,
+		payload: CreateStoryboardProjectBody,
+	): Promise<Video> {
+		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
+		const subCategory = this.getNormalizedSubCategory(
+			payload.subCategory,
+			visualStyle,
+		);
+		const storyboardScenes = this.normalizeStoryboardScenes(
+			payload.storyboardScenes,
+		);
+		const { data: profile, error: profileError } = await this.fastify.supabase
+			.from("profiles")
+			.select("credits")
+			.eq("id", userId)
+			.single();
+
+		if (profileError || !profile) {
+			throw new ApiRouteError(API_ERROR_CODES.profileNotFound, 404);
+		}
+		if (profile.credits < VIDEO_PROJECT_CREDIT_COST) {
+			throw new ApiRouteError(API_ERROR_CODES.insufficientCredits, 402);
+		}
+
+		const { data, error } = await this.fastify.supabase
+			.from("projects")
+			.insert({
+				user_id: userId,
+				title: this.buildProjectTitle(payload.prompt),
+				prompt: payload.prompt,
+				template: payload.template,
+				character: payload.character,
+				language: payload.language,
+				last_visited_step: 1,
+				scene_count: storyboardScenes.length,
+				target_duration_seconds: payload.targetDurationSeconds ?? null,
+				visual_style: visualStyle,
+				sub_category: subCategory,
+				audio_mode: payload.audioMode ?? "narration",
+				keep_source_audio_when_available:
+					payload.keepSourceAudioWhenAvailable ?? false,
+				subtitle_enabled: payload.subtitleEnabled ?? true,
+				ambience_track_id: this.resolveAmbienceTrackId(payload.ambienceTrackId),
+				tone: payload.tone,
+				status: "storyboard_ready",
+				has_draft_changes: false,
+				dirty_from_step: null,
+				storyboard_scenes: storyboardScenes,
+				scenes: [],
+			})
+			.select("*")
+			.single();
+
+		if (error) throw new Error(error.message);
+
+		const video = mapToCamel<Video>(data);
+
+		const { error: consumeError } = await this.fastify.supabase.rpc(
+			"consume_credit",
+			{
+				p_user_id: userId,
+				p_video_id: video.id,
+			},
+		);
+
+		if (consumeError) {
+			const creditWasConsumed = await this.wasCreditConsumedForVideo(
+				userId,
+				video.id,
+			);
+
+			if (!creditWasConsumed) {
+				await this.fastify.supabase.from("projects").delete().eq("id", video.id);
+			}
+
+			throw new Error(consumeError.message);
+		}
+
+		if (payload.decomposeTraceGroupId) {
+			await attachProjectAiCallsToProject(this.fastify, {
+				projectId: video.id,
+				traceGroupId: payload.decomposeTraceGroupId,
+			});
+		}
+
+		return {
+			...video,
+			storyboardScenes,
+			hasDraftChanges: false,
+			dirtyFromStep: null,
+			finalVideoVersions: [],
+			publications: [],
+			scenes: [],
+		};
+	}
+
+	async updateStoryboard(
+		id: string,
+		userId: string,
+		storyboardScenes: UpdateStoryboardProjectBody["storyboardScenes"],
+	): Promise<void> {
+		await this.assertOwnedProject(id, userId);
+		const normalizedStoryboard = this.normalizeStoryboardScenes(storyboardScenes);
+
+		const { error } = await this.fastify.supabase
+			.from("projects")
+			.update({
+				storyboard_scenes: normalizedStoryboard,
+				scene_count: normalizedStoryboard.length,
+				last_visited_step: 1,
+				status: "storyboard_ready",
+				has_draft_changes: false,
+				dirty_from_step: null,
+			})
+			.eq("id", id)
+			.eq("user_id", userId);
+
+		if (error) throw new Error(error.message);
 	}
 
 	async previewAudio(
@@ -466,28 +653,52 @@ export class VideoService {
 		}
 
 		const previousScenes = normalizeScenes(video.scenes);
-		const subCategory = this.getNormalizedSubCategory(
-			(video.sub_category as VideoSubcategory | null | undefined) ?? "auto",
-			video.visual_style,
-		);
+		const promptSubCategory: VideoSubcategory = "auto";
 		let dirtyFromStep = (video.dirty_from_step ?? null) as VideoDirtyStep | null;
 		let hasDraftChanges = false;
 		const hasNarration = (video.audio_mode ?? "narration") !== "none";
-
-		const updatedScenes: VideoScene[] = scenes.map((s, index) => {
-			const previousScene = previousScenes[index];
-			const resolvedImagePrompt = resolveImagePrompt(s, {
+		const draftResolvedScenes = scenes.map((s) => ({
+			...s,
+			sceneSignals: deriveSceneSignals({
+				...s,
+				sourcePrompt: video.prompt,
+				visualStyle: video.visual_style,
+				subCategory: promptSubCategory,
+			}),
+			imagePrompt: resolveImagePrompt(s, {
 				template: video.template,
 				character: video.character,
 				visualStyle: video.visual_style,
-				subCategory,
+				subCategory: promptSubCategory,
 				sourcePrompt: video.prompt,
-			});
-			const resolvedVideoPrompt = resolveVideoPrompt(s, {
+			}),
+			videoPrompt: resolveVideoPrompt(s, {
 				visualStyle: video.visual_style,
-				subCategory,
+				subCategory: promptSubCategory,
 				sourcePrompt: video.prompt,
-			});
+			}),
+		}));
+		const finalizedPromptPackages = finalizeScenePromptPackages(
+			draftResolvedScenes,
+			{
+				template: video.template,
+				character: video.character,
+				visualStyle: video.visual_style,
+				subCategory: promptSubCategory,
+				sourcePrompt: video.prompt,
+			},
+		);
+
+		const updatedScenes: VideoScene[] = scenes.map((s, index) => {
+			const previousScene = previousScenes[index];
+			const resolvedImagePrompt =
+				finalizedPromptPackages[index]?.imagePrompt ??
+				draftResolvedScenes[index]?.imagePrompt ??
+				s.imagePrompt;
+			const resolvedVideoPrompt =
+				finalizedPromptPackages[index]?.videoPrompt ??
+				draftResolvedScenes[index]?.videoPrompt ??
+				s.videoPrompt;
 
 			if (!previousScene) {
 				hasDraftChanges = true;
@@ -502,6 +713,12 @@ export class VideoService {
 					audioDurationSeconds: s.audioDurationSeconds ?? null,
 					narrationFitStatus: s.narrationFitStatus ?? null,
 					narrationFitAttempts: s.narrationFitAttempts ?? null,
+					promptQualityScore:
+						finalizedPromptPackages[index]?.promptQualityScore ?? null,
+					promptQualityWarnings:
+						finalizedPromptPackages[index]?.promptQualityWarnings ?? null,
+					promptRepairApplied:
+						finalizedPromptPackages[index]?.promptRepairApplied ?? null,
 					audioStale: false,
 					imageStale: false,
 					videoStale: false,
@@ -554,6 +771,18 @@ export class VideoService {
 					s.narrationFitStatus ?? previousScene.narrationFitStatus ?? null,
 				narrationFitAttempts:
 					s.narrationFitAttempts ?? previousScene.narrationFitAttempts ?? null,
+				promptQualityScore:
+					finalizedPromptPackages[index]?.promptQualityScore ??
+					previousScene.promptQualityScore ??
+					null,
+				promptQualityWarnings:
+					finalizedPromptPackages[index]?.promptQualityWarnings ??
+					previousScene.promptQualityWarnings ??
+					null,
+				promptRepairApplied:
+					finalizedPromptPackages[index]?.promptRepairApplied ??
+					previousScene.promptRepairApplied ??
+					null,
 				audioStale,
 				imageStale,
 				videoStale,
@@ -587,6 +816,7 @@ export class VideoService {
 			payload.subCategory,
 			visualStyle,
 		);
+		const promptSubCategory: VideoSubcategory = "auto";
 		const { data: profile, error: profileError } = await this.fastify.supabase
 			.from("profiles")
 			.select("credits")
@@ -600,20 +830,54 @@ export class VideoService {
 			throw new ApiRouteError(API_ERROR_CODES.insufficientCredits, 402);
 		}
 
-		const scenes: VideoScene[] = payload.scenes.map((s) => ({
+		const draftResolvedScenes = payload.scenes.map((s) => ({
 			...s,
+			sceneSignals: deriveSceneSignals({
+				...s,
+				sourcePrompt: payload.prompt,
+				visualStyle,
+				subCategory: promptSubCategory,
+			}),
 			imagePrompt: resolveImagePrompt(s, {
 				template: payload.template,
 				character: payload.character,
 				visualStyle,
-				subCategory,
+				subCategory: promptSubCategory,
 				sourcePrompt: payload.prompt,
 			}),
 			videoPrompt: resolveVideoPrompt(s, {
 				visualStyle,
-				subCategory,
+				subCategory: promptSubCategory,
 				sourcePrompt: payload.prompt,
 			}),
+		}));
+		const finalizedPromptPackages = finalizeScenePromptPackages(
+			draftResolvedScenes,
+			{
+				template: payload.template,
+				character: payload.character,
+				visualStyle,
+				subCategory: promptSubCategory,
+				sourcePrompt: payload.prompt,
+			},
+		);
+
+		const scenes: VideoScene[] = payload.scenes.map((s, index) => ({
+			...s,
+			imagePrompt:
+				finalizedPromptPackages[index]?.imagePrompt ??
+				draftResolvedScenes[index]?.imagePrompt ??
+				s.imagePrompt,
+			videoPrompt:
+				finalizedPromptPackages[index]?.videoPrompt ??
+				draftResolvedScenes[index]?.videoPrompt ??
+				s.videoPrompt,
+			promptQualityScore:
+				finalizedPromptPackages[index]?.promptQualityScore ?? null,
+			promptQualityWarnings:
+				finalizedPromptPackages[index]?.promptQualityWarnings ?? null,
+			promptRepairApplied:
+				finalizedPromptPackages[index]?.promptRepairApplied ?? null,
 			imageUrl: null,
 			videoUrl: null,
 			audioUrl: s.audioUrl ?? null,
@@ -679,6 +943,13 @@ export class VideoService {
 			throw new Error(consumeError.message);
 		}
 
+		if (payload.decomposeTraceGroupId) {
+			await attachProjectAiCallsToProject(this.fastify, {
+				projectId: video.id,
+				traceGroupId: payload.decomposeTraceGroupId,
+			});
+		}
+
 		return {
 			...video,
 			hasDraftChanges: false,
@@ -699,6 +970,7 @@ export class VideoService {
 			payload.subCategory,
 			visualStyle,
 		);
+		const promptSubCategory: VideoSubcategory = "auto";
 		const { data: video } = await this.fastify.supabase
 			.from("projects")
 			.select("id")
@@ -716,12 +988,12 @@ export class VideoService {
 				template: payload.template,
 				character: payload.character,
 				visualStyle,
-				subCategory,
+				subCategory: promptSubCategory,
 				sourcePrompt: payload.prompt,
 			}),
 			videoPrompt: resolveVideoPrompt(scene, {
 				visualStyle,
-				subCategory,
+				subCategory: promptSubCategory,
 				sourcePrompt: payload.prompt,
 			}),
 			imageUrl: null,
@@ -767,6 +1039,13 @@ export class VideoService {
 			.eq("user_id", userId);
 
 		if (error) throw new Error(error.message);
+
+		if (payload.decomposeTraceGroupId) {
+			await attachProjectAiCallsToProject(this.fastify, {
+				projectId: id,
+				traceGroupId: payload.decomposeTraceGroupId,
+			});
+		}
 	}
 
 	async updateLastVisitedStep(
@@ -1181,7 +1460,7 @@ export class VideoService {
 		const { data: videoData } = await this.fastify.supabase
 			.from("projects")
 			.select(
-				"scenes, user_id, character, prompt, visual_style, status, dirty_from_step",
+				"scenes, user_id, character, prompt, template, visual_style, status, dirty_from_step",
 			)
 			.eq("id", id)
 			.eq("user_id", userId)
@@ -1207,6 +1486,7 @@ export class VideoService {
 			{
 				character:
 					(videoData.character as VideoCharacter | null | undefined) ?? "none",
+				template: videoData.template as VideoTemplate | undefined,
 				visualStyle: videoData.visual_style ?? "none",
 				sourcePrompt:
 					(videoData.prompt as string | null | undefined) ?? scene.narration,

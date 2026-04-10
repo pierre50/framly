@@ -242,6 +242,7 @@ const frCopy = {
 			},
 			statusLabels: {
 				pending: "En attente",
+				storyboard_ready: "Storyboard",
 				generating_audio: "Voix...",
 				audio_ready: "Voix prêtes",
 				generating_images: "Images...",
@@ -349,6 +350,7 @@ const frCopy = {
 			tabs: {
 				create: "Studio",
 				history: "Historique",
+				ai: "IA",
 				settings: "Réglages",
 			},
 			history: {
@@ -357,6 +359,38 @@ const frCopy = {
 					"Retrouvez les versions finales déjà assemblées pour ce projet.",
 				empty: "Aucune version finale n'a encore ete assemblee.",
 				backToCreate: "Retour au studio",
+			},
+			ai: {
+				title: "Journal IA",
+				subtitle:
+					"Consultez les appels de décomposition liés à ce projet, avec prompts finaux, tokens et métadonnées techniques.",
+				empty: "Aucun appel IA n'a encore été journalisé pour ce projet.",
+				backToCreate: "Retour au studio",
+				status: {
+					success: "Succès",
+					error: "Erreur",
+				},
+				requestKinds: {
+					initial: "Appel initial",
+					jsonRetry: "Retry JSON",
+				},
+				cards: {
+					step: "Étape",
+					scene: "Scène",
+					tokens: "Tokens",
+					latency: "Latence",
+					model: "Modèle",
+					provider: "Provider",
+					startedAt: "Date",
+					response: "Réponse",
+					systemPrompt: "System prompt",
+					userPrompt: "User prompt",
+					finalPrompt: "Prompt final",
+					requestPayload: "Payload requête",
+					responsePayload: "Payload réponse",
+					error: "Erreur",
+					metadata: "Métadonnées",
+				},
 			},
 			settings: {
 				title: "Réglages du projet",
@@ -1573,6 +1607,7 @@ const enOverrides = {
 			},
 			statusLabels: {
 				pending: "Pending",
+				storyboard_ready: "Storyboard",
 				generating_audio: "Voice...",
 				audio_ready: "Voice ready",
 				generating_images: "Images...",
@@ -1679,6 +1714,7 @@ const enOverrides = {
 			tabs: {
 				create: "Studio",
 				history: "History",
+				ai: "AI",
 				settings: "Settings",
 			},
 			history: {
@@ -1687,6 +1723,38 @@ const enOverrides = {
 					"Browse the final versions that were already assembled for this project.",
 				empty: "No final version has been assembled yet.",
 				backToCreate: "Back to studio",
+			},
+			ai: {
+				title: "AI log",
+				subtitle:
+					"Review decomposition calls linked to this project, including final prompts, tokens, and technical metadata.",
+				empty: "No AI call has been logged for this project yet.",
+				backToCreate: "Back to studio",
+				status: {
+					success: "Success",
+					error: "Error",
+				},
+				requestKinds: {
+					initial: "Initial call",
+					jsonRetry: "JSON retry",
+				},
+				cards: {
+					step: "Step",
+					scene: "Scene",
+					tokens: "Tokens",
+					latency: "Latency",
+					model: "Model",
+					provider: "Provider",
+					startedAt: "Date",
+					response: "Response",
+					systemPrompt: "System prompt",
+					userPrompt: "User prompt",
+					finalPrompt: "Final prompt",
+					requestPayload: "Request payload",
+					responsePayload: "Response payload",
+					error: "Error",
+					metadata: "Metadata",
+				},
 			},
 			settings: {
 				title: "Project settings",

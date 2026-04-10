@@ -14,6 +14,7 @@ import { ScenePlaceholder } from "@/components/videos/ScenePlaceholder";
 import { FinalVideoStep } from "@/components/videos/steps/FinalVideoStep";
 import { ImagesStep } from "@/components/videos/steps/ImagesStep";
 import { ScenesStep } from "@/components/videos/steps/ScenesStep";
+import { StoryboardStep } from "@/components/videos/steps/StoryboardStep";
 import { VideosStep } from "@/components/videos/steps/VideosStep";
 import { VideoSetupForm } from "@/components/videos/VideoSetupForm";
 import { VideoStepHeader } from "@/components/videos/VideoStepHeader";
@@ -50,7 +51,20 @@ export function VideoWizardContent() {
 
 	switch (wizard.displayStep) {
 		case 0:
-			body = (
+			body = wizard.isStoryboardStatus ? (
+				<StoryboardStep
+					scenes={wizard.editableStoryboardScenes}
+					targetDurationSeconds={wizard.storyboardTargetDuration}
+					isLoading={wizard.isDecomposing}
+					onBack={() => router.push("/videos")}
+					onContinue={wizard.handleStoryboardContinue}
+					onChangeScene={wizard.updatePendingStoryboardScene}
+					onAddScene={wizard.addPendingStoryboardScene}
+					onRemoveScene={wizard.removePendingStoryboardScene}
+					hideBackButton
+					continueDisabledOverride={!wizard.isStoryboardReady}
+				/>
+			) : (
 				<VideoSetupForm
 					initialValues={{
 						prompt: wizard.video.prompt,

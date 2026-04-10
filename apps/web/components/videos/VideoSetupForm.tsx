@@ -293,6 +293,9 @@ interface VideoSetupFormProps {
 	onSubmit: (values: VideoSetupValues) => void | Promise<void>;
 }
 
+const PROMPT_MIN_LENGTH = 25;
+const PROMPT_MAX_LENGTH = 5000;
+
 export function VideoSetupForm({
 	initialValues,
 	title,
@@ -373,6 +376,9 @@ export function VideoSetupForm({
 	const typeHelperText = requireVibeSelection
 		? copy.videoSetup.typeHelperText
 		: null;
+	const trimmedPromptLength = prompt.trim().length;
+	const promptIsTooShort =
+		trimmedPromptLength > 0 && trimmedPromptLength < PROMPT_MIN_LENGTH;
 	const revealAnimationClassName =
 		"space-y-8 animate-in fade-in slide-in-from-top-2 duration-300";
 	const suggestedAmbienceTrackIds = new Set(
@@ -553,7 +559,7 @@ export function VideoSetupForm({
 	const shouldShowPostTypeFields = hasSelectedType;
 	const canSubmit =
 		(!requireVibeSelection || hasSelectedType) &&
-		prompt.trim().length >= 10 &&
+		trimmedPromptLength >= PROMPT_MIN_LENGTH &&
 		!isLoading &&
 		!isReadOnly;
 
@@ -690,7 +696,10 @@ export function VideoSetupForm({
 						label={copy.videoSetup.ideaLabel}
 						action={
 							<span className="text-xs text-muted-foreground">
-								{prompt.length}/500
+								{copy.videoSetup.promptCharacterCount(
+									prompt.length,
+									PROMPT_MAX_LENGTH,
+								)}
 							</span>
 						}
 					>
@@ -698,11 +707,17 @@ export function VideoSetupForm({
 							id="prompt"
 							placeholder={promptPlaceholder}
 							className="min-h-30 resize-none text-base"
-							maxLength={500}
+							minLength={PROMPT_MIN_LENGTH}
+							maxLength={PROMPT_MAX_LENGTH}
 							value={prompt}
 							disabled={isReadOnly}
 							onChange={(event) => setPrompt(event.target.value)}
 						/>
+						{promptIsTooShort ? (
+							<Typography variant="sm" color="muted" className="mt-2">
+								{copy.videoSetup.promptMinLength(PROMPT_MIN_LENGTH)}
+							</Typography>
+						) : null}
 					</FormField>
 
 					<FormField

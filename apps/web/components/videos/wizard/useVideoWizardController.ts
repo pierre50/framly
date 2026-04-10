@@ -4,6 +4,7 @@ import {
 	type DecomposedScene,
 	getNarrationDurationValidation,
 	getVideoUiCopy,
+	type StoryboardSceneBrief,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
 	type VideoDirtyStep,
 	type VideoLastVisitedStep,
@@ -122,6 +123,9 @@ export function useVideoWizardController(videoId: string) {
 	const [pendingScenes, setPendingScenes] = useState<
 		ReturnType<typeof toDecomposedScene>[] | null
 	>(null);
+	const [pendingStoryboardScenes, setPendingStoryboardScenes] = useState<
+		StoryboardSceneBrief[] | null
+	>(null);
 	const [localDraftFromStep, setLocalDraftFromStep] =
 		useState<VideoDirtyStep | null>(null);
 	const [imagePrompts, setImagePrompts] = useState<string[]>([]);
@@ -160,6 +164,23 @@ export function useVideoWizardController(videoId: string) {
 				: mergedScenes;
 		});
 	}, [video, localDraftFromStep]);
+
+	useEffect(() => {
+		if (!video) return;
+		const nextStoryboard =
+			video.storyboardScenes?.map((scene, index) => ({
+				id: scene.id,
+				order: index + 1,
+				duration: scene.duration,
+				brief: scene.brief,
+			})) ?? [];
+		setPendingStoryboardScenes((current) => {
+			if (!current) return nextStoryboard;
+			const currentSerialized = JSON.stringify(current);
+			const nextSerialized = JSON.stringify(nextStoryboard);
+			return currentSerialized === nextSerialized ? current : nextStoryboard;
+		});
+	}, [video]);
 
 	useEffect(() => {
 		if (!video) return;
@@ -323,6 +344,13 @@ export function useVideoWizardController(videoId: string) {
 		await refresh();
 	}
 
+	async function saveStoryboardDraft(storyboardScenes: StoryboardSceneBrief[]) {
+		await apiClient.patch(`/projects/${videoId}/storyboard`, {
+			storyboardScenes,
+		});
+		await refresh();
+	}
+
 	function hasLocalDraftChangesUpTo(step: VideoDirtyStep) {
 		return Boolean(localDraftFromStep && localDraftFromStep <= step);
 	}
@@ -337,6 +365,45 @@ export function useVideoWizardController(videoId: string) {
 				previousScenes?.map((scene, sceneIndex) =>
 					sceneIndex === index ? updated : scene,
 				) ?? null,
+		);
+	}
+
+	function updatePendingStoryboardScene(
+		index: number,
+		updated: StoryboardSceneBrief,
+	) {
+		setPendingStoryboardScenes((previousScenes) =>
+			previousScenes?.map((scene, sceneIndex) =>
+				sceneIndex === index
+					? { ...updated, order: index + 1 }
+					: { ...scene, order: sceneIndex + 1 }
+				) ?? null,
+		);
+	}
+
+	function addPendingStoryboardScene() {
+		setPendingStoryboardScenes((previousScenes) => {
+			const current = previousScenes ?? [];
+			return [
+				...current,
+				{
+					id: crypto.randomUUID(),
+					order: current.length + 1,
+					duration: 5,
+					brief: "",
+				},
+			];
+		});
+	}
+
+	function removePendingStoryboardScene(index: number) {
+		setPendingStoryboardScenes((previousScenes) =>
+			(previousScenes ?? [])
+				.filter((_, sceneIndex) => sceneIndex !== index)
+				.map((scene, sceneIndex) => ({
+					...scene,
+					order: sceneIndex + 1,
+				})),
 		);
 	}
 
@@ -401,6 +468,7 @@ export function useVideoWizardController(videoId: string) {
 
 	async function handleRebuildVideo(values: VideoSetupValues) {
 		const result = await decomposeScenes({
+			projectId: videoId,
 			prompt: values.prompt,
 			template: values.template,
 			targetDurationSeconds: values.targetDurationSeconds,
@@ -415,6 +483,7 @@ export function useVideoWizardController(videoId: string) {
 				ambienceTrackId: values.ambienceTrackId,
 		});
 		if (!result) return;
+		const { scenes, traceGroupId } = result;
 
 		await apiClient.post(`/projects/${videoId}/rebuild`, {
 			prompt: values.prompt,
@@ -422,7 +491,7 @@ export function useVideoWizardController(videoId: string) {
 			language: values.language,
 			character: values.character,
 			targetDurationSeconds: values.targetDurationSeconds,
-			scenes: result,
+			scenes,
 			tone: values.tone,
 				visualStyle: values.visualStyle,
 				subCategory: values.subCategory,
@@ -430,11 +499,72 @@ export function useVideoWizardController(videoId: string) {
 				keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
 				subtitleEnabled: values.subtitleEnabled,
 				ambienceTrackId: values.ambienceTrackId,
+				decomposeTraceGroupId: traceGroupId,
 		});
 
-		setPendingScenes(result);
-		setImagePrompts(result.map((scene) => scene.imagePrompt));
-		setVideoPrompts(result.map((scene) => scene.videoPrompt));
+		setPendingScenes(scenes);
+		setImagePrompts(scenes.map((scene) => scene.imagePrompt));
+		setVideoPrompts(scenes.map((scene) => scene.videoPrompt));
+		persistedLastVisitedStepRef.current = 1;
+		setLastVisitedStep(1);
+		setDisplayStep(1);
+		triggerPoll();
+	}
+
+	async function handleStoryboardContinue() {
+		if (!video || !pendingStoryboardScenes) return;
+		const storyboardScenes = pendingStoryboardScenes.map((scene, index) => ({
+			...scene,
+			order: index + 1,
+			brief: scene.brief.trim(),
+		}));
+		try {
+			await saveStoryboardDraft(storyboardScenes);
+		} catch {
+			toast.error(copy.page.toasts.saveScenesError);
+			return;
+		}
+
+		const result = await decomposeScenes({
+			projectId: videoId,
+			prompt: video.prompt,
+			template: video.template,
+			sceneCount: storyboardScenes.length as 1 | 2 | 3 | 4 | 5 | 6 | 7,
+			targetDurationSeconds: video.targetDurationSeconds,
+			sceneBriefs: storyboardScenes,
+			language: video.language,
+			character: video.character,
+			tone: video.tone,
+			visualStyle: video.visualStyle,
+			subCategory: video.subCategory,
+			audioMode: video.audioMode,
+			keepSourceAudioWhenAvailable: video.keepSourceAudioWhenAvailable,
+			subtitleEnabled: video.subtitleEnabled,
+			ambienceTrackId: video.ambienceTrackId,
+		});
+		if (!result) return;
+		const { scenes, traceGroupId } = result;
+
+		await apiClient.post(`/projects/${videoId}/rebuild`, {
+			prompt: video.prompt,
+			template: video.template,
+			language: video.language,
+			character: video.character,
+			targetDurationSeconds: video.targetDurationSeconds,
+			scenes,
+			tone: video.tone,
+			visualStyle: video.visualStyle,
+			subCategory: video.subCategory,
+			audioMode: video.audioMode,
+			keepSourceAudioWhenAvailable: video.keepSourceAudioWhenAvailable,
+			subtitleEnabled: video.subtitleEnabled,
+			ambienceTrackId: video.ambienceTrackId,
+			decomposeTraceGroupId: traceGroupId,
+		});
+
+		setPendingScenes(scenes);
+		setImagePrompts(scenes.map((scene) => scene.imagePrompt));
+		setVideoPrompts(scenes.map((scene) => scene.videoPrompt));
 		persistedLastVisitedStepRef.current = 1;
 		setLastVisitedStep(1);
 		setDisplayStep(1);
@@ -658,6 +788,27 @@ export function useVideoWizardController(videoId: string) {
 	const editableScenes = video
 		? (pendingScenes ?? video.scenes.map(toDecomposedScene))
 		: [];
+	const editableStoryboardScenes = pendingStoryboardScenes ?? [];
+	const storyboardTargetDuration =
+		video?.targetDurationSeconds ??
+		editableStoryboardScenes.reduce<number>(
+			(sum, scene) => sum + scene.duration,
+			0,
+		);
+	const storyboardDurationTotal = editableStoryboardScenes.reduce(
+		(sum, scene) => sum + scene.duration,
+		0,
+	);
+	const storyboardDurationDelta =
+		storyboardDurationTotal - storyboardTargetDuration;
+	const storyboardHasEmptyScene = editableStoryboardScenes.some(
+		(scene) => scene.brief.trim().length === 0,
+	);
+	const isStoryboardReady =
+		editableStoryboardScenes.length > 0 &&
+		!storyboardHasEmptyScene &&
+		storyboardDurationDelta === 0;
+	const isStoryboardStatus = video?.status === "storyboard_ready";
 	const hasNarration = video ? video.audioMode !== "none" : true;
 	const invalidPendingNarrationCount = editableScenes.filter((scene) =>
 		getNarrationDurationValidation({
@@ -721,6 +872,10 @@ export function useVideoWizardController(videoId: string) {
 		persistedLastVisitedStepRef.current = video.lastVisitedStep;
 		skipNextStepPersistRef.current = true;
 		setLastVisitedStep(video.lastVisitedStep);
+		if (video.status === "storyboard_ready") {
+			setDisplayStep(0);
+			return;
+		}
 		setDisplayStep(
 			getVisibleStep(
 				Math.min(video.lastVisitedStep, rawProjectStep) as Exclude<
@@ -873,7 +1028,8 @@ export function useVideoWizardController(videoId: string) {
 		effectiveDirtyFromStep && effectiveDirtyFromStep >= 1
 			? getDraftStepLabel(effectiveDirtyFromStep, hasNarration, copy)
 			: undefined;
-	const isPromptReviewMode = visibleDisplayStep === 0 && lastVisitedStep >= 1;
+	const isPromptReviewMode =
+		visibleDisplayStep === 0 && lastVisitedStep >= 1 && !isStoryboardStatus;
 
 	function handleImagePromptChange(index: number, value: string) {
 		setLocalDraftFromStep((current) =>
@@ -965,6 +1121,7 @@ export function useVideoWizardController(videoId: string) {
 		setPreview,
 		isDecomposing,
 		isPromptReviewMode,
+		isStoryboardStatus,
 		isReviewMode,
 		isDraftMode,
 		projectStep,
@@ -974,6 +1131,9 @@ export function useVideoWizardController(videoId: string) {
 		localizedStepMeta,
 		hasNarration,
 		editableScenes,
+		editableStoryboardScenes,
+		isStoryboardReady,
+		storyboardTargetDuration,
 		audioGeneratingIds,
 		isGeneratingAllAudio,
 		isAudioGenerationBusy,
@@ -1014,6 +1174,7 @@ export function useVideoWizardController(videoId: string) {
 		effectiveDirtyFromStep,
 		handleBack,
 		handleRebuildVideo,
+		handleStoryboardContinue,
 		handleStep1Continue,
 		handleGenerateAudio,
 		handleGenerateAllAudio,
@@ -1026,8 +1187,12 @@ export function useVideoWizardController(videoId: string) {
 		handleRegenerationStart,
 		handleRegenerationEnd,
 		updatePendingScene,
+		updatePendingStoryboardScene,
+		addPendingStoryboardScene,
+		removePendingStoryboardScene,
 		openPreview,
 		saveSceneDraft,
+		saveStoryboardDraft,
 		handleImagePromptChange,
 		handleVideoPromptChange,
 		buildSceneDraftPayload,

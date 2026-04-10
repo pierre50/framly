@@ -1,6 +1,7 @@
 "use client";
 
 import type {
+	CreateStoryboardProjectBody,
 	CreateVideoBody,
 	DecomposedScene,
 	DecomposeVideoBody,
@@ -20,15 +21,27 @@ export const useCreateVideo = () => {
 
 	const createVideo = async (
 		payload: DecomposeVideoBody,
-		options?: { redirectSuffix?: string },
+		options?: {
+			redirectSuffix?: string;
+			precomposedScenes?: DecomposedScene[];
+			traceGroupId?: string;
+		},
 	) => {
 		setIsCreating(true);
 		try {
-			const decompositionResponse = await apiClient.post(
-				"/projects/decompose",
-				payload as unknown as Record<string, unknown>,
-			);
-			const scenes = decompositionResponse.data.scenes as DecomposedScene[];
+			let scenes = options?.precomposedScenes;
+			let traceGroupId = options?.traceGroupId;
+
+			if (!scenes) {
+				const decompositionResponse = await apiClient.post(
+					"/projects/decompose",
+					payload as unknown as Record<string, unknown>,
+				);
+				scenes = decompositionResponse.data.scenes as DecomposedScene[];
+				traceGroupId = decompositionResponse.data
+					.traceGroupId as string | undefined;
+			}
+
 			const createPayload: CreateVideoBody = {
 				prompt: payload.prompt,
 				template: payload.template,
@@ -42,6 +55,7 @@ export const useCreateVideo = () => {
 					targetDurationSeconds: payload.targetDurationSeconds,
 					subtitleEnabled: payload.subtitleEnabled,
 				ambienceTrackId: payload.ambienceTrackId,
+				decomposeTraceGroupId: traceGroupId,
 				scenes,
 			};
 			const response = await apiClient.post(
@@ -70,5 +84,29 @@ export const useCreateVideo = () => {
 		}
 	};
 
-	return { createVideo, isCreating };
+	const createStoryboardProject = async (
+		payload: CreateStoryboardProjectBody,
+		options?: { redirectSuffix?: string },
+	) => {
+		setIsCreating(true);
+		try {
+			const response = await apiClient.post(
+				"/projects/storyboard",
+				payload as unknown as Record<string, unknown>,
+			);
+			const newVideo: VideoListItem = response.data;
+
+			setVideos((prev: VideoListItem[]) => [newVideo, ...prev]);
+			router.push(`/videos/${newVideo.id}${options?.redirectSuffix ?? ""}`);
+			return newVideo;
+		} catch (error) {
+			console.error("Erreur création storyboard:", error);
+			toast.error("Impossible de créer le storyboard.");
+			throw error;
+		} finally {
+			setIsCreating(false);
+		}
+	};
+
+	return { createVideo, createStoryboardProject, isCreating };
 };

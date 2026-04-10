@@ -2,10 +2,10 @@ import sharp from "sharp";
 import { fal } from "@fal-ai/client";
 import { isFakeMode } from "./fakeMode";
 
-const FAL_KLING_MODEL_HQ = "fal-ai/kling-video/v2/master/image-to-video";
-const FAL_KLING_MODEL_LQ = "fal-ai/kling-video/v1/standard/image-to-video";
-const OPENAI_VIDEO_MODEL_HQ = "sora-2-pro";
-const OPENAI_VIDEO_MODEL_LQ = "sora-2";
+export const FAL_KLING_MODEL_HQ = "fal-ai/kling-video/v2/master/image-to-video";
+export const FAL_KLING_MODEL_LQ = "fal-ai/kling-video/v1/standard/image-to-video";
+export const OPENAI_VIDEO_MODEL_HQ = "sora-2-pro";
+export const OPENAI_VIDEO_MODEL_LQ = "sora-2";
 const OPENAI_VIDEO_API_URL = "https://api.openai.com/v1/videos";
 const FALLBACK_FAKE_VIDEO_URL =
 	"https://samplelib.com/lib/preview/mp4/sample-5s.mp4";
@@ -103,7 +103,7 @@ async function prepareOpenAIReferenceImage(imageUrl: string): Promise<Blob> {
 		.png()
 		.toBuffer();
 
-	return new Blob([normalizedBuffer], { type: "image/png" });
+	return new Blob([new Uint8Array(normalizedBuffer)], { type: "image/png" });
 }
 
 function getOpenAIStatusError(job: OpenAIVideoJob): string | null {

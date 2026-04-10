@@ -10,7 +10,14 @@ const SUBCATEGORY_PROMPT_PROFILES: Record<
 	VideoSubcategory,
 	SubcategoryPromptProfile
 > = {
-	auto: {},
+	auto: {
+		decomposeInstruction:
+			"Keep the story concrete and visually readable. Each scene must show a distinct moment, object, or environment. Avoid summarizing the topic in narration alone — make every beat something the viewer can see.",
+		imageInstruction:
+			"Favor a real object, environment, or visual contrast over abstract or stock-looking imagery. One strong readable focal point per scene.",
+		videoInstruction:
+			"Use a single clean motion that reveals, approaches, or reacts to the central subject of the scene.",
+	},
 	knowledge_direct: {
 		decomposeInstruction:
 			"Keep the explanation direct, concrete, and information-dense. Avoid symbolic filler, presenter-led staging, and generic stock explainer imagery.",
@@ -397,11 +404,11 @@ const SUBCATEGORY_PROMPT_PROFILES: Record<
 	},
 	pov_urbex_exploration: {
 		decomposeInstruction:
-			"Treat the scenes like first-person urban exploration inside a forbidden abandoned place. Each beat should reveal one new space, object, or clue through movement and discovery.",
+			"Build a complete first-person urbex narrative arc: (1) arrival — the explorer steps into the forbidden space for the first time, one strong establishing detail hooks immediately; (2) exploration — moving deeper, one unexpected room or object, something feels subtly wrong; (3) tension — isolation closes in, a sign of danger or wrongness forces a pause; (4) payoff reveal — a sealed door opens, a hidden space is found, or something unexpected is uncovered — one explosive discovery that pays off the buildup. Each scene must show a distinct new space or moment. Never linger in the same spot twice. The final scene is always the reveal, not a summary.",
 		imageInstruction:
-			"Favor first-person framing, visible hands or flashlight spill when useful, dusty abandoned interiors, strange shadows, decayed luxury, water damage, broken objects, and one strong discovery point per scene.",
+			"Favor first-person framing, visible hands or flashlight spill, dusty abandoned interiors, strange shadows, decayed surfaces, water damage, broken objects. Each scene must have one strong discovery point specific to that scene's story beat.",
 		videoInstruction:
-			"Use cautious first-person exploration movement: slow turns, flashlight-led reveals, looking down at objects, approaching doorways, and uneasy pauses inside the space.",
+			"Use cautious first-person exploration movement: slow turns, flashlight-led reveals, looking down at objects, approaching doorways, uneasy pauses.",
 	},
 	dreamcore_empty_drift: {
 		decomposeInstruction:

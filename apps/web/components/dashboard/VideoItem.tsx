@@ -85,6 +85,10 @@ export const VideoItem = ({ project, showActions = false }: VideoItemProps) => {
 			label: copy.dashboard.videoItem.statusLabels.pending,
 			variant: "outline",
 		},
+		storyboard_ready: {
+			label: copy.dashboard.videoItem.statusLabels.storyboard_ready,
+			variant: "outline",
+		},
 		generating_audio: {
 			label: copy.dashboard.videoItem.statusLabels.generating_audio,
 			variant: "primaryGlass",

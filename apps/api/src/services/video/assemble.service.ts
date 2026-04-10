@@ -54,8 +54,8 @@ const DEFAULT_PROFILE: AssemblyProfile = {
 function buildFfmpegError(
 	stage: string,
 	err: Error,
-	stdout?: string,
-	stderr?: string,
+	stdout?: string | null,
+	stderr?: string | null,
 ): Error {
 	const details = [stderr, stdout].find(
 		(value) => typeof value === "string" && value.trim().length > 0,

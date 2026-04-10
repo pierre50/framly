@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock3, WandSparkles } from "lucide-react";
+import { BrainCircuit, Clock3, WandSparkles } from "lucide-react";
 import { Settings2 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import type React from "react";
@@ -75,6 +75,12 @@ export default function VideoLayout({
 						href: `/videos/${id}/history`,
 						icon: Clock3,
 						active: pathname === `/videos/${id}/history`,
+					},
+					{
+						name: copy.videos.detail.tabs.ai,
+						href: `/videos/${id}/ai`,
+						icon: BrainCircuit,
+						active: pathname === `/videos/${id}/ai`,
 					},
 					{
 						name: copy.videos.detail.tabs.settings,

@@ -8,14 +8,21 @@ import { apiClient } from "@/lib/api-client";
 export const useDecomposeScenes = () => {
 	const [isDecomposing, setIsDecomposing] = useState(false);
 
-	const decomposeScenes = async (payload: DecomposeVideoBody): Promise<DecomposedScene[] | null> => {
+	const decomposeScenes = async (
+		payload: DecomposeVideoBody,
+	): Promise<
+		{ scenes: DecomposedScene[]; traceGroupId?: string } | null
+	> => {
 		setIsDecomposing(true);
 		try {
 			const response = await apiClient.post(
 				"/projects/decompose",
 				payload as unknown as Record<string, unknown>,
 			);
-			return response.data.scenes as DecomposedScene[];
+			return {
+				scenes: response.data.scenes as DecomposedScene[],
+				traceGroupId: response.data.traceGroupId as string | undefined,
+			};
 		} catch (error) {
 			console.error("Erreur décomposition:", error);
 			toast.error("Impossible de générer les scènes. Réessaie.");

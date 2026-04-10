@@ -105,6 +105,12 @@ export type VideoSubcategory =
 export type VideoAudioMode = "narration" | "none";
 export type PublicationPlatform = "tiktok" | "youtube_short" | "youtube";
 export type PublicationSyncStatus = "pending" | "synced" | "error";
+export type ProjectAiCallStep =
+	| "decompose"
+	| "generate_image"
+	| "generate_video";
+export type ProjectAiCallRequestKind = "initial" | "json_retry";
+export type ProjectAiCallStatus = "success" | "error";
 
 export type VideoCharacter =
 	| "none"
@@ -117,6 +123,7 @@ export type VideoCharacter =
 	| "knight";
 export type VideoStatus =
 	| "pending"
+	| "storyboard_ready"
 	| "generating_audio"
 	| "audio_ready"
 	| "generating_images"
@@ -138,14 +145,33 @@ export type SceneStatus =
 	| "done"
 	| "error";
 export type NarrationFitStatus = "ok" | "too_short" | "too_long";
+export type SceneTransitionType =
+	| "enter"
+	| "approach"
+	| "observe"
+	| "discover"
+	| "escalate"
+	| "reveal"
+	| "payoff";
+export type SceneSignalMap = Record<string, string | null>;
 
 export interface DecomposedScene {
 	id: string;
 	order: number;
 	narration: string;
+	sceneKeyword?: string | null;
+	visualSubject?: string | null;
+	discoveryPoint?: string | null;
+	motionBeat?: string | null;
+	locationAnchor?: string | null;
+	transitionType?: SceneTransitionType | null;
+	sceneSignals?: SceneSignalMap | null;
 	imagePrompt: string;
 	videoPrompt: string;
 	duration: 5 | 7 | 10;
+	promptQualityScore?: number | null;
+	promptQualityWarnings?: string[] | null;
+	promptRepairApplied?: boolean | null;
 	audioUrl?: string | null;
 	audioDurationSeconds?: number | null;
 	narrationFitStatus?: NarrationFitStatus | null;
@@ -155,6 +181,13 @@ export interface DecomposedScene {
 	videoStale?: boolean;
 	status?: SceneStatus;
 	errorMessage?: string | null;
+}
+
+export interface StoryboardSceneBrief {
+	id?: string;
+	order: number;
+	duration: 5 | 7 | 10;
+	brief: string;
 }
 
 export interface VideoScene extends DecomposedScene {
@@ -191,6 +224,35 @@ export interface ProjectPublication {
 	updatedAt: string;
 }
 
+export interface ProjectAiCall {
+	id: string;
+	projectId: string | null;
+	sceneId: string | null;
+	traceGroupId: string;
+	step: ProjectAiCallStep;
+	requestKind: ProjectAiCallRequestKind | null;
+	provider: string;
+	model: string | null;
+	status: ProjectAiCallStatus;
+	inputTokens: number | null;
+	outputTokens: number | null;
+	totalTokens: number | null;
+	costUsd: number | null;
+	latencyMs: number | null;
+	startedAt: string;
+	finishedAt: string | null;
+	systemPrompt: string | null;
+	userPrompt: string | null;
+	finalPrompt: string | null;
+	requestPayload: Record<string, unknown>;
+	responsePayload: Record<string, unknown> | null;
+	responseText: string | null;
+	errorMessage: string | null;
+	metadata: Record<string, unknown>;
+	createdAt: string;
+	updatedAt: string;
+}
+
 export interface Video {
 	id: string;
 	userId: string;
@@ -215,10 +277,12 @@ export interface Video {
 	sceneCount: SceneCountOption;
 	targetDurationSeconds?: TargetDurationOption;
 	prompt: string;
+	storyboardScenes: StoryboardSceneBrief[];
 	scenes: VideoScene[];
 	finalVideoUrl: string | null;
 	finalVideoVersions: FinalVideoVersion[];
 	publications: ProjectPublication[];
+	aiCalls?: ProjectAiCall[];
 	creditCost: number;
 	errorMessage: string | null;
 	createdAt: string;
@@ -243,10 +307,12 @@ export type VideoListItem = Pick<
 export type SceneCountOption = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export interface DecomposeVideoBody {
+	projectId?: string;
 	prompt: string;
 	template: VideoTemplate;
 	sceneCount?: SceneCountOption;
 	targetDurationSeconds?: TargetDurationOption;
+	sceneBriefs?: StoryboardSceneBrief[];
 	language: VideoLanguage;
 	character: VideoCharacter;
 	tone: VideoTone;
@@ -272,6 +338,28 @@ export interface CreateVideoBody {
 	targetDurationSeconds?: TargetDurationOption;
 	subtitleEnabled?: boolean;
 	ambienceTrackId?: string | null;
+	decomposeTraceGroupId?: string;
+}
+
+export interface CreateStoryboardProjectBody {
+	prompt: string;
+	template: VideoTemplate;
+	language: VideoLanguage;
+	character: VideoCharacter;
+	tone: VideoTone;
+	visualStyle?: VideoVisualStyle;
+	subCategory?: VideoSubcategory;
+	audioMode?: VideoAudioMode;
+	keepSourceAudioWhenAvailable?: boolean;
+	targetDurationSeconds?: TargetDurationOption;
+	subtitleEnabled?: boolean;
+	ambienceTrackId?: string | null;
+	decomposeTraceGroupId?: string;
+	storyboardScenes: StoryboardSceneBrief[];
+}
+
+export interface UpdateStoryboardProjectBody {
+	storyboardScenes: StoryboardSceneBrief[];
 }
 
 export interface UpdateVideoLastVisitedStepBody {

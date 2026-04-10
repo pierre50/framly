@@ -68,7 +68,7 @@ export const VIDEO_TEMPLATE_STYLES: Record<VideoTemplate, string> = {
 	educatif:
 		"stylized 3D animation, bold readable shapes, expressive character acting, bright controlled color palette, clean materials, high subject clarity",
 	cinema:
-		"photorealistic cinematic frame, dramatic natural lighting, grounded textures, strong foreground subject, restrained color grading, realistic depth",
+		"strict photorealistic cinematic frame, live-action film still, dramatic natural lighting, grounded textures, strong foreground subject, restrained color grading, realistic depth, no illustration, no drawing, no painting, no cartoon, no anime, no concept art",
 	anime:
 		"dynamic anime illustration, crisp linework, cel shading, graphic contrast, expressive poses, clear focal subject, energetic composition",
 };

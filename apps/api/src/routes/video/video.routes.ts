@@ -2,10 +2,12 @@ import type {
 	ApiErrorCode,
 	AppLanguage,
 	CreateProjectPublicationBody,
+	CreateStoryboardProjectBody,
 	CreateVideoBody,
 	DecomposedScene,
 	DecomposeVideoBody,
 	UpdateProjectPublicationBody,
+	UpdateStoryboardProjectBody,
 	UpdateVideoArchiveBody,
 	UpdateVideoFavoriteBody,
 	UpdateVideoMetaBody,
@@ -41,6 +43,8 @@ const sceneDurationSchema = z.union([
 	z.literal(7),
 	z.literal(10),
 ]);
+const VIDEO_PROMPT_MIN_LENGTH = 25;
+const VIDEO_PROMPT_MAX_LENGTH = 5000;
 const sceneCountSchema = z.union([
 	z.literal(1),
 	z.literal(2),
@@ -187,9 +191,25 @@ const sceneSchema = z.object({
 	id: z.string().uuid("Identifiant de scene invalide"),
 	order: z.number().int().min(0).max(20),
 	narration: z.string().trim().max(5000),
+	sceneKeyword: z.string().trim().max(500).nullable().optional(),
+	visualSubject: z.string().trim().max(500).nullable().optional(),
+	discoveryPoint: z.string().trim().max(500).nullable().optional(),
+	motionBeat: z.string().trim().max(500).nullable().optional(),
+	locationAnchor: z.string().trim().max(500).nullable().optional(),
+	transitionType: z
+		.enum(["enter", "approach", "observe", "discover", "escalate", "reveal", "payoff"])
+		.nullable()
+		.optional(),
+	sceneSignals: z
+		.record(z.string().trim().max(64), z.string().trim().max(500).nullable())
+		.nullable()
+		.optional(),
 	imagePrompt: z.string().trim().max(5000),
 	videoPrompt: z.string().trim().max(5000),
 	duration: sceneDurationSchema,
+	promptQualityScore: z.number().min(0).max(100).nullable().optional(),
+	promptQualityWarnings: z.array(z.string().trim().max(500)).nullable().optional(),
+	promptRepairApplied: z.boolean().nullable().optional(),
 	audioUrl: z.string().url().nullable().optional(),
 	audioDurationSeconds: z.number().positive().max(300).nullable().optional(),
 	narrationFitStatus: z
@@ -238,10 +258,30 @@ const previewAudioBodySchema = z.object({
 });
 
 const decomposeBodySchema = z.object({
-	prompt: z.string().trim().min(1, "Le prompt est requis").max(5000),
+	projectId: z.string().uuid().optional(),
+	prompt: z
+		.string()
+		.trim()
+		.min(
+			VIDEO_PROMPT_MIN_LENGTH,
+			`Le prompt doit contenir au moins ${VIDEO_PROMPT_MIN_LENGTH} caractères`,
+		)
+		.max(VIDEO_PROMPT_MAX_LENGTH),
 	template: templateSchema,
 	sceneCount: sceneCountSchema.optional(),
 	targetDurationSeconds: targetDurationSchema.optional(),
+	sceneBriefs: z
+		.array(
+			z.object({
+				id: z.string().uuid().optional(),
+				order: z.number().int().min(1).max(7),
+				duration: sceneDurationSchema,
+				brief: z.string().trim().min(1).max(1500),
+			}),
+		)
+		.min(1)
+		.max(7)
+		.optional(),
 	language: languageSchema,
 	character: characterSchema,
 	tone: toneSchema,
@@ -253,9 +293,23 @@ const decomposeBodySchema = z.object({
 	ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
 });
 
+const storyboardSceneBriefSchema = z.object({
+	id: z.string().uuid("Identifiant de scene invalide").optional(),
+	order: z.number().int().min(1).max(7),
+	duration: sceneDurationSchema,
+	brief: z.string().trim().min(1, "La description de scene est requise").max(1500),
+});
+
 const createVideoBodySchema = z
 	.object({
-		prompt: z.string().trim().min(1, "Le prompt est requis").max(5000),
+		prompt: z
+			.string()
+			.trim()
+			.min(
+				VIDEO_PROMPT_MIN_LENGTH,
+				`Le prompt doit contenir au moins ${VIDEO_PROMPT_MIN_LENGTH} caractères`,
+			)
+			.max(VIDEO_PROMPT_MAX_LENGTH),
 		template: templateSchema,
 		language: languageSchema,
 		character: characterSchema,
@@ -268,8 +322,37 @@ const createVideoBodySchema = z
 			targetDurationSeconds: targetDurationSchema.optional(),
 			subtitleEnabled: z.boolean().optional(),
 			ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
+			decomposeTraceGroupId: z.string().uuid().optional(),
 	})
 	.superRefine(requireNarrationWhenEnabled);
+
+const createStoryboardProjectBodySchema = z.object({
+	prompt: z
+		.string()
+		.trim()
+		.min(
+			VIDEO_PROMPT_MIN_LENGTH,
+			`Le prompt doit contenir au moins ${VIDEO_PROMPT_MIN_LENGTH} caractères`,
+		)
+		.max(VIDEO_PROMPT_MAX_LENGTH),
+	template: templateSchema,
+	language: languageSchema,
+	character: characterSchema,
+	tone: toneSchema,
+	visualStyle: visualStyleSchema.optional(),
+	subCategory: subCategorySchema.optional(),
+	audioMode: audioModeSchema.optional(),
+	keepSourceAudioWhenAvailable: z.boolean().optional(),
+	targetDurationSeconds: targetDurationSchema.optional(),
+	subtitleEnabled: z.boolean().optional(),
+	ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
+	decomposeTraceGroupId: z.string().uuid().optional(),
+	storyboardScenes: z.array(storyboardSceneBriefSchema).min(1).max(7),
+});
+
+const updateStoryboardProjectBodySchema = z.object({
+	storyboardScenes: z.array(storyboardSceneBriefSchema).min(1).max(7),
+});
 
 const updateScenesBodySchema = z.object({
 	scenes: z.array(sceneSchema).min(1, "Les scenes sont requises").max(7),
@@ -527,9 +610,29 @@ export async function videoRoutes(fastify: FastifyInstance) {
 			if (!body) return;
 
 			try {
-				guardAuthenticated(request, reply);
-				const scenes = await videoService.decompose(body);
-				return { data: { scenes } };
+				const { userId } = guardAuthenticated(request, reply);
+				const result = await videoService.decompose(body, userId);
+				return { data: result };
+			} catch (error: unknown) {
+				return sendRouteError(fastify, reply, error);
+			}
+		},
+	);
+
+	fastify.post<{ Body: CreateStoryboardProjectBody }>(
+		"/storyboard",
+		async (request, reply) => {
+			const body = parseOrReply(
+				reply,
+				createStoryboardProjectBodySchema,
+				request.body,
+			);
+			if (!body) return;
+
+			try {
+				const { userId } = guardAuthenticated(request, reply);
+				const video = await videoService.createStoryboardDraft(userId, body);
+				return reply.status(201).send({ data: video });
 			} catch (error: unknown) {
 				return sendRouteError(fastify, reply, error);
 			}
@@ -544,6 +647,28 @@ export async function videoRoutes(fastify: FastifyInstance) {
 			const { userId } = guardAuthenticated(request, reply);
 			const video = await videoService.create(userId, body);
 			return reply.status(201).send({ data: video });
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
+
+	fastify.patch<{
+		Params: { id: string };
+		Body: UpdateStoryboardProjectBody;
+	}>("/:id/storyboard", async (request, reply) => {
+		const params = parseOrReply(reply, videoIdParamSchema, request.params);
+		if (!params) return;
+		const body = parseOrReply(
+			reply,
+			updateStoryboardProjectBodySchema,
+			request.body,
+		);
+		if (!body) return;
+
+		try {
+			const { userId } = guardAuthenticated(request, reply);
+			await videoService.updateStoryboard(params.id, userId, body.storyboardScenes);
+			return { data: { ok: true } };
 		} catch (error: unknown) {
 			return sendRouteError(fastify, reply, error);
 		}
@@ -587,6 +712,22 @@ export async function videoRoutes(fastify: FastifyInstance) {
 			return sendRouteError(fastify, reply, error);
 		}
 	});
+
+	fastify.get<{ Params: { id: string } }>(
+		"/:id/ai-calls",
+		async (request, reply) => {
+			const params = parseOrReply(reply, videoIdParamSchema, request.params);
+			if (!params) return;
+
+			try {
+				const { userId } = guardAuthenticated(request, reply);
+				const aiCalls = await videoService.listAiCalls(params.id, userId);
+				return { data: aiCalls };
+			} catch (error: unknown) {
+				return sendRouteError(fastify, reply, error);
+			}
+		},
+	);
 
 	fastify.post<{ Params: { id: string } }>(
 		"/:id/cancel-generation",

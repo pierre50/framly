@@ -126,6 +126,23 @@ export type VideoUiCopy = {
 			maxCharacters: number,
 		) => string;
 	};
+	storyboardStep: {
+		title: string;
+		subtitle: string;
+		sceneLabel: (order: number) => string;
+		briefLabel: string;
+		briefPlaceholder: string;
+		durationLabel: string;
+		addScene: string;
+		removeScene: string;
+		backToBrief: string;
+		continue: string;
+		totalDuration: (current: number, target: number) => string;
+		durationOk: string;
+		durationTooShort: (seconds: number) => string;
+		durationTooLong: (seconds: number) => string;
+		emptyScene: string;
+	};
 	videoSetup: {
 		categoryLabel: string;
 		categoryHelp: string;
@@ -135,6 +152,11 @@ export type VideoUiCopy = {
 		subcategoryLabel: string;
 		subcategoryHelp: string;
 		ideaLabel: string;
+		promptCharacterCount: (
+			characterCount: number,
+			maxCharacters: number,
+		) => string;
+		promptMinLength: (minCharacters: number) => string;
 		ambienceLabel: string;
 		ambienceOptional: string;
 		ambienceLibraryHelperCollapsed: string;
@@ -402,6 +424,24 @@ const fr: VideoUiCopy = {
 		narrationTooLong: (characterCount, maxCharacters) =>
 			`Texte trop long: ${characterCount} caractères pour ${maxCharacters} max.`,
 	},
+	storyboardStep: {
+		title: "Storyboard",
+		subtitle:
+			"Verrouille les beats avant de générer la narration, les images et les vidéos.",
+		sceneLabel: (order) => `Scène ${order}`,
+		briefLabel: "Beat de scène",
+		briefPlaceholder: "Décris ce qu'on voit, ce qui change et l'émotion à préserver...",
+		durationLabel: "Durée",
+		addScene: "Ajouter une scène",
+		removeScene: "Supprimer",
+		backToBrief: "Modifier le brief",
+		continue: "Créer la vidéo",
+		totalDuration: (current, target) => `${current}/${target}s`,
+		durationOk: "Durée cohérente",
+		durationTooShort: (seconds) => `Il manque ${seconds}s`,
+		durationTooLong: (seconds) => `${seconds}s en trop`,
+		emptyScene: "Chaque scène doit contenir un beat clair.",
+	},
 	videoSetup: {
 		categoryLabel: "Catégorie",
 		categoryHelp: "Choisis la famille éditoriale de la vidéo.",
@@ -414,6 +454,10 @@ const fr: VideoUiCopy = {
 		subcategoryHelp:
 			"Affûte le profil visuel et narratif à l'intérieur du type choisi.",
 		ideaLabel: "Ton idée",
+		promptCharacterCount: (characterCount, maxCharacters) =>
+			`${characterCount}/${maxCharacters}`,
+		promptMinLength: (minCharacters) =>
+			`Ajoute un peu de matière: au moins ${minCharacters} caractères pour lancer la génération.`,
 		ambienceLabel: "Ambiance musicale",
 		ambienceOptional:
 			"Optionnelle, choisie avant génération puis réutilisée à l'assemblage",
@@ -1154,6 +1198,24 @@ const en: VideoUiCopy = {
 		narrationTooLong: (characterCount, maxCharacters) =>
 			`Text too long: ${characterCount} characters for ${maxCharacters} max.`,
 	},
+	storyboardStep: {
+		title: "Storyboard",
+		subtitle:
+			"Lock the beats before generating narration, images, and videos.",
+		sceneLabel: (order) => `Scene ${order}`,
+		briefLabel: "Scene beat",
+		briefPlaceholder: "Describe what viewers see, what changes, and the emotion to preserve...",
+		durationLabel: "Duration",
+		addScene: "Add scene",
+		removeScene: "Remove",
+		backToBrief: "Edit brief",
+		continue: "Create video",
+		totalDuration: (current, target) => `${current}/${target}s`,
+		durationOk: "Duration looks good",
+		durationTooShort: (seconds) => `${seconds}s missing`,
+		durationTooLong: (seconds) => `${seconds}s too long`,
+		emptyScene: "Every scene needs a clear beat.",
+	},
 	videoSetup: {
 		...fr.videoSetup,
 		categoryLabel: "Category",
@@ -1166,6 +1228,10 @@ const en: VideoUiCopy = {
 		subcategoryHelp:
 			"Sharpen the visual and narrative profile inside the selected type.",
 		ideaLabel: "Your idea",
+		promptCharacterCount: (characterCount, maxCharacters) =>
+			`${characterCount}/${maxCharacters}`,
+		promptMinLength: (minCharacters) =>
+			`Add a bit more detail: at least ${minCharacters} characters are required to generate.`,
 		ambienceLabel: "Background track",
 		ambienceOptional: "Optional, chosen before final generation",
 		ambienceLibraryHelperCollapsed:

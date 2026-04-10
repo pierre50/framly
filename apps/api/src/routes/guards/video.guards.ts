@@ -1,5 +1,4 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import type { ProfileService } from "@/services/profile.service";
 
 /**
  * Identifiants de l'utilisateur/session actuelle

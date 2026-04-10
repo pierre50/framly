@@ -4,6 +4,7 @@ import type { TargetDurationOption, VideoCharacter } from "@framly/shared";
 import { getDefaultToneForVisualStyle, getVideoUiCopy } from "@framly/shared";
 import { useSearchParams } from "next/navigation";
 import { useCreateVideo } from "@/components/dashboard/hooks/useCreateVideo";
+import { useDecomposeScenes } from "@/components/dashboard/hooks/useDecomposeScenes";
 import {
 	VideoSetupForm,
 	type VideoSetupValues,
@@ -14,9 +15,10 @@ export default function NewVideoPage() {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
 	const searchParams = useSearchParams();
-	const { createVideo, isCreating } = useCreateVideo();
+	const { createStoryboardProject, isCreating } = useCreateVideo();
+	const { decomposeScenes, isDecomposing } = useDecomposeScenes();
 
-	const isLoading = isCreating;
+	const isLoading = isCreating || isDecomposing;
 	const initialValues: VideoSetupValues = {
 		prompt: searchParams.get("prompt") ?? "",
 		template:
@@ -34,21 +36,43 @@ export default function NewVideoPage() {
 			ambienceTrackId: null,
 	};
 
-	async function handleCreateVideo(values: VideoSetupValues) {
-		await createVideo({
+	async function handleGenerateStoryboard(values: VideoSetupValues) {
+		const result = await decomposeScenes({
 			prompt: values.prompt,
 			template: values.template,
 			targetDurationSeconds: values.targetDurationSeconds,
 			language: values.language,
 			character: values.character,
 			tone: values.tone,
-				visualStyle: values.visualStyle,
-				subCategory: values.subCategory,
-				audioMode: values.audioMode,
-				keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
-				subtitleEnabled: values.subtitleEnabled,
-				ambienceTrackId: values.ambienceTrackId,
-			});
+			visualStyle: values.visualStyle,
+			subCategory: values.subCategory,
+			audioMode: values.audioMode,
+			keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
+			subtitleEnabled: values.subtitleEnabled,
+			ambienceTrackId: values.ambienceTrackId,
+		});
+		if (!result) return;
+		await createStoryboardProject({
+			prompt: values.prompt,
+			template: values.template,
+			targetDurationSeconds: values.targetDurationSeconds,
+			language: values.language,
+			character: values.character,
+			tone: values.tone,
+			visualStyle: values.visualStyle,
+			subCategory: values.subCategory,
+			audioMode: values.audioMode,
+			keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
+			subtitleEnabled: values.subtitleEnabled,
+			ambienceTrackId: values.ambienceTrackId,
+			decomposeTraceGroupId: result.traceGroupId,
+			storyboardScenes: result.scenes.map((scene, index) => ({
+				id: scene.id,
+				order: index + 1,
+				duration: scene.duration,
+				brief: scene.narration,
+			})),
+		});
 	}
 
 	return (
@@ -62,7 +86,7 @@ export default function NewVideoPage() {
 					submitLoadingLabel={copy.page.generatingScenes}
 					isLoading={isLoading}
 					requireVibeSelection
-					onSubmit={handleCreateVideo}
+					onSubmit={handleGenerateStoryboard}
 				/>
 			</div>
 		</div>

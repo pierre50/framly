@@ -1,3 +1,4 @@
+import type { FakeSceneContent } from "./decomposeFallbacks";
 import type {
 	CanonicalVisualStyle,
 	PlannedScene,
@@ -9,6 +10,8 @@ export type TransformProfile =
 	| "interior_room"
 	| "kitchen"
 	| "bathroom"
+	| "facade"
+	| "outdoor"
 	| "generic_build";
 
 interface TransformStageBlueprint {
@@ -73,6 +76,41 @@ export function detectTransformProfile(prompt: string): TransformProfile {
 		)
 	) {
 		return "interior_room";
+	}
+
+	if (
+		[
+			"facade",
+			"ravalement",
+			"exterieur",
+			"exterior",
+			"toiture",
+			"bardage",
+			"enduit",
+			"storefront",
+			"devanture",
+			"curb appeal",
+		].some((keyword) => text.includes(keyword))
+	) {
+		return "facade";
+	}
+
+	if (
+		[
+			"terrasse",
+			"terrace",
+			"deck",
+			"pergola",
+			"jardin",
+			"garden",
+			"allee",
+			"driveway",
+			"cloture",
+			"gazon",
+			"landscaping",
+		].some((keyword) => text.includes(keyword))
+	) {
+		return "outdoor";
 	}
 
 	return "generic_build";
@@ -165,6 +203,46 @@ export function getTransformContinuityPack(
 					"camera angle + bathroom renovation stage + visible fixture/tile/waterproofing action + layout continuity + materials + grounded realism",
 				videoTemplate:
 					"one readable bathroom-renovation move tied to demolition, tiling, fixture install, or final reveal",
+			};
+		case "facade":
+			return {
+				continuityFocus:
+					"Keep the same building exterior, facade geometry, and street context coherent while the renovation progresses across scenes.",
+				requiredElements: [
+					"same building face and street context in each scene",
+					"visible facade renovation stage per scene",
+					"exterior materials, scaffolding, paint, render, or window details as appropriate",
+					"strong before-to-after readability",
+				],
+				forbiddenElements: [
+					...commonForbidden,
+					"indoor renovation cues that break exterior context",
+					"unrelated interiors or rooms",
+				],
+				imageTemplate:
+					"camera angle + facade renovation stage + visible exterior action + building continuity + materials/tools + grounded realism",
+				videoTemplate:
+					"one clean exterior reveal move tied to scaffolding, rendering, painting, or final facade payoff",
+			};
+		case "outdoor":
+			return {
+				continuityFocus:
+					"Keep the same yard, garden, or outdoor space layout coherent while the build or landscaping progresses across scenes.",
+				requiredElements: [
+					"same outdoor environment identity across scenes",
+					"clear outdoor build or landscaping stage per scene",
+					"visible materials, ground treatment, decking, planting, or furniture depending on stage",
+					"strong before-to-after readability",
+				],
+				forbiddenElements: [
+					...commonForbidden,
+					"indoor renovation cues that break the outdoor context",
+					"unrelated indoor spaces",
+				],
+				imageTemplate:
+					"camera angle + outdoor build stage + visible landscaping or construction action + yard continuity + materials/tools + grounded realism",
+				videoTemplate:
+					"one grounded outdoor build move tied to groundwork, structure, finishing, or final outdoor reveal",
 			};
 		case "generic_build":
 		default:
@@ -274,6 +352,92 @@ function getTransformStageBlueprints(
 					imagePrompt: `Hero shot of the completed renovated bedroom, cohesive palette, finished bed setup, styled lighting, crisp textures and strong before-after payoff in the same room, ${style}`,
 					videoPrompt:
 						"Slow dolly back revealing the full bedroom transformation in one clean final payoff",
+				},
+			];
+		case "facade":
+			return [
+				{
+					stage: "existing_facade",
+					narration:
+						"La façade existe encore dans son état d'origine. L'extérieur vieilli, les matériaux dégradés et les défauts sont visibles avant tout travail.",
+					imagePrompt: `Wide exterior shot of an existing building facade with aged paint, weathered render or old windows, street context clearly visible, grounded urban or residential setting, ${style}`,
+					videoPrompt:
+						"Slow push in toward the existing facade as the starting condition and exterior defects become clear",
+				},
+				{
+					stage: "preparation",
+					narration:
+						"L'échafaudage monte et la façade est mise en chantier. Nettoyage, décapage et préparation ouvrent la transformation.",
+					imagePrompt: `Exterior renovation shot of the same building with scaffolding erected, workers preparing surfaces, cleaning or stripping old render, active chantier energy, street context maintained, ${style}`,
+					videoPrompt:
+						"Grounded follow move along the scaffolding as preparation and surface work reveal the renovation scope",
+				},
+				{
+					stage: "main_work",
+					narration:
+						"L'enduit, la peinture ou le bardage avancent. La nouvelle peau du bâtiment prend forme.",
+					imagePrompt: `Mid-renovation exterior shot of the same building facade with fresh render, paint application, or new cladding underway, visible improvement over original state, tools and workers at height, ${style}`,
+					videoPrompt:
+						"Slow upward reveal along the building face as the new facade surface takes shape",
+				},
+				{
+					stage: "details",
+					narration:
+						"Les détails finaux changent le caractère de la façade. Menuiseries, signalétique et éclairage complètent le projet.",
+					imagePrompt: `Detail-focused exterior shot of the same building showing new window frames, painted trim, lighting fixtures or signage installed, refined finishing details against fresh facade, ${style}`,
+					videoPrompt:
+						"Smooth lateral reveal along the finished facade details as windows, trim, and lighting come together",
+				},
+				{
+					stage: "reveal",
+					narration:
+						"La façade rénovée change totalement l'image du bâtiment. L'avant a disparu derrière une finition nette et une présence retrouvée.",
+					imagePrompt: `Hero exterior shot of the fully renovated building facade, crisp render or paint, clean windows, refined details, strong street presence, powerful before-after payoff at the same location, ${style}`,
+					videoPrompt:
+						"Slow dolly back revealing the full facade transformation and restored building exterior in one final payoff",
+				},
+			];
+		case "outdoor":
+			return [
+				{
+					stage: "site_layout",
+					narration:
+						"L'espace extérieur existe encore dans son état brut. Mesures, tracés et piquets préparent la prochaine transformation.",
+					imagePrompt: `Wide shot of a raw outdoor space with survey stakes, string lines, and marking paint showing the future layout, surrounding garden or yard context clearly established, ${style}`,
+					videoPrompt:
+						"Slow push in over the marked ground as the outdoor project footprint becomes clear",
+				},
+				{
+					stage: "groundwork",
+					narration:
+						"Les travaux de sol démarrent. Terrassement, drainage et fondations transforment le terrain.",
+					imagePrompt: `Grounded outdoor scene of the same yard during active groundwork, visible leveling, drainage channels, compacted base, tools and materials on site, strong physical change underway, ${style}`,
+					videoPrompt:
+						"Grounded follow move through the site as groundwork reshapes the outdoor space",
+				},
+				{
+					stage: "structure",
+					narration:
+						"La structure principale prend forme. Terrasse, pergola ou dallage redéfinissent l'espace extérieur.",
+					imagePrompt: `Mid-build outdoor shot of the same space with decking frame, pergola posts, paving blocks, or retaining structure clearly rising, same yard context maintained, visible progress, ${style}`,
+					videoPrompt:
+						"Smooth reveal move showing the outdoor structure or paving taking clear shape",
+				},
+				{
+					stage: "finishing",
+					narration:
+						"Les plantations, le mobilier et les détails finaux donnent vie à l'espace.",
+					imagePrompt: `Nearly finished outdoor space in the same yard, decking boards laid, plants positioned, outdoor furniture arriving, lighting tested, strong finishing energy, ${style}`,
+					videoPrompt:
+						"Lateral reveal along the finished outdoor space as planting, furniture, and lighting complete the scene",
+				},
+				{
+					stage: "reveal",
+					narration:
+						"L'espace extérieur final dépasse les attentes. Le jardin ou la terrasse transformée s'impose comme un vrai lieu de vie.",
+					imagePrompt: `Golden-hour hero shot of the completed outdoor space, lush planting, clean decking or paving, styled furniture, warm ambient lighting, powerful before-after payoff in the same yard, ${style}`,
+					videoPrompt:
+						"Slow dolly back revealing the full outdoor transformation as the finished garden or terrace comes into view",
 				},
 			];
 		case "kitchen":
@@ -413,6 +577,92 @@ function getTransformStageDefinitions(
 					energy: "decisive",
 					ambience:
 						"completed renovated bedroom, crisp textures, clean styling, strong before-after payoff",
+				},
+			];
+		case "facade":
+			return [
+				{
+					stage: "existing_facade",
+					goal: "Existing facade",
+					intent: "hook",
+					energy: "urgent",
+					ambience:
+						"aged building exterior, visible surface defects, street context clearly established",
+				},
+				{
+					stage: "preparation",
+					goal: "Preparation",
+					intent: "escalation",
+					energy: "driven",
+					ambience:
+						"scaffolding up, surface stripping, active chantier, same building context maintained",
+				},
+				{
+					stage: "main_work",
+					goal: "Main facade work",
+					intent: "development",
+					energy: "driven",
+					ambience:
+						"new render or paint underway, visible improvement, workers at height",
+				},
+				{
+					stage: "details",
+					goal: "Finishing details",
+					intent: "reveal",
+					energy: "rising",
+					ambience:
+						"windows, trim, signage, lighting — facade personality coming together",
+				},
+				{
+					stage: "reveal",
+					goal: "Final reveal",
+					intent: "payoff",
+					energy: "decisive",
+					ambience:
+						"fully renovated facade, strong before-after payoff, restored street presence",
+				},
+			];
+		case "outdoor":
+			return [
+				{
+					stage: "site_layout",
+					goal: "Site layout",
+					intent: "hook",
+					energy: "urgent",
+					ambience:
+						"marked outdoor footprint, survey stakes, string lines, pre-build clarity",
+				},
+				{
+					stage: "groundwork",
+					goal: "Groundwork",
+					intent: "escalation",
+					energy: "driven",
+					ambience:
+						"active site prep, leveling, drainage, foundations clearly visible",
+				},
+				{
+					stage: "structure",
+					goal: "Structure",
+					intent: "development",
+					energy: "driven",
+					ambience:
+						"decking frame, pergola, paving blocks, or retaining structure rising clearly",
+				},
+				{
+					stage: "finishing",
+					goal: "Finishing",
+					intent: "reveal",
+					energy: "rising",
+					ambience:
+						"planting, furniture, lighting — outdoor space becoming livable",
+				},
+				{
+					stage: "reveal",
+					goal: "Final reveal",
+					intent: "payoff",
+					energy: "decisive",
+					ambience:
+						"completed outdoor space, warm lighting, strong before-after payoff in the same yard",
 				},
 			];
 		case "kitchen":

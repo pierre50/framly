@@ -26,8 +26,8 @@ interface GenerateImageOptions {
 	lowQuality?: boolean;
 }
 
-const MODEL_TEXT_TO_IMAGE = "fal-ai/flux-general";
-const OPENAI_IMAGE_MODEL = "gpt-image-1";
+export const MODEL_TEXT_TO_IMAGE = "fal-ai/flux-general";
+export const OPENAI_IMAGE_MODEL = "gpt-image-1";
 
 export async function generateImage({
 	imagePrompt,
