@@ -46,6 +46,7 @@ function areScenesEqual(
 				other &&
 				scene.id === other.id &&
 				scene.order === other.order &&
+				areStringArraysEqual(scene.characterIds ?? [], other.characterIds ?? []) &&
 				scene.narration === other.narration &&
 				scene.imagePrompt === other.imagePrompt &&
 				scene.videoPrompt === other.videoPrompt &&
@@ -77,6 +78,7 @@ function mergePendingScenesWithVideo(
 		return {
 			...remoteScene,
 			order: scene.order,
+			characterIds: scene.characterIds,
 			narration: scene.narration,
 			imagePrompt: scene.imagePrompt,
 			videoPrompt: scene.videoPrompt,
@@ -99,6 +101,7 @@ function normalizeStoryboardScene(scene: StoryboardSceneBrief, index: number) {
 		order: index + 1,
 		duration: scene.duration,
 		brief: normalizeStoryboardBrief(scene.brief),
+		characterIds: scene.characterIds?.filter(Boolean) ?? [],
 		userBeat: scene.userBeat?.trim().replace(/\s+/g, " ") ?? null,
 		visualBeat: scene.visualBeat?.trim().replace(/\s+/g, " ") ?? null,
 		reveal: scene.reveal?.trim().replace(/\s+/g, " ") ?? null,
@@ -135,6 +138,10 @@ function areStoryboardScenesEqual(
 				normalizedScene.order === normalizedOther.order &&
 				normalizedScene.duration === normalizedOther.duration &&
 				normalizedScene.brief === normalizedOther.brief &&
+				areStringArraysEqual(
+					normalizedScene.characterIds,
+					normalizedOther.characterIds,
+				) &&
 				normalizedScene.userBeat === normalizedOther.userBeat &&
 				normalizedScene.visualBeat === normalizedOther.visualBeat &&
 				normalizedScene.reveal === normalizedOther.reveal &&
@@ -181,7 +188,7 @@ export function useProjectWizardController(projectId: string) {
 		optimisticVideoGeneratingIndexes,
 		setOptimisticVideoGeneratingIndexes,
 	] = useState<Set<number>>(new Set());
-	const [displayStep, setDisplayStep] = useState<VideoStep>(1);
+	const [displayStep, setRawDisplayStep] = useState<VideoStep>(1);
 	const [lastVisitedStep, setLastVisitedStep] =
 		useState<Exclude<VideoStep, 0>>(1);
 	const [pendingScenes, setPendingScenes] = useState<
@@ -213,6 +220,18 @@ export function useProjectWizardController(projectId: string) {
 	const storyboardSaveInFlightRef = useRef(false);
 	const storyboardQueuedSaveRef = useRef<StoryboardSceneBrief[] | null>(null);
 	const storyboardLastSavedSignatureRef = useRef<string>("");
+
+	function scrollToWizardTop() {
+		if (typeof window === "undefined") return;
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	}
+
+	function setDisplayStep(
+		value: VideoStep | ((currentStep: VideoStep) => VideoStep),
+	) {
+		scrollToWizardTop();
+		setRawDisplayStep(value);
+	}
 
 	useEffect(() => {
 		if (!video) return;
@@ -246,6 +265,7 @@ export function useProjectWizardController(projectId: string) {
 				order: index + 1,
 				duration: scene.duration,
 				brief: scene.brief,
+				characterIds: scene.characterIds,
 				userBeat: scene.userBeat,
 				visualBeat: scene.visualBeat,
 				reveal: scene.reveal,
@@ -1133,10 +1153,10 @@ export function useProjectWizardController(projectId: string) {
 		skipNextStepPersistRef.current = true;
 		setLastVisitedStep(video.lastVisitedStep);
 		if (video.status === "storyboard_ready") {
-			setDisplayStep(0);
+			setRawDisplayStep(0);
 			return;
 		}
-		setDisplayStep(
+		setRawDisplayStep(
 			getVisibleStep(
 				Math.min(video.lastVisitedStep, rawProjectStep) as Exclude<
 					VideoStep,
@@ -1147,7 +1167,7 @@ export function useProjectWizardController(projectId: string) {
 	}, [rawProjectStep, video]);
 
 	useEffect(() => {
-		setDisplayStep((currentStep) => {
+		setRawDisplayStep((currentStep) => {
 			if (currentStep === 0) return currentStep;
 			const nextStep = getVisibleStep(currentStep);
 			if (nextStep === 5 && video?.status === "error") return nextStep;

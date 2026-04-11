@@ -7,6 +7,10 @@ import type {
 	DecomposeProjectBody,
 	FinalVideoVersion,
 	GenerateStoryboardBody,
+	ProjectCharacterProfile,
+	ProjectContinuityBible,
+	ProjectLocationProfile,
+	ProjectSceneDirective,
 	ProjectAiCall,
 	ProjectPublication,
 	PublicationPlatform,
@@ -44,6 +48,7 @@ import {
 	decomposePrompt,
 	generateStoryboardPrompt,
 } from "../../ai/project/decomposePrompt";
+import { generateProjectBible } from "../../ai/project/projectBible";
 import type { ImageGenerationProvider } from "../../ai/project/generateImage";
 import { mapToCamel } from "../../utils/mapping";
 import {
@@ -209,6 +214,155 @@ export class ProjectService {
 		return `${trimmed}...`;
 	}
 
+	private normalizeCharacterProfile(
+		profile: unknown,
+	): ProjectCharacterProfile | null {
+		if (!profile || typeof profile !== "object") return null;
+		const value = profile as Record<string, unknown>;
+		const label =
+			typeof value.label === "string" ? value.label.trim().replace(/\s+/g, " ") : "";
+		const role =
+			typeof value.role === "string" ? value.role.trim().replace(/\s+/g, " ") : "";
+		if (!label || !role) return null;
+
+		const normalizeList = (input: unknown, max = 8) =>
+			Array.isArray(input)
+				? input
+						.filter((item): item is string => typeof item === "string")
+						.map((item) => item.trim().replace(/\s+/g, " "))
+						.filter(Boolean)
+						.slice(0, max)
+				: [];
+
+		return {
+			id:
+				typeof value.id === "string" && value.id.trim().length > 0
+					? value.id
+					: randomUUID(),
+			label,
+			role,
+			ageApprox:
+				typeof value.ageApprox === "string"
+					? value.ageApprox.trim().replace(/\s+/g, " ")
+					: null,
+			presentation:
+				typeof value.presentation === "string"
+					? value.presentation.trim().replace(/\s+/g, " ")
+					: null,
+			physicalTraits: normalizeList(value.physicalTraits),
+			wardrobe: normalizeList(value.wardrobe),
+			relationshipNotes: normalizeList(value.relationshipNotes),
+			mustKeep: normalizeList(value.mustKeep),
+		};
+	}
+
+	private normalizeContinuityBible(
+		input: unknown,
+	): ProjectContinuityBible | null {
+		if (!input || typeof input !== "object") return null;
+		const value = input as Record<string, unknown>;
+		const normalizeText = (field: unknown) =>
+			typeof field === "string"
+				? field.trim().replace(/\s+/g, " ") || null
+				: null;
+		const normalizeList = (field: unknown, max = 8) =>
+			Array.isArray(field)
+				? field
+						.filter((item): item is string => typeof item === "string")
+						.map((item) => item.trim().replace(/\s+/g, " "))
+						.filter(Boolean)
+						.slice(0, max)
+				: [];
+		const visualContinuityRules = Array.isArray(value.visualContinuityRules)
+			? value.visualContinuityRules
+					.filter((item): item is string => typeof item === "string")
+					.map((item) => item.trim().replace(/\s+/g, " "))
+					.filter(Boolean)
+					.slice(0, 8)
+			: [];
+		const normalizeLocation = (item: unknown): ProjectLocationProfile | null => {
+			if (!item || typeof item !== "object") return null;
+			const location = item as Record<string, unknown>;
+			const label = normalizeText(location.label);
+			const id = normalizeText(location.id);
+			if (!label || !id) return null;
+			return {
+				id,
+				label,
+				kind: normalizeText(location.kind),
+				anchorDetails: normalizeList(location.anchorDetails),
+				mustKeep: normalizeList(location.mustKeep),
+			};
+		};
+		const normalizeDirective = (item: unknown): ProjectSceneDirective | null => {
+			if (!item || typeof item !== "object") return null;
+			const directive = item as Record<string, unknown>;
+			const sceneOrder =
+				typeof directive.sceneOrder === "number" &&
+				Number.isInteger(directive.sceneOrder) &&
+				directive.sceneOrder > 0
+					? directive.sceneOrder
+					: null;
+			if (!sceneOrder) return null;
+			return {
+				storyboardSceneId: normalizeText(directive.storyboardSceneId),
+				sceneOrder,
+				locationId: normalizeText(directive.locationId),
+				focusCharacterIds: normalizeList(directive.focusCharacterIds),
+				composition: normalizeText(directive.composition),
+				emotionalState: normalizeText(directive.emotionalState),
+				relationshipDynamic: normalizeText(directive.relationshipDynamic),
+				requiredContinuity: normalizeList(directive.requiredContinuity),
+				environmentalCarryover: normalizeList(
+					directive.environmentalCarryover,
+				),
+				excludedElements: normalizeList(directive.excludedElements),
+			};
+		};
+		const visualMotifs = normalizeList(value.visualMotifs);
+		const destructionProgression = normalizeList(value.destructionProgression);
+		const lightingProgression = normalizeList(value.lightingProgression);
+		const locations = Array.isArray(value.locations)
+			? value.locations
+					.map((item) => normalizeLocation(item))
+					.filter((item): item is ProjectLocationProfile => Boolean(item))
+			: [];
+		const sceneDirectives = Array.isArray(value.sceneDirectives)
+			? value.sceneDirectives
+					.map((item) => normalizeDirective(item))
+					.filter((item): item is ProjectSceneDirective => Boolean(item))
+			: [];
+
+		return {
+			timeOfDay: normalizeText(value.timeOfDay),
+			weather: normalizeText(value.weather),
+			era: normalizeText(value.era),
+			locationContext: normalizeText(value.locationContext),
+			visualContinuityRules,
+			visualMotifs,
+			destructionProgression,
+			lightingProgression,
+			locations,
+			sceneDirectives,
+		};
+	}
+
+	private mapProjectRecord(data: Record<string, unknown>): Project {
+		const mapped = mapToCamel<Record<string, unknown>>(data);
+		const cast = Array.isArray(mapped.castBible)
+			? mapped.castBible
+					.map((profile) => this.normalizeCharacterProfile(profile))
+					.filter((profile): profile is ProjectCharacterProfile => Boolean(profile))
+			: [];
+		const continuity = this.normalizeContinuityBible(mapped.continuityBible);
+
+		return {
+			...(mapped as unknown as Project),
+			cast,
+			continuity,
+		};
+	}
+
 	private normalizeStoryboardScenes(
 		storyboardScenes: StoryboardSceneBrief[],
 	): StoryboardSceneBrief[] {
@@ -218,6 +372,8 @@ export class ProjectService {
 				order: index + 1,
 				duration: scene.duration,
 				brief: scene.brief.trim().replace(/\s+/g, " "),
+				characterIds:
+					scene.characterIds?.filter(Boolean).slice(0, 8) || undefined,
 				userBeat: scene.userBeat?.trim().replace(/\s+/g, " ") || undefined,
 				visualBeat:
 					scene.visualBeat?.trim().replace(/\s+/g, " ") || undefined,
@@ -390,7 +546,7 @@ export class ProjectService {
 				.single();
 
 			if (error) return null;
-			const project = mapToCamel<Project>(data);
+			const project = this.mapProjectRecord(data as Record<string, unknown>);
 			const finalVideoVersions = await this.listFinalVideoVersions(id);
 			const publications = await this.listProjectPublications(id);
 			return {
@@ -436,15 +592,73 @@ export class ProjectService {
 	): Promise<{ scenes: DecomposedScene[]; traceGroupId: string }> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
 		const traceGroupId = randomUUID();
+		let sceneBriefs = payload.sceneBriefs;
+		let cast: ProjectCharacterProfile[] = [];
+		let continuity: ProjectContinuityBible | null = null;
 		if (payload.projectId) {
 			await this.assertOwnedProject(payload.projectId, userId);
+			const { data: projectData } = await this.fastify.supabase
+				.from("projects")
+				.select("cast_bible, continuity_bible, storyboard_scenes")
+				.eq("id", payload.projectId)
+				.eq("user_id", userId)
+				.single();
+			if (projectData) {
+				cast = Array.isArray(projectData.cast_bible)
+					? projectData.cast_bible
+							.map((profile) => this.normalizeCharacterProfile(profile))
+							.filter(
+								(profile): profile is ProjectCharacterProfile => Boolean(profile),
+							)
+					: [];
+				continuity = this.normalizeContinuityBible(
+					projectData.continuity_bible,
+				);
+				if (!sceneBriefs?.length) {
+					sceneBriefs = this.normalizeStoryboardScenes(
+						(projectData.storyboard_scenes as StoryboardSceneBrief[] | null) ?? [],
+					);
+				}
+			}
+		}
+		if (sceneBriefs?.length) {
+			const bible = await generateProjectBible({
+				prompt: payload.prompt,
+				storyboardScenes: this.normalizeStoryboardScenes(sceneBriefs),
+				language: payload.language as ProjectLanguage,
+				template: payload.template as VideoTemplate,
+				tone: payload.tone as VideoTone,
+				visualStyle,
+				character: payload.character as VideoCharacter,
+				provider: (this.fastify.config.TEXT_PROVIDER ||
+					this.fastify.config.DECOMPOSE_PROVIDER ||
+					"openai") as TextGenerationProvider,
+				openaiApiKey: this.fastify.config.OPENAI_API_KEY,
+				falApiKey: this.fastify.config.FAL_KEY,
+				lowQuality: this.fastify.config.LOW_QUALITY === "true",
+				traceGroupId,
+			});
+			sceneBriefs = bible.storyboardScenes;
+			cast = bible.cast;
+			continuity = bible.continuity;
+			if (payload.projectId) {
+				await this.fastify.supabase
+					.from("projects")
+					.update({
+						storyboard_scenes: sceneBriefs,
+						cast_bible: cast,
+						continuity_bible: continuity,
+					})
+					.eq("id", payload.projectId)
+					.eq("user_id", userId);
+			}
 		}
 		const result = await decomposePrompt({
 			prompt: payload.prompt,
 			template: payload.template as VideoTemplate,
 			sceneCount: payload.sceneCount,
 			targetDurationSeconds: payload.targetDurationSeconds,
-			sceneBriefs: payload.sceneBriefs,
+			sceneBriefs,
 			language: payload.language as ProjectLanguage,
 			character: payload.character as VideoCharacter,
 			tone: payload.tone as VideoTone,
@@ -454,6 +668,8 @@ export class ProjectService {
 				payload.keepSourceAudioWhenAvailable ?? false,
 			subtitleEnabled: payload.subtitleEnabled ?? true,
 			ambienceTrackId: payload.ambienceTrackId ?? null,
+			cast,
+			continuity,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
 				this.fastify.config.DECOMPOSE_PROVIDER ||
 				"openai") as TextGenerationProvider,
@@ -527,9 +743,26 @@ export class ProjectService {
 		payload: CreateStoryboardProjectBody,
 	): Promise<Project> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
-		const storyboardScenes = this.normalizeStoryboardScenes(
+		const normalizedStoryboardScenes = this.normalizeStoryboardScenes(
 			payload.storyboardScenes,
 		);
+		const bible = await generateProjectBible({
+			prompt: payload.prompt,
+			storyboardScenes: normalizedStoryboardScenes,
+			language: payload.language as ProjectLanguage,
+			template: payload.template as VideoTemplate,
+			tone: payload.tone as VideoTone,
+			visualStyle,
+			character: payload.character as VideoCharacter,
+			provider: (this.fastify.config.TEXT_PROVIDER ||
+				this.fastify.config.DECOMPOSE_PROVIDER ||
+				"openai") as TextGenerationProvider,
+			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
+			falApiKey: this.fastify.config.FAL_KEY,
+			lowQuality: this.fastify.config.LOW_QUALITY === "true",
+			traceGroupId: payload.decomposeTraceGroupId ?? randomUUID(),
+		});
+		const storyboardScenes = bible.storyboardScenes;
 		const { data: profile, error: profileError } = await this.fastify.supabase
 			.from("profiles")
 			.select("credits")
@@ -565,6 +798,8 @@ export class ProjectService {
 				status: "storyboard_ready",
 				has_draft_changes: false,
 				dirty_from_step: null,
+				cast_bible: bible.cast,
+				continuity_bible: bible.continuity,
 				storyboard_scenes: storyboardScenes,
 				scenes: [],
 			})
@@ -573,7 +808,7 @@ export class ProjectService {
 
 		if (error) throw new Error(error.message);
 
-		const project = mapToCamel<Project>(data);
+		const project = this.mapProjectRecord(data as Record<string, unknown>);
 
 		const { error: consumeError } = await this.fastify.supabase.rpc(
 			"consume_credit",
@@ -609,6 +844,8 @@ export class ProjectService {
 		return {
 			...project,
 			storyboardScenes,
+			cast: bible.cast,
+			continuity: bible.continuity,
 			hasDraftChanges: false,
 			dirtyFromStep: null,
 			finalVideoVersions: [],
@@ -712,7 +949,7 @@ export class ProjectService {
 		const { data: video } = await this.fastify.supabase
 			.from("projects")
 			.select(
-				"status, user_id, prompt, template, character, visual_style, sub_category, audio_mode, scenes, dirty_from_step",
+				"status, user_id, prompt, template, character, visual_style, sub_category, audio_mode, scenes, dirty_from_step, cast_bible, continuity_bible",
 			)
 			.eq("id", id)
 			.eq("user_id", userId)
@@ -729,6 +966,12 @@ export class ProjectService {
 		}
 
 		const previousScenes = normalizeScenes(video.scenes);
+		const cast = Array.isArray(video.cast_bible)
+			? video.cast_bible
+					.map((profile) => this.normalizeCharacterProfile(profile))
+					.filter((profile): profile is ProjectCharacterProfile => Boolean(profile))
+			: [];
+		const continuity = this.normalizeContinuityBible(video.continuity_bible);
 		const previousScenesById = new Map(
 			previousScenes.map((scene) => [scene.id, scene]),
 		);
@@ -750,10 +993,16 @@ export class ProjectService {
 			imagePrompt: resolveImagePrompt(s, {
 				template: video.template,
 				character: video.character,
+				cast,
+				continuity,
+				sceneCharacterIds: s.characterIds,
 				visualStyle: video.visual_style,
 				sourcePrompt: video.prompt,
 			}),
 			videoPrompt: resolveVideoPrompt(s, {
+				cast,
+				continuity,
+				sceneCharacterIds: s.characterIds,
 				visualStyle: video.visual_style,
 				sourcePrompt: video.prompt,
 			}),
@@ -763,6 +1012,8 @@ export class ProjectService {
 			{
 				template: video.template,
 				character: video.character,
+				cast,
+				continuity,
 				visualStyle: video.visual_style,
 				sourcePrompt: video.prompt,
 			},
@@ -892,6 +1143,31 @@ export class ProjectService {
 
 	async create(userId: string, payload: CreateProjectBody): Promise<Project> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
+		const initialStoryboardScenes = this.normalizeStoryboardScenes(
+			payload.scenes.map((scene, index) => ({
+				id: scene.storyboardSceneId ?? scene.id,
+				order: index + 1,
+				duration: scene.duration,
+				brief: scene.narration,
+				characterIds: scene.characterIds,
+			})),
+		);
+		const bible = await generateProjectBible({
+			prompt: payload.prompt,
+			storyboardScenes: initialStoryboardScenes,
+			language: payload.language as ProjectLanguage,
+			template: payload.template as VideoTemplate,
+			tone: payload.tone as VideoTone,
+			visualStyle,
+			character: payload.character as VideoCharacter,
+			provider: (this.fastify.config.TEXT_PROVIDER ||
+				this.fastify.config.DECOMPOSE_PROVIDER ||
+				"openai") as TextGenerationProvider,
+			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
+			falApiKey: this.fastify.config.FAL_KEY,
+			lowQuality: this.fastify.config.LOW_QUALITY === "true",
+			traceGroupId: payload.decomposeTraceGroupId ?? randomUUID(),
+		});
 		const { data: profile, error: profileError } = await this.fastify.supabase
 			.from("profiles")
 			.select("credits")
@@ -915,10 +1191,16 @@ export class ProjectService {
 			imagePrompt: resolveImagePrompt(s, {
 				template: payload.template,
 				character: payload.character,
+				cast: bible.cast,
+				continuity: bible.continuity,
+				sceneCharacterIds: s.characterIds,
 				visualStyle,
 				sourcePrompt: payload.prompt,
 			}),
 			videoPrompt: resolveVideoPrompt(s, {
+				cast: bible.cast,
+				continuity: bible.continuity,
+				sceneCharacterIds: s.characterIds,
 				visualStyle,
 				sourcePrompt: payload.prompt,
 			}),
@@ -928,6 +1210,8 @@ export class ProjectService {
 			{
 				template: payload.template,
 				character: payload.character,
+				cast: bible.cast,
+				continuity: bible.continuity,
 				visualStyle,
 				sourcePrompt: payload.prompt,
 			},
@@ -984,14 +1268,9 @@ export class ProjectService {
 				status: "pending",
 				has_draft_changes: false,
 				dirty_from_step: null,
-				storyboard_scenes: this.normalizeStoryboardScenes(
-					payload.scenes.map((scene, index) => ({
-						id: scene.id,
-						order: index + 1,
-						duration: scene.duration,
-						brief: scene.narration,
-					})),
-				),
+				cast_bible: bible.cast,
+				continuity_bible: bible.continuity,
+				storyboard_scenes: bible.storyboardScenes,
 				scenes,
 			})
 			.select("*")
@@ -999,7 +1278,7 @@ export class ProjectService {
 
 		if (error) throw new Error(error.message);
 
-		const project = mapToCamel<Project>(data);
+		const project = this.mapProjectRecord(data as Record<string, unknown>);
 		const { error: consumeError } = await this.fastify.supabase.rpc(
 			"consume_credit",
 			{
@@ -1047,6 +1326,31 @@ export class ProjectService {
 		payload: CreateProjectBody,
 	): Promise<void> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
+		const initialStoryboardScenes = this.normalizeStoryboardScenes(
+			payload.scenes.map((scene, index) => ({
+				id: scene.storyboardSceneId ?? scene.id,
+				order: index + 1,
+				duration: scene.duration,
+				brief: scene.narration,
+				characterIds: scene.characterIds,
+			})),
+		);
+		const bible = await generateProjectBible({
+			prompt: payload.prompt,
+			storyboardScenes: initialStoryboardScenes,
+			language: payload.language as ProjectLanguage,
+			template: payload.template as VideoTemplate,
+			tone: payload.tone as VideoTone,
+			visualStyle,
+			character: payload.character as VideoCharacter,
+			provider: (this.fastify.config.TEXT_PROVIDER ||
+				this.fastify.config.DECOMPOSE_PROVIDER ||
+				"openai") as TextGenerationProvider,
+			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
+			falApiKey: this.fastify.config.FAL_KEY,
+			lowQuality: this.fastify.config.LOW_QUALITY === "true",
+			traceGroupId: payload.decomposeTraceGroupId ?? randomUUID(),
+		});
 		const { data: video } = await this.fastify.supabase
 			.from("projects")
 			.select("id")
@@ -1063,10 +1367,16 @@ export class ProjectService {
 			imagePrompt: resolveImagePrompt(scene, {
 				template: payload.template,
 				character: payload.character,
+				cast: bible.cast,
+				continuity: bible.continuity,
+				sceneCharacterIds: scene.characterIds,
 				visualStyle,
 				sourcePrompt: payload.prompt,
 			}),
 			videoPrompt: resolveVideoPrompt(scene, {
+				cast: bible.cast,
+				continuity: bible.continuity,
+				sceneCharacterIds: scene.characterIds,
 				visualStyle,
 				sourcePrompt: payload.prompt,
 			}),
@@ -1102,14 +1412,9 @@ export class ProjectService {
 				ambience_track_id: this.resolveAmbienceTrackId(payload.ambienceTrackId),
 				tone: payload.tone,
 				scenes,
-				storyboard_scenes: this.normalizeStoryboardScenes(
-					payload.scenes.map((scene, index) => ({
-						id: scene.id,
-						order: index + 1,
-						duration: scene.duration,
-						brief: scene.narration,
-					})),
-				),
+				storyboard_scenes: bible.storyboardScenes,
+				cast_bible: bible.cast,
+				continuity_bible: bible.continuity,
 				status: "pending",
 				has_draft_changes: false,
 				dirty_from_step: null,
@@ -1549,7 +1854,7 @@ export class ProjectService {
 		const { data: videoData } = await this.fastify.supabase
 			.from("projects")
 			.select(
-				"scenes, user_id, character, prompt, template, visual_style, status, dirty_from_step",
+				"scenes, user_id, character, prompt, template, visual_style, status, dirty_from_step, cast_bible, continuity_bible",
 			)
 			.eq("id", id)
 			.eq("user_id", userId)
@@ -1563,6 +1868,14 @@ export class ProjectService {
 		}
 
 		const scenes = normalizeScenes(videoData.scenes);
+		const cast = Array.isArray(videoData.cast_bible)
+			? videoData.cast_bible
+					.map((profile) => this.normalizeCharacterProfile(profile))
+					.filter((profile): profile is ProjectCharacterProfile => Boolean(profile))
+			: [];
+		const continuity = this.normalizeContinuityBible(
+			videoData.continuity_bible,
+		);
 		const scene = scenes[sceneIndex];
 		if (!scene) {
 			throw new ApiRouteError(API_ERROR_CODES.sceneNotFound, 404);
@@ -1575,6 +1888,9 @@ export class ProjectService {
 			{
 				character:
 					(videoData.character as VideoCharacter | null | undefined) ?? "none",
+				cast,
+				continuity,
+				sceneCharacterIds: scene.characterIds,
 				template: videoData.template as VideoTemplate | undefined,
 				visualStyle: videoData.visual_style ?? "none",
 				sourcePrompt:
@@ -1623,7 +1939,7 @@ export class ProjectService {
 	): Promise<void> {
 		const { data: videoData } = await this.fastify.supabase
 			.from("projects")
-			.select("scenes, user_id, prompt, visual_style, status, dirty_from_step")
+			.select("scenes, user_id, prompt, visual_style, status, dirty_from_step, cast_bible, continuity_bible")
 			.eq("id", id)
 			.eq("user_id", userId)
 			.single();
@@ -1636,6 +1952,14 @@ export class ProjectService {
 		}
 
 		const scenes = normalizeScenes(videoData.scenes);
+		const cast = Array.isArray(videoData.cast_bible)
+			? videoData.cast_bible
+					.map((profile) => this.normalizeCharacterProfile(profile))
+					.filter((profile): profile is ProjectCharacterProfile => Boolean(profile))
+			: [];
+		const continuity = this.normalizeContinuityBible(
+			videoData.continuity_bible,
+		);
 		const scene = scenes[sceneIndex];
 		if (!scene) {
 			throw new ApiRouteError(API_ERROR_CODES.sceneNotFound, 404);
@@ -1650,6 +1974,9 @@ export class ProjectService {
 				videoPrompt: videoPrompt ?? scene.videoPrompt,
 			},
 			{
+				cast,
+				continuity,
+				sceneCharacterIds: scene.characterIds,
 				visualStyle: videoData.visual_style ?? "none",
 				sourcePrompt: videoData.prompt ?? null,
 			},

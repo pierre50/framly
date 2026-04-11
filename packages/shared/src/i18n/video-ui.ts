@@ -304,14 +304,14 @@ const fr: VideoUiCopy = {
 			"Choisis une direction forte pour guider le rendu et l'ambiance.",
 		generateScenes: "Créer le storyboard",
 		generatingScenes: "Création du storyboard...",
-		editBriefTitle: "Modifie ton brief",
+		editBriefTitle: "Brief du projet",
 		editBriefReviewSubtitle:
 			"Voici le brief de départ de ce projet. Tu consultes le prompt initial sans changer l'étape en cours.",
 		editBriefRegenerateSubtitle:
 			"Régénère les scènes sur ce même projet, sans créer une nouvelle vidéo.",
 		regenerateScenes: "Régénérer les scènes",
 		regeneratingScenes: "Génération des scènes...",
-		returnToCurrentStep: "Revenir à l'étape en cours",
+		returnToCurrentStep: "Continuer",
 		draftModeNotice: (stepTitle) =>
 			`Modifications en brouillon. La prochaine étape à réappliquer est : ${stepTitle}.`,
 		loadProjectError: "Impossible de charger le projet",
@@ -1048,7 +1048,7 @@ const fr: VideoUiCopy = {
 			"Regenerer seulement les images a corriger puis lance les videos.",
 		errorNotice:
 			"Toutes les scènes ont échoué. Corrige un prompt puis relance scène par scène.",
-		resumeCurrentStep: "Revenir à l'étape en cours",
+		resumeCurrentStep: "Continuer",
 		cancel: "Annuler",
 		continue: "Continuer",
 	},
@@ -1061,7 +1061,7 @@ const fr: VideoUiCopy = {
 		staleNotice: (count) =>
 			`${count} vidéo${count > 1 ? "s sont" : " est"} obsolète${count > 1 ? "s" : ""}. Relance seulement les clips concernés avant l'assemblage.`,
 		readyNotice: "Prévisualise les clips avant de lancer l'assemblage.",
-		resumeCurrentStep: "Revenir à l'étape en cours",
+		resumeCurrentStep: "Continuer",
 		cancel: "Annuler",
 		continue: "Continuer",
 	},
@@ -1081,7 +1081,7 @@ const fr: VideoUiCopy = {
 		removeScene: "Supprimer la scène",
 		minimumScenesNotice:
 			"Garde au moins 2 scènes pour conserver un rythme cohérent.",
-		resumeCurrentStep: "Revenir à l'étape en cours",
+		resumeCurrentStep: "Continuer",
 		cancel: "Annuler",
 		continue: "Continuer",
 	},
@@ -1141,14 +1141,14 @@ const en: VideoUiCopy = {
 			"Choose a strong direction to guide the final look and atmosphere.",
 		generateScenes: "Create storyboard",
 		generatingScenes: "Creating storyboard...",
-		editBriefTitle: "Edit your brief",
+		editBriefTitle: "Project brief",
 		editBriefReviewSubtitle:
 			"Here is the starting brief for this project. You are viewing the initial prompt without changing the current step.",
 		editBriefRegenerateSubtitle:
 			"Regenerate scenes on this same project without creating a new video.",
 		regenerateScenes: "Regenerate scenes",
 		regeneratingScenes: "Generating scenes...",
-		returnToCurrentStep: "Return to the current step",
+		returnToCurrentStep: "Continue",
 		draftModeNotice: (stepTitle) =>
 			`Draft changes are pending. The next step to reapply is: ${stepTitle}.`,
 		loadProjectError: "Unable to load the project",
@@ -1880,7 +1880,7 @@ const en: VideoUiCopy = {
 			"Only regenerate the images that need fixes, then start videos.",
 		errorNotice:
 			"All scenes failed. Fix one prompt and relaunch them scene by scene.",
-		resumeCurrentStep: "Return to the current step",
+		resumeCurrentStep: "Continue",
 		cancel: "Cancel",
 		continue: "Continue",
 	},
@@ -1893,7 +1893,7 @@ const en: VideoUiCopy = {
 		staleNotice: (count) =>
 			`${count} video${count > 1 ? "s are" : " is"} outdated. Relaunch only the affected clips before assembly.`,
 		readyNotice: "Preview the clips before launching assembly.",
-		resumeCurrentStep: "Return to the current step",
+		resumeCurrentStep: "Continue",
 		cancel: "Cancel",
 		continue: "Continue",
 	},
@@ -1912,7 +1912,7 @@ const en: VideoUiCopy = {
 		addScene: "Add scene",
 		removeScene: "Remove scene",
 		minimumScenesNotice: "Keep at least 2 scenes to preserve a clear pacing.",
-		resumeCurrentStep: "Return to the current step",
+		resumeCurrentStep: "Continue",
 		cancel: "Cancel",
 		continue: "Continue",
 	},

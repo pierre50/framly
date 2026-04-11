@@ -5,6 +5,8 @@ import {
 	getAmbienceTrackById,
 	getNarrationCharacterLimit,
 	normalizeVideoVisualStyle,
+	type ProjectCharacterProfile,
+	type ProjectContinuityBible,
 	type ProjectAiCallRequestKind,
 	type SceneCountOption,
 	type StoryboardSceneBrief,
@@ -586,7 +588,75 @@ Storyboard rules:
 - Never flatten a people-focused scene into generic atmosphere, props, or empty locations when the locked storyboard contains human stakes.`;
 }
 
-async function generateJsonText(params: {
+function formatProjectBibleInstruction(params: {
+	cast?: ProjectCharacterProfile[];
+	continuity?: ProjectContinuityBible | null;
+}): string {
+	const castLines =
+		params.cast?.length
+			? params.cast
+					.map((character) => {
+						const traits = character.physicalTraits.join("; ") || "none";
+						const wardrobe = character.wardrobe.join("; ") || "none";
+						const mustKeep = character.mustKeep.join("; ") || "none";
+						return `- ${character.id}: ${character.label} (${character.role})
+  ageApprox=${character.ageApprox ?? "none"}
+  presentation=${character.presentation ?? "none"}
+  physicalTraits=${traits}
+  wardrobe=${wardrobe}
+  mustKeep=${mustKeep}`;
+					})
+					.join("\n")
+			: "- none";
+
+	const continuity = params.continuity
+		? `- timeOfDay=${params.continuity.timeOfDay ?? "none"}
+- weather=${params.continuity.weather ?? "none"}
+- era=${params.continuity.era ?? "none"}
+- locationContext=${params.continuity.locationContext ?? "none"}
+- visualContinuityRules=${
+				params.continuity.visualContinuityRules.join("; ") || "none"
+			}
+- visualMotifs=${params.continuity.visualMotifs.join("; ") || "none"}
+- destructionProgression=${
+				params.continuity.destructionProgression.join("; ") || "none"
+			}
+- lightingProgression=${
+				params.continuity.lightingProgression.join("; ") || "none"
+			}
+- locations=${
+				params.continuity.locations
+					.map(
+						(location) =>
+							`${location.id}: ${location.label} (${location.kind ?? "none"}) [${location.anchorDetails.join("; ") || "no anchors"}]`,
+					)
+					.join(" | ") || "none"
+			}
+- sceneDirectives=${
+				params.continuity.sceneDirectives
+					.map(
+						(directive) =>
+							`scene ${directive.sceneOrder}: location=${directive.locationId ?? "none"}; focusCharacters=${directive.focusCharacterIds.join("; ") || "none"}; composition=${directive.composition ?? "none"}; emotionalState=${directive.emotionalState ?? "none"}; relationshipDynamic=${directive.relationshipDynamic ?? "none"}; requiredContinuity=${directive.requiredContinuity.join("; ") || "none"}; environmentalCarryover=${directive.environmentalCarryover.join("; ") || "none"}; excludedElements=${directive.excludedElements.join("; ") || "none"}`,
+					)
+					.join(" | ") || "none"
+			}`
+		: "- none";
+
+	return `PROJECT CAST BIBLE:
+${castLines}
+
+PROJECT CONTINUITY BIBLE:
+${continuity}
+
+Bible rules:
+- Keep recurring characters visually stable across scenes.
+- If a scene brief clearly implies night, dinner, evening, or another strong continuity cue, preserve it.
+- Do not silently swap identity, age bracket, silhouette, or wardrobe for recurring characters.
+- Use scene directives selectively: only apply the directive that matches the current scene order/storyboard beat.
+- Use the continuity bible as a hard constraint unless the storyboard explicitly changes it.`;
+}
+
+export async function generateJsonText(params: {
 	systemPrompt: string;
 	userPrompt: string;
 	provider: TextGenerationProvider;
@@ -811,6 +881,8 @@ interface DecomposePromptOptions {
 	keepSourceAudioWhenAvailable?: boolean;
 	subtitleEnabled?: boolean;
 	ambienceTrackId?: string | null;
+	cast?: ProjectCharacterProfile[];
+	continuity?: ProjectContinuityBible | null;
 	provider: TextGenerationProvider;
 	openaiApiKey?: string;
 	falApiKey?: string;
@@ -1051,6 +1123,8 @@ export async function decomposePrompt({
 	keepSourceAudioWhenAvailable = false,
 	subtitleEnabled = true,
 	ambienceTrackId,
+	cast = [],
+	continuity = null,
 	provider,
 	openaiApiKey,
 	falApiKey,
@@ -1091,6 +1165,10 @@ export async function decomposePrompt({
 		manualStoryboardPlan ?? creativePlan?.plannedScenes ?? [];
 	const manualStoryboardInstruction =
 		formatManualStoryboardInstruction(sceneBriefs);
+	const projectBibleInstruction = formatProjectBibleInstruction({
+		cast,
+		continuity,
+	});
 	const style =
 		creativePlan?.style ??
 		[
@@ -1158,6 +1236,8 @@ export async function decomposePrompt({
 			{
 				style,
 				character,
+				cast,
+				continuity,
 				visualStyle,
 				sourcePrompt: prompt,
 				continuityTemplate: continuityPack.videoTemplate,
@@ -1352,6 +1432,8 @@ ${outputSettingsInstruction}
 ${emotionalVisualInstruction}
 
 ${manualStoryboardInstruction}
+
+${projectBibleInstruction}
 
 ${presetInstruction}
 
@@ -1600,6 +1682,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 			id: randomUUID(),
 			order,
 			storyboardSceneId: sceneBriefs?.[index]?.id ?? null,
+			characterIds: sceneBriefs?.[index]?.characterIds ?? [],
 			narration,
 			sceneKeyword: selectedSceneKeyword,
 			visualSubject: normalizeCompactPromptField(
@@ -1688,6 +1771,8 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 		{
 			style,
 			character,
+			cast,
+			continuity,
 			visualStyle,
 			sourcePrompt: prompt,
 			continuityTemplate: continuityPack.videoTemplate,
@@ -1698,6 +1783,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 		id: scene.id,
 		order: scene.order,
 		storyboardSceneId: scene.storyboardSceneId ?? null,
+		characterIds: sceneBriefs?.[index]?.characterIds ?? [],
 		narration: scene.narration,
 		sceneKeyword: scene.sceneKeyword,
 		visualSubject: scene.visualSubject,
@@ -1711,12 +1797,18 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 			buildImagePromptFromScene(scene, {
 				style,
 				character,
+				cast,
+				continuity,
+				sceneCharacterIds: sceneBriefs?.[index]?.characterIds ?? [],
 				visualStyle,
 				sourcePrompt: `${prompt}. ${scene.sceneContinuityContext}`,
 			}),
 		videoPrompt:
 			promptPackages[index]?.videoPrompt ??
 			buildVideoPromptFromScene(scene, {
+				cast,
+				continuity,
+				sceneCharacterIds: sceneBriefs?.[index]?.characterIds ?? [],
 				visualStyle: normalizedVisualStyle,
 				sourcePrompt: `${prompt}. ${scene.sceneContinuityContext}`,
 				continuityTemplate: continuityPack.videoTemplate,

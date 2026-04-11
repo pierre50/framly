@@ -28,7 +28,6 @@ function isTerminal(project: Project): boolean {
 	if (hasActiveSceneGeneration) return false;
 
 	return ![
-		"pending",
 		"generating_audio",
 		"generating_images",
 		"generating_videos",

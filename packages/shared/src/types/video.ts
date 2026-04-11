@@ -88,10 +88,57 @@ export type SceneTransitionType =
 	| "payoff";
 export type SceneSignalMap = Record<string, string | null>;
 
+export interface ProjectCharacterProfile {
+	id: string;
+	label: string;
+	role: string;
+	ageApprox: string | null;
+	presentation: string | null;
+	physicalTraits: string[];
+	wardrobe: string[];
+	relationshipNotes: string[];
+	mustKeep: string[];
+}
+
+export interface ProjectLocationProfile {
+	id: string;
+	label: string;
+	kind: string | null;
+	anchorDetails: string[];
+	mustKeep: string[];
+}
+
+export interface ProjectSceneDirective {
+	storyboardSceneId?: string | null;
+	sceneOrder: number;
+	locationId?: string | null;
+	focusCharacterIds: string[];
+	composition: string | null;
+	emotionalState: string | null;
+	relationshipDynamic: string | null;
+	requiredContinuity: string[];
+	environmentalCarryover: string[];
+	excludedElements: string[];
+}
+
+export interface ProjectContinuityBible {
+	timeOfDay: string | null;
+	weather: string | null;
+	era: string | null;
+	locationContext: string | null;
+	visualContinuityRules: string[];
+	visualMotifs: string[];
+	destructionProgression: string[];
+	lightingProgression: string[];
+	locations: ProjectLocationProfile[];
+	sceneDirectives: ProjectSceneDirective[];
+}
+
 export interface DecomposedScene {
 	id: string;
 	order: number;
 	storyboardSceneId?: string | null;
+	characterIds?: string[];
 	narration: string;
 	sceneKeyword?: string | null;
 	visualSubject?: string | null;
@@ -122,6 +169,7 @@ export interface StoryboardSceneBrief {
 	order: number;
 	duration: 5 | 7 | 10;
 	brief: string;
+	characterIds?: string[];
 	userBeat?: string;
 	visualBeat?: string;
 	reveal?: string;
@@ -216,6 +264,8 @@ export interface Project {
 	targetDurationSeconds?: TargetDurationOption;
 	prompt: string;
 	storyboardScenes: StoryboardSceneBrief[];
+	cast: ProjectCharacterProfile[];
+	continuity: ProjectContinuityBible | null;
 	scenes: VideoScene[];
 	finalVideoUrl: string | null;
 	finalVideoVersions: FinalVideoVersion[];

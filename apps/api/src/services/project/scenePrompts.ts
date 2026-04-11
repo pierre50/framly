@@ -1,5 +1,7 @@
 import {
 	normalizeVideoVisualStyle,
+	type ProjectCharacterProfile,
+	type ProjectContinuityBible,
 	type SceneSignalMap,
 	VIDEO_TEMPLATE_STYLES,
 	VIDEO_VISUAL_STYLE_STYLES,
@@ -9,12 +11,18 @@ import {
 } from "@framly/shared";
 
 interface ScenePromptInput {
+	order?: number;
+	storyboardSceneId?: string | null;
+	characterIds?: string[];
 	narration?: string | null;
 	imagePrompt?: string | null;
 	videoPrompt?: string | null;
 }
 
 interface ScenePromptBlueprint extends ScenePromptInput {
+	order?: number;
+	storyboardSceneId?: string | null;
+	characterIds?: string[];
 	sceneKeyword?: string | null;
 	visualSubject?: string | null;
 	discoveryPoint?: string | null;
@@ -67,6 +75,166 @@ type SceneIntent =
 	| "climax"
 	| "payoff"
 	| "release";
+
+function resolveSceneCharacterIds(params: {
+	cast?: ProjectCharacterProfile[];
+	continuity?: ProjectContinuityBible | null;
+	scene?: Pick<ScenePromptBlueprint, "order" | "storyboardSceneId" | "characterIds">;
+	sceneCharacterIds?: string[];
+}): string[] {
+	if (!params.cast?.length) return [];
+	const directive = findSceneDirective({
+		continuity: params.continuity,
+		scene: params.scene,
+	});
+	const selectedIds =
+		directive?.focusCharacterIds?.length
+			? directive.focusCharacterIds
+			: params.sceneCharacterIds?.length
+				? params.sceneCharacterIds
+				: params.scene?.characterIds?.length
+					? params.scene.characterIds
+					: [];
+	const exclusionKeys = new Set(
+		(directive?.excludedElements ?? []).map((item) => normalizeSearchText(item)),
+	);
+
+	return params.cast
+		.filter((character) => {
+			if (!selectedIds.includes(character.id)) return false;
+			if (exclusionKeys.size === 0) return true;
+			const aliases = [
+				character.id,
+				character.label,
+				character.role,
+				...character.relationshipNotes,
+			].map((item) => normalizeSearchText(item));
+			return !aliases.some((alias) => exclusionKeys.has(alias));
+		})
+		.map((character) => character.id)
+		.slice(0, 6);
+}
+
+function buildSceneCastContext(params: {
+	cast?: ProjectCharacterProfile[];
+	continuity?: ProjectContinuityBible | null;
+	scene?: Pick<ScenePromptBlueprint, "order" | "storyboardSceneId" | "characterIds">;
+	sceneCharacterIds?: string[];
+}): string | null {
+	if (!params.cast?.length) return null;
+	const effectiveIds = resolveSceneCharacterIds(params);
+	const selected = params.cast.filter((character) =>
+		effectiveIds.includes(character.id),
+	);
+	if (!selected.length) return null;
+
+	return selected
+		.map((character) => {
+			const traits = character.physicalTraits.join("; ") || "none";
+			const wardrobe = character.wardrobe.join("; ") || "none";
+			const mustKeep = character.mustKeep.join("; ") || "none";
+			return `${character.label}: ${character.role}; traits: ${traits}; wardrobe: ${wardrobe}; must keep: ${mustKeep}`;
+		})
+		.join(" | ");
+}
+
+function buildContinuityContext(
+	continuity?: ProjectContinuityBible | null,
+): string | null {
+	if (!continuity) return null;
+	return [
+		continuity.timeOfDay ? `same time of day: ${continuity.timeOfDay}` : null,
+		continuity.weather ? `same weather: ${continuity.weather}` : null,
+		continuity.era ? `same era: ${continuity.era}` : null,
+		continuity.locationContext
+			? `shared context: ${continuity.locationContext}`
+			: null,
+		continuity.visualContinuityRules.length > 0
+			? `continuity rules: ${continuity.visualContinuityRules.join("; ")}`
+			: null,
+		continuity.visualMotifs.length > 0
+			? `visual motifs: ${continuity.visualMotifs.join("; ")}`
+			: null,
+	]
+		.filter(Boolean)
+		.join(", ");
+}
+
+function findSceneDirective(params: {
+	continuity?: ProjectContinuityBible | null;
+	scene?: Pick<ScenePromptBlueprint, "order" | "storyboardSceneId">;
+}): ProjectContinuityBible["sceneDirectives"][number] | null {
+	if (!params.continuity?.sceneDirectives?.length || !params.scene) return null;
+	const byStoryboardId =
+		params.scene.storyboardSceneId
+			? params.continuity.sceneDirectives.find(
+					(directive) =>
+						directive.storyboardSceneId === params.scene?.storyboardSceneId,
+				)
+			: null;
+	if (byStoryboardId) return byStoryboardId;
+	if (!params.scene.order) return null;
+	return (
+		params.continuity.sceneDirectives.find(
+			(directive) => directive.sceneOrder === params.scene?.order,
+		) ?? null
+	);
+}
+
+function buildLocationDirectiveContext(params: {
+	continuity?: ProjectContinuityBible | null;
+	scene?: Pick<ScenePromptBlueprint, "order" | "storyboardSceneId">;
+}): string | null {
+	const directive = findSceneDirective(params);
+	const location = directive?.locationId
+		? params.continuity?.locations.find(
+				(item) => item.id === directive.locationId,
+			)
+		: null;
+	if (!location) return null;
+
+	return [
+		`scene location: ${location.label}`,
+		location.kind ? `location kind: ${location.kind}` : null,
+		location.anchorDetails.length > 0
+			? `location anchors: ${location.anchorDetails.join("; ")}`
+			: null,
+		location.mustKeep.length > 0
+			? `location must keep: ${location.mustKeep.join("; ")}`
+			: null,
+	]
+		.filter(Boolean)
+		.join(", ");
+}
+
+function buildSceneDirectiveContext(params: {
+	continuity?: ProjectContinuityBible | null;
+	scene?: Pick<ScenePromptBlueprint, "order" | "storyboardSceneId">;
+}): string | null {
+	const directive = findSceneDirective(params);
+	if (!directive) return null;
+
+	return [
+		directive.composition ? `scene composition: ${directive.composition}` : null,
+		directive.emotionalState
+			? `scene emotional state: ${directive.emotionalState}`
+			: null,
+		directive.relationshipDynamic
+			? `scene relationship dynamic: ${directive.relationshipDynamic}`
+			: null,
+		directive.requiredContinuity.length > 0
+			? `required continuity: ${directive.requiredContinuity.join("; ")}`
+			: null,
+		directive.environmentalCarryover.length > 0
+			? `environmental carryover: ${directive.environmentalCarryover.join("; ")}`
+			: null,
+		directive.excludedElements.length > 0
+			? `exclude: ${directive.excludedElements.join("; ")}`
+			: null,
+	]
+		.filter(Boolean)
+		.join(", ");
+}
 
 function normalizeSearchText(text: string): string {
 	return text
@@ -1662,6 +1830,28 @@ function joinUniquePromptSegments(
 	return unique.join(delimiter);
 }
 
+function normalizedPromptKey(value: string | null | undefined): string {
+	return cleanPrompt(value)
+		.toLowerCase()
+		.replace(/[.,;:!?]+/g, "")
+		.replace(/\s+/g, " ")
+		.trim();
+}
+
+function appendPromptSegmentIfMissing(
+	base: string,
+	segment: string | null | undefined,
+): string | null {
+	const cleanedSegment = cleanPrompt(segment);
+	if (!cleanedSegment) return null;
+	const baseKey = normalizedPromptKey(base);
+	const segmentKey = normalizedPromptKey(cleanedSegment);
+	if (!segmentKey || baseKey.includes(segmentKey)) {
+		return null;
+	}
+	return cleanedSegment;
+}
+
 function removeHumanClauses(text?: string | null): string {
 	const cleaned = cleanPrompt(text);
 	if (!cleaned) return "";
@@ -1735,7 +1925,7 @@ function inferHistoricalAnchor(text: string): string | null {
 			"ash",
 		])
 	) {
-		return "Use historically grounded first-century Pompeii details: Roman stone streets, plastered houses, market stalls, oil lamps, clay cups, tunics, sandals, ashfall, and Mount Vesuvius. Avoid late Roman Empire imagery, legionary frontier forts, medieval styling, fantasy ruins, and on-screen text.";
+		return "Use historically grounded first-century Pompeii details: Roman stone streets, plastered houses, market stalls, oil lamps, clay cups, tunics, sandals, ashfall, and Mount Vesuvius. Avoid late Roman Empire imagery, legionary frontier forts, medieval styling, and fantasy ruins. No on-screen text.";
 	}
 
 	if (
@@ -1783,6 +1973,10 @@ function enrichImagePrompt(
 	prompt: string,
 	options?: {
 		character?: VideoCharacter;
+		cast?: ProjectCharacterProfile[];
+		continuity?: ProjectContinuityBible | null;
+		scene?: Pick<ScenePromptBlueprint, "order" | "storyboardSceneId" | "characterIds">;
+		sceneCharacterIds?: string[];
 		sourcePrompt?: string | null;
 		template?: VideoTemplate;
 		visualStyle?: VideoVisualStyle;
@@ -1790,11 +1984,22 @@ function enrichImagePrompt(
 ): string {
 	const contextText = [options?.sourcePrompt, prompt].filter(Boolean).join(" ");
 	const characterConstraint = buildCharacterConstraint(options?.character);
+	const castConstraint = buildSceneCastContext({
+		cast: options?.cast,
+		continuity: options?.continuity,
+		scene: options?.scene,
+		sceneCharacterIds: options?.sceneCharacterIds,
+	});
 	const historicalCharacterConstraint = buildHistoricalCharacterConstraint(
 		contextText,
 		options?.character,
 	);
 	const historicalAnchor = inferHistoricalAnchor(contextText);
+	const continuityContext = buildContinuityContext(options?.continuity);
+	const sceneDirectiveContext = buildSceneDirectiveContext({
+		continuity: options?.continuity,
+		scene: options?.scene,
+	});
 	const style = resolveStyleString(options);
 
 	// string before clause-level dedup so embedded repetitions from the LLM are caught even when
@@ -1806,9 +2011,12 @@ function enrichImagePrompt(
 	// Character constraints are long structured sentences — keep them as whole segments.
 	return joinUniquePromptSegments([
 		dedupedCore,
-		characterConstraint,
-		historicalCharacterConstraint,
-	]);
+		appendPromptSegmentIfMissing(dedupedCore, characterConstraint),
+		appendPromptSegmentIfMissing(dedupedCore, castConstraint),
+		appendPromptSegmentIfMissing(dedupedCore, continuityContext),
+		appendPromptSegmentIfMissing(dedupedCore, sceneDirectiveContext),
+		appendPromptSegmentIfMissing(dedupedCore, historicalCharacterConstraint),
+	], ", ");
 }
 
 function sanitizeNoCharacterPrompt(prompt: string): string {
@@ -1909,6 +2117,10 @@ function buildFallbackImagePrompt(
 	options?: {
 		template?: VideoTemplate;
 		character?: VideoCharacter;
+		cast?: ProjectCharacterProfile[];
+		continuity?: ProjectContinuityBible | null;
+		scene?: Pick<ScenePromptBlueprint, "order" | "storyboardSceneId" | "characterIds">;
+		sceneCharacterIds?: string[];
 		visualStyle?: VideoVisualStyle;
 		style?: string | null;
 		sourcePrompt?: string | null;
@@ -1919,10 +2131,19 @@ function buildFallbackImagePrompt(
 		cleanPrompt(options?.sourcePrompt) ??
 		"the central subject";
 	const style = resolveStyleString(options);
-	const character =
+	const character = [
 		options?.character && options.character !== "none"
 			? CHARACTER_DESCRIPTION[options.character]
-			: null;
+			: null,
+		buildSceneCastContext({
+			cast: options?.cast,
+			continuity: options?.continuity,
+			scene: options?.scene,
+			sceneCharacterIds: options?.sceneCharacterIds,
+		}),
+	]
+		.filter(Boolean)
+		.join(" ");
 	const extraContext = inferHistoricalAnchor(
 		[options?.sourcePrompt, narration].filter(Boolean).join(" "),
 	);
@@ -1930,7 +2151,10 @@ function buildFallbackImagePrompt(
 		subject,
 		style,
 		character,
-		joinUniquePromptSegments([extraContext]),
+		joinUniquePromptSegments([
+			extraContext,
+			buildContinuityContext(options?.continuity),
+		]),
 		{
 			sourcePrompt: options?.sourcePrompt,
 			visualStyle: options?.visualStyle,
@@ -1946,6 +2170,10 @@ export function resolveImagePrompt(
 	options?: {
 		template?: VideoTemplate;
 		character?: VideoCharacter;
+		cast?: ProjectCharacterProfile[];
+		continuity?: ProjectContinuityBible | null;
+		scene?: Pick<ScenePromptBlueprint, "order" | "storyboardSceneId" | "characterIds">;
+		sceneCharacterIds?: string[];
 		visualStyle?: VideoVisualStyle;
 		style?: string | null;
 		sourcePrompt?: string | null;
@@ -1986,10 +2214,19 @@ export function resolveImagePrompt(
 		}
 
 		const style = resolveStyleString(options);
-		const character =
+		const character = [
 			options?.character && options.character !== "none"
 				? CHARACTER_DESCRIPTION[options.character]
-				: null;
+				: null,
+			buildSceneCastContext({
+				cast: options?.cast,
+				continuity: options?.continuity,
+				scene: options?.scene,
+				sceneCharacterIds: options?.sceneCharacterIds,
+			}),
+		]
+			.filter(Boolean)
+			.join(" ");
 		const narration =
 			cleanPrompt(scene.narration) ??
 			cleanPrompt(options?.sourcePrompt) ??
@@ -2002,7 +2239,10 @@ export function resolveImagePrompt(
 			narration,
 			style,
 			character,
-			extraContext,
+			joinUniquePromptSegments([
+				extraContext,
+				buildContinuityContext(options?.continuity),
+			]),
 			{
 				sourcePrompt: options?.sourcePrompt,
 				visualStyle: options?.visualStyle,
@@ -2025,6 +2265,9 @@ export function buildImagePromptFromScene(
 	options?: {
 		template?: VideoTemplate;
 		character?: VideoCharacter;
+		cast?: ProjectCharacterProfile[];
+		continuity?: ProjectContinuityBible | null;
+		sceneCharacterIds?: string[];
 		visualStyle?: VideoVisualStyle;
 		style?: string | null;
 		sourcePrompt?: string | null;
@@ -2061,15 +2304,32 @@ export function buildImagePromptFromScene(
 	}
 
 	const style = resolveStyleString(options);
-	const character =
+	const character = [
 		options?.character && options.character !== "none"
 			? CHARACTER_DESCRIPTION[options.character]
-			: null;
+			: null,
+		buildSceneCastContext({
+			cast: options?.cast,
+			continuity: options?.continuity,
+			scene,
+			sceneCharacterIds: options?.sceneCharacterIds ?? scene.characterIds,
+		}),
+	]
+		.filter(Boolean)
+		.join(" ");
 	const extraContext = joinUniquePromptSegments([
 		scene.locationAnchor,
 		scene.visualSubject,
 		scene.discoveryPoint,
 		...getSceneSignalFragments(scene.sceneSignals),
+		buildLocationDirectiveContext({
+			continuity: options?.continuity,
+			scene,
+		}),
+		buildSceneDirectiveContext({
+			continuity: options?.continuity,
+			scene,
+		}),
 		scene.intent,
 		scene.energy,
 		scene.ambience,
@@ -2078,6 +2338,7 @@ export function buildImagePromptFromScene(
 				.filter(Boolean)
 				.join(" "),
 		),
+		buildContinuityContext(options?.continuity),
 	]);
 
 	const prompt = buildDetailedImagePrompt(
@@ -2103,13 +2364,19 @@ export function buildImagePromptFromScene(
 		},
 	);
 
-	return enrichImagePrompt(prompt, options);
+	return enrichImagePrompt(prompt, {
+		...options,
+		scene,
+	});
 }
 
 export function resolveVideoPrompt(
 	scene: Pick<ScenePromptInput, "videoPrompt"> &
 		Partial<Pick<ScenePromptInput, "narration" | "imagePrompt">>,
 	options?: {
+		cast?: ProjectCharacterProfile[];
+		continuity?: ProjectContinuityBible | null;
+		sceneCharacterIds?: string[];
 		visualStyle?: VideoVisualStyle;
 		sourcePrompt?: string | null;
 	},
@@ -2129,6 +2396,9 @@ export function resolveVideoPrompt(
 export function buildVideoPromptFromScene(
 	scene: ScenePromptBlueprint,
 	options?: {
+		cast?: ProjectCharacterProfile[];
+		continuity?: ProjectContinuityBible | null;
+		sceneCharacterIds?: string[];
 		visualStyle?: VideoVisualStyle;
 		sourcePrompt?: string | null;
 		continuityTemplate?: string | null;
@@ -2141,12 +2411,27 @@ export function buildVideoPromptFromScene(
 		scene.motionBeat,
 		scene.transitionType,
 		...getSceneSignalFragments(scene.sceneSignals),
+		buildLocationDirectiveContext({
+			continuity: options?.continuity,
+			scene,
+		}),
+		buildSceneDirectiveContext({
+			continuity: options?.continuity,
+			scene,
+		}),
 		scene.sceneKeyword,
 		scene.goal,
 		scene.intent,
 		scene.energy,
 		scene.ambience,
 		scene.narration,
+		buildSceneCastContext({
+			cast: options?.cast,
+			continuity: options?.continuity,
+			scene,
+			sceneCharacterIds: options?.sceneCharacterIds ?? scene.characterIds,
+		}),
+		buildContinuityContext(options?.continuity),
 		options?.sourcePrompt,
 	]);
 	const recipe = matchPromptRecipe(contextText);
@@ -2198,6 +2483,8 @@ export function finalizeScenePromptPackages(
 	options?: {
 		template?: VideoTemplate;
 		character?: VideoCharacter;
+		cast?: ProjectCharacterProfile[];
+		continuity?: ProjectContinuityBible | null;
 		visualStyle?: VideoVisualStyle;
 		style?: string | null;
 		sourcePrompt?: string | null;

@@ -38,6 +38,9 @@ export function normalizeScene(scene: LegacyScene): VideoScene {
 		id: scene.id ?? "",
 		order: scene.order ?? 0,
 		storyboardSceneId: (scene as VideoScene).storyboardSceneId ?? null,
+		characterIds: Array.isArray((scene as VideoScene).characterIds)
+			? ((scene as VideoScene).characterIds ?? []).filter(Boolean)
+			: [],
 		narration,
 		sceneKeyword: scene.sceneKeyword ?? scene.scene_keyword ?? null,
 		visualSubject: scene.visualSubject ?? scene.visual_subject ?? null,

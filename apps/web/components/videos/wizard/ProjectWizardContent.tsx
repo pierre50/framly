@@ -114,9 +114,7 @@ export function ProjectWizardContent() {
 								</Button>
 							) : wizard.isPromptReviewMode ? (
 								<Button
-									onClick={() =>
-										wizard.setDisplayStep(wizard.currentProjectStep)
-									}
+									onClick={() => wizard.setDisplayStep(1)}
 								>
 									{wizard.copy.page.returnToCurrentStep}
 								</Button>

@@ -116,6 +116,12 @@ const ambienceTrackIdSchema = z.enum([
 	"7-weeks-3-days",
 ]);
 const imageProviderSchema = z.enum(["fal", "openai"]);
+const characterProfileIdSchema = z
+	.string()
+	.trim()
+	.min(1, "Identifiant personnage invalide")
+	.max(80, "Identifiant personnage invalide")
+	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/i, "Identifiant personnage invalide");
 
 const sceneSchema = z.object({
 	id: z.string().uuid("Identifiant de scene invalide"),
@@ -124,6 +130,10 @@ const sceneSchema = z.object({
 		.string()
 		.uuid("Identifiant storyboard invalide")
 		.nullable()
+		.optional(),
+	characterIds: z
+		.array(characterProfileIdSchema)
+		.max(8)
 		.optional(),
 	narration: z.string().trim().max(5000),
 	sceneKeyword: z.string().trim().max(500).nullable().optional(),
@@ -223,6 +233,10 @@ const decomposeBodySchema = z.object({
 				order: z.number().int().min(1).max(7),
 				duration: sceneDurationSchema,
 				brief: z.string().trim().min(1).max(1500),
+				characterIds: z
+					.array(characterProfileIdSchema)
+					.max(8)
+					.optional(),
 			}),
 		)
 		.min(1)
@@ -247,6 +261,10 @@ const storyboardSceneBriefSchema = z.object({
 		.trim()
 		.min(1, "La description de scene est requise")
 		.max(1500),
+	characterIds: z
+		.array(characterProfileIdSchema)
+		.max(8)
+		.optional(),
 	userBeat: z.string().trim().min(1).max(500).optional(),
 	visualBeat: z.string().trim().min(1).max(500).optional(),
 	reveal: z.string().trim().min(1).max(500).optional(),
