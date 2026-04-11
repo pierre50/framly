@@ -2,12 +2,12 @@
 
 import type { StoryboardSceneBrief } from "@framly/shared";
 import { getVideoUiCopy } from "@framly/shared";
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
-import { VideoStepFooter } from "./VideoStepFooter";
+import { ProjectStepFooter } from "./ProjectStepFooter";
 
 interface StoryboardStepProps {
 	scenes: StoryboardSceneBrief[];
@@ -18,6 +18,7 @@ interface StoryboardStepProps {
 	onChangeScene: (index: number, scene: StoryboardSceneBrief) => void;
 	onAddScene: () => void;
 	onRemoveScene: (index: number) => void;
+	onMoveScene: (index: number, direction: "up" | "down") => void;
 	continueDisabledOverride?: boolean;
 }
 
@@ -32,6 +33,7 @@ export function StoryboardStep({
 	onChangeScene,
 	onAddScene,
 	onRemoveScene,
+	onMoveScene,
 	continueDisabledOverride,
 }: StoryboardStepProps) {
 	const { language } = useLanguage();
@@ -87,17 +89,39 @@ export function StoryboardStep({
 							<Typography variant="h3">
 								{copy.storyboardStep.sceneLabel(index + 1)}
 							</Typography>
-							{canRemoveScene ? (
+							<div className="flex items-center gap-2">
 								<Button
 									type="button"
 									variant="ghost"
-									size="sm"
-									leftIcon={Trash2}
-									onClick={() => onRemoveScene(index)}
+									size="smallicon"
+									aria-label={copy.storyboardStep.moveSceneUp}
+									disabled={index === 0}
+									onClick={() => onMoveScene(index, "up")}
 								>
-									{copy.storyboardStep.removeScene}
+									<ChevronUp />
 								</Button>
-							) : null}
+								<Button
+									type="button"
+									variant="ghost"
+									size="smallicon"
+									aria-label={copy.storyboardStep.moveSceneDown}
+									disabled={index === scenes.length - 1}
+									onClick={() => onMoveScene(index, "down")}
+								>
+									<ChevronDown />
+								</Button>
+								{canRemoveScene ? (
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										leftIcon={Trash2}
+										onClick={() => onRemoveScene(index)}
+									>
+										{copy.storyboardStep.removeScene}
+									</Button>
+								) : null}
+							</div>
 						</div>
 
 						<div className="flex flex-col gap-2">
@@ -167,10 +191,11 @@ export function StoryboardStep({
 				</button>
 			</div>
 
-			<VideoStepFooter
+			<ProjectStepFooter
 				onBack={onBack}
 				continueLabel={copy.storyboardStep.continue}
 				continueDisabled={!canContinue}
+				continueLoading={isLoading}
 				onContinue={onContinue}
 			/>
 		</div>

@@ -65,7 +65,7 @@ export default function ProfileSettingsPage() {
 			const res = await apiClient.patch("/profiles/me", formData);
 			setProfile(res.data);
 			toast.success(copy.settings.profile.saveSuccess);
-		} catch (_error) {
+		} catch {
 			toast.error(copy.settings.profile.saveError);
 		} finally {
 			setIsSaving(false);

@@ -1,6 +1,6 @@
 import type { AppLanguage } from "../i18n/web.js";
 import { getWebCopy } from "../i18n/web.js";
-import type { VideoLanguage } from "../types/video.js";
+import type { ProjectLanguage } from "../types/video.js";
 
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 export const ALLOWED_MIME_TYPES = [
@@ -100,7 +100,7 @@ export function isQuotaExhausted(
 	return planLimits.maxAnalyses !== -1 && analysesRemaining <= 0;
 }
 
-const NARRATION_CHARACTERS_PER_SECOND: Record<VideoLanguage, number> = {
+const NARRATION_CHARACTERS_PER_SECOND: Record<ProjectLanguage, number> = {
 	// Keep a stricter editorial estimate here so the UI blocks obviously overlong
 	// narrations before they get trimmed during final assembly.
 	fr: 13,
@@ -110,7 +110,7 @@ const NARRATION_CHARACTERS_PER_SECOND: Record<VideoLanguage, number> = {
 export interface NarrationDurationValidationInput {
 	narration: string;
 	duration: 5 | 7 | 10;
-	language?: VideoLanguage;
+	language?: ProjectLanguage;
 }
 
 export interface NarrationDurationValidationResult {
@@ -132,7 +132,7 @@ export function countNarrationTimingCharacters(narration: string): number {
 
 export function getNarrationCharacterLimit(
 	duration: 5 | 7 | 10,
-	language: VideoLanguage = "fr",
+	language: ProjectLanguage = "fr",
 ): number {
 	return Math.max(
 		1,

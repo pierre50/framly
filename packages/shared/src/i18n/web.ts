@@ -674,7 +674,7 @@ const frCopy = {
 				{ name: "FAQ", href: "/faq" },
 			],
 			login: "Connexion",
-			createVideo: "Créer une vidéo",
+			createProject: "Créer une vidéo",
 			menuAriaLabel: "Menu",
 		},
 		hero: {
@@ -768,7 +768,7 @@ const frCopy = {
 				"Framly vous aide a produire plus vite des videos courtes structurees, avec un vrai suivi de progression jusqu'au MP4 final.",
 			stats: [
 				{ value: "3 Offertes", label: "Générations test" },
-				{ value: "Studio Complet", label: "Scenes, Audio, Video" },
+				{ value: "Studio Complet", label: "Scenes, Audio, Project" },
 				{ value: "Sans CB", label: "Pour Decouvrir" },
 			],
 		},
@@ -1425,7 +1425,7 @@ const enOverrides = {
 		},
 		context: {
 			videos: {
-				deleteSuccess: "Video project deleted",
+				deleteSuccess: "Project project deleted",
 				deleteError: "Deletion failed",
 				favoriteUpdateError: "Unable to update favorite",
 				archiveError: "Unable to archive the project",
@@ -1878,7 +1878,7 @@ const enOverrides = {
 				},
 			},
 			hero: {
-				badge: "Video credits",
+				badge: "Project credits",
 				title: "Your current balance",
 				description:
 					"Framly currently works mainly with credits: 5 credits are consumed every time you create a new video project.",
@@ -2118,7 +2118,7 @@ const enOverrides = {
 					title: "3. Content processing",
 					blocks: [
 						{
-							title: "Video generations",
+							title: "Project generations",
 							description:
 								"Your prompts, scenes, voices, images, and clips are processed to produce the final video in your user workspace.",
 						},
@@ -2330,7 +2330,7 @@ const enOverrides = {
 				{ name: "FAQ", href: "/faq" },
 			],
 			login: "Log in",
-			createVideo: "Create a video",
+			createProject: "Create a video",
 			menuAriaLabel: "Menu",
 		},
 		hero: {
@@ -2414,7 +2414,7 @@ const enOverrides = {
 				"Framly helps you produce structured short videos faster, with real progress tracking all the way to the final MP4.",
 			stats: [
 				{ value: "3 Free", label: "Test Generations" },
-				{ value: "Full Studio", label: "Scenes, Audio, Video" },
+				{ value: "Full Studio", label: "Scenes, Audio, Project" },
 				{ value: "No Card", label: "To Discover" },
 			],
 		},
@@ -2466,7 +2466,7 @@ const enOverrides = {
 					items: [
 						"Voice-over for each scene",
 						"Images consistent with the style",
-						"Video clips generated automatically",
+						"Project clips generated automatically",
 						"Final MP4 assembly",
 					],
 				},

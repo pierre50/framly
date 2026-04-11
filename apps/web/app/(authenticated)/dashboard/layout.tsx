@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { NewVideoButton } from "@/components/dashboard/NewVideoButton";
+import { NewProjectButton } from "@/components/dashboard/NewProjectButton";
 import { NavHeader } from "@/components/ui/NavHeader";
 import { useLanguage } from "@/context/LanguageContext";
 import { useUser } from "@/context/UserContext";
@@ -21,7 +21,7 @@ export default function DashboardLayout({
 				subtitle={`${copy.authenticatedLayout.header.welcomePrefix} ${profile?.firstName || copy.authenticatedLayout.header.defaultUser}`}
 				actions={
 					<div className="flex items-center gap-3">
-						<NewVideoButton />
+						<NewProjectButton />
 					</div>
 				}
 			/>

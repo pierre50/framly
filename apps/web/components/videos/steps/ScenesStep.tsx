@@ -1,18 +1,18 @@
 "use client";
 
-import type { DecomposedScene, VideoLanguage } from "@framly/shared";
+import type { DecomposedScene, ProjectLanguage } from "@framly/shared";
 import { getVideoUiCopy } from "@framly/shared";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { SceneEditor } from "@/components/videos/SceneEditor";
-import { VideoPhaseNotice } from "@/components/videos/VideoPhaseNotice";
+import { ProjectPhaseNotice } from "@/components/videos/ProjectPhaseNotice";
 import { useLanguage } from "@/context/LanguageContext";
-import { VideoStepFooter } from "./VideoStepFooter";
+import { ProjectStepFooter } from "./ProjectStepFooter";
 
 interface ScenesStepProps {
 	scenes: DecomposedScene[];
 	hasNarration: boolean;
-	narrationLanguage: VideoLanguage;
+	narrationLanguage: ProjectLanguage;
 	generatingIds: Set<string>;
 	isEditable: boolean;
 	isReviewMode: boolean;
@@ -29,6 +29,7 @@ interface ScenesStepProps {
 	onGenerateAllAudio: () => void;
 	onResumeCurrentStep: () => void;
 	onChangeScene: (index: number, scene: DecomposedScene) => void;
+	onBlurScene?: () => void;
 	onGenerateAudio: (index: number) => void;
 }
 
@@ -52,6 +53,7 @@ export function ScenesStep({
 	onGenerateAllAudio,
 	onResumeCurrentStep,
 	onChangeScene,
+	onBlurScene,
 	onGenerateAudio,
 }: ScenesStepProps) {
 	const { language } = useLanguage();
@@ -85,6 +87,7 @@ export function ScenesStep({
 							}
 							narrationLanguage={narrationLanguage}
 							onChange={(updated) => onChangeScene(index, updated)}
+							onBlur={onBlurScene}
 							onGenerateAudio={() => onGenerateAudio(index)}
 						/>
 					</div>
@@ -92,21 +95,21 @@ export function ScenesStep({
 			</div>
 
 			{invalidNarrationCount > 0 ? (
-				<VideoPhaseNotice tone="danger">
+				<ProjectPhaseNotice tone="danger">
 					<Typography variant="sm" color="muted">
 						{copy.voicesStep.narrationTooLongNotice(invalidNarrationCount)}
 					</Typography>
-				</VideoPhaseNotice>
+				</ProjectPhaseNotice>
 			) : !hasNarration ? (
-				<VideoPhaseNotice tone="success">
+				<ProjectPhaseNotice tone="success">
 					<Typography variant="sm" color="muted">
 						{missingNarrationCount > 0
 							? copy.voicesStep.noNarrationPendingNotice(missingNarrationCount)
 							: copy.voicesStep.noNarrationNotice}
 					</Typography>
-				</VideoPhaseNotice>
+				</ProjectPhaseNotice>
 			) : missingAudioCount > 0 ? (
-				<VideoPhaseNotice
+				<ProjectPhaseNotice
 					action={
 						isEditable ? (
 							<Button
@@ -125,16 +128,16 @@ export function ScenesStep({
 					<Typography variant="sm" color="muted">
 						{copy.voicesStep.waitingNotice}
 					</Typography>
-				</VideoPhaseNotice>
+				</ProjectPhaseNotice>
 			) : (
-				<VideoPhaseNotice tone="success">
+				<ProjectPhaseNotice tone="success">
 					<Typography variant="sm" color="muted">
 						{copy.voicesStep.readyNotice}
 					</Typography>
-				</VideoPhaseNotice>
+				</ProjectPhaseNotice>
 			)}
 
-			<VideoStepFooter
+			<ProjectStepFooter
 				onBack={onBack}
 				actions={
 					isReviewMode ? (

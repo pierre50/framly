@@ -4,9 +4,9 @@ import type {
 	DecomposedScene,
 	getVideoUiCopy,
 	TargetDurationOption,
-	Video,
-	VideoDirtyStep,
-	VideoStatus,
+	Project,
+	ProjectDirtyStep,
+	ProjectStatus,
 } from "@framly/shared";
 
 export type VideoStep = 0 | 1 | 2 | 3 | 4 | 5;
@@ -15,13 +15,14 @@ export type WizardViewMode = "active" | "review" | "draft";
 const TARGET_DURATION_PRESETS: TargetDurationOption[] = [15, 30, 45, 60];
 
 function getFinalStepMeta(
-	status: VideoStatus,
+	status: ProjectStatus,
 	copy: ReturnType<typeof getVideoUiCopy>,
-	_counts: {
+	counts: {
 		total: number;
 		videosReady: number;
 	},
 ) {
+	void counts;
 	return {
 		activeIndex: status === "done" ? 6 : 5,
 		title:
@@ -43,13 +44,13 @@ export function getVisibleStep(step: VideoStep): VideoStep {
 	return step === 4 ? 5 : step;
 }
 
-export function inferTargetDurationSeconds(video: Video): TargetDurationOption {
-	const explicitDuration = video.targetDurationSeconds;
+export function inferTargetDurationSeconds(project: Project): TargetDurationOption {
+	const explicitDuration = project.targetDurationSeconds;
 	if (explicitDuration && TARGET_DURATION_PRESETS.includes(explicitDuration)) {
 		return explicitDuration;
 	}
 
-	const totalDuration = video.scenes.reduce(
+	const totalDuration = project.scenes.reduce(
 		(sum, scene) => sum + (scene.duration ?? 5),
 		0,
 	);
@@ -62,7 +63,7 @@ export function inferTargetDurationSeconds(video: Video): TargetDurationOption {
 }
 
 export function toDecomposedScene(
-	scene: Video["scenes"][number],
+	scene: Project["scenes"][number],
 ): DecomposedScene {
 	return {
 		id: scene.id,
@@ -95,7 +96,7 @@ export function toDecomposedScene(
 }
 
 export function buildSceneDraftPayload(
-	scenes: Video["scenes"],
+	scenes: Project["scenes"],
 	imagePrompts: string[],
 	videoPrompts: string[],
 ): DecomposedScene[] {
@@ -130,22 +131,22 @@ export function buildSceneDraftPayload(
 }
 
 export function getUnlockedStep(
-	video: Video,
+	project: Project,
 	hasNarration: boolean,
 	isScenesStepReady: boolean,
 ): Exclude<VideoStep, 0> {
-	if (video.status === "done") return 5;
-	if (video.status === "assembling") return 4;
-	if (video.status === "videos_ready") return 4;
+	if (project.status === "done") return 5;
+	if (project.status === "assembling") return 4;
+	if (project.status === "videos_ready") return 4;
 	if (
-		video.status === "error" &&
-		video.scenes.some((scene) => scene.status === "done" && !!scene.videoUrl)
+		project.status === "error" &&
+		project.scenes.some((scene) => scene.status === "done" && !!scene.videoUrl)
 	) {
 		return 4;
 	}
 	if (
-		video.status === "generating_videos" ||
-		video.scenes.some(
+		project.status === "generating_videos" ||
+		project.scenes.some(
 			(scene) =>
 				scene.status === "generating_video" ||
 				scene.status === "done" ||
@@ -155,19 +156,19 @@ export function getUnlockedStep(
 		return 3;
 	}
 	if (
-		video.status === "images_ready" ||
-		(video.scenes.length > 0 &&
-			video.scenes.every(
+		project.status === "images_ready" ||
+		(project.scenes.length > 0 &&
+			project.scenes.every(
 				(scene) => !!scene.imageUrl || scene.status === "error",
 			))
 	) {
 		return 3;
 	}
 	if (
-		video.status === "generating_audio" ||
-		video.status === "audio_ready" ||
-		video.status === "generating_images" ||
-		video.scenes.some(
+		project.status === "generating_audio" ||
+		project.status === "audio_ready" ||
+		project.status === "generating_images" ||
+		project.scenes.some(
 			(scene) =>
 				scene.status === "generating_audio" ||
 				scene.status === "generating_image" ||
@@ -178,7 +179,7 @@ export function getUnlockedStep(
 	}
 
 	if (!hasNarration) {
-		const hasExplicitlyValidatedScenes = (video.lastVisitedStep ?? 1) >= 2;
+		const hasExplicitlyValidatedScenes = (project.lastVisitedStep ?? 1) >= 2;
 		return isScenesStepReady && hasExplicitlyValidatedScenes ? 2 : 1;
 	}
 
@@ -189,7 +190,7 @@ export function getViewMode(
 	viewedStep: VideoStep,
 	_currentProjectStep: Exclude<VideoStep, 0>,
 	hasDraftChanges: boolean,
-	dirtyFromStep: VideoDirtyStep | null,
+	dirtyFromStep: ProjectDirtyStep | null,
 ): WizardViewMode {
 	if (viewedStep === 0) {
 		return "review";
@@ -225,7 +226,7 @@ export function getPreviousViewedStep(params: {
 
 export function getStepMeta(
 	step: VideoStep,
-	status: VideoStatus,
+	status: ProjectStatus,
 	hasNarration: boolean,
 	copy: ReturnType<typeof getVideoUiCopy>,
 	counts: {

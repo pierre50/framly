@@ -19,8 +19,8 @@ import Fastify, {
 import Redis from "ioredis";
 import supabasePlugin from "@/plugins/supabase";
 import { apiRoutes } from "@/routes/api";
-import { initializeVideoQueue } from "@/services/jobs/videoQueue";
-import { setupVideoWorker } from "@/services/jobs/videoWorker";
+import { initializeProjectQueue } from "@/services/jobs/projectQueue";
+import { setupProjectWorker } from "@/services/jobs/projectWorker";
 import { getDefaultCookieOptions } from "./config/cookies";
 import { envOptions } from "./config/env";
 import {
@@ -171,16 +171,16 @@ const start = async (): Promise<void> => {
 		// ===== JOBS & WORKERS =====
 
 		// Initialiser les files d'attente
-		initializeVideoQueue(fastify);
+		initializeProjectQueue(fastify);
 
 		// Démarrer le worker de génération vidéo
 		try {
-			await setupVideoWorker(fastify);
-			console.log("✅ Video worker started");
+			await setupProjectWorker(fastify);
+			console.log("✅ Project worker started");
 		} catch (err) {
 			fastify.log.warn(
 				{ err },
-				"⚠️ Video worker failed to start (Redis unavailable?)",
+				"⚠️ Project worker failed to start (Redis unavailable?)",
 			);
 		}
 

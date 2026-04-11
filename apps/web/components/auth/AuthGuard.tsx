@@ -14,7 +14,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 	const pathname = usePathname();
 	const [mounted, setMounted] = useState(false);
 
-	const protectedPages = ["/dashboard", "/videos", "/settings", "/support"];
+	const protectedPages = ["/dashboard", "/projects", "/settings", "/support"];
 
 	const authPages = ["/login", "/auth"];
 

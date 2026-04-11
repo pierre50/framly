@@ -106,7 +106,7 @@ export default function AuthSessionPage() {
 						localStorage.removeItem(STORAGE_KEYS.TEMP_PROJECT_ID);
 						localStorage.removeItem(STORAGE_KEYS.TEMP_REDIRECT_SUFFIX);
 						localStorage.removeItem(STORAGE_KEYS.TEMP_DEVIS_FILE_IDS);
-						window.location.replace(`/videos/${result.data.id}${suffix}`);
+						window.location.replace(`/projects/${result.data.id}${suffix}`);
 						return;
 					}
 				} catch (error) {

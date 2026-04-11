@@ -1,6 +1,6 @@
 "use client";
 
-import type { Video } from "@framly/shared";
+import type { Project } from "@framly/shared";
 import { getVideoUiCopy } from "@framly/shared";
 import {
 	Check,
@@ -15,10 +15,10 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
 import { StepErrorBox } from "./StepErrorBox";
-import { VideoStepFooter } from "./VideoStepFooter";
+import { ProjectStepFooter } from "./ProjectStepFooter";
 
 interface FinalVideoStepProps {
-	video: Video;
+	project: Project;
 	isAssembling: boolean;
 	isAssemblyReady: boolean;
 	isRetryingAssembly: boolean;
@@ -29,7 +29,7 @@ interface FinalVideoStepProps {
 }
 
 export function FinalVideoStep({
-	video,
+	project,
 	isAssembling,
 	isAssemblyReady,
 	isRetryingAssembly,
@@ -46,17 +46,17 @@ export function FinalVideoStep({
 	);
 	const hasTriggeredAutoAssemblyRef = useRef(false);
 	const hasReadyFinalVideo =
-		Boolean(video.finalVideoUrl) &&
-		video.status === "done" &&
-		!video.hasDraftChanges;
+		Boolean(project.finalVideoUrl) &&
+		project.status === "done" &&
+		!project.hasDraftChanges;
 	const hasOutdatedFinalVideo =
-		Boolean(video.finalVideoUrl) && !hasReadyFinalVideo;
+		Boolean(project.finalVideoUrl) && !hasReadyFinalVideo;
 	const canStartAssembly =
-		isAssemblyReady || (hasOutdatedFinalVideo && video.status !== "error");
-	const finalVideoUrl = video.finalVideoUrl ?? undefined;
+		isAssemblyReady || (hasOutdatedFinalVideo && project.status !== "error");
+	const finalVideoUrl = project.finalVideoUrl ?? undefined;
 
 	useEffect(() => {
-		if (hasReadyFinalVideo || video.status === "error") {
+		if (hasReadyFinalVideo || project.status === "error") {
 			hasTriggeredAutoAssemblyRef.current = false;
 			return;
 		}
@@ -72,11 +72,11 @@ export function FinalVideoStep({
 		hasReadyFinalVideo,
 		isAssembling,
 		onStartAssembly,
-		video.status,
+		project.status,
 	]);
 
 	const handleShare = async () => {
-		if (!video.finalVideoUrl || isSharing) {
+		if (!project.finalVideoUrl || isSharing) {
 			return;
 		}
 
@@ -91,7 +91,7 @@ export function FinalVideoStep({
 				await navigator.share({
 					title: copy.finalVideoStep.shareTitle,
 					text: copy.finalVideoStep.shareDescription,
-					url: video.finalVideoUrl,
+					url: project.finalVideoUrl,
 				});
 				return;
 			}
@@ -101,7 +101,7 @@ export function FinalVideoStep({
 				navigator.clipboard &&
 				typeof navigator.clipboard.writeText === "function"
 			) {
-				await navigator.clipboard.writeText(video.finalVideoUrl);
+				await navigator.clipboard.writeText(project.finalVideoUrl);
 				setShareState("copied");
 				return;
 			}
@@ -155,7 +155,7 @@ export function FinalVideoStep({
 								color="muted"
 								className="line-clamp-4 leading-relaxed"
 							>
-								{video.prompt}
+								{project.prompt}
 							</Typography>
 						</div>
 						<div className="flex flex-col gap-2">
@@ -200,7 +200,7 @@ export function FinalVideoStep({
 				<StepErrorBox
 					title={copy.finalVideoStep.assemblyFailed}
 					description={copy.finalVideoStep.assemblyFailedDescription}
-					errorMessage={video.errorMessage}
+					errorMessage={project.errorMessage}
 				>
 					<div className="flex gap-2">
 						<Button variant="outline" leftIcon={Plus} onClick={onNewVideo}>
@@ -224,7 +224,7 @@ export function FinalVideoStep({
 				</StepErrorBox>
 			)}
 
-			<VideoStepFooter onBack={onBack} />
+			<ProjectStepFooter onBack={onBack} />
 		</>
 	);
 }

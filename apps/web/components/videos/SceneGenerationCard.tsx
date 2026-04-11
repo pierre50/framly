@@ -12,6 +12,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { SceneCardFrame } from "./SceneCardFrame";
 import { SceneItemHeader } from "./SceneItemHeader";
+import { SceneStaleTag } from "./SceneStaleTag";
 import { SceneThumbnailPanel } from "./SceneThumbnailPanel";
 import {
 	getAssetSceneStatus,
@@ -21,14 +22,15 @@ import {
 interface SceneGenerationCardProps {
 	scene: VideoScene;
 	index: number;
-	videoId: string;
+	projectId: string;
 	phase: "image" | "video";
 	promptValue: string;
 	isReadOnly?: boolean;
 	disableGeneration?: boolean;
 	isGeneratingOverride?: boolean;
 	onPromptChange: (value: string) => void;
-	onRegenerationStart: () => void;
+	onPromptBlur?: () => void;
+	onRegenerationStart: (index: number) => void;
 	onRegenerationEnd: () => void;
 	onPreview: (url: string, type: "image" | "video", label: string) => void;
 }
@@ -36,13 +38,14 @@ interface SceneGenerationCardProps {
 export function SceneGenerationCard({
 	scene,
 	index,
-	videoId,
+	projectId,
 	phase,
 	promptValue,
 	isReadOnly = false,
 	disableGeneration = false,
 	isGeneratingOverride = false,
 	onPromptChange,
+	onPromptBlur,
 	onRegenerationStart,
 	onRegenerationEnd,
 	onPreview,
@@ -87,6 +90,8 @@ export function SceneGenerationCard({
 				: null;
 
 	const canGenerateVideo = Boolean(scene.imageUrl) && !scene.imageStale;
+	const showImageChangedTag =
+		phase === "image" && Boolean(scene.imageUrl) && Boolean(scene.imageStale);
 	const showSourceChangedTag =
 		phase === "video" && Boolean(scene.videoUrl) && Boolean(scene.videoStale);
 	const actionLabel =
@@ -111,19 +116,19 @@ export function SceneGenerationCard({
 		}
 
 		setIsSubmitting(true);
-		onRegenerationStart();
+		onRegenerationStart(index);
 
 		try {
 			if (phase === "image") {
 				await apiClient.post(
-					`/projects/${videoId}/scenes/${index}/regenerate-image`,
+					`/projects/${projectId}/scenes/${index}/regenerate-image`,
 					{
 						imagePrompt: promptValue,
 					},
 				);
 			} else {
 				await apiClient.post(
-					`/projects/${videoId}/scenes/${index}/regenerate-video`,
+					`/projects/${projectId}/scenes/${index}/regenerate-video`,
 					{
 						videoPrompt: promptValue,
 					},
@@ -197,12 +202,11 @@ export function SceneGenerationCard({
 			header={<SceneItemHeader index={index} status={effectiveStatus} />}
 			footer={
 				<div className="flex flex-col gap-2">
+					{showImageChangedTag ? (
+						<SceneStaleTag label={copy.sceneGenerationCard.imageNeedsRefresh} />
+					) : null}
 					{showSourceChangedTag ? (
-						<div className="flex flex-wrap gap-2">
-							<span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">
-								{copy.sceneGenerationCard.videoNeedsRefresh}
-							</span>
-						</div>
+						<SceneStaleTag label={copy.sceneGenerationCard.videoNeedsRefresh} />
 					) : null}
 
 					{scene.errorMessage ? (
@@ -238,6 +242,7 @@ export function SceneGenerationCard({
 					<Textarea
 						value={promptValue}
 						onChange={(event) => onPromptChange(event.target.value)}
+						onBlur={onPromptBlur}
 						disabled={isReadOnly || disableGeneration || isActive}
 						className="min-h-24 resize-none text-sm"
 						placeholder={

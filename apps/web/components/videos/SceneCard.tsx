@@ -18,7 +18,7 @@ import { getVideoToneFromSceneStatus } from "./videoStyles";
 interface SceneCardProps {
 	scene: VideoScene;
 	index: number;
-	videoId: string;
+	projectId: string;
 	showRegenerateImage: boolean;
 	showRegenerateVideo: boolean;
 	isVideoPhase: boolean;
@@ -30,7 +30,7 @@ interface SceneCardProps {
 export function SceneCard({
 	scene,
 	index,
-	videoId,
+	projectId,
 	showRegenerateImage,
 	showRegenerateVideo,
 	isVideoPhase,
@@ -65,7 +65,7 @@ export function SceneCard({
 		onRegenerationStart();
 		try {
 			await apiClient.post(
-				`/projects/${videoId}/scenes/${index}/regenerate-image`,
+				`/projects/${projectId}/scenes/${index}/regenerate-image`,
 				{},
 			);
 			setIsRegenerating(false);
@@ -82,7 +82,7 @@ export function SceneCard({
 		onRegenerationStart();
 		try {
 			await apiClient.post(
-				`/projects/${videoId}/scenes/${index}/regenerate-video`,
+				`/projects/${projectId}/scenes/${index}/regenerate-video`,
 				{},
 			);
 			setIsRegeneratingVideo(false);
@@ -104,7 +104,7 @@ export function SceneCard({
 							<button
 								type="button"
 								onClick={() =>
-								onPreview(
+									onPreview(
 										scene.videoUrl as string,
 										"video",
 										`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,
@@ -119,7 +119,7 @@ export function SceneCard({
 							<button
 								type="button"
 								onClick={() =>
-								onPreview(
+									onPreview(
 										scene.imageUrl as string,
 										"image",
 										`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,

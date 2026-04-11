@@ -1,6 +1,6 @@
 "use client";
 
-import type { DecomposedScene, DecomposeVideoBody } from "@framly/shared";
+import type { DecomposedScene, DecomposeProjectBody } from "@framly/shared";
 import { useState } from "react";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
@@ -9,7 +9,7 @@ export const useDecomposeScenes = () => {
 	const [isDecomposing, setIsDecomposing] = useState(false);
 
 	const decomposeScenes = async (
-		payload: DecomposeVideoBody,
+		payload: DecomposeProjectBody,
 	): Promise<
 		{ scenes: DecomposedScene[]; traceGroupId?: string } | null
 	> => {

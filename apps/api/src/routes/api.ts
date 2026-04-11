@@ -4,7 +4,7 @@ import { authRoutes } from "./auth.routes";
 import { billingRoutes } from "./billing.routes";
 import { contactRoutes } from "./contact.routes";
 import { profileRoutes } from "./profile.routes";
-import { projectRoutes, videoRoutes } from "./video/index";
+import { projectRoutes, videoRoutes } from "./project/index";
 
 export async function apiRoutes(fastify: FastifyInstance) {
 	fastify.register(contactRoutes);

@@ -4,7 +4,7 @@ import type { DecomposedScene } from "@framly/shared";
 import {
 	getNarrationDurationValidation,
 	getVideoUiCopy,
-	type VideoLanguage,
+	type ProjectLanguage,
 } from "@framly/shared";
 import { FileText, Loader2, Mic, Pause, Play, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -15,6 +15,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { AudioWaveform } from "./AudioWaveform";
 import { SceneCardFrame } from "./SceneCardFrame";
 import { SceneItemHeader } from "./SceneItemHeader";
+import { SceneStaleTag } from "./SceneStaleTag";
 import { SceneThumbnailPanel } from "./SceneThumbnailPanel";
 import {
 	getAudioSceneStatus,
@@ -31,8 +32,9 @@ interface SceneEditorProps {
 	emptyStateLabel?: string;
 	textPlaceholder?: string;
 	helperText?: string;
-	narrationLanguage?: VideoLanguage;
+	narrationLanguage?: ProjectLanguage;
 	onChange: (updated: DecomposedScene) => void;
+	onBlur?: () => void;
 	onGenerateAudio: () => void;
 }
 
@@ -48,6 +50,7 @@ export function SceneEditor({
 	helperText,
 	narrationLanguage = "fr",
 	onChange,
+	onBlur,
 	onGenerateAudio,
 }: SceneEditorProps) {
 	const { language } = useLanguage();
@@ -207,6 +210,7 @@ export function SceneEditor({
 			<Textarea
 				value={scene.narration}
 				onChange={(e) => handleNarrationChange(e.target.value)}
+				onBlur={onBlur}
 				disabled={isInteractionLocked}
 				className="min-h-20 resize-none text-sm"
 				placeholder={resolvedTextPlaceholder}
@@ -236,6 +240,11 @@ export function SceneEditor({
 				<Typography variant="xs" className="mt-3 text-destructive">
 					{scene.errorMessage}
 				</Typography>
+			) : null}
+			{showAudioControls && hasAudio && scene.audioStale ? (
+				<div className="mt-3">
+					<SceneStaleTag label={copy.sceneEditor.voiceNeedsRefresh} />
+				</div>
 			) : null}
 			{helperText ? (
 				<Typography variant="xs" color="muted" className="mt-3">

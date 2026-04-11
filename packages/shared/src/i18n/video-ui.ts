@@ -21,8 +21,8 @@ type TemplateCopy = OptionCopy & {
 export type VideoUiCopy = {
 	steps: readonly string[];
 	page: {
-		newVideoTitle: string;
-		newVideoSubtitle: string;
+		newProjectTitle: string;
+		newProjectSubtitle: string;
 		generateScenes: string;
 		generatingScenes: string;
 		editBriefTitle: string;
@@ -32,7 +32,7 @@ export type VideoUiCopy = {
 		regeneratingScenes: string;
 		returnToCurrentStep: string;
 		draftModeNotice: (stepTitle: string) => string;
-		loadVideoError: string;
+		loadProjectError: string;
 		cancellationPending: string;
 		stepMeta: {
 			scenesAndVoices: string;
@@ -93,6 +93,7 @@ export type VideoUiCopy = {
 		generateImage: string;
 		regenerateVideo: string;
 		generateVideo: string;
+		imageNeedsRefresh: string;
 		videoNeedsRefresh: string;
 		generateImageFirstError: string;
 		imageGenerateError: string;
@@ -113,6 +114,7 @@ export type VideoUiCopy = {
 		listenVoice: string;
 		generating: string;
 		generateVoice: string;
+		voiceNeedsRefresh: string;
 		cancel: string;
 		generatedVoiceHint: string;
 		narrationLimitHint: (maxCharacters: number, duration: 5 | 7 | 10) => string;
@@ -132,6 +134,8 @@ export type VideoUiCopy = {
 		addScene: string;
 		addSceneHint: string;
 		removeScene: string;
+		moveSceneUp: string;
+		moveSceneDown: string;
 		backToBrief: string;
 		continue: string;
 		totalDuration: (current: number, target: number) => string;
@@ -147,6 +151,9 @@ export type VideoUiCopy = {
 		typeHelp: string;
 		typeHelperText: string;
 		ideaLabel: string;
+		copyPrompt: string;
+		copyPromptSuccess: string;
+		copyPromptError: string;
 		promptCharacterCount: (
 			characterCount: number,
 			maxCharacters: number,
@@ -292,8 +299,8 @@ export type VideoUiCopy = {
 const fr: VideoUiCopy = {
 	steps: ["Brief", "Storyboard", "Script", "Images", "Vidéos", "Finale"],
 	page: {
-		newVideoTitle: "Nouvelle vidéo",
-		newVideoSubtitle:
+		newProjectTitle: "Nouveau projet",
+		newProjectSubtitle:
 			"Choisis une direction forte pour guider le rendu et l'ambiance.",
 		generateScenes: "Créer le storyboard",
 		generatingScenes: "Création du storyboard...",
@@ -307,7 +314,7 @@ const fr: VideoUiCopy = {
 		returnToCurrentStep: "Revenir à l'étape en cours",
 		draftModeNotice: (stepTitle) =>
 			`Modifications en brouillon. La prochaine étape à réappliquer est : ${stepTitle}.`,
-		loadVideoError: "Impossible de charger la vidéo",
+		loadProjectError: "Impossible de charger le projet",
 		cancellationPending:
 			"Annulation en cours. On termine proprement ce qui est déjà parti.",
 		stepMeta: {
@@ -387,6 +394,7 @@ const fr: VideoUiCopy = {
 		generateImage: "Générer l'image",
 		regenerateVideo: "Régénérer la vidéo",
 		generateVideo: "Générer la vidéo",
+		imageNeedsRefresh: "Image à mettre à jour",
 		videoNeedsRefresh: "Vidéo à mettre à jour",
 		generateImageFirstError: "Génère d'abord l'image de cette scène.",
 		imageGenerateError: "Impossible de générer cette image.",
@@ -408,6 +416,7 @@ const fr: VideoUiCopy = {
 		listenVoice: "Écouter la voix",
 		generating: "Génération...",
 		generateVoice: "Générer la voix",
+		voiceNeedsRefresh: "Narration à mettre à jour",
 		cancel: "Annuler",
 		generatedVoiceHint:
 			"Clique sur le bouton audio à gauche pour écouter la voix générée.",
@@ -430,6 +439,8 @@ const fr: VideoUiCopy = {
 		addScene: "Ajouter une scène",
 		addSceneHint: "Crée un nouveau beat et rééquilibre la durée si besoin.",
 		removeScene: "Supprimer",
+		moveSceneUp: "Monter la scène",
+		moveSceneDown: "Descendre la scène",
 		backToBrief: "Modifier le brief",
 		continue: "Continuer",
 		totalDuration: (current, target) => `${current}/${target}s`,
@@ -447,6 +458,9 @@ const fr: VideoUiCopy = {
 		typeHelperText:
 			"Choisis d'abord une catégorie puis un type pour afficher la suite des réglages.",
 		ideaLabel: "Ton idée",
+		copyPrompt: "Copier le brief",
+		copyPromptSuccess: "Brief copié.",
+		copyPromptError: "Impossible de copier le brief.",
 		promptCharacterCount: (characterCount, maxCharacters) =>
 			`${characterCount}/${maxCharacters}`,
 		promptMinLength: (minCharacters) =>
@@ -1122,8 +1136,8 @@ const en: VideoUiCopy = {
 	...fr,
 	steps: ["Brief", "Storyboard", "Script", "Images", "Videos", "Final"],
 	page: {
-		newVideoTitle: "New video",
-		newVideoSubtitle:
+		newProjectTitle: "New project",
+		newProjectSubtitle:
 			"Choose a strong direction to guide the final look and atmosphere.",
 		generateScenes: "Create storyboard",
 		generatingScenes: "Creating storyboard...",
@@ -1137,7 +1151,7 @@ const en: VideoUiCopy = {
 		returnToCurrentStep: "Return to the current step",
 		draftModeNotice: (stepTitle) =>
 			`Draft changes are pending. The next step to reapply is: ${stepTitle}.`,
-		loadVideoError: "Unable to load the video",
+		loadProjectError: "Unable to load the project",
 		cancellationPending:
 			"Cancellation in progress. We are cleanly finishing what already started.",
 		stepMeta: {
@@ -1163,7 +1177,7 @@ const en: VideoUiCopy = {
 			assemblingScenes: "We are assembling your scenes into a final video.",
 			assemblyFailedSubtitle:
 				"Assembly failed. Review the error and retry when you're ready.",
-			videoReady: "Video ready",
+			videoReady: "Project ready",
 		},
 		toasts: {
 			generateVoiceError: "Unable to generate this voice.",
@@ -1173,7 +1187,7 @@ const en: VideoUiCopy = {
 				"Image generation cancelled after the current scene.",
 			generateMissingVideosError: "Unable to generate all missing videos.",
 			cancelVideosSuccess:
-				"Video generation cancelled after the current scene.",
+				"Project generation cancelled after the current scene.",
 			cancelGenerationSuccess:
 				"Cancellation requested. We are stopping the generation cleanly.",
 			cancelGenerationError: "Unable to cancel generation.",
@@ -1215,12 +1229,13 @@ const en: VideoUiCopy = {
 		generateImage: "Generate image",
 		regenerateVideo: "Regenerate video",
 		generateVideo: "Generate video",
-		videoNeedsRefresh: "Video needs refresh",
+		imageNeedsRefresh: "Image needs refresh",
+		videoNeedsRefresh: "Project needs refresh",
 		generateImageFirstError: "Generate this scene image first.",
 		imageGenerateError: "Unable to generate this image.",
 		videoGenerateError: "Unable to generate this video.",
 		imagePromptLabel: "Image prompt",
-		videoPromptLabel: "Video prompt",
+		videoPromptLabel: "Project prompt",
 		imagePromptPlaceholder: "Describe the image to generate...",
 		videoPromptPlaceholder: "Describe the animation to generate...",
 		narrationLabel: "Narration",
@@ -1236,6 +1251,7 @@ const en: VideoUiCopy = {
 		listenVoice: "Listen to voice",
 		generating: "Generating...",
 		generateVoice: "Generate voice",
+		voiceNeedsRefresh: "Narration needs refresh",
 		cancel: "Cancel",
 		generatedVoiceHint:
 			"Click the audio button on the left to listen to the generated voice.",
@@ -1258,6 +1274,8 @@ const en: VideoUiCopy = {
 		addSceneHint:
 			"Create a new beat and rebalance the total duration if needed.",
 		removeScene: "Remove",
+		moveSceneUp: "Move scene up",
+		moveSceneDown: "Move scene down",
 		backToBrief: "Edit brief",
 		continue: "Continue",
 		totalDuration: (current, target) => `${current}/${target}s`,
@@ -1275,6 +1293,9 @@ const en: VideoUiCopy = {
 		typeHelperText:
 			"Choose a category, then a type, to reveal the rest of the settings.",
 		ideaLabel: "Your idea",
+		copyPrompt: "Copy brief",
+		copyPromptSuccess: "Brief copied.",
+		copyPromptError: "Unable to copy the brief.",
 		promptCharacterCount: (characterCount, maxCharacters) =>
 			`${characterCount}/${maxCharacters}`,
 		promptMinLength: (minCharacters) =>
@@ -1290,7 +1311,7 @@ const en: VideoUiCopy = {
 		searchAmbience: "Search for a track, tag, or mood...",
 		noAmbienceTitle: "No track selected",
 		noAmbienceDescription:
-			"Video without background music for a drier, more minimal result.",
+			"Project without background music for a drier, more minimal result.",
 		noPlayer: "No preview",
 		selected: "Selected",
 		choose: "Choose",
@@ -1362,7 +1383,7 @@ const en: VideoUiCopy = {
 			liminal: "Ex: Endless hotel corridor",
 			weirdcore: "Ex: Classroom with absurd signs",
 			analog_horror: "Ex: Cursed VHS tape found again",
-			archive_vhs: "Ex: Video found in an old mall",
+			archive_vhs: "Ex: Project found in an old mall",
 			ps2: "Ex: Forgotten PS2 level in the fog",
 			disposable_film: "Ex: Flash photos from a strange night",
 			editorial: "Ex: Chic silhouette in an empty gas station",
@@ -1915,7 +1936,7 @@ const en: VideoUiCopy = {
 		openVideo: "View video",
 	},
 	finalVideoStep: {
-		readyTitle: "Video ready!",
+		readyTitle: "Project ready!",
 		readySubtitle: "Download or share directly to TikTok, Reels, or Shorts.",
 		newVideo: "New video",
 		share: "Share",

@@ -29,7 +29,7 @@ Le produit vivant dans le code n'est plus un prototype flou: le coeur video est 
 Transformer une idee en video courte prete a partager.
 
 Le flow principal:
-1. l'utilisateur ouvre `/videos/new`
+1. l'utilisateur ouvre `/projects/new`
 2. il decrit son sujet
 3. il choisit des presets de direction creative
 4. Framly propose un storyboard initial via un appel IA borne, sur une structure de scenes calculee par le backend
@@ -50,7 +50,7 @@ Le flow principal:
   - `embodied` -> `body`, `mental`, `pov`
 - `atmospheric` -> `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
 `categorie -> type -> storyboard`
-- personnage central: `none`, `everyman`, `skeleton`, `napoleon`, `samurai`, `scientist`, `astronaut`, `knight`
+- personnage central: encore supporte cote pipeline / compat legacy (`none`, `everyman`, `skeleton`, `napoleon`, `samurai`, `scientist`, `astronaut`, `knight`), mais n'est plus expose dans le setup form web; le brief UI envoie desormais `none` pour simplifier la creation
 - ton: encore stocke et utilise cote pipeline (`humor`, `serious`, `dramatic`), mais n'est plus expose comme choix principal dans le setup; il est maintenant derive du type choisi
 - l'ancien concept de "vibe" plate a ete remplace dans l'UI par `categorie -> type`
 - compat legacy cote types/back: `readable`, `cinematic`, `dream`, `surreal` sont encore normalises et supportes
@@ -82,6 +82,7 @@ Le storyboard est une etape intermediaire entre le brief et le script: apres la 
 - continuer depuis Storyboard → decomposition des scenes, `displayStep = 1`
 - retour depuis Script → Storyboard (pas le setup form)
 - `isPromptReviewMode` exclut desormais `hasStoryboardFlow` pour eviter les conflits de navigation
+- chaque scene storyboard peut maintenant aussi transporter une memoire cachee de direction (`userBeat`, `visualBeat`, `reveal`, `mustPreserve`, `forbidden`) conservee entre la proposition initiale et la decomposition, sans complexifier l'UI
 
 Important:
 - si `audioMode = narration`, la revue des scenes inclut la generation et la validation des voix
@@ -94,6 +95,8 @@ Important:
 - le CTA "generer les assets manquants" du wizard persiste d'abord les prompts locaux, puis lance une generation batch ciblee par `sceneIds` pour eviter les conflits de statut quand plusieurs scenes manquent en meme temps
 - une modification de script invalide surtout l'audio (et l'assemblage final), une modification de prompt image invalide l'image puis la video de la scene, une modification de prompt video invalide seulement la video de la scene
 - les images / videos existantes restent visibles tant qu'elles n'ont pas ete regenees, mais sont marquees obsoletes dans le flow
+- un retour sur `Storyboard` sans modification ne relance plus de decomposition; quand des beats changent, seules les scenes storyboard modifiees sont remappees cote script/prompts afin de conserver les narrations et assets inchanges
+- les cartes `Images`, `Vidéos` et `Script` affichent maintenant toutes un tag `obsolete / a mettre a jour` coherent quand un rendu existe encore mais qu'il n'est plus a jour
 - cote wizard, un asset `obsolete` n'est plus traite comme `manquant` pour la navigation: `Images` et `Videos` laissent maintenant `Continuer` tant qu'un rendu existe deja, et la regeneration de l'aval reste un choix explicite local a l'etape
 - quand l'utilisateur reapplique une etape brouillon (par ex. regeneration image ou video), `dirty_from_step` avance desormais vers l'etape suivante (`Images -> Videos -> Finale`) au lieu de rester bloque sur l'etape deja relancee, ce qui evite un bandeau "Modifications en brouillon" trompeur pendant une premiere regeneration
 - cote wizard, la premiere etape a reappliquer (`dirty_from_step`) est traitee comme l'etape active du projet; le mode `draft` ne s'affiche plus sur cette etape elle-meme, seulement sur d'eventuelles etapes aval deja depassees
@@ -117,6 +120,7 @@ Le setup n'est plus un formulaire plat. Il guide deja assez fortement la creatio
 - reveal progressif des reglages apres le type
 - placeholder du prompt adapte au type choisi
 - le champ prompt du setup accepte maintenant jusqu'a `5000` caracteres cote UI (aligne avec l'API) et bloque la generation si le brief fait moins de `25` caracteres, avec un message d'aide traduit
+- le champ prompt du setup est maintenant redimensionnable verticalement via la poignee native du textarea, avec une action icone pour copier rapidement le brief
 - le ton n'est plus selectionne manuellement dans l'UI; il est derive du type
 - le setup utilise maintenant un langage visuel uniforme base sur des icones, sans melange emoji / icones dans les cartes de selection
 - bloc "Ambiance musicale" compacte par defaut
@@ -179,10 +183,10 @@ Pages majeures:
 - `apps/web/app/(marketing)/page.tsx`
 - `apps/web/app/(auth)/login/page.tsx`
 - `apps/web/app/(authenticated)/dashboard/page.tsx`
-- `apps/web/app/(authenticated)/videos/new/page.tsx`
-- `apps/web/app/(authenticated)/videos/[id]/page.tsx`
-- `apps/web/app/(authenticated)/projects/[id]/[[...slug]]/page.tsx` (alias legacy qui redirige vers `/videos/[id]`)
-- `apps/web/app/(authenticated)/videos/(list)/page.tsx`
+- `apps/web/app/(authenticated)/projects/new/page.tsx`
+- `apps/web/app/(authenticated)/projects/[id]/page.tsx`
+- `apps/web/app/(authenticated)/projects/(list)/page.tsx`
+- `apps/web/app/(authenticated)/videos/*` sert maintenant de surface legacy de redirection vers `/projects/*`
 - `apps/web/app/(authenticated)/settings/page.tsx`
 - `apps/web/app/(authenticated)/settings/pricing/page.tsx`
 - `apps/web/app/(authenticated)/support/page.tsx`
@@ -196,9 +200,9 @@ Pages majeures:
 
 Entrees utiles:
 - `apps/api/src/routes/api.ts`
-- `apps/api/src/routes/video/video.routes.ts`
-- `apps/api/src/services/video/video.service.ts`
-- `apps/api/src/services/jobs/videoWorker.ts`
+- `apps/api/src/routes/project/project.routes.ts`
+- `apps/api/src/services/project/project.service.ts`
+- `apps/api/src/services/jobs/projectWorker.ts`
 
 ### Shared
 - `packages/shared`
@@ -209,8 +213,8 @@ Fichiers centraux:
 - `packages/shared/src/types/video.ts`
 - `packages/shared/src/constants/video.ts`
 - `packages/shared/src/constants/pricing.ts`
-- le wizard detail de `/videos/[id]` n'est plus concentre dans une seule page: la page Next est maintenant tres fine et delegue la logique a `apps/web/components/videos/wizard/useVideoWizardController.ts`, `VideoWizardProvider.tsx`, `VideoWizardContent.tsx` et `videoWizard.utils.ts`
-- le layout detail de `/videos/[id]` porte aussi maintenant la navigation projet (`Studio`, `Historique`, `IA`, `Reglages`) dans `apps/web/app/(authenticated)/videos/[id]/layout.tsx`, avec les routes dediees `history/page.tsx`, `ai/page.tsx` et `settings/page.tsx`
+- le wizard detail de `/projects/[id]` n'est plus concentre dans une seule page: la page Next est maintenant tres fine et delegue la logique a `apps/web/components/videos/wizard/useProjectWizardController.ts`, `ProjectWizardProvider.tsx`, `ProjectWizardContent.tsx` et `videoWizard.utils.ts`
+- le layout detail de `/projects/[id]` porte aussi maintenant la navigation projet (`Studio`, `Historique`, `IA`, `Reglages`) dans `apps/web/app/(authenticated)/projects/[id]/layout.tsx`, avec les routes dediees `history/page.tsx`, `ai/page.tsx` et `settings/page.tsx`
 - ce layout detail ne refetch plus directement `/projects/:id` au montage uniquement pour le header; il derive maintenant le titre / favori depuis le contexte projets deja synchronise par le polling du wizard
 
 ---
@@ -260,7 +264,7 @@ Points notables:
 - la duree totale cible influence le plan des scenes: le prompt de decomposition injecte la duree user demandee et le plan verrouille scene par scene (`15 / 30 / 45 / 60` secondes, decoupe en plans de `5 / 7 / 10` secondes)
 - les reglages de sortie du formulaire sont aussi reinjectes dans le prompt de decomposition: mode audio, sous-titres actifs ou non, conservation eventuelle du son source et piste d'ambiance choisie. En mode sans sous-titres, la consigne interdit de faire porter le sens par des captions, title cards ou texte lisible a l'ecran
 - en video sans voix / sans sous-titres, le prompt de decomposition preserve maintenant mieux les enjeux emotionnels explicitement demandes par le brief (personnes vulnerables, separation, abandon, hesitation, gestes humains), au lieu de les reduire a une ambiance symbolique ou a des objets abandonnes
-- la creation d'une nouvelle video passe maintenant par un mini flow storyboard persistant: le form initial lance d'abord une proposition de scenes, puis cree un projet brouillon que l'utilisateur peut editer / ajouter / supprimer beat par beat avec controle de duree totale avant la vraie decomposition finale
+- la creation d'une nouvelle video passe maintenant par un mini flow storyboard persistant: le form initial lance d'abord une proposition de scenes, puis cree un projet brouillon que l'utilisateur peut editer / reordonner / ajouter / supprimer beat par beat avec controle de duree totale avant la vraie decomposition finale
 - ce storyboard n'est plus seulement local: les projets peuvent maintenant etre crees en statut `storyboard_ready` avec `storyboard_scenes` stocke en base, avant la vraie decomposition finale
 - quand ce storyboard manuel est present, la decomposition finale accepte maintenant `sceneBriefs[]` et traite ces beats comme un plan verrouille: elle peut les clarifier et les transformer en narration / `imagePrompt` / `videoPrompt`, mais ne doit plus reinventer un autre arc narratif
 - un endpoint dedie cree maintenant ce brouillon storyboard (`POST /projects/storyboard`) et un second permet de sauvegarder ses edits (`PATCH /projects/:id/storyboard`) avant de lancer la materialisation des scenes finales
@@ -295,21 +299,21 @@ Points notables:
 - la passe finale de `scenePrompts.ts` ne reinjecte plus automatiquement des beats du prompt utilisateur dans les prompts finaux; la preservation du brief doit venir du plan directeur et du deuxieme appel IA, pas d'un collage backend
 - la decomposition ne se contente plus de renvoyer `narration + sceneKeyword + duration`: elle demande aussi maintenant des champs compacts intermediaires (`visualSubject`, `discoveryPoint`, `motionBeat`, `locationAnchor`, `transitionType`) pour limiter les heuristiques aval lors de la composition des prompts media
 - les `sceneKeyword` qui ressemblent a un prompt complet ou a une liste de styles (`photorealistic cinematic frame`, `dramatic natural lighting`, etc.) sont maintenant rejetes/compactes avant d'arriver dans les prompts finaux, afin d'eviter qu'une seule scene retombe dans une soupe de fallback
-- la decompose expose maintenant aussi un registre adaptatif de champs attendus par famille dans `apps/api/src/ai/video/decomposeSignalFields.ts`: le prompt systeme attend un bloc `sceneSignals` different selon le `visualStyle`, `proofDetail` en documentaire, `worldRule` en `what_if`, `luxuryCue` en editorial produit, etc.)
-- en plus de ces signaux attendus cote LLM, le backend derive maintenant aussi ses propres signaux via `apps/api/src/services/video/deriveSceneSignals.ts` pour completer ou normaliser ce qui manque (`mechanismFocus`, `proofDetail`, `heroObject`, `cameraDistance`, `worldRule`, etc.) avant la composition finale des prompts
+- la decompose expose maintenant aussi un registre adaptatif de champs attendus par famille dans `apps/api/src/ai/project/decomposeSignalFields.ts`: le prompt systeme attend un bloc `sceneSignals` different selon le `visualStyle`, `proofDetail` en documentaire, `worldRule` en `what_if`, `luxuryCue` en editorial produit, etc.)
+- en plus de ces signaux attendus cote LLM, le backend derive maintenant aussi ses propres signaux via `apps/api/src/services/project/deriveSceneSignals.ts` pour completer ou normaliser ce qui manque (`mechanismFocus`, `proofDetail`, `heroObject`, `cameraDistance`, `worldRule`, etc.) avant la composition finale des prompts
 - `scenePrompts.ts` garde une passe de qualite backend legere sur les prompts finaux: elle signale surtout les champs structurels manquants, les prompts video trop surcharges et les hooks/payoffs sans point de decouverte; les warnings de repetition inter-scenes et de `motionBeat` paraphrase ont ete retires pour eviter de bruiter des sorties IA correctes
 - cette passe de qualite s'applique a la decomposition initiale, aux branches fallback/fake data et aussi aux scenes ensuite modifiees via `create` / `updateScenes`, ce qui unifie le niveau de qualite des prompts stockes dans `projects.scenes`
 - regle de non-repetition renforcee: un evenement, une date, une personne ou un fait concret ne peut apparaitre qu'une seule fois dans le script, meme sous des framings differents (hook vs. climax, cause vs. consequence) — cette contrainte est maintenant explicite dans le prompt de planification et dans les regles de scene
 - filtrage de contenu gore dans les prompts image: `scenePrompts.ts` applique maintenant un second filtre (`GORE_IMAGE_PROMPT_PATTERNS`) qui bloque les formulations de blessures ouvertes, sang explicite, decapitation, evisceration ou violence directe. La violence implicite (reactions, aftermath, symbolique) reste autorisee. Ce filtre cible la conformite TikTok/Reels
 - la regle image ajoute aussi une contrainte explicite dans le prompt systeme: jamais de sang, plaies ouvertes ou gore; les moments violents doivent etre suggeres via reactions, expression ou cadrage symbolique
-- la logique de decompose commence aussi a etre redecoupee dans `apps/api/src/ai/video` avec des modules dedies pour les regles de type/decomposition, les fallbacks specialises, et la validation post-generation, afin de sortir progressivement `decomposePrompt.ts` du role de gros fichier monolithique
+- la logique de decompose commence aussi a etre redecoupee dans `apps/api/src/ai/project` avec des modules dedies pour les regles de type/decomposition, les fallbacks specialises, et la validation post-generation, afin de sortir progressivement `decomposePrompt.ts` du role de gros fichier monolithique
 - le gros bloc legacy de regles/plans/fallbacks a maintenant ete retire du chemin principal de `decomposePrompt.ts`; les erreurs TypeScript restantes cote API sont a ce stade hors de ce fichier (`generateVideo.ts`, `assemble.service.ts`)
 - la famille `transformation` a ete nettoyee: `before_after` n'est plus presente comme simple payoff abstrait mais comme une vraie famille visible `Renovation`, et les sous-profils manuels distinguent maintenant `build`, `renovation`, `restoration` et `makeover` avec des cas plus concrets (`build_pool_project`, `renovation_bathroom_upgrade`, `restoration_furniture`, `makeover_desk_setup`, etc.)
 - le planner de base de `Transform` est maintenant aussi "scene-count aware" via ces sous-profils: il compresse ou detaille les etapes (`site prep`, `excavation`, `structure`, `finishing`, `reveal`, etc.) selon le nombre de scenes disponibles au lieu de repartir d'un canevas narratif trop generique
 
 Implementation:
-- `apps/api/src/ai/video/decomposePrompt.ts`
-- `apps/api/src/services/video/scenePrompts.ts`
+- `apps/api/src/ai/project/decomposePrompt.ts`
+- `apps/api/src/services/project/scenePrompts.ts`
 
 ### 2. Script / narration
 L'etape UI correspondante s'appelle desormais `ScenesStep` (ancien nom: `VoicesStep`, puis `ScriptStep`). Elle sert a la fois en mode narration et en mode sous-titres sans voix.
@@ -358,7 +362,7 @@ Le champ `projects.final_video_url` reste le pointeur vers la version finale act
 Le projet video a maintenant aussi un petit espace de gestion dedie:
 
 - `projects.title` sert de nom court editable pour le projet
-- une route `/videos/[id]/settings` permet de renommer le projet, de l'archiver / restaurer, de gerer ses publications et de le supprimer
+- une route `/projects/[id]/settings` permet de renommer le projet, de l'archiver / restaurer, de gerer ses publications et de le supprimer
 - les publications d'un projet sont stockees dans `project_publications` avec une entree par lien publie (`tiktok`, `youtube_short`, `youtube`)
 - les metriques de publication sont aujourd'hui saisies / mises a jour manuellement dans l'UI de reglages
 - la suppression du projet reutilise `DangerZoneAction` pour rester coherente avec le reste de l'app
@@ -369,9 +373,9 @@ L'utilisateur peut:
 - relire et corriger la narration avant de continuer
 
 Implementation:
-- `apps/api/src/services/video/audio.service.ts`
-- `apps/api/src/services/video/narrationCalibration.service.ts`
-- `apps/api/src/services/jobs/videoWorker.ts`
+- `apps/api/src/services/project/audio.service.ts`
+- `apps/api/src/services/project/narrationCalibration.service.ts`
+- `apps/api/src/services/jobs/projectWorker.ts`
 
 Note audio provider:
 - le provider audio reste selectionnable via `AUDIO_PROVIDER` (`openai`, `fal`, `kokoro`, ou `piper`)
@@ -385,12 +389,12 @@ Chaque scene produit une image verticale a partir de son prompt image enrichi.
 
 Le pipeline:
 - applique les styles template + visual style
-- garde une coherence de personnage quand un personnage central est choisi
+- peut encore appliquer une coherence de personnage pour les projets legacy ou payloads back qui fournissent explicitement un personnage central
 - gere aussi des contraintes historiques pour certains prompts
 
 Implementation:
-- `apps/api/src/ai/video/generateImage.ts`
-- `apps/api/src/services/video/scenePrompts.ts`
+- `apps/api/src/ai/project/generateImage.ts`
+- `apps/api/src/services/project/scenePrompts.ts`
 
 ### 4. Videos
 Chaque image sert de base a un clip video par scene.
@@ -401,9 +405,9 @@ L'utilisateur peut:
 - lancer toutes les videos manquantes
 
 Implementation:
-- `apps/api/src/ai/video/generateVideo.ts`
-- `apps/api/src/services/video/video.service.ts`
-- `apps/api/src/services/jobs/videoWorker.ts`
+- `apps/api/src/ai/project/generateVideo.ts`
+- `apps/api/src/services/project/project.service.ts`
+- `apps/api/src/services/jobs/projectWorker.ts`
 
 ### 5. Assemblage final
 Les clips sont telecharges, normalises si besoin, mutes, re-sync avec la narration, puis concatenes.
@@ -425,7 +429,7 @@ Le service:
 - stocke le rendu final dans Supabase Storage
 
 Implementation:
-- `apps/api/src/services/video/assemble.service.ts`
+- `apps/api/src/services/project/assemble.service.ts`
 
 ### 5.b. Suggestions d'ambiance musicale
 Le repo embarque un petit systeme de recommandation heuristique pour la musique d'ambiance.
@@ -443,7 +447,7 @@ Ce systeme sert a deux endroits:
 
 Implementation:
 - `packages/shared/src/constants/video.ts`
-- `apps/web/components/videos/VideoSetupForm.tsx`
+- `apps/web/components/videos/ProjectSetupForm.tsx`
 
 ### 6. Polling et reprise
 Le front poll toutes les 2 secondes tant qu'une generation active est detectee.
@@ -474,8 +478,8 @@ Le wizard sait:
 - `errorMessage` est maintenant remis a `null` explicitement quand une scene passe en etat `generating_image`, `generating_video` ou `done`, evitant que des erreurs obsoletes restent affichees
 
 Implementation:
-- `apps/web/hooks/useVideoPolling.ts`
-- `apps/web/app/(authenticated)/videos/[id]/page.tsx`
+- `apps/web/hooks/useProjectPolling.ts`
+- `apps/web/app/(authenticated)/projects/[id]/page.tsx`
 - `supabase/migrations/20260409000000_init_schema.sql`
 
 ### 7. Annulation et reprise partielle
@@ -487,9 +491,9 @@ Le systeme sait:
 - conserver les scenes deja generees quand c'est possible
 
 Implementation:
-- `apps/api/src/services/video/generationCancellation.ts`
-- `apps/api/src/services/video/video.service.ts`
-- `apps/api/src/routes/video/video.routes.ts`
+- `apps/api/src/services/project/generationCancellation.ts`
+- `apps/api/src/services/project/project.service.ts`
+- `apps/api/src/routes/project/project.routes.ts`
 
 ---
 
@@ -645,15 +649,15 @@ Si quelqu'un reprend le repo aujourd'hui, il faut le lire comme ceci:
 ## Fichiers d'entree recommandes
 
 Pour comprendre rapidement l'app:
-- `apps/web/app/(authenticated)/videos/new/page.tsx`
-- `apps/web/components/videos/VideoSetupForm.tsx`
-- `apps/web/app/(authenticated)/videos/[id]/page.tsx`
-- `apps/web/hooks/useVideoPolling.ts`
-- `apps/api/src/routes/video/video.routes.ts`
-- `apps/api/src/services/video/video.service.ts`
-- `apps/api/src/services/jobs/videoWorker.ts`
-- `apps/api/src/services/video/assemble.service.ts`
-- `apps/api/src/ai/video/decomposePrompt.ts`
+- `apps/web/app/(authenticated)/projects/new/page.tsx`
+- `apps/web/components/videos/ProjectSetupForm.tsx`
+- `apps/web/app/(authenticated)/projects/[id]/page.tsx`
+- `apps/web/hooks/useProjectPolling.ts`
+- `apps/api/src/routes/project/project.routes.ts`
+- `apps/api/src/services/project/project.service.ts`
+- `apps/api/src/services/jobs/projectWorker.ts`
+- `apps/api/src/services/project/assemble.service.ts`
+- `apps/api/src/ai/project/decomposePrompt.ts`
 - `packages/shared/src/types/video.ts`
 - `packages/shared/src/constants/video.ts`
 

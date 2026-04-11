@@ -9,7 +9,7 @@ import {
 	Video,
 } from "lucide-react";
 import Link from "next/link";
-import { VideoItem } from "@/components/dashboard/VideoItem";
+import { ProjectItem } from "@/components/dashboard/ProjectItem";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ActionCard } from "@/components/ui/ActionCard";
 import {
@@ -31,27 +31,31 @@ import { useUser } from "@/context/UserContext";
 export default function DashboardHub() {
 	const { copy, language } = useLanguage();
 	const { credits } = useUser();
-	const { videos, activeVideos, loading } = useProjects();
+	const { projects, activeProjects, loading } = useProjects();
 
-	const visibleVideos = videos.filter((video) => !video.isArchived);
-	const recentVideos = visibleVideos.slice(0, 4);
-	const completedVideos = visibleVideos.filter((video) => video.status === "done");
-	const erroredVideos = visibleVideos.filter((video) => video.status === "error");
-	const latestActiveVideo = activeVideos[0];
+	const visibleProjects = projects.filter((project) => !project.isArchived);
+	const recentProjects = visibleProjects.slice(0, 4);
+	const completedProjects = visibleProjects.filter(
+		(project) => project.status === "done",
+	);
+	const erroredProjects = visibleProjects.filter(
+		(project) => project.status === "error",
+	);
+	const latestActiveProject = activeProjects[0];
 	const processingDescription =
-		activeVideos.length > 0
+		activeProjects.length > 0
 			? language === "en"
-				? `${activeVideos.length} video${activeVideos.length > 1 ? "s are" : " is"} still processing.`
-				: `${activeVideos.length} video${activeVideos.length > 1 ? "s sont" : " est"} encore en cours de generation.`
+				? `${activeProjects.length} video${activeProjects.length > 1 ? "s are" : " is"} still processing.`
+				: `${activeProjects.length} video${activeProjects.length > 1 ? "s sont" : " est"} encore en cours de generation.`
 			: copy.dashboard.hub.overview.nextActions.noGenerationInProgress;
 	const errorsDescription =
-		erroredVideos.length > 0
+		erroredProjects.length > 0
 			? language === "en"
-				? `${erroredVideos.length} project${erroredVideos.length > 1 ? "s need" : " needs"} review.`
-				: `${erroredVideos.length} projet${erroredVideos.length > 1 ? "s demandent" : " demande"} une verification.`
+				? `${erroredProjects.length} project${erroredProjects.length > 1 ? "s need" : " needs"} review.`
+				: `${erroredProjects.length} projet${erroredProjects.length > 1 ? "s demandent" : " demande"} une verification.`
 			: copy.dashboard.hub.overview.nextActions.noErrors;
 
-	if (!loading && visibleVideos.length === 0) {
+	if (!loading && visibleProjects.length === 0) {
 		const emptyCopy = copy.dashboard.hub.empty;
 		return (
 			<div className="space-y-6">
@@ -84,7 +88,7 @@ export default function DashboardHub() {
 							icon={Video}
 							action={
 								<Link
-									href="/videos/new"
+									href="/projects/new"
 									className={buttonVariants({ variant: "primary" })}
 								>
 									{emptyCopy.action}
@@ -119,10 +123,10 @@ export default function DashboardHub() {
 								</div>
 
 								<Link
-									href={latestActiveVideo ? `/videos/${latestActiveVideo.id}` : "/videos"}
+									href={latestActiveProject ? `/projects/${latestActiveProject.id}` : "/projects"}
 									className={buttonVariants({ variant: "outline" })}
 								>
-									{latestActiveVideo
+									{latestActiveProject
 										? overviewCopy.resumeGeneration
 										: overviewCopy.viewAllVideos}
 								</Link>
@@ -137,25 +141,25 @@ export default function DashboardHub() {
 								/>
 								<MetricCard
 									label={overviewCopy.metrics.totalVideos}
-									value={visibleVideos.length}
+									value={visibleProjects.length}
 									icon={Video}
 									tone="default"
 								/>
 								<MetricCard
 									label={overviewCopy.metrics.inProgress}
-									value={activeVideos.length}
+									value={activeProjects.length}
 									icon={Clock3}
 									tone="warning"
 								/>
 								<MetricCard
 									label={overviewCopy.metrics.completed}
-									value={completedVideos.length}
+									value={completedProjects.length}
 									icon={CheckCircle2}
 									tone="success"
 								/>
 								<MetricCard
 									label={overviewCopy.metrics.errors}
-									value={erroredVideos.length}
+									value={erroredProjects.length}
 									icon={AlertCircle}
 									tone="error"
 								/>
@@ -173,7 +177,7 @@ export default function DashboardHub() {
 							description={copy.dashboard.hub.overview.recentVideos.description}
 							action={
 								<Link
-									href="/videos"
+									href="/projects"
 									className={buttonVariants({ variant: "ghost", size: "sm" })}
 								>
 									{copy.dashboard.hub.overview.recentVideos.viewAll}
@@ -187,8 +191,8 @@ export default function DashboardHub() {
 								{copy.dashboard.hub.overview.recentVideos.loading}
 							</Typography>
 						) : (
-							recentVideos.map((video) => (
-								<VideoItem key={video.id} project={video} showActions />
+							recentProjects.map((project) => (
+								<ProjectItem key={project.id} project={project} showActions />
 							))
 						)}
 					</CardContent>
@@ -210,7 +214,7 @@ export default function DashboardHub() {
 								}
 								action={
 									<Link
-										href="/videos/new"
+										href="/projects/new"
 										className={buttonVariants({
 											variant: "primary",
 											size: "sm",

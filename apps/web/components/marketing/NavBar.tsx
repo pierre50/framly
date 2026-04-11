@@ -100,7 +100,7 @@ export const Navbar = () => {
 							</Link>
 							<Link href="/login?mode=signup">
 								<Button className="shadow-xl shadow-primary/25 hover:shadow-primary/40 transition-all duration-300">
-									{copy.marketing.nav.createVideo}
+									{copy.marketing.nav.createProject}
 								</Button>
 							</Link>
 						</div>
@@ -173,7 +173,7 @@ export const Navbar = () => {
 						</Link>
 						<Link href="/login?mode=signup" className="w-full">
 							<Button className="w-full shadow-xl shadow-primary/25">
-								{copy.marketing.nav.createVideo}
+								{copy.marketing.nav.createProject}
 							</Button>
 						</Link>
 					</div>

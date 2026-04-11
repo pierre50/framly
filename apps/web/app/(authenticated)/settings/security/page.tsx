@@ -31,7 +31,7 @@ export default function SecuritySettingsPage() {
 			toast.success(copy.settings.security.deleteSuccess);
 			logout();
 			router.push("/");
-		} catch (error) {
+		} catch {
 			toast.error(copy.settings.security.deleteError);
 		} finally {
 			setIsDeleting(false);

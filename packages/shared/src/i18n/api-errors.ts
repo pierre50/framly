@@ -48,7 +48,7 @@ const en: ApiErrorCopy = {
 	VALIDATION_ERROR: "Validation error",
 	SERVER_ERROR: "Server error",
 	INSUFFICIENT_CREDITS: "Not enough credits",
-	VIDEO_NOT_FOUND: "Video not found",
+	VIDEO_NOT_FOUND: "Project not found",
 	SCENE_NOT_FOUND: "Scene not found",
 	PUBLICATION_NOT_FOUND: "Publication not found",
 	INVALID_STATUS: "Invalid status",

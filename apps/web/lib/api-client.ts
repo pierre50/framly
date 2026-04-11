@@ -25,7 +25,9 @@ async function handleResponse(res: Response) {
 				try {
 					const errorData = await res.json();
 					errorMessage = errorData.message || errorMessage;
-				} catch (_error) {}
+				} catch {
+					// Ignore malformed error payloads and keep the fallback message.
+				}
 				throw new Error(errorMessage);
 			}
 			localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
@@ -36,7 +38,9 @@ async function handleResponse(res: Response) {
 		try {
 			const errorData = await res.json();
 			errorMessage = errorData.message || errorData.error || errorMessage;
-		} catch (_error) {}
+		} catch {
+			// Ignore malformed error payloads and keep the fallback message.
+		}
 
 		throw new Error(errorMessage);
 	}

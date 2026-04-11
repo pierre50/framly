@@ -67,8 +67,12 @@ export function SignUpForm({
 
 		setLoading(true);
 		try {
-			const { confirmPassword, ...signupPayload } = formData;
-			const response = await apiClient.post("/auth/signup", signupPayload);
+			const response = await apiClient.post("/auth/signup", {
+				email: formData.email,
+				password: formData.password,
+				firstName: formData.firstName,
+				lastName: formData.lastName,
+			});
 
 			const { session } = response.data;
 

@@ -66,7 +66,7 @@ export function getAudioSceneStatus(
 		return "error";
 	}
 
-	return scene.audioUrl && !scene.audioStale ? "done" : "pending";
+	return scene.audioUrl ? "done" : "pending";
 }
 
 export function getAssetSceneStatus(

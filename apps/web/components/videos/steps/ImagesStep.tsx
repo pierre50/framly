@@ -5,14 +5,14 @@ import { getVideoUiCopy } from "@framly/shared";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { SceneGenerationCard } from "@/components/videos/SceneGenerationCard";
-import { VideoPhaseNotice } from "@/components/videos/VideoPhaseNotice";
+import { ProjectPhaseNotice } from "@/components/videos/ProjectPhaseNotice";
 import { useLanguage } from "@/context/LanguageContext";
-import { VideoStepFooter } from "./VideoStepFooter";
+import { ProjectStepFooter } from "./ProjectStepFooter";
 
 interface ImagesStepProps {
 	scenes: VideoScene[];
 	imagePrompts: string[];
-	videoId: string;
+	projectId: string;
 	optimisticGeneratingIndexes: Set<number>;
 	allScenesErrored: boolean;
 	allImagesReady: boolean;
@@ -29,7 +29,8 @@ interface ImagesStepProps {
 	onGenerateMissingImages: () => void;
 	onResumeCurrentStep: () => void;
 	onImagePromptChange: (index: number, value: string) => void;
-	onRegenerationStart: () => void;
+	onImagePromptBlur?: () => void;
+	onRegenerationStart: (index: number) => void;
 	onRegenerationEnd: () => void;
 	onPreview: (url: string, type: "image" | "video", label: string) => void;
 }
@@ -37,7 +38,7 @@ interface ImagesStepProps {
 export function ImagesStep({
 	scenes,
 	imagePrompts,
-	videoId,
+	projectId,
 	optimisticGeneratingIndexes,
 	allScenesErrored,
 	allImagesReady,
@@ -54,6 +55,7 @@ export function ImagesStep({
 	onGenerateMissingImages,
 	onResumeCurrentStep,
 	onImagePromptChange,
+	onImagePromptBlur,
 	onRegenerationStart,
 	onRegenerationEnd,
 	onPreview,
@@ -70,13 +72,14 @@ export function ImagesStep({
 						key={scene.id}
 						scene={scene}
 						index={index}
-						videoId={videoId}
+						projectId={projectId}
 						phase="image"
 						promptValue={imagePrompts[index] ?? scene.imagePrompt}
 						isReadOnly={false}
 						disableGeneration={isSceneInteractionLocked}
 						isGeneratingOverride={optimisticGeneratingIndexes.has(index)}
 						onPromptChange={(value) => onImagePromptChange(index, value)}
+						onPromptBlur={onImagePromptBlur}
 						onRegenerationStart={onRegenerationStart}
 						onRegenerationEnd={onRegenerationEnd}
 						onPreview={onPreview}
@@ -85,7 +88,7 @@ export function ImagesStep({
 			</div>
 
 			{missingImagesCount > 0 && !isReviewMode ? (
-				<VideoPhaseNotice
+				<ProjectPhaseNotice
 					action={
 						<Button
 							variant="outline"
@@ -100,30 +103,30 @@ export function ImagesStep({
 					<Typography variant="sm" color="muted">
 						{copy.imagesStep.notice}
 					</Typography>
-				</VideoPhaseNotice>
+				</ProjectPhaseNotice>
 			) : staleImagesCount > 0 ? (
-				<VideoPhaseNotice>
+				<ProjectPhaseNotice>
 					<Typography variant="sm" color="muted">
 						{copy.imagesStep.staleNotice(staleImagesCount)}
 					</Typography>
-				</VideoPhaseNotice>
+				</ProjectPhaseNotice>
 			) : allImagesReady && !allScenesErrored ? (
-				<VideoPhaseNotice tone="success">
+				<ProjectPhaseNotice tone="success">
 					<Typography variant="sm" color="muted">
 						{copy.imagesStep.readyNotice}
 					</Typography>
-				</VideoPhaseNotice>
+				</ProjectPhaseNotice>
 			) : null}
 
 			{allScenesErrored ? (
-				<VideoPhaseNotice tone="danger">
+				<ProjectPhaseNotice tone="danger">
 					<Typography variant="sm" className="text-destructive">
 						{copy.imagesStep.errorNotice}
 					</Typography>
-				</VideoPhaseNotice>
+				</ProjectPhaseNotice>
 			) : null}
 
-			<VideoStepFooter
+			<ProjectStepFooter
 				onBack={onBack}
 				actions={
 					isReviewMode ? (

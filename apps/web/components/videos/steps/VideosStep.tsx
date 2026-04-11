@@ -5,14 +5,14 @@ import { getVideoUiCopy } from "@framly/shared";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { SceneGenerationCard } from "@/components/videos/SceneGenerationCard";
-import { VideoPhaseNotice } from "@/components/videos/VideoPhaseNotice";
+import { ProjectPhaseNotice } from "@/components/videos/ProjectPhaseNotice";
 import { useLanguage } from "@/context/LanguageContext";
-import { VideoStepFooter } from "./VideoStepFooter";
+import { ProjectStepFooter } from "./ProjectStepFooter";
 
 interface VideosStepProps {
 	scenes: VideoScene[];
 	videoPrompts: string[];
-	videoId: string;
+	projectId: string;
 	optimisticGeneratingIndexes: Set<number>;
 	primaryAction: "generate" | "regenerate" | "continue";
 	isReady: boolean;
@@ -29,7 +29,8 @@ interface VideosStepProps {
 	onGenerateMissingVideos: () => void;
 	onResumeCurrentStep: () => void;
 	onVideoPromptChange: (index: number, value: string) => void;
-	onRegenerationStart: () => void;
+	onVideoPromptBlur?: () => void;
+	onRegenerationStart: (index: number) => void;
 	onRegenerationEnd: () => void;
 	onPreview: (url: string, type: "image" | "video", label: string) => void;
 }
@@ -37,7 +38,7 @@ interface VideosStepProps {
 export function VideosStep({
 	scenes,
 	videoPrompts,
-	videoId,
+	projectId,
 	optimisticGeneratingIndexes,
 	primaryAction,
 	isReady,
@@ -54,6 +55,7 @@ export function VideosStep({
 	onGenerateMissingVideos,
 	onResumeCurrentStep,
 	onVideoPromptChange,
+	onVideoPromptBlur,
 	onRegenerationStart,
 	onRegenerationEnd,
 	onPreview,
@@ -76,13 +78,14 @@ export function VideosStep({
 						key={scene.id}
 						scene={scene}
 						index={index}
-						videoId={videoId}
+						projectId={projectId}
 						phase="video"
 						promptValue={videoPrompts[index] ?? scene.videoPrompt}
 						isReadOnly={false}
 						disableGeneration={isSceneInteractionLocked}
 						isGeneratingOverride={optimisticGeneratingIndexes.has(index)}
 						onPromptChange={(value) => onVideoPromptChange(index, value)}
+						onPromptBlur={onVideoPromptBlur}
 						onRegenerationStart={onRegenerationStart}
 						onRegenerationEnd={onRegenerationEnd}
 						onPreview={onPreview}
@@ -91,7 +94,7 @@ export function VideosStep({
 			</div>
 
 			{missingVideosCount > 0 && !isReviewMode ? (
-				<VideoPhaseNotice
+				<ProjectPhaseNotice
 					action={
 						<Button
 							variant="outline"
@@ -106,22 +109,22 @@ export function VideosStep({
 					<Typography variant="sm" color="muted">
 						{copy.videosStep.notice}
 					</Typography>
-				</VideoPhaseNotice>
+				</ProjectPhaseNotice>
 			) : staleVideosCount > 0 ? (
-				<VideoPhaseNotice>
+				<ProjectPhaseNotice>
 					<Typography variant="sm" color="muted">
 						{copy.videosStep.staleNotice(staleVideosCount)}
 					</Typography>
-				</VideoPhaseNotice>
+				</ProjectPhaseNotice>
 			) : isReady ? (
-				<VideoPhaseNotice tone="success">
+				<ProjectPhaseNotice tone="success">
 					<Typography variant="sm" color="muted">
 						{copy.videosStep.readyNotice}
 					</Typography>
-				</VideoPhaseNotice>
+				</ProjectPhaseNotice>
 			) : null}
 
-			<VideoStepFooter
+			<ProjectStepFooter
 				onBack={onBack}
 				actions={
 					isReviewMode ? (

@@ -119,7 +119,7 @@ export default function PricingSettings() {
 						</div>
 
 						<Link
-							href="/videos/new"
+							href="/projects/new"
 							className={buttonVariants({ variant: "primary" })}
 						>
 							{pricingCopy.hero.primaryCta}

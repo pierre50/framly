@@ -1,6 +1,6 @@
 "use client";
 
-import type { Video } from "@framly/shared";
+import type { Project } from "@framly/shared";
 import { getVideoUiCopy } from "@framly/shared";
 import { Check, Download, Share2 } from "lucide-react";
 import { useState } from "react";
@@ -16,7 +16,7 @@ function FinalVideoVersionRow({
 	language,
 	onPreview,
 }: {
-	version: Video["finalVideoVersions"][number];
+	version: Project["finalVideoVersions"][number];
 	isLatest: boolean;
 	language: "fr" | "en";
 	onPreview: (preview: { url: string; type: "video"; label: string }) => void;
@@ -152,10 +152,10 @@ function FinalVideoVersionRow({
 }
 
 export function FinalVideoVersionsList({
-	video,
+	project,
 	showTitle = true,
 }: {
-	video: Video;
+	project: Project;
 	showTitle?: boolean;
 }) {
 	const { language } = useLanguage();
@@ -166,7 +166,7 @@ export function FinalVideoVersionsList({
 		label: string;
 	} | null>(null);
 
-	if (video.finalVideoVersions.length === 0) {
+	if (project.finalVideoVersions.length === 0) {
 		return null;
 	}
 
@@ -183,7 +183,7 @@ export function FinalVideoVersionsList({
 						showTitle ? "mt-4 flex flex-col gap-3" : "flex flex-col gap-3"
 					}
 				>
-					{video.finalVideoVersions.map((version, index) => (
+					{project.finalVideoVersions.map((version, index) => (
 						<FinalVideoVersionRow
 							key={version.id}
 							version={version}

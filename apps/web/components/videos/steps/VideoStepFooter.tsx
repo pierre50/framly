@@ -6,21 +6,23 @@ import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useLanguage } from "@/context/LanguageContext";
 
-interface VideoStepFooterProps {
+interface ProjectStepFooterProps {
 	onBack?: () => void;
 	actions?: ReactNode;
 	continueLabel?: string;
 	continueDisabled?: boolean;
+	continueLoading?: boolean;
 	onContinue?: () => void | Promise<void>;
 }
 
-export function VideoStepFooter({
+export function ProjectStepFooter({
 	onBack,
 	actions,
 	continueLabel,
 	continueDisabled,
+	continueLoading,
 	onContinue,
-}: VideoStepFooterProps) {
+}: ProjectStepFooterProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
 
@@ -40,7 +42,7 @@ export function VideoStepFooter({
 				<div className="ml-auto flex items-center gap-2">
 					{actions}
 					{continueLabel && onContinue ? (
-						<Button onClick={handleContinue} disabled={continueDisabled}>
+						<Button onClick={handleContinue} disabled={continueDisabled} loading={continueLoading}>
 							{continueLabel}
 						</Button>
 					) : null}

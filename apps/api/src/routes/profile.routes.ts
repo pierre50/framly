@@ -159,12 +159,13 @@ export async function profileRoutes(fastify: FastifyInstance) {
 					success: true,
 					message: "Mot de passe mis à jour. Veuillez vous reconnecter.",
 				};
-			} catch (error) {
-				if (getErrorStatusCode(error)) {
-					return reply
-						.status(getErrorStatusCode(error)!)
-						.send({ message: getErrorMessage(error) });
-				}
+				} catch (error) {
+					const errorStatusCode = getErrorStatusCode(error);
+					if (errorStatusCode) {
+						return reply
+							.status(errorStatusCode)
+							.send({ message: getErrorMessage(error) });
+					}
 				if (getErrorMessage(error) === "UNAUTHORIZED") {
 					return reply.status(401).send({ message: "Non authentifié" });
 				}

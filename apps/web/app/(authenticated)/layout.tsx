@@ -5,8 +5,8 @@ import { Coins, FolderOpen, LayoutDashboard, Loader2, Star } from "lucide-react"
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NavUser } from "@/components/dashboard/NavUser";
-import { NewVideoButton } from "@/components/dashboard/NewVideoButton";
-import { VideoList } from "@/components/dashboard/VideoList";
+import { NewProjectButton } from "@/components/dashboard/NewProjectButton";
+import { ProjectList } from "@/components/dashboard/ProjectList";
 import { SidebarAutoClose } from "@/components/dashboard/SidebarAutoClose";
 import { Footer } from "@/components/public/Footer";
 import { Brand } from "@/components/ui/Brand";
@@ -31,7 +31,7 @@ import { useUser } from "@/context/UserContext";
 
 function AppSidebar() {
 	const { copy } = useLanguage();
-	const { videos, favoriteVideos, archivedVideos } = useProjects();
+	const { projects, favoriteProjects, archivedProjects } = useProjects();
 	const { credits } = useUser();
 
 	return (
@@ -54,13 +54,13 @@ function AppSidebar() {
 							</Link>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
-					{videos.length > 0 && (
+					{projects.length > 0 && (
 						<SidebarMenuItem>
 							<SidebarMenuButton
 								asChild
 								tooltip={copy.authenticatedLayout.sidebar.videos}
 							>
-								<Link href="/videos">
+								<Link href="/projects">
 									<FolderOpen />
 									<span>{copy.authenticatedLayout.sidebar.videos}</span>
 								</Link>
@@ -83,23 +83,23 @@ function AppSidebar() {
 					</SidebarMenuItem>
 				</SidebarMenu>
 				<SidebarGroup className="p-0">
-					<NewVideoButton variant="sidebar" />
+					<NewProjectButton variant="sidebar" />
 					<SidebarSeparator className="my-2" />
-					{favoriteVideos.length > 0 && (
+					{favoriteProjects.length > 0 && (
 						<>
 							<SidebarGroupLabel className="px-4 flex items-center gap-2">
 								<Star className="h-3.5 w-3.5" />
 								{copy.authenticatedLayout.sidebar.favorites}
 							</SidebarGroupLabel>
-							<VideoList variant="favorites" />
+							<ProjectList variant="favorites" />
 							<SidebarSeparator className="my-2" />
 						</>
 					)}
 					<SidebarGroupLabel className="px-4">
 						{copy.authenticatedLayout.sidebar.recentVideos}
-						{archivedVideos.length > 0 ? ` (${videos.length - archivedVideos.length})` : ""}
+						{archivedProjects.length > 0 ? ` (${projects.length - archivedProjects.length})` : ""}
 					</SidebarGroupLabel>
-					<VideoList />
+					<ProjectList />
 					<SidebarSeparator className="my-2" />
 					<div className="px-4 py-2 group-data-[collapsible=icon]:px-2">
 						<div className="group-data-[collapsible=icon]:hidden">
@@ -142,7 +142,7 @@ export default function AuthenticatedLayout({
 	const pathname = usePathname();
 	const { profile, loading } = useUser();
 
-	const isProjectPage = pathname.startsWith("/videos/");
+	const isProjectPage = pathname.startsWith("/projects/");
 
 	if (!profile && loading) {
 		return (

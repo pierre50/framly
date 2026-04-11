@@ -54,7 +54,7 @@ export type VideoCharacter =
 	| "scientist"
 	| "astronaut"
 	| "knight";
-export type VideoStatus =
+export type ProjectStatus =
 	| "pending"
 	| "storyboard_ready"
 	| "generating_audio"
@@ -66,10 +66,10 @@ export type VideoStatus =
 	| "assembling"
 	| "done"
 	| "error";
-export type VideoLanguage = "fr" | "en";
+export type ProjectLanguage = "fr" | "en";
 export type TargetDurationOption = 15 | 30 | 45 | 60;
-export type VideoLastVisitedStep = 1 | 2 | 3 | 4 | 5;
-export type VideoDirtyStep = 1 | 2 | 3 | 4;
+export type ProjectLastVisitedStep = 1 | 2 | 3 | 4 | 5;
+export type ProjectDirtyStep = 1 | 2 | 3 | 4;
 export type SceneStatus =
 	| "pending"
 	| "generating_audio"
@@ -122,6 +122,11 @@ export interface StoryboardSceneBrief {
 	order: number;
 	duration: 5 | 7 | 10;
 	brief: string;
+	userBeat?: string;
+	visualBeat?: string;
+	reveal?: string;
+	mustPreserve?: string[];
+	forbidden?: string[];
 }
 
 export interface VideoScene extends DecomposedScene {
@@ -187,19 +192,19 @@ export interface ProjectAiCall {
 	updatedAt: string;
 }
 
-export interface Video {
+export interface Project {
 	id: string;
 	userId: string;
 	title: string | null;
 	isFavorite: boolean;
 	isArchived: boolean;
 	archivedAt: string | null;
-	lastVisitedStep: VideoLastVisitedStep;
+	lastVisitedStep: ProjectLastVisitedStep;
 	hasDraftChanges: boolean;
-	dirtyFromStep: VideoDirtyStep | null;
-	status: VideoStatus;
+	dirtyFromStep: ProjectDirtyStep | null;
+	status: ProjectStatus;
 	template: VideoTemplate;
-	language: VideoLanguage;
+	language: ProjectLanguage;
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle: VideoVisualStyle;
@@ -222,8 +227,8 @@ export interface Video {
 	updatedAt: string;
 }
 
-export type VideoListItem = Pick<
-	Video,
+export type ProjectListItem = Pick<
+	Project,
 	| "id"
 	| "title"
 	| "isFavorite"
@@ -239,14 +244,14 @@ export type VideoListItem = Pick<
 
 export type SceneCountOption = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-export interface DecomposeVideoBody {
+export interface DecomposeProjectBody {
 	projectId?: string;
 	prompt: string;
 	template: VideoTemplate;
 	sceneCount?: SceneCountOption;
 	targetDurationSeconds?: TargetDurationOption;
 	sceneBriefs?: StoryboardSceneBrief[];
-	language: VideoLanguage;
+	language: ProjectLanguage;
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;
@@ -261,7 +266,7 @@ export interface GenerateStoryboardBody {
 	template: VideoTemplate;
 	sceneCount?: SceneCountOption;
 	targetDurationSeconds?: TargetDurationOption;
-	language: VideoLanguage;
+	language: ProjectLanguage;
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;
@@ -271,10 +276,10 @@ export interface GenerateStoryboardBody {
 	ambienceTrackId?: string | null;
 }
 
-export interface CreateVideoBody {
+export interface CreateProjectBody {
 	prompt: string;
 	template: VideoTemplate;
-	language: VideoLanguage;
+	language: ProjectLanguage;
 	character: VideoCharacter;
 	scenes: DecomposedScene[];
 	tone: VideoTone;
@@ -290,7 +295,7 @@ export interface CreateVideoBody {
 export interface CreateStoryboardProjectBody {
 	prompt: string;
 	template: VideoTemplate;
-	language: VideoLanguage;
+	language: ProjectLanguage;
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;
@@ -301,25 +306,26 @@ export interface CreateStoryboardProjectBody {
 	ambienceTrackId?: string | null;
 	decomposeTraceGroupId?: string;
 	storyboardScenes: StoryboardSceneBrief[];
+	videoTitle?: string;
 }
 
 export interface UpdateStoryboardProjectBody {
 	storyboardScenes: StoryboardSceneBrief[];
 }
 
-export interface UpdateVideoLastVisitedStepBody {
-	lastVisitedStep: VideoLastVisitedStep;
+export interface UpdateProjectLastVisitedStepBody {
+	lastVisitedStep: ProjectLastVisitedStep;
 }
 
-export interface UpdateVideoFavoriteBody {
+export interface UpdateProjectFavoriteBody {
 	isFavorite: boolean;
 }
 
-export interface UpdateVideoMetaBody {
+export interface UpdateProjectMetaBody {
 	title: string;
 }
 
-export interface UpdateVideoArchiveBody {
+export interface UpdateProjectArchiveBody {
 	isArchived: boolean;
 }
 
