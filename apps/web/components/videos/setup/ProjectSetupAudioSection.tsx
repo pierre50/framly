@@ -1,0 +1,196 @@
+"use client";
+
+import type { VideoAudioMode, VideoUiCopy } from "@framly/shared";
+import { MessageSquareText, Volume2, VolumeX } from "lucide-react";
+import { FormField } from "@/components/ui/FormField";
+import { ToggleButton } from "@/components/ui/ToggleButton";
+import { Typography } from "@/components/ui/Typography";
+import {
+	AUDIO_MODE_ICONS,
+	ProjectSetupLanguage,
+	ProjectSetupOptionIcon,
+} from "@/components/videos/projectSetup.helpers";
+
+interface AudioModeOption {
+	id: VideoAudioMode;
+	label: string;
+	description: string;
+}
+
+interface ProjectSetupAudioSectionProps {
+	copy: VideoUiCopy;
+	audioModeOptions: AudioModeOption[];
+	audioMode: VideoAudioMode;
+	language: ProjectSetupLanguage;
+	keepSourceAudioWhenAvailable: boolean;
+	subtitleEnabled: boolean;
+	isReadOnly: boolean;
+	onAudioModeChange: (audioMode: VideoAudioMode) => void;
+	onKeepSourceAudioChange: (enabled: boolean) => void;
+	onLanguageChange: (language: ProjectSetupLanguage) => void;
+	onSubtitleChange: (enabled: boolean) => void;
+}
+
+export function ProjectSetupAudioSection({
+	copy,
+	audioModeOptions,
+	audioMode,
+	language,
+	keepSourceAudioWhenAvailable,
+	subtitleEnabled,
+	isReadOnly,
+	onAudioModeChange,
+	onKeepSourceAudioChange,
+	onLanguageChange,
+	onSubtitleChange,
+}: ProjectSetupAudioSectionProps) {
+	return (
+		<>
+			<FormField id="audio-mode" label={copy.videoSetup.audioModeLabel}>
+				<div className="grid grid-cols-2 gap-3">
+					{audioModeOptions.map((option) => (
+						<ToggleButton
+							key={option.id}
+							selected={audioMode === option.id}
+							disabled={isReadOnly}
+							onClick={() => onAudioModeChange(option.id)}
+							className="flex flex-col gap-2 p-4 text-left"
+						>
+							<ProjectSetupOptionIcon
+								icon={AUDIO_MODE_ICONS[option.id]}
+								selected={audioMode === option.id}
+							/>
+							<div className="flex flex-col gap-0.5">
+								<span className="text-sm font-semibold">{option.label}</span>
+								<span className="text-xs leading-snug text-muted-foreground">
+									{option.description}
+								</span>
+							</div>
+						</ToggleButton>
+					))}
+				</div>
+			</FormField>
+
+			{audioMode === "none" ? (
+				<FormField
+					id="keep-source-audio"
+					label={copy.videoSetup.keepSourceAudioLabel}
+					action={
+						<Typography variant="sm" color="muted">
+							{copy.videoSetup.keepSourceAudioHelp}
+						</Typography>
+					}
+				>
+					<div className="grid grid-cols-2 gap-3">
+						<ToggleButton
+							selected={keepSourceAudioWhenAvailable}
+							disabled={isReadOnly}
+							onClick={() => onKeepSourceAudioChange(true)}
+							className="flex flex-col gap-2 p-4 text-left"
+						>
+							<ProjectSetupOptionIcon
+								icon={Volume2}
+								selected={keepSourceAudioWhenAvailable}
+							/>
+							<div className="flex flex-col gap-0.5">
+								<span className="text-sm font-semibold">
+									{copy.videoSetup.keepSourceAudioEnabled}
+								</span>
+								<span className="text-xs leading-snug text-muted-foreground">
+									{copy.videoSetup.keepSourceAudioEnabledDescription}
+								</span>
+							</div>
+						</ToggleButton>
+						<ToggleButton
+							selected={!keepSourceAudioWhenAvailable}
+							disabled={isReadOnly}
+							onClick={() => onKeepSourceAudioChange(false)}
+							className="flex flex-col gap-2 p-4 text-left"
+						>
+							<ProjectSetupOptionIcon
+								icon={VolumeX}
+								selected={!keepSourceAudioWhenAvailable}
+							/>
+							<div className="flex flex-col gap-0.5">
+								<span className="text-sm font-semibold">
+									{copy.videoSetup.keepSourceAudioDisabled}
+								</span>
+								<span className="text-xs leading-snug text-muted-foreground">
+									{copy.videoSetup.keepSourceAudioDisabledDescription}
+								</span>
+							</div>
+						</ToggleButton>
+					</div>
+				</FormField>
+			) : null}
+
+			{audioMode === "narration" || subtitleEnabled ? (
+				<FormField id="language" label={copy.videoSetup.voiceLanguageLabel}>
+					<div className="flex gap-2">
+						{(["fr", "en"] as ProjectSetupLanguage[]).map((lang) => (
+							<ToggleButton
+								key={lang}
+								selected={language === lang}
+								disabled={isReadOnly}
+								onClick={() => onLanguageChange(lang)}
+								className="flex h-10 items-center gap-2 px-4 text-sm"
+							>
+								<span className="rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-[10px] font-semibold tracking-[0.12em] text-muted-foreground">
+									{lang.toUpperCase()}
+								</span>
+								{lang === "fr"
+									? copy.videoSetup.languageOptions.fr
+									: copy.videoSetup.languageOptions.en}
+							</ToggleButton>
+						))}
+					</div>
+				</FormField>
+			) : null}
+
+			<FormField
+				id="subtitles"
+				label={copy.videoSetup.subtitlesLabel}
+				action={
+					<Typography variant="sm" color="muted">
+						{copy.videoSetup.subtitlesSaved}
+					</Typography>
+				}
+			>
+				<div className="grid grid-cols-2 gap-3">
+					<ToggleButton
+						selected={subtitleEnabled}
+						disabled={isReadOnly}
+						onClick={() => onSubtitleChange(true)}
+						className="flex items-start gap-3 p-4 text-left"
+					>
+						<MessageSquareText className="mt-0.5 h-4 w-4 shrink-0" />
+						<div className="flex flex-col gap-0.5">
+							<span className="text-sm font-semibold">
+								{copy.videoSetup.subtitlesEnabled}
+							</span>
+							<span className="text-xs leading-snug text-muted-foreground">
+								{copy.videoSetup.subtitlesEnabledDescription}
+							</span>
+						</div>
+					</ToggleButton>
+					<ToggleButton
+						selected={!subtitleEnabled}
+						disabled={isReadOnly}
+						onClick={() => onSubtitleChange(false)}
+						className="flex items-start gap-3 p-4 text-left"
+					>
+						<MessageSquareText className="mt-0.5 h-4 w-4 shrink-0" />
+						<div className="flex flex-col gap-0.5">
+							<span className="text-sm font-semibold">
+								{copy.videoSetup.subtitlesDisabled}
+							</span>
+							<span className="text-xs leading-snug text-muted-foreground">
+								{copy.videoSetup.subtitlesDisabledDescription}
+							</span>
+						</div>
+					</ToggleButton>
+				</div>
+			</FormField>
+		</>
+	);
+}

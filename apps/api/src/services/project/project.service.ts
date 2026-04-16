@@ -9,8 +9,6 @@ import type {
 	GenerateStoryboardBody,
 	ProjectCharacterProfile,
 	ProjectContinuityBible,
-	ProjectLocationProfile,
-	ProjectSceneDirective,
 	ProjectAiCall,
 	ProjectPublication,
 	PublicationPlatform,
@@ -71,6 +69,13 @@ import {
 	inferGenerationPhase,
 } from "./generationCancellation";
 import {
+	buildProjectTitle as buildProjectTitleValue,
+	extractPublicationExternalId as extractPublicationExternalIdValue,
+	mapProjectRecord as mapProjectRecordValue,
+	normalizeStoryboardScenes as normalizeStoryboardScenesValue,
+} from "./project.mapper";
+import { recoverOrphanedGeneration as recoverOrphanedGenerationValue } from "./projectGenerationRecovery";
+import {
 	attachProjectAiCallsToProject,
 	createProjectAiCall,
 	listProjectAiCalls,
@@ -81,6 +86,10 @@ import {
 	resolveImagePrompt,
 	resolveVideoPrompt,
 } from "./scenePrompts";
+import {
+	normalizeCharacterProfile,
+	normalizeContinuityBible,
+} from "./projectBibleNormalization";
 
 export class ProjectService {
 	constructor(private fastify: FastifyInstance) {}
@@ -137,61 +146,7 @@ export class ProjectService {
 	}
 
 	private async recoverOrphanedGeneration(project: Project): Promise<boolean> {
-		const phase = inferGenerationPhase(project.status, project.scenes);
-		if (!phase) return false;
-
-		const queueState = await getProjectQueueState(project.id);
-		if (queueState.hasActiveJob) {
-			return false;
-		}
-
-		const openJobs = await listOpenProjectJobs(this.fastify, project.id);
-		const phaseJobs = openJobs.filter((job) => job.phase === phase);
-		const freshestTimestamp =
-			phaseJobs.length > 0
-				? Math.max(...phaseJobs.map((job) => this.getJobReferenceTime(job)))
-				: new Date(project.updatedAt).getTime();
-
-		if (Date.now() - freshestTimestamp < ProjectService.ORPHAN_JOB_GRACE_MS) {
-			return false;
-		}
-
-		if (
-			queueState.hasQueuedJob &&
-			Date.now() - freshestTimestamp < ProjectService.QUEUED_JOB_GRACE_MS
-		) {
-			return false;
-		}
-
-		if (queueState.hasQueuedJob) {
-			await removeQueuedProjectJobs(project.id);
-		}
-
-		if (phaseJobs.length > 0) {
-			await failOpenProjectJobs(
-				this.fastify,
-				project.id,
-				ProjectService.ORPHAN_JOB_MESSAGE,
-				phase as PersistedProjectJobPhase,
-			);
-		}
-
-		const nextState = buildInterruptedGenerationState(
-			phase,
-			project.scenes,
-			ProjectService.ORPHAN_JOB_MESSAGE,
-		);
-
-		await this.fastify.supabase
-			.from("projects")
-			.update({
-				status: nextState.status,
-				error_message: nextState.errorMessage,
-				scenes: nextState.scenes,
-			})
-			.eq("id", project.id);
-
-		return true;
+		return recoverOrphanedGenerationValue(this.fastify, project);
 	}
 
 	private resolveAmbienceTrackId(trackId: string | null | undefined) {
@@ -202,223 +157,36 @@ export class ProjectService {
 	}
 
 	private buildProjectTitle(input: string | null | undefined) {
-		const normalized = (input ?? "")
-			.split(/\r?\n/)
-			.map((line) => line.trim())
-			.find(Boolean)
-			?.replace(/\s+/g, " ");
-		if (!normalized) return null;
-		if (normalized.length <= 80) return normalized;
-
-		const trimmed = normalized.slice(0, 77).trimEnd();
-		return `${trimmed}...`;
+		return buildProjectTitleValue(input);
 	}
 
 	private normalizeCharacterProfile(
 		profile: unknown,
 	): ProjectCharacterProfile | null {
-		if (!profile || typeof profile !== "object") return null;
-		const value = profile as Record<string, unknown>;
-		const label =
-			typeof value.label === "string" ? value.label.trim().replace(/\s+/g, " ") : "";
-		const role =
-			typeof value.role === "string" ? value.role.trim().replace(/\s+/g, " ") : "";
-		if (!label || !role) return null;
-
-		const normalizeList = (input: unknown, max = 8) =>
-			Array.isArray(input)
-				? input
-						.filter((item): item is string => typeof item === "string")
-						.map((item) => item.trim().replace(/\s+/g, " "))
-						.filter(Boolean)
-						.slice(0, max)
-				: [];
-
-		return {
-			id:
-				typeof value.id === "string" && value.id.trim().length > 0
-					? value.id
-					: randomUUID(),
-			label,
-			role,
-			ageApprox:
-				typeof value.ageApprox === "string"
-					? value.ageApprox.trim().replace(/\s+/g, " ")
-					: null,
-			presentation:
-				typeof value.presentation === "string"
-					? value.presentation.trim().replace(/\s+/g, " ")
-					: null,
-			physicalTraits: normalizeList(value.physicalTraits),
-			wardrobe: normalizeList(value.wardrobe),
-			relationshipNotes: normalizeList(value.relationshipNotes),
-			mustKeep: normalizeList(value.mustKeep),
-		};
+		return normalizeCharacterProfile(profile);
 	}
 
 	private normalizeContinuityBible(
 		input: unknown,
 	): ProjectContinuityBible | null {
-		if (!input || typeof input !== "object") return null;
-		const value = input as Record<string, unknown>;
-		const normalizeText = (field: unknown) =>
-			typeof field === "string"
-				? field.trim().replace(/\s+/g, " ") || null
-				: null;
-		const normalizeList = (field: unknown, max = 8) =>
-			Array.isArray(field)
-				? field
-						.filter((item): item is string => typeof item === "string")
-						.map((item) => item.trim().replace(/\s+/g, " "))
-						.filter(Boolean)
-						.slice(0, max)
-				: [];
-		const visualContinuityRules = Array.isArray(value.visualContinuityRules)
-			? value.visualContinuityRules
-					.filter((item): item is string => typeof item === "string")
-					.map((item) => item.trim().replace(/\s+/g, " "))
-					.filter(Boolean)
-					.slice(0, 8)
-			: [];
-		const normalizeLocation = (item: unknown): ProjectLocationProfile | null => {
-			if (!item || typeof item !== "object") return null;
-			const location = item as Record<string, unknown>;
-			const label = normalizeText(location.label);
-			const id = normalizeText(location.id);
-			if (!label || !id) return null;
-			return {
-				id,
-				label,
-				kind: normalizeText(location.kind),
-				anchorDetails: normalizeList(location.anchorDetails),
-				mustKeep: normalizeList(location.mustKeep),
-			};
-		};
-		const normalizeDirective = (item: unknown): ProjectSceneDirective | null => {
-			if (!item || typeof item !== "object") return null;
-			const directive = item as Record<string, unknown>;
-			const sceneOrder =
-				typeof directive.sceneOrder === "number" &&
-				Number.isInteger(directive.sceneOrder) &&
-				directive.sceneOrder > 0
-					? directive.sceneOrder
-					: null;
-			if (!sceneOrder) return null;
-			return {
-				storyboardSceneId: normalizeText(directive.storyboardSceneId),
-				sceneOrder,
-				locationId: normalizeText(directive.locationId),
-				focusCharacterIds: normalizeList(directive.focusCharacterIds),
-				composition: normalizeText(directive.composition),
-				emotionalState: normalizeText(directive.emotionalState),
-				relationshipDynamic: normalizeText(directive.relationshipDynamic),
-				requiredContinuity: normalizeList(directive.requiredContinuity),
-				environmentalCarryover: normalizeList(
-					directive.environmentalCarryover,
-				),
-				excludedElements: normalizeList(directive.excludedElements),
-			};
-		};
-		const visualMotifs = normalizeList(value.visualMotifs);
-		const destructionProgression = normalizeList(value.destructionProgression);
-		const lightingProgression = normalizeList(value.lightingProgression);
-		const locations = Array.isArray(value.locations)
-			? value.locations
-					.map((item) => normalizeLocation(item))
-					.filter((item): item is ProjectLocationProfile => Boolean(item))
-			: [];
-		const sceneDirectives = Array.isArray(value.sceneDirectives)
-			? value.sceneDirectives
-					.map((item) => normalizeDirective(item))
-					.filter((item): item is ProjectSceneDirective => Boolean(item))
-			: [];
-
-		return {
-			timeOfDay: normalizeText(value.timeOfDay),
-			weather: normalizeText(value.weather),
-			era: normalizeText(value.era),
-			locationContext: normalizeText(value.locationContext),
-			visualContinuityRules,
-			visualMotifs,
-			destructionProgression,
-			lightingProgression,
-			locations,
-			sceneDirectives,
-		};
+		return normalizeContinuityBible(input);
 	}
 
 	private mapProjectRecord(data: Record<string, unknown>): Project {
-		const mapped = mapToCamel<Record<string, unknown>>(data);
-		const cast = Array.isArray(mapped.castBible)
-			? mapped.castBible
-					.map((profile) => this.normalizeCharacterProfile(profile))
-					.filter((profile): profile is ProjectCharacterProfile => Boolean(profile))
-			: [];
-		const continuity = this.normalizeContinuityBible(mapped.continuityBible);
-
-		return {
-			...(mapped as unknown as Project),
-			cast,
-			continuity,
-		};
+		return mapProjectRecordValue(data);
 	}
 
 	private normalizeStoryboardScenes(
 		storyboardScenes: StoryboardSceneBrief[],
 	): StoryboardSceneBrief[] {
-		return storyboardScenes
-			.map((scene, index) => ({
-				id: scene.id ?? randomUUID(),
-				order: index + 1,
-				duration: scene.duration,
-				brief: scene.brief.trim().replace(/\s+/g, " "),
-				characterIds:
-					scene.characterIds?.filter(Boolean).slice(0, 8) || undefined,
-				userBeat: scene.userBeat?.trim().replace(/\s+/g, " ") || undefined,
-				visualBeat:
-					scene.visualBeat?.trim().replace(/\s+/g, " ") || undefined,
-				reveal: scene.reveal?.trim().replace(/\s+/g, " ") || undefined,
-				mustPreserve:
-					scene.mustPreserve
-						?.map((item) => item.trim().replace(/\s+/g, " "))
-						.filter(Boolean)
-						.slice(0, 8) || undefined,
-				forbidden:
-					scene.forbidden
-						?.map((item) => item.trim().replace(/\s+/g, " "))
-						.filter(Boolean)
-						.slice(0, 8) || undefined,
-			}))
-			.filter((scene) => scene.brief.length > 0)
-			.slice(0, 7);
+		return normalizeStoryboardScenesValue(storyboardScenes);
 	}
 
 	private extractPublicationExternalId(
 		platform: PublicationPlatform,
 		url: string,
 	): string | null {
-		try {
-			const parsedUrl = new URL(url);
-
-			if (platform === "youtube" || platform === "youtube_short") {
-				if (parsedUrl.hostname.includes("youtu.be")) {
-					return parsedUrl.pathname.split("/").filter(Boolean)[0] ?? null;
-				}
-				if (parsedUrl.hostname.includes("youtube.com")) {
-					const shortsId = parsedUrl.pathname.match(/\/shorts\/([^/?]+)/)?.[1];
-					if (shortsId) return shortsId;
-					return parsedUrl.searchParams.get("v");
-				}
-			}
-
-			if (platform === "tiktok") {
-				return parsedUrl.pathname.split("/").filter(Boolean).at(-1) ?? null;
-			}
-		} catch {
-			return null;
-		}
-
-		return null;
+		return extractPublicationExternalIdValue(platform, url);
 	}
 
 	private async assertOwnedProject(id: string, userId: string) {
@@ -1396,7 +1164,6 @@ export class ProjectService {
 		const { error } = await this.fastify.supabase
 			.from("projects")
 			.update({
-				title: this.buildProjectTitle(payload.prompt),
 				prompt: payload.prompt,
 				template: payload.template,
 				language: payload.language,
@@ -1882,7 +1649,7 @@ export class ProjectService {
 		}
 		const nextImagePrompt = resolveImagePrompt(
 			{
-				narration: scene.narration,
+				...scene,
 				imagePrompt: imagePrompt ?? scene.imagePrompt,
 			},
 			{
@@ -1969,8 +1736,7 @@ export class ProjectService {
 		}
 		const nextVideoPrompt = resolveVideoPrompt(
 			{
-				narration: scene.narration,
-				imagePrompt: scene.imagePrompt,
+				...scene,
 				videoPrompt: videoPrompt ?? scene.videoPrompt,
 			},
 			{

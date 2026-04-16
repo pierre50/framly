@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { fal } from "@fal-ai/client";
 import {
 	getAmbienceTrackById,
+	type ProjectCharacterProfile,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
 	type VideoCharacter,
 	type VideoScene,
@@ -35,6 +36,10 @@ import {
 	isVideoGenerationCancelRequested,
 } from "../project/generationCancellation";
 import { normalizeScenes } from "../project/sceneNormalization";
+import {
+	normalizeCharacterProfile,
+	normalizeContinuityBible,
+} from "../project/projectBibleNormalization";
 import { resolveImagePrompt } from "../project/scenePrompts";
 import { createProjectAiCall } from "../project/projectAiCallStore";
 import {
@@ -478,7 +483,9 @@ async function runImagePhase(
 ) {
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
-		.select("scenes, character, user_id, prompt, template, visual_style")
+		.select(
+			"scenes, character, user_id, prompt, template, visual_style, cast_bible, continuity_bible",
+		)
 		.eq("id", videoId)
 		.single();
 
@@ -494,6 +501,12 @@ async function runImagePhase(
 		(videoData.template as VideoTemplate | null | undefined) ?? undefined;
 	const visualStyle =
 		(videoData.visual_style as VideoVisualStyle | null | undefined) ?? "none";
+	const cast = Array.isArray(videoData.cast_bible)
+		? videoData.cast_bible
+				.map((profile) => normalizeCharacterProfile(profile))
+				.filter((profile): profile is ProjectCharacterProfile => Boolean(profile))
+		: [];
+	const continuity = normalizeContinuityBible(videoData.continuity_bible);
 	if (character !== "none") {
 		fastify.log.info(`👤 Using character LoRA: ${character}`);
 	}
@@ -519,6 +532,9 @@ async function runImagePhase(
 		const resolvedImagePrompt = resolveImagePrompt(scene, {
 			template,
 			character,
+			cast,
+			continuity,
+			sceneCharacterIds: scene.characterIds,
 			visualStyle,
 			sourcePrompt: videoData.prompt ?? null,
 		});

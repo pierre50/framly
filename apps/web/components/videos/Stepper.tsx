@@ -34,12 +34,12 @@ export function Stepper({ steps, activeIndex }: StepperProps) {
 					return (
 						<div
 							key={label}
-							className="flex min-w-28 flex-1 flex-col gap-2.5"
+							className="flex min-w-28 flex-1 cursor-default select-none flex-col gap-2.5"
 						>
 							<div className="flex items-center gap-2">
 								<span
 									className={cn(
-										"flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-colors",
+										"flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
 										isDone &&
 											"border-success/25 bg-reward-soft text-success",
 										isActive &&
@@ -54,7 +54,7 @@ export function Stepper({ steps, activeIndex }: StepperProps) {
 								{i < steps.length - 1 ? (
 									<span
 										className={cn(
-											"h-1 flex-1 rounded-full transition-colors",
+											"h-1 flex-1 rounded-full",
 											i < activeIndex
 												? "bg-progress-fill/70"
 												: "bg-progress-track",

@@ -62,7 +62,14 @@ export function VideosStep({
 }: VideosStepProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
-	const isSceneInteractionLocked = isGenerationBusy || regeneratingCount > 0;
+	const activeVideoCount = scenes.filter(
+		(scene, index) =>
+			optimisticGeneratingIndexes.has(index) ||
+			scene.status === "generating_video",
+	).length;
+	const readyVideoCount = scenes.filter(
+		(scene) => Boolean(scene.videoUrl) && !scene.videoStale,
+	).length;
 	const primaryActionLabel =
 		primaryAction === "regenerate"
 			? copy.videosStep.regenerate
@@ -72,6 +79,18 @@ export function VideosStep({
 
 	return (
 		<>
+			{isGenerationBusy ? (
+				<ProjectPhaseNotice>
+					<Typography variant="sm" color="muted">
+						{copy.videosStep.progress(
+							readyVideoCount,
+							scenes.length,
+							activeVideoCount,
+						)}
+					</Typography>
+				</ProjectPhaseNotice>
+			) : null}
+
 			<div className="flex flex-col gap-3">
 				{scenes.map((scene, index) => (
 					<SceneGenerationCard
@@ -82,7 +101,11 @@ export function VideosStep({
 						phase="video"
 						promptValue={videoPrompts[index] ?? scene.videoPrompt}
 						isReadOnly={false}
-						disableGeneration={isSceneInteractionLocked}
+						disableGeneration={
+							isCancellingGeneration ||
+							optimisticGeneratingIndexes.has(index) ||
+							scene.status === "generating_video"
+						}
 						isGeneratingOverride={optimisticGeneratingIndexes.has(index)}
 						onPromptChange={(value) => onVideoPromptChange(index, value)}
 						onPromptBlur={onVideoPromptBlur}
@@ -100,7 +123,7 @@ export function VideosStep({
 							variant="outline"
 							onClick={onGenerateMissingVideos}
 							loading={isGeneratingMissingVideos}
-							disabled={isSceneInteractionLocked}
+							disabled={isGenerationBusy}
 						>
 							{copy.videosStep.generateMissing(missingVideosCount)}
 						</Button>
@@ -128,7 +151,7 @@ export function VideosStep({
 				onBack={onBack}
 				actions={
 					isReviewMode ? (
-						<Button onClick={onResumeCurrentStep}>
+						<Button variant="outline" onClick={onResumeCurrentStep}>
 							{copy.videosStep.resumeCurrentStep}
 						</Button>
 					) : onCancelGeneration ? (

@@ -24,6 +24,31 @@ interface StoryboardStepProps {
 
 const DURATION_OPTIONS = [5, 7, 10] as const;
 
+function findDurationPlan(
+	sceneCount: number,
+	targetDurationSeconds: number,
+): Array<(typeof DURATION_OPTIONS)[number]> | null {
+	const currentPlan: Array<(typeof DURATION_OPTIONS)[number]> = [];
+
+	function backtrack(index: number, totalDuration: number) {
+		if (index === sceneCount) {
+			return totalDuration === targetDurationSeconds;
+		}
+
+		for (const duration of DURATION_OPTIONS) {
+			currentPlan.push(duration);
+			if (backtrack(index + 1, totalDuration + duration)) {
+				return true;
+			}
+			currentPlan.pop();
+		}
+
+		return false;
+	}
+
+	return backtrack(0, 0) ? [...currentPlan] : null;
+}
+
 export function StoryboardStep({
 	scenes,
 	targetDurationSeconds,
@@ -40,15 +65,39 @@ export function StoryboardStep({
 	const copy = getVideoUiCopy(language);
 	const totalDuration = scenes.reduce((sum, scene) => sum + scene.duration, 0);
 	const durationDelta = totalDuration - targetDurationSeconds;
+	const secondsToAdjust = Math.abs(durationDelta);
 	const hasEmptyScene = scenes.some((scene) => scene.brief.trim().length === 0);
 	const isDurationValid = durationDelta === 0;
 	const canAddScene = scenes.length < 7;
 	const canRemoveScene = scenes.length > 1;
+	const targetSceneIndex = Math.max(scenes.length - 1, 0);
+	const targetScene = scenes[targetSceneIndex];
+	const suggestedDurationPlan = findDurationPlan(
+		scenes.length,
+		targetDurationSeconds,
+	);
+	const canAutoAdjust =
+		Boolean(targetScene) && Boolean(suggestedDurationPlan) && !isDurationValid;
 	const canContinue =
 		!isLoading &&
 		isDurationValid &&
 		!hasEmptyScene &&
 		!continueDisabledOverride;
+
+	function handleAutoAdjustDuration() {
+		if (!targetScene || !canAutoAdjust || !suggestedDurationPlan) return;
+
+		for (const [index, duration] of suggestedDurationPlan.entries()) {
+			const scene = scenes[index];
+			if (!scene || scene.duration === duration) continue;
+
+			onChangeScene(index, {
+				...scene,
+				order: index + 1,
+				duration,
+			});
+		}
+	}
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -76,6 +125,30 @@ export function StoryboardStep({
 								? copy.storyboardStep.durationTooShort(Math.abs(durationDelta))
 								: copy.storyboardStep.durationTooLong(durationDelta)}
 					</Typography>
+					{durationDelta !== 0 && targetScene ? (
+						<div className="flex items-center justify-end gap-2">
+							<Typography
+								variant="xs"
+								className="max-w-xs text-right text-muted-foreground"
+							>
+								{copy.storyboardStep.durationAdjustmentHint(
+									secondsToAdjust,
+									targetSceneIndex + 1,
+									durationDelta < 0 ? "add" : "remove",
+								)}
+							</Typography>
+							{canAutoAdjust ? (
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									onClick={handleAutoAdjustDuration}
+								>
+									{copy.storyboardStep.autoAdjustDuration}
+								</Button>
+							) : null}
+						</div>
+					) : null}
 				</div>
 			</div>
 
@@ -148,7 +221,9 @@ export function StoryboardStep({
 						<div className="flex flex-col gap-2">
 							<Typography variant="sm">{copy.storyboardStep.durationLabel}</Typography>
 							<div className="flex gap-2">
-								{DURATION_OPTIONS.map((duration) => (
+								{Array.from(new Set([...DURATION_OPTIONS, scene.duration]))
+									.sort((left, right) => left - right)
+									.map((duration) => (
 									<Button
 										key={duration}
 										type="button"

@@ -7,6 +7,8 @@ import { useProjects } from "@/context/ProjectsContext";
 import { apiClient } from "@/lib/api-client";
 
 const POLL_INTERVAL = 2000;
+// Safety: if the backend never picks up the job, stop force-polling after this duration.
+const PENDING_JOB_SAFETY_MS = 30000;
 
 function isTerminal(project: Project): boolean {
 	if (project.status === "done" || project.status === "error") return true;
@@ -40,7 +42,12 @@ export function useProjectPolling(projectId: string) {
 	const [error, setError] = useState<string | null>(null);
 	const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 	const cancelledRef = useRef(false);
-	const forcePollUntilRef = useRef(0);
+	// Set to true after submitting a generation job. Prevents isTerminal from
+	// stopping the poll loop during the brief window where the backend hasn't
+	// updated the project status yet. Cleared as soon as the backend enters an
+	// active or final state, or after PENDING_JOB_SAFETY_MS as a fallback.
+	const hasPendingJobRef = useRef(false);
+	const pendingJobSafetyRef = useRef<NodeJS.Timeout | null>(null);
 	const { language } = useLanguage();
 	const copy = getWebCopy(language);
 	const { setProjects } = useProjects();
@@ -72,7 +79,24 @@ export function useProjectPolling(projectId: string) {
 					),
 				);
 
-				if (shouldContinuePolling && (!isTerminal(fetched) || Date.now() < forcePollUntilRef.current)) {
+				// Clear the pending-job flag as soon as the backend acknowledges
+				// the job: either by entering an active generation state (!isTerminal)
+				// or by immediately returning an error.
+				if (hasPendingJobRef.current) {
+					const backendAcknowledged =
+						!isTerminal(fetched) ||
+						fetched.status === "error" ||
+						fetched.scenes.every((s) => s.status === "error");
+					if (backendAcknowledged) {
+						hasPendingJobRef.current = false;
+						if (pendingJobSafetyRef.current) {
+							clearTimeout(pendingJobSafetyRef.current);
+							pendingJobSafetyRef.current = null;
+						}
+					}
+				}
+
+				if (shouldContinuePolling && (!isTerminal(fetched) || hasPendingJobRef.current)) {
 					timeoutRef.current = setTimeout(() => {
 						void fetchProject(true);
 					}, POLL_INTERVAL);
@@ -100,40 +124,53 @@ export function useProjectPolling(projectId: string) {
 
 	const refresh = useCallback(async () => {
 		if (timeoutRef.current) clearTimeout(timeoutRef.current);
+		if (pendingJobSafetyRef.current) {
+			clearTimeout(pendingJobSafetyRef.current);
+			pendingJobSafetyRef.current = null;
+		}
+		hasPendingJobRef.current = false;
 		await fetchProject(false);
 	}, [fetchProject]);
 
 	useEffect(() => {
 		cancelledRef.current = false;
-		poll();
+		void poll();
 
 		return () => {
 			cancelledRef.current = true;
 			if (timeoutRef.current) clearTimeout(timeoutRef.current);
+			if (pendingJobSafetyRef.current) clearTimeout(pendingJobSafetyRef.current);
+			hasPendingJobRef.current = false;
 		};
 	}, [poll]);
 
 	const triggerPoll = useCallback(() => {
 		if (timeoutRef.current) clearTimeout(timeoutRef.current);
 		cancelledRef.current = false;
-		poll();
+		void poll();
 	}, [poll]);
 
-	const triggerForcePoll = useCallback(
-		(durationMs: number) => {
-			forcePollUntilRef.current = Date.now() + durationMs;
-			if (timeoutRef.current) clearTimeout(timeoutRef.current);
-			cancelledRef.current = false;
-			void poll();
-		},
-		[poll],
-	);
+	// Call this immediately after submitting a generation job (images, videos,
+	// audio). Sets hasPendingJobRef so the poll loop keeps running even if the
+	// first fetch returns before the backend has updated the project status.
+	const triggerPollAfterSubmit = useCallback(() => {
+		hasPendingJobRef.current = true;
+
+		if (pendingJobSafetyRef.current) clearTimeout(pendingJobSafetyRef.current);
+		pendingJobSafetyRef.current = setTimeout(() => {
+			hasPendingJobRef.current = false;
+		}, PENDING_JOB_SAFETY_MS);
+
+		if (timeoutRef.current) clearTimeout(timeoutRef.current);
+		cancelledRef.current = false;
+		void poll();
+	}, [poll]);
 
 	return {
 		project,
 		error,
 		triggerPoll,
-		triggerForcePoll,
+		triggerPollAfterSubmit,
 		refresh,
 	};
 }

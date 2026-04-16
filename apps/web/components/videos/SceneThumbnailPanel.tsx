@@ -17,7 +17,7 @@ export function SceneThumbnailPanel({
 	return (
 		<div
 			className={cn(
-				"relative flex h-32 w-18 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-muted",
+				"group relative flex h-32 w-18 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-muted",
 				className,
 			)}
 		>

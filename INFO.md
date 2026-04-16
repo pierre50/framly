@@ -113,6 +113,9 @@ Important:
 - l'onglet `IA` expose maintenant les appels IA rattaches au projet: decomposition, generation image et generation video, avec provider, modele, scene, prompts, tokens quand disponibles, latence, payloads et erreurs eventuelles
 - en cas d'echec d'assemblage, l'utilisateur peut maintenant relancer l'assemblage directement depuis l'etape finale
 - quand la video finale est prete, l'etape finale (`FinalVideoStep`) propose le telechargement, le partage natif (Web Share API avec fallback copie du lien) et la creation d'une nouvelle video; cette meme etape finale sert aussi de loading pendant l'assemblage, sans page dediee supplementaire. L'historique des rendus finaux reste reserve a la page dediee `Historique`. Le layout est side-by-side sur desktop: video a gauche (304×540px, ratio 9:16), panneau droit avec titre + extrait du prompt + boutons empiles (Download primary, Share secondary, Nouvelle video ghost)
+- pendant les generations d'images/videos, le wizard affiche maintenant un compteur de progression intra-step (`X / Y` assets prets + elements en cours), distingue visuellement les scenes `non generees` vs `obsoletes`, garde les actions de preview visibles sur mobile/touch, et n'immobilise plus toutes les cartes pendant un batch: seules les scenes effectivement en cours restent verrouillees
+- l'etape `Storyboard` aide maintenant a corriger un delta de duree exact avec un message prescriptif et un CTA d'auto-ajustement; ce recalage reste aligne sur le contrat scene `5 / 7 / 10` en redistribuant automatiquement la grille de durees au lieu d'injecter des valeurs libres incompatibles
+- l'etape finale enrichit l'attente d'assemblage avec des messages de progression tournants, distingue aussi le pre-lancement d'assemblage du vrai statut `assembling`, et le feedback `Lien copié` affiche maintenant une fenetre visible avec compte a rebours
 - le setup applique aussi des presets contextuels via le `type` choisi, y compris une ambiance musicale suggeree
 
 ### UX setup actuelle
@@ -123,6 +126,7 @@ Le setup n'est plus un formulaire plat. Il guide deja assez fortement la creatio
 - reveal progressif des reglages apres le type
 - placeholder du prompt adapte au type choisi
 - le champ prompt du setup accepte maintenant jusqu'a `5000` caracteres cote UI (aligne avec l'API) et bloque la generation si le brief fait moins de `25` caracteres, avec un message d'aide traduit
+- le champ prompt du setup affiche maintenant aussi en direct le nombre de caracteres restants avant de debloquer la generation, pour eviter les essais de soumission inutiles
 - le champ prompt du setup est maintenant redimensionnable verticalement via la poignee native du textarea, avec une action icone pour copier rapidement le brief
 - le ton n'est plus selectionne manuellement dans l'UI; il est derive du type
 - le setup utilise maintenant un langage visuel uniforme base sur des icones, sans melange emoji / icones dans les cartes de selection
@@ -217,6 +221,9 @@ Fichiers centraux:
 - `packages/shared/src/constants/video.ts`
 - `packages/shared/src/constants/pricing.ts`
 - le wizard detail de `/projects/[id]` n'est plus concentre dans une seule page: la page Next est maintenant tres fine et delegue la logique a `apps/web/components/videos/wizard/useProjectWizardController.ts`, `ProjectWizardProvider.tsx`, `ProjectWizardContent.tsx` et `videoWizard.utils.ts`
+- le wizard commence aussi a etre redecompose plus finement: les helpers de comparaison / normalisation de drafts scenes et storyboard sont maintenant sortis dans `apps/web/components/videos/wizard/wizardSceneDraft.utils.ts`
+- le setup form video commence lui aussi a separer config et rendu: icones, constantes de validation et heuristiques de recommandation de duree vivent maintenant dans `apps/web/components/videos/projectSetup.helpers.tsx`
+- le setup form video est maintenant davantage decoupe en sections reutilisables: `apps/web/components/videos/setup/ProjectSetupCategorySection.tsx`, `ProjectSetupTypeSection.tsx`, `ProjectSetupPromptSection.tsx`, `ProjectSetupAmbienceSection.tsx`, `ProjectSetupTemplateSection.tsx`, `ProjectSetupAudioSection.tsx`, `ProjectSetupDurationSection.tsx` et `ProjectSetupFooter.tsx`
 - le layout detail de `/projects/[id]` porte aussi maintenant la navigation projet (`Studio`, `Historique`, `IA`, `Reglages`) dans `apps/web/app/(authenticated)/projects/[id]/layout.tsx`, avec les routes dediees `history/page.tsx`, `ai/page.tsx` et `settings/page.tsx`
 - ce layout detail ne refetch plus directement `/projects/:id` au montage uniquement pour le header; il derive maintenant le titre / favori depuis le contexte projets deja synchronise par le polling du wizard
 
@@ -396,8 +403,30 @@ Le pipeline:
 - peut encore appliquer une coherence de personnage pour les projets legacy ou payloads back qui fournissent explicitement un personnage central
 - gere aussi des contraintes historiques pour certains prompts
 
+#### Qualite des prompts image — regles d'injection (scenePrompts.ts)
+
+`buildContinuityContext` n'injecte plus que les champs stables independants de la scene:
+- `timeOfDay`, `era`, `locationContext`
+- `weather`, `visualMotifs` et `visualContinuityRules` sont retires de ce contexte global: ils representent l'arc entier du recit, pas l'etat courant de la scene. Ils arrivent deja de facon ciblee via `requiredContinuity` et `environmentalCarryover` dans `buildSceneDirectiveContext`.
+- Consequence: une scene de diner paisible (scene 1) ne recoit plus les motifs "feu, fumee, panique" ni la regle "fumee et flammes du Vesuve" dans son prompt image.
+
+`buildSceneCastContext` ne produit plus que des descripteurs visuels:
+- `physicalTraits` + `wardrobe` uniquement
+- `ageApprox` n'est converti en `yo` que quand une valeur numerique explicite `NN ans` est detectee; des formulations floues comme `environ 40 ans` ne sont plus degradees en `environ 40 yo`
+- les ranges explicites (`40-50 ans`, `40 à 50 ans`) sont maintenant normalises en `40-50 yo`
+- les prompts image recoivent aussi maintenant une passe de direction de cadrage pour `discover` / `payoff` (et les patterns de regard environnemental), afin d'aligner l'image fixe avec le clip sur les scenes ou les personnages doivent faire face au decor plutot qu'a la camera
+- `mustKeep` retire: c'est une contrainte de planning narratif, pas une description visuelle — inutil pour un modele image et source de bruit.
+- `resolveImagePrompt` recompose maintenant automatiquement le contexte de scene (`order`, `storyboardSceneId`, `characterIds`, `transitionType`) a partir du `scene` fourni, meme si le call site oublie `options.scene`; cela evite de perdre les directives de continuite / cast sur certains chemins de regeneration ou fallback
+- `buildSceneDirectiveContext` applique une traduction legere FR -> EN sur les champs courts (`composition`, `emotionalState`, `relationshipDynamic`, etc.) avant injection, via un helper/module-level partagé, pour limiter les prompts hybrides FR/EN quand la continuity bible provient d'un projet francophone sans recharger la table de remplacements a chaque appel
+
+`inferHistoricalAnchor` est desormais conscient du type de lieu:
+- Pour les scenes en interieur (`location.kind = "interieur"`), l'ancre historique Pompei ne mentionne plus les rues, les cendres ni le Vesuve — uniquement les details interieurs (murs en pierre, lampes a huile, table en bois, tuniques).
+- Pour les scenes exterieures ou sans lieu, le comportement reste inchange.
+- Un helper `isSceneIndoors` detecte le type de lieu depuis les `sceneDirectives` de la continuity bible et est passe aux quatre call sites de `inferHistoricalAnchor` qui ont acces au contexte de scene.
+
 Implementation:
 - `apps/api/src/ai/project/generateImage.ts`
+- `apps/api/src/services/project/projectBibleNormalization.ts`
 - `apps/api/src/services/project/scenePrompts.ts`
 
 ### 4. Videos
@@ -408,10 +437,20 @@ L'utilisateur peut:
 - modifier le `videoPrompt`
 - lancer toutes les videos manquantes
 
+Tous les `videoPrompt` resolus passent maintenant par `enrichVideoPromptCameraDirection` directement dans `resolveVideoPrompt` (et aussi dans les builders de fallback), pas seulement via `finalizeScenePromptPackages`. La meme logique existe desormais aussi cote `imagePrompt` pour garder image et clip coherents, y compris pendant les regenerations scene par scene du worker et les regenerations manuelles depuis le wizard. Cette passe injecte une direction de cadrage quand le prompt decrit un personnage regardant un sujet en arriere-plan sans indication de prise de vue explicite:
+- `transitionType: "discover"` → `over-the-shoulder wide shot, subjects facing the discovered scene`
+- `transitionType: "payoff"` → `backs to camera, subjects contemplating the final scene ahead`
+- pattern "staring/watching at [eruption/fire/volcano/...]" → `over-the-shoulder wide shot, subjects facing away from camera`
+- Si une direction est deja presente dans le prompt (over-the-shoulder, from behind, etc.), la passe ne modifie rien.
+- `resolveVideoPrompt` suit maintenant aussi le meme schema de fusion de contexte de scene que `resolveImagePrompt`, ce qui reduit le risque de perdre `transitionType` / `characterIds` sur de futurs call sites partiels
+
 Implementation:
 - `apps/api/src/ai/project/generateVideo.ts`
 - `apps/api/src/services/project/project.service.ts`
 - `apps/api/src/services/jobs/projectWorker.ts`
+- `apps/api/src/services/project/project.mapper.ts` extrait maintenant le mapping / normalisation projet (`title`, `storyboard`, publications externes) hors du gros `ProjectService`
+- `apps/api/src/services/project/projectGenerationRecovery.ts` extrait la recuperation des generations orphelines hors du gros `ProjectService`
+- `apps/api/src/services/project/scenePromptCamera.ts` extrait la logique de direction de camera ajoutee aux prompts image/video hors du gros `scenePrompts.ts`
 
 ### 5. Assemblage final
 Les clips sont telecharges, normalises si besoin, mutes, re-sync avec la narration, puis concatenes.
@@ -480,6 +519,8 @@ Le wizard sait:
 - `onResumeCurrentStep` dans `ScenesStep` sauvegarde maintenant les scenes (`PATCH /projects/:id/scenes`) avant de naviguer vers l'etape courante, evitant la perte des modifications en mode revue
 - `ScenesStep` reste un ecran d'edition du texte et de la voix, mais n'expose plus d'outils de restructuration (ajout/suppression de scene, durees `5` / `7` / `10`) afin de garder un wizard plus guide et plus stable
 - `errorMessage` est maintenant remis a `null` explicitement quand une scene passe en etat `generating_image`, `generating_video` ou `done`, evitant que des erreurs obsoletes restent affichees
+- fix: race condition de polling corrigee sur les generations d'images, videos et audio — `triggerPollAfterSubmit()` remplace `triggerPoll()` pour les jobs async ; il positionne un flag `hasPendingJobRef` qui empeche `isTerminal` de stopper le poll tant que le backend n'a pas confirme la prise en charge (etat actif ou erreur), avec un safety timeout de 30s en dernier recours ; `triggerPoll()` reste utilise pour les actions synchrones (cancel, assemble) ou le statut est mis a jour avant le retour de l'API
+- fix: `forcePollingRef` dans le wizard controller etait une variable morte (jamais lue par le hook de polling) — supprimee ; `handleRegenerationStart` utilise desormais `triggerPollAfterSubmit()` comme les autres generations
 
 Implementation:
 - `apps/web/hooks/useProjectPolling.ts`
@@ -563,6 +604,10 @@ Schema correspondant:
 - mode `LOW_QUALITY` pour reduire les couts de dev/test
 - filtrage gore dans les prompts image (conformite TikTok)
 - regle de non-repetition inter-scenes renforcee dans le planner
+- `buildContinuityContext` ne reinjecte plus weather/visualMotifs/visualContinuityRules globalement (ils arrivent deja via sceneDirectives par scene)
+- `buildSceneCastContext` retire `mustKeep` et `role` des descriptions de personnages injectees dans les prompts image; ajoute `ageApprox` (format compact "40-50 yo"); fusionne traits + wardrobe en liste plate sans labels structurels ("traits:", "wardrobe:") pour un meilleur parsing tokenizer
+- `inferHistoricalAnchor` conscient du lieu: scenes en interieur ne recoivent plus ashfall/rues/Vesuve dans l'ancre historique Pompei
+- `enrichVideoPromptCameraDirection`: nouvelle fonction appliquee dans `finalizeScenePromptPackages` sur tous les `videoPrompt` (IA-written et fallback); injecte une direction de prise de vue quand le personnage regarde un sujet en arriere-plan: `transitionType "discover"` → over-the-shoulder, `transitionType "payoff"` → backs to camera, pattern de regard environnemental ("staring at the eruption" etc.) → over-the-shoulder wide shot
 - sous-titres calibres TikTok: 52px, 14 chars/ligne, gap de fin 0.5s pour eviter le freeze
 - garde-fou shared narration/duree dans `ScenesStep` conserve comme guidance UI, sans blocage API correspondant
 - fix persistance scenes en mode sans narration avant de passer a l'etape Images

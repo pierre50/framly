@@ -90,6 +90,10 @@ export function SceneGenerationCard({
 				: null;
 
 	const canGenerateVideo = Boolean(scene.imageUrl) && !scene.imageStale;
+	const showMissingTag =
+		phase === "image"
+			? !scene.imageUrl && !isActive
+			: !scene.videoUrl && !isActive;
 	const showImageChangedTag =
 		phase === "image" && Boolean(scene.imageUrl) && Boolean(scene.imageStale);
 	const showSourceChangedTag =
@@ -110,13 +114,8 @@ export function SceneGenerationCard({
 
 	async function handleRegenerate() {
 		if (isActionDisabled) return;
-		if (phase === "video" && !canGenerateVideo) {
-			toast.error(copy.sceneGenerationCard.generateImageFirstError);
-			return;
-		}
 
 		setIsSubmitting(true);
-		onRegenerationStart(index);
 
 		try {
 			if (phase === "image") {
@@ -134,6 +133,7 @@ export function SceneGenerationCard({
 					},
 				);
 			}
+			onRegenerationStart(index);
 		} catch {
 			toast.error(
 				phase === "image"
@@ -159,11 +159,11 @@ export function SceneGenerationCard({
 									onPreview(
 										previewTarget.url,
 										previewTarget.type,
-										`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,
-									)
-								}
-								title={previewTarget.title}
-								className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity hover:opacity-100"
+								`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,
+							)
+						}
+						title={previewTarget.title}
+						className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
 							>
 								<previewTarget.icon className="h-6 w-6 text-panel-foreground" />
 							</button>
@@ -202,16 +202,40 @@ export function SceneGenerationCard({
 			header={<SceneItemHeader index={index} status={effectiveStatus} />}
 			footer={
 				<div className="flex flex-col gap-2">
+					{showMissingTag ? (
+						<SceneStaleTag
+							tone="missing"
+							label={
+								phase === "image"
+									? copy.sceneGenerationCard.imageMissing
+									: copy.sceneGenerationCard.videoMissing
+							}
+						/>
+					) : null}
 					{showImageChangedTag ? (
-						<SceneStaleTag label={copy.sceneGenerationCard.imageNeedsRefresh} />
+						<SceneStaleTag
+							tone="stale"
+							label={copy.sceneGenerationCard.imageNeedsRefresh}
+						/>
 					) : null}
 					{showSourceChangedTag ? (
-						<SceneStaleTag label={copy.sceneGenerationCard.videoNeedsRefresh} />
+						<SceneStaleTag
+							tone="stale"
+							label={copy.sceneGenerationCard.videoNeedsRefresh}
+						/>
 					) : null}
 
 					{scene.errorMessage ? (
 						<Typography variant="xs" className="text-destructive">
 							{scene.errorMessage}
+						</Typography>
+					) : phase === "video" && !scene.imageUrl ? (
+						<Typography variant="xs" color="muted">
+							{copy.sceneGenerationCard.generateImageFirstError}
+						</Typography>
+					) : phase === "video" && scene.imageStale ? (
+						<Typography variant="xs" color="muted">
+							{copy.sceneGenerationCard.generateImageFirstError}
 						</Typography>
 					) : null}
 

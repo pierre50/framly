@@ -62,10 +62,29 @@ export function ImagesStep({
 }: ImagesStepProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
-	const isSceneInteractionLocked = isGenerationBusy || regeneratingCount > 0;
+	const activeImageCount = scenes.filter(
+		(scene, index) =>
+			optimisticGeneratingIndexes.has(index) ||
+			scene.status === "generating_image",
+	).length;
+	const readyImageCount = scenes.filter(
+		(scene) => Boolean(scene.imageUrl) && !scene.imageStale,
+	).length;
 
 	return (
 		<>
+			{isGenerationBusy ? (
+				<ProjectPhaseNotice>
+					<Typography variant="sm" color="muted">
+						{copy.imagesStep.progress(
+							readyImageCount,
+							scenes.length,
+							activeImageCount,
+						)}
+					</Typography>
+				</ProjectPhaseNotice>
+			) : null}
+
 			<div className="flex flex-col gap-3">
 				{scenes.map((scene, index) => (
 					<SceneGenerationCard
@@ -76,7 +95,11 @@ export function ImagesStep({
 						phase="image"
 						promptValue={imagePrompts[index] ?? scene.imagePrompt}
 						isReadOnly={false}
-						disableGeneration={isSceneInteractionLocked}
+						disableGeneration={
+							isCancellingGeneration ||
+							optimisticGeneratingIndexes.has(index) ||
+							scene.status === "generating_image"
+						}
 						isGeneratingOverride={optimisticGeneratingIndexes.has(index)}
 						onPromptChange={(value) => onImagePromptChange(index, value)}
 						onPromptBlur={onImagePromptBlur}
@@ -94,7 +117,7 @@ export function ImagesStep({
 							variant="outline"
 							onClick={onGenerateMissingImages}
 							loading={isGeneratingMissingImages}
-							disabled={isSceneInteractionLocked}
+							disabled={isGenerationBusy}
 						>
 							{copy.imagesStep.generateMissing(missingImagesCount)}
 						</Button>
@@ -130,7 +153,7 @@ export function ImagesStep({
 				onBack={onBack}
 				actions={
 					isReviewMode ? (
-						<Button onClick={onResumeCurrentStep}>
+						<Button variant="outline" onClick={onResumeCurrentStep}>
 							{copy.imagesStep.resumeCurrentStep}
 						</Button>
 					) : onCancelGeneration ? (

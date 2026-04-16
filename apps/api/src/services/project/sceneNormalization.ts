@@ -54,6 +54,7 @@ export function normalizeScene(scene: LegacyScene): VideoScene {
 			resolveImagePrompt({
 				narration,
 				imagePrompt: null,
+				transitionType: scene.transitionType ?? scene.transition_type ?? null,
 			}),
 		videoPrompt:
 			rawVideoPrompt ??
@@ -61,6 +62,7 @@ export function normalizeScene(scene: LegacyScene): VideoScene {
 				narration,
 				imagePrompt: rawImagePrompt,
 				videoPrompt: null,
+				transitionType: scene.transitionType ?? scene.transition_type ?? null,
 			}),
 		duration: scene.duration ?? 5,
 		promptQualityScore:

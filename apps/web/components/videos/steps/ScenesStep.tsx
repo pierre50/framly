@@ -141,7 +141,7 @@ export function ScenesStep({
 				onBack={onBack}
 				actions={
 					isReviewMode ? (
-						<Button onClick={onResumeCurrentStep}>
+						<Button variant="outline" onClick={onResumeCurrentStep}>
 							{copy.voicesStep.resumeCurrentStep}
 						</Button>
 					) : onCancelGeneration ? (

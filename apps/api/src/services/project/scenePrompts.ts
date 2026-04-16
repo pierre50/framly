@@ -9,6 +9,10 @@ import {
 	type VideoTemplate,
 	type VideoVisualStyle,
 } from "@framly/shared";
+import {
+	enrichImagePromptCameraDirection,
+	enrichVideoPromptCameraDirection,
+} from "./scenePromptCamera";
 
 interface ScenePromptInput {
 	order?: number;
@@ -17,6 +21,7 @@ interface ScenePromptInput {
 	narration?: string | null;
 	imagePrompt?: string | null;
 	videoPrompt?: string | null;
+	transitionType?: string | null;
 }
 
 interface ScenePromptBlueprint extends ScenePromptInput {
@@ -76,6 +81,98 @@ type SceneIntent =
 	| "payoff"
 	| "release";
 
+type ScenePromptContext = Pick<
+	ScenePromptBlueprint,
+	"order" | "storyboardSceneId" | "characterIds" | "transitionType"
+>;
+
+const SCENE_DIRECTIVE_TRANSLATIONS: Array<[RegExp, string]> = [
+	[/\bregardant\b/gi, "looking at"],
+	[/\bface à\b/gi, "facing"],
+	[/\bde dos\b/gi, "from behind"],
+	[/\bdos à la caméra\b/gi, "backs to camera"],
+	[/\bchoc\b/gi, "shock"],
+	[/\burgence\b/gi, "urgency"],
+	[/\bpanique\b/gi, "panic"],
+	[/\bpeur\b/gi, "fear"],
+	[/\bjoie\b/gi, "joy"],
+	[/\btristesse\b/gi, "sadness"],
+	[/\btension\b/gi, "tension"],
+	[/\béruption\b/gi, "eruption"],
+	[/\bvolcan\b/gi, "volcano"],
+	[/\bVésuve\b/g, "Mount Vesuvius"],
+	[/\bfumée\b/gi, "smoke"],
+	[/\bcendres\b/gi, "ash"],
+	[/\bpère\b/gi, "father"],
+	[/\bmère\b/gi, "mother"],
+	[/\bfils\b/gi, "son"],
+	[/\bfille\b/gi, "daughter"],
+	[/\bet\b/gi, "and"],
+];
+
+function resolvePromptSceneContext(
+	scene: ScenePromptInput,
+	options?: {
+		scene?: Pick<
+			ScenePromptBlueprint,
+			"order" | "storyboardSceneId" | "characterIds" | "transitionType"
+		>;
+		sceneCharacterIds?: string[];
+	},
+): ScenePromptContext | null {
+	const order = options?.scene?.order ?? scene.order;
+	const storyboardSceneId =
+		options?.scene?.storyboardSceneId ?? scene.storyboardSceneId ?? null;
+	const characterIds =
+		options?.scene?.characterIds?.length
+			? options.scene.characterIds
+			: options?.sceneCharacterIds?.length
+				? options.sceneCharacterIds
+				: scene.characterIds?.length
+					? scene.characterIds
+					: [];
+	const transitionType =
+		options?.scene?.transitionType ?? scene.transitionType ?? null;
+
+	if (!order && !storyboardSceneId && !characterIds.length && !transitionType) {
+		return null;
+	}
+
+	return {
+		order,
+		storyboardSceneId,
+		characterIds,
+		transitionType,
+	};
+}
+
+function formatCharacterAgeApprox(ageApprox?: string | null): string | null {
+	const normalized = ageApprox?.trim().replace(/\s+/g, " ") ?? "";
+	if (!normalized) return null;
+	const match = normalized.match(
+		/^(\d{1,3})(?:\s*(?:-|–|to|à)\s*(\d{1,3}))?\s*ans$/i,
+	);
+	if (!match) return null;
+
+	const start = match[1];
+	const end = match[2];
+	return end ? `${start}-${end} yo` : `${start} yo`;
+}
+
+function translateDirectiveText(text: string | null): string | null {
+	if (!text) return null;
+	return SCENE_DIRECTIVE_TRANSLATIONS.reduce(
+		(current, [pattern, replacement]) => current.replace(pattern, replacement),
+		text,
+	)
+		.replace(/\s+/g, " ")
+		.trim();
+}
+
+function translateDirectiveList(items: string[]): string[] {
+	return items.map((item) => translateDirectiveText(item) ?? item);
+}
+
 function resolveSceneCharacterIds(params: {
 	cast?: ProjectCharacterProfile[];
 	continuity?: ProjectContinuityBible | null;
@@ -130,10 +227,20 @@ function buildSceneCastContext(params: {
 
 	return selected
 		.map((character) => {
-			const traits = character.physicalTraits.join("; ") || "none";
-			const wardrobe = character.wardrobe.join("; ") || "none";
-			const mustKeep = character.mustKeep.join("; ") || "none";
-			return `${character.label}: ${character.role}; traits: ${traits}; wardrobe: ${wardrobe}; must keep: ${mustKeep}`;
+			// Format as a compact visual tag list for image models.
+			// - role ("père de famille") is narrative metadata, not a visual cue → removed
+			// - ageApprox drives perceived age in the render → kept in compact form
+			// - traits + wardrobe merged in a flat comma list (no structural labels) for cleaner tokenization
+			// - mustKeep is a planning constraint → excluded
+			const age = formatCharacterAgeApprox(character.ageApprox);
+			const visualParts = [
+				...character.physicalTraits,
+				...character.wardrobe,
+			].join(", ");
+			const header = [character.label, age ? `(${age})` : null]
+				.filter(Boolean)
+				.join(" ");
+			return `${header}: ${visualParts}`;
 		})
 		.join(" | ");
 }
@@ -142,18 +249,16 @@ function buildContinuityContext(
 	continuity?: ProjectContinuityBible | null,
 ): string | null {
 	if (!continuity) return null;
+	// Only inject stable, scene-agnostic context here.
+	// weather, visualMotifs, and visualContinuityRules are arc-level fields that
+	// vary per scene — they are already injected per-scene via sceneDirectives
+	// (requiredContinuity, environmentalCarryover) in buildSceneDirectiveContext.
+	// Injecting them globally contaminates early peaceful scenes with chaos/fire motifs.
 	return [
 		continuity.timeOfDay ? `same time of day: ${continuity.timeOfDay}` : null,
-		continuity.weather ? `same weather: ${continuity.weather}` : null,
 		continuity.era ? `same era: ${continuity.era}` : null,
 		continuity.locationContext
 			? `shared context: ${continuity.locationContext}`
-			: null,
-		continuity.visualContinuityRules.length > 0
-			? `continuity rules: ${continuity.visualContinuityRules.join("; ")}`
-			: null,
-		continuity.visualMotifs.length > 0
-			? `visual motifs: ${continuity.visualMotifs.join("; ")}`
 			: null,
 	]
 		.filter(Boolean)
@@ -179,6 +284,19 @@ function findSceneDirective(params: {
 			(directive) => directive.sceneOrder === params.scene?.order,
 		) ?? null
 	);
+}
+
+function isSceneIndoors(params: {
+	continuity?: ProjectContinuityBible | null;
+	scene?: Pick<ScenePromptBlueprint, "order" | "storyboardSceneId">;
+}): boolean {
+	const directive = findSceneDirective(params);
+	if (!directive?.locationId || !params.continuity) return false;
+	const location = params.continuity.locations.find(
+		(item) => item.id === directive.locationId,
+	);
+	const kind = location?.kind?.toLowerCase() ?? "";
+	return kind === "intérieur" || kind === "interieur" || kind === "interior" || kind === "indoor";
 }
 
 function buildLocationDirectiveContext(params: {
@@ -215,21 +333,23 @@ function buildSceneDirectiveContext(params: {
 	if (!directive) return null;
 
 	return [
-		directive.composition ? `scene composition: ${directive.composition}` : null,
+		directive.composition
+			? `scene composition: ${translateDirectiveText(directive.composition)}`
+			: null,
 		directive.emotionalState
-			? `scene emotional state: ${directive.emotionalState}`
+			? `scene emotional state: ${translateDirectiveText(directive.emotionalState)}`
 			: null,
 		directive.relationshipDynamic
-			? `scene relationship dynamic: ${directive.relationshipDynamic}`
+			? `scene relationship dynamic: ${translateDirectiveText(directive.relationshipDynamic)}`
 			: null,
 		directive.requiredContinuity.length > 0
-			? `required continuity: ${directive.requiredContinuity.join("; ")}`
+			? `required continuity: ${translateDirectiveList(directive.requiredContinuity).join("; ")}`
 			: null,
 		directive.environmentalCarryover.length > 0
-			? `environmental carryover: ${directive.environmentalCarryover.join("; ")}`
+			? `environmental carryover: ${translateDirectiveList(directive.environmentalCarryover).join("; ")}`
 			: null,
 		directive.excludedElements.length > 0
-			? `exclude: ${directive.excludedElements.join("; ")}`
+			? `exclude: ${translateDirectiveList(directive.excludedElements).join("; ")}`
 			: null,
 	]
 		.filter(Boolean)
@@ -1912,7 +2032,10 @@ function isHistoricalTopic(text: string): boolean {
 	);
 }
 
-function inferHistoricalAnchor(text: string): string | null {
+function inferHistoricalAnchor(
+	text: string,
+	options?: { indoors?: boolean },
+): string | null {
 	const normalized = normalizeSearchText(text);
 
 	if (
@@ -1925,6 +2048,11 @@ function inferHistoricalAnchor(text: string): string | null {
 			"ash",
 		])
 	) {
+		// For interior scenes (maison, intérieur), ashfall / stone streets / the volcano
+		// haven't appeared yet — injecting them contaminates the look of a peaceful dinner.
+		if (options?.indoors) {
+			return "Use historically grounded first-century Pompeii interior details: stone-walled rooms, wooden tables, oil lamps, clay cups, Roman tunics and sandals, plaster walls. No ashfall, no volcano, no outdoor streets visible.";
+		}
 		return "Use historically grounded first-century Pompeii details: Roman stone streets, plastered houses, market stalls, oil lamps, clay cups, tunics, sandals, ashfall, and Mount Vesuvius. Avoid late Roman Empire imagery, legionary frontier forts, medieval styling, and fantasy ruins. No on-screen text.";
 	}
 
@@ -1982,23 +2110,26 @@ function enrichImagePrompt(
 		visualStyle?: VideoVisualStyle;
 	},
 ): string {
+	const sceneContext = resolvePromptSceneContext(options?.scene ?? {}, options);
 	const contextText = [options?.sourcePrompt, prompt].filter(Boolean).join(" ");
 	const characterConstraint = buildCharacterConstraint(options?.character);
 	const castConstraint = buildSceneCastContext({
 		cast: options?.cast,
 		continuity: options?.continuity,
-		scene: options?.scene,
+		scene: sceneContext,
 		sceneCharacterIds: options?.sceneCharacterIds,
 	});
 	const historicalCharacterConstraint = buildHistoricalCharacterConstraint(
 		contextText,
 		options?.character,
 	);
-	const historicalAnchor = inferHistoricalAnchor(contextText);
+	const historicalAnchor = inferHistoricalAnchor(contextText, {
+		indoors: isSceneIndoors({ continuity: options?.continuity, scene: sceneContext }),
+	});
 	const continuityContext = buildContinuityContext(options?.continuity);
 	const sceneDirectiveContext = buildSceneDirectiveContext({
 		continuity: options?.continuity,
-		scene: options?.scene,
+		scene: sceneContext,
 	});
 	const style = resolveStyleString(options);
 
@@ -2062,14 +2193,21 @@ function buildNoCharacterSubject(
 }
 
 function buildNoCharacterImagePrompt(
-	scene: Pick<ScenePromptInput, "narration" | "imagePrompt">,
+	scene: Pick<
+		ScenePromptInput,
+		"order" | "storyboardSceneId" | "characterIds" | "narration" | "imagePrompt"
+	>,
 	options?: {
 		template?: VideoTemplate;
+		continuity?: ProjectContinuityBible | null;
+		scene?: Pick<ScenePromptBlueprint, "order" | "storyboardSceneId" | "characterIds">;
+		sceneCharacterIds?: string[];
 		visualStyle?: VideoVisualStyle;
 		style?: string | null;
 		sourcePrompt?: string | null;
 	},
 ): string {
+	const sceneContext = resolvePromptSceneContext(scene, options);
 	const style = resolveStyleString(options);
 	const subject = buildNoCharacterSubject(scene, {
 		sourcePrompt: options?.sourcePrompt,
@@ -2083,6 +2221,7 @@ function buildNoCharacterImagePrompt(
 			: "";
 	const historicalAnchor = inferHistoricalAnchor(
 		[options?.sourcePrompt, scene.narration].filter(Boolean).join(" "),
+		{ indoors: isSceneIndoors({ continuity: options?.continuity, scene: sceneContext }) },
 	);
 	const extraContext = joinUniquePromptSegments([
 		preservedContext && preservedContext !== subject ? preservedContext : null,
@@ -2126,6 +2265,7 @@ function buildFallbackImagePrompt(
 		sourcePrompt?: string | null;
 	},
 ): string {
+	const sceneContext = resolvePromptSceneContext(options?.scene ?? {}, options);
 	const subject =
 		cleanPrompt(narration) ??
 		cleanPrompt(options?.sourcePrompt) ??
@@ -2138,7 +2278,7 @@ function buildFallbackImagePrompt(
 		buildSceneCastContext({
 			cast: options?.cast,
 			continuity: options?.continuity,
-			scene: options?.scene,
+			scene: sceneContext,
 			sceneCharacterIds: options?.sceneCharacterIds,
 		}),
 	]
@@ -2146,6 +2286,7 @@ function buildFallbackImagePrompt(
 		.join(" ");
 	const extraContext = inferHistoricalAnchor(
 		[options?.sourcePrompt, narration].filter(Boolean).join(" "),
+		{ indoors: isSceneIndoors({ continuity: options?.continuity, scene: sceneContext }) },
 	);
 	return buildDetailedImagePrompt(
 		subject,
@@ -2166,7 +2307,15 @@ function buildFallbackImagePrompt(
 }
 
 export function resolveImagePrompt(
-	scene: Pick<ScenePromptInput, "narration" | "imagePrompt">,
+	scene: Pick<
+		ScenePromptInput,
+		| "order"
+		| "storyboardSceneId"
+		| "characterIds"
+		| "narration"
+		| "imagePrompt"
+		| "transitionType"
+	>,
 	options?: {
 		template?: VideoTemplate;
 		character?: VideoCharacter;
@@ -2179,23 +2328,35 @@ export function resolveImagePrompt(
 		sourcePrompt?: string | null;
 	},
 ): string {
+	const sceneContext = resolvePromptSceneContext(scene, options);
+	const optionsWithSceneContext = {
+		...options,
+		scene: sceneContext ?? options?.scene,
+	};
 	const enforceNoCharacter =
-		options?.character === "none" &&
-		shouldEnforceNoCharacterAbsence(options?.visualStyle);
+		optionsWithSceneContext?.character === "none" &&
+		shouldEnforceNoCharacterAbsence(optionsWithSceneContext?.visualStyle);
 	const cleanedPrompt = sanitizeGeneratedImagePrompt(scene.imagePrompt, {
-		visualStyle: options?.visualStyle,
+		visualStyle: optionsWithSceneContext?.visualStyle,
 		enforceNoCharacter,
 	});
 
 	if (!cleanedPrompt) {
-		const fallbackPrompt = buildFallbackImagePrompt(scene.narration, options);
-		return enforceNoCharacter
+		const fallbackPrompt = buildFallbackImagePrompt(
+			scene.narration,
+			optionsWithSceneContext,
+		);
+		const nextPrompt = enforceNoCharacter
 			? sanitizeNoCharacterPrompt(fallbackPrompt)
 			: fallbackPrompt;
+		return enrichImagePromptCameraDirection(nextPrompt, scene);
 	}
 
 	if (enforceNoCharacter && containsHumanReference(cleanedPrompt)) {
-		return buildNoCharacterImagePrompt(scene, options);
+		return enrichImagePromptCameraDirection(
+			buildNoCharacterImagePrompt(scene, options),
+			scene,
+		);
 	}
 
 	if (
@@ -2204,35 +2365,48 @@ export function resolveImagePrompt(
 	) {
 		if (!isPromptGenericPlaceholder(cleanedPrompt)) {
 			const leanPrompt = joinUniquePromptSegments(
-				[cleanedPrompt, resolveStyleString(options)],
+				[cleanedPrompt, resolveStyleString(optionsWithSceneContext)],
 				", ",
 			);
-			const enrichedPrompt = enrichImagePrompt(leanPrompt, options);
-			return enforceNoCharacter
+			const enrichedPrompt = enrichImagePrompt(
+				leanPrompt,
+				optionsWithSceneContext,
+			);
+			const nextPrompt = enforceNoCharacter
 				? sanitizeNoCharacterPrompt(enrichedPrompt)
 				: enrichedPrompt;
+			return enrichImagePromptCameraDirection(nextPrompt, scene);
 		}
 
-		const style = resolveStyleString(options);
+		const style = resolveStyleString(optionsWithSceneContext);
 		const character = [
-			options?.character && options.character !== "none"
-				? CHARACTER_DESCRIPTION[options.character]
+			optionsWithSceneContext?.character &&
+			optionsWithSceneContext.character !== "none"
+				? CHARACTER_DESCRIPTION[optionsWithSceneContext.character]
 				: null,
 			buildSceneCastContext({
-				cast: options?.cast,
-				continuity: options?.continuity,
-				scene: options?.scene,
-				sceneCharacterIds: options?.sceneCharacterIds,
+				cast: optionsWithSceneContext?.cast,
+				continuity: optionsWithSceneContext?.continuity,
+				scene: sceneContext,
+				sceneCharacterIds: optionsWithSceneContext?.sceneCharacterIds,
 			}),
 		]
 			.filter(Boolean)
 			.join(" ");
 		const narration =
 			cleanPrompt(scene.narration) ??
-			cleanPrompt(options?.sourcePrompt) ??
+			cleanPrompt(optionsWithSceneContext?.sourcePrompt) ??
 			cleanedPrompt;
 		const extraContext = inferHistoricalAnchor(
-			[options?.sourcePrompt, narration].filter(Boolean).join(" "),
+			[optionsWithSceneContext?.sourcePrompt, narration]
+				.filter(Boolean)
+				.join(" "),
+			{
+				indoors: isSceneIndoors({
+					continuity: optionsWithSceneContext?.continuity,
+					scene: sceneContext,
+				}),
+			},
 		);
 
 		const detailedPrompt = buildDetailedImagePrompt(
@@ -2241,23 +2415,28 @@ export function resolveImagePrompt(
 			character,
 			joinUniquePromptSegments([
 				extraContext,
-				buildContinuityContext(options?.continuity),
+				buildContinuityContext(optionsWithSceneContext?.continuity),
 			]),
 			{
-				sourcePrompt: options?.sourcePrompt,
-				visualStyle: options?.visualStyle,
+				sourcePrompt: optionsWithSceneContext?.sourcePrompt,
+				visualStyle: optionsWithSceneContext?.visualStyle,
 				prohibitHumanPresence: enforceNoCharacter,
 			},
 		);
-		return enforceNoCharacter
+		const nextPrompt = enforceNoCharacter
 			? sanitizeNoCharacterPrompt(detailedPrompt)
 			: detailedPrompt;
+		return enrichImagePromptCameraDirection(nextPrompt, scene);
 	}
 
-	const enrichedPrompt = enrichImagePrompt(cleanedPrompt, options);
-	return enforceNoCharacter
+	const enrichedPrompt = enrichImagePrompt(
+		cleanedPrompt,
+		optionsWithSceneContext,
+	);
+	const nextPrompt = enforceNoCharacter
 		? sanitizeNoCharacterPrompt(enrichedPrompt)
 		: enrichedPrompt;
+	return enrichImagePromptCameraDirection(nextPrompt, scene);
 }
 
 export function buildImagePromptFromScene(
@@ -2288,18 +2467,21 @@ export function buildImagePromptFromScene(
 	]);
 
 	if (enforceNoCharacter) {
-		return buildNoCharacterImagePrompt(
-			{
-				narration: joinUniquePromptSegments([
-					scene.narration,
-					scene.goal,
-					scene.intent,
-					scene.energy,
-					scene.ambience,
-				]),
-				imagePrompt: subject,
-			},
-			options,
+		return enrichImagePromptCameraDirection(
+			buildNoCharacterImagePrompt(
+				{
+					narration: joinUniquePromptSegments([
+						scene.narration,
+						scene.goal,
+						scene.intent,
+						scene.energy,
+						scene.ambience,
+					]),
+					imagePrompt: subject,
+				},
+				options,
+			),
+			scene,
 		);
 	}
 
@@ -2337,6 +2519,7 @@ export function buildImagePromptFromScene(
 			[options?.sourcePrompt, scene.narration, scene.goal, scene.sceneKeyword]
 				.filter(Boolean)
 				.join(" "),
+			{ indoors: isSceneIndoors({ continuity: options?.continuity, scene }) },
 		),
 		buildContinuityContext(options?.continuity),
 	]);
@@ -2364,16 +2547,33 @@ export function buildImagePromptFromScene(
 		},
 	);
 
-	return enrichImagePrompt(prompt, {
-		...options,
+	return enrichImagePromptCameraDirection(
+		enrichImagePrompt(prompt, {
+			...options,
+			scene,
+		}),
 		scene,
-	});
+	);
 }
 
 export function resolveVideoPrompt(
 	scene: Pick<ScenePromptInput, "videoPrompt"> &
-		Partial<Pick<ScenePromptInput, "narration" | "imagePrompt">>,
+		Partial<
+			Pick<
+				ScenePromptInput,
+				| "order"
+				| "storyboardSceneId"
+				| "characterIds"
+				| "narration"
+				| "imagePrompt"
+				| "transitionType"
+			>
+		>,
 	options?: {
+		scene?: Pick<
+			ScenePromptBlueprint,
+			"order" | "storyboardSceneId" | "characterIds" | "transitionType"
+		>;
 		cast?: ProjectCharacterProfile[];
 		continuity?: ProjectContinuityBible | null;
 		sceneCharacterIds?: string[];
@@ -2381,16 +2581,27 @@ export function resolveVideoPrompt(
 		sourcePrompt?: string | null;
 	},
 ): string {
+	const sceneContext = resolvePromptSceneContext(scene, options);
+	const sceneWithContext = {
+		...scene,
+		...(sceneContext ?? {}),
+	};
+	const optionsWithSceneContext = {
+		...options,
+		scene: sceneContext ?? options?.scene,
+	};
 	const rawPrompt = sanitizeGeneratedVideoPrompt(scene.videoPrompt);
-	if (rawPrompt) return rawPrompt;
+	if (rawPrompt) {
+		return enrichVideoPromptCameraDirection(rawPrompt, sceneWithContext);
+	}
 
-	const fallbackPrompt = buildFallbackVideoPrompt(scene, options);
+	const fallbackPrompt = buildFallbackVideoPrompt(sceneWithContext, optionsWithSceneContext);
 	// Keep only structured hints in final prompts; free-form subcategory instructions stay for LLM guidance upstream.
 	const combined = dedupeClauses([
 		fallbackPrompt,
 		VIDEO_INTENT_BEAT_HINTS.hook,
 	]);
-	return combined.join(", ");
+	return enrichVideoPromptCameraDirection(combined.join(", "), sceneWithContext);
 }
 
 export function buildVideoPromptFromScene(
@@ -2462,21 +2673,25 @@ export function buildVideoPromptFromScene(
 			? cleanFragment(scene.energy)
 			: null;
 
-	return dedupeClauses([
-		motion,
-		actionFocus,
-		subjectFocus !== actionFocus
-			? `keep ${subjectFocus} clearly readable`
-			: null,
-		intentBeatHint,
-		cleanIntent,
-		cleanEnergy,
-		styleRule?.positiveVideoHints?.[0],
-	])
-		.join(", ")
-		.replace(/\s+/g, " ")
-		.trim();
+	return enrichVideoPromptCameraDirection(
+		dedupeClauses([
+			motion,
+			actionFocus,
+			subjectFocus !== actionFocus
+				? `keep ${subjectFocus} clearly readable`
+				: null,
+			intentBeatHint,
+			cleanIntent,
+			cleanEnergy,
+			styleRule?.positiveVideoHints?.[0],
+		])
+			.join(", ")
+			.replace(/\s+/g, " ")
+			.trim(),
+		scene,
+	);
 }
+
 
 export function finalizeScenePromptPackages(
 	scenes: ScenePromptBlueprint[],

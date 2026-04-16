@@ -16,6 +16,15 @@ import { useProjectPolling } from "@/hooks/useProjectPolling";
 import { apiClient } from "@/lib/api-client";
 import type { ProjectSetupValues } from "../ProjectSetupForm";
 import {
+	areStringArraysEqual,
+	areScenesEqual,
+	areStoryboardScenesEqual,
+	getStoryboardScenesSignature,
+	mergePendingScenesWithVideo,
+	mergePromptDrafts,
+	normalizeStoryboardBrief,
+} from "./wizardSceneDraft.utils";
+import {
 	buildSceneDraftPayload,
 	getDraftStepLabel,
 	getPreviousViewedStep,
@@ -27,142 +36,13 @@ import {
 	type VideoStep,
 } from "./videoWizard.utils";
 
-function areStringArraysEqual(left: string[], right: string[]) {
-	return (
-		left.length === right.length &&
-		left.every((value, index) => value === right[index])
-	);
-}
-
-function areScenesEqual(
-	left: ReturnType<typeof toDecomposedScene>[],
-	right: ReturnType<typeof toDecomposedScene>[],
-) {
-	return (
-		left.length === right.length &&
-		left.every((scene, index) => {
-			const other = right[index];
-			return (
-				other &&
-				scene.id === other.id &&
-				scene.order === other.order &&
-				areStringArraysEqual(scene.characterIds ?? [], other.characterIds ?? []) &&
-				scene.narration === other.narration &&
-				scene.imagePrompt === other.imagePrompt &&
-				scene.videoPrompt === other.videoPrompt &&
-				scene.duration === other.duration &&
-				scene.audioUrl === other.audioUrl &&
-				scene.audioDurationSeconds === other.audioDurationSeconds &&
-				scene.narrationFitStatus === other.narrationFitStatus &&
-				scene.narrationFitAttempts === other.narrationFitAttempts &&
-				scene.audioStale === other.audioStale &&
-				scene.imageStale === other.imageStale &&
-				scene.videoStale === other.videoStale &&
-				scene.status === other.status &&
-				scene.errorMessage === other.errorMessage
-			);
-		})
-	);
-}
-
-function mergePendingScenesWithVideo(
-	localScenes: ReturnType<typeof toDecomposedScene>[],
-	remoteScenes: ReturnType<typeof toDecomposedScene>[],
-) {
-	const remoteById = new Map(remoteScenes.map((scene) => [scene.id, scene]));
-
-	return localScenes.map((scene) => {
-		const remoteScene = remoteById.get(scene.id);
-		if (!remoteScene) return scene;
-
-		return {
-			...remoteScene,
-			order: scene.order,
-			characterIds: scene.characterIds,
-			narration: scene.narration,
-			imagePrompt: scene.imagePrompt,
-			videoPrompt: scene.videoPrompt,
-			duration: scene.duration,
-		};
-	});
-}
-
-function mergePromptDrafts(localPrompts: string[], remotePrompts: string[]) {
-	return remotePrompts.map((prompt, index) => localPrompts[index] ?? prompt);
-}
-
-function normalizeStoryboardBrief(brief: string) {
-	return brief.trim().replace(/\s+/g, " ");
-}
-
-function normalizeStoryboardScene(scene: StoryboardSceneBrief, index: number) {
-	return {
-		id: scene.id ?? null,
-		order: index + 1,
-		duration: scene.duration,
-		brief: normalizeStoryboardBrief(scene.brief),
-		characterIds: scene.characterIds?.filter(Boolean) ?? [],
-		userBeat: scene.userBeat?.trim().replace(/\s+/g, " ") ?? null,
-		visualBeat: scene.visualBeat?.trim().replace(/\s+/g, " ") ?? null,
-		reveal: scene.reveal?.trim().replace(/\s+/g, " ") ?? null,
-		mustPreserve:
-			scene.mustPreserve
-				?.map((item) => item.trim().replace(/\s+/g, " "))
-				.filter(Boolean) ?? [],
-		forbidden:
-			scene.forbidden
-				?.map((item) => item.trim().replace(/\s+/g, " "))
-				.filter(Boolean) ?? [],
-	};
-}
-
-function getStoryboardScenesSignature(scenes: StoryboardSceneBrief[]) {
-	return JSON.stringify(
-		scenes.map((scene, index) => normalizeStoryboardScene(scene, index)),
-	);
-}
-
-function areStoryboardScenesEqual(
-	left: StoryboardSceneBrief[],
-	right: StoryboardSceneBrief[],
-) {
-	return (
-		left.length === right.length &&
-		left.every((scene, index) => {
-			const normalizedScene = normalizeStoryboardScene(scene, index);
-			const other = right[index];
-			if (!other) return false;
-			const normalizedOther = normalizeStoryboardScene(other, index);
-			return (
-				normalizedScene.id === normalizedOther.id &&
-				normalizedScene.order === normalizedOther.order &&
-				normalizedScene.duration === normalizedOther.duration &&
-				normalizedScene.brief === normalizedOther.brief &&
-				areStringArraysEqual(
-					normalizedScene.characterIds,
-					normalizedOther.characterIds,
-				) &&
-				normalizedScene.userBeat === normalizedOther.userBeat &&
-				normalizedScene.visualBeat === normalizedOther.visualBeat &&
-				normalizedScene.reveal === normalizedOther.reveal &&
-				areStringArraysEqual(
-					normalizedScene.mustPreserve,
-					normalizedOther.mustPreserve,
-				) &&
-				areStringArraysEqual(normalizedScene.forbidden, normalizedOther.forbidden)
-			);
-		})
-	);
-}
-
 export function useProjectWizardController(projectId: string) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
-	const forcePollingRef = useRef(false);
 	const pendingSnapshotsRef = useRef<
 		Map<number, { imageUrl: string | null; videoUrl: string | null }>
 	>(new Map());
-	const { project, error, triggerPoll, refresh } = useProjectPolling(projectId);
+	const { project, error, triggerPoll, triggerPollAfterSubmit, refresh } = useProjectPolling(projectId);
 	const video = project;
 	const currentProjectId = projectId;
 	const { decomposeScenes, isDecomposing } = useDecomposeScenes();
@@ -381,11 +261,7 @@ export function useProjectWizardController(projectId: string) {
 			for (const index of current) {
 				const scene = video.scenes[index];
 				if (!scene) continue;
-				if (
-					scene.status !== "generating_image" &&
-					scene.status !== "pending" &&
-					scene.status !== "error"
-				) {
+				if (!scene.imageUrl && scene.status !== "error") {
 					next.add(index);
 				}
 			}
@@ -407,11 +283,7 @@ export function useProjectWizardController(projectId: string) {
 			for (const index of current) {
 				const scene = video.scenes[index];
 				if (!scene) continue;
-				if (
-					scene.status !== "generating_video" &&
-					scene.status !== "done" &&
-					scene.status !== "error"
-				) {
+				if (!scene.videoUrl && scene.status !== "error") {
 					next.add(index);
 				}
 			}
@@ -625,7 +497,7 @@ export function useProjectWizardController(projectId: string) {
 			await apiClient.post(`/projects/${currentProjectId}/generate-audio`, {
 				sceneIds: [scene.id],
 			});
-			triggerPoll();
+			triggerPollAfterSubmit();
 		} catch {
 			setOptimisticAudioGeneratingIds((current) => {
 				const next = new Set(current);
@@ -652,6 +524,7 @@ export function useProjectWizardController(projectId: string) {
 		const targetIds = new Set(scenesWithoutAudio.map((scene) => scene.id));
 		setIsGeneratingAllAudio(true);
 		setGlobalAudioTargetIds(targetIds);
+		setOptimisticAudioGeneratingIds(targetIds);
 
 		try {
 			if (hasLocalDraftChangesUpTo(1)) {
@@ -660,10 +533,11 @@ export function useProjectWizardController(projectId: string) {
 			await apiClient.post(`/projects/${currentProjectId}/generate-audio`, {
 				sceneIds: scenesWithoutAudio.map((scene) => scene.id),
 			});
-			triggerPoll();
+			triggerPollAfterSubmit();
 		} catch {
 			setIsGeneratingAllAudio(false);
 			setGlobalAudioTargetIds(null);
+			setOptimisticAudioGeneratingIds(new Set());
 			toast.error(copy.page.toasts.generateMissingVoicesError);
 		}
 	}
@@ -834,10 +708,10 @@ export function useProjectWizardController(projectId: string) {
 		if (missingScenes.length === 0) return;
 
 		setIsGeneratingMissingImages(true);
+		setOptimisticImageGeneratingIndexes(new Set(missingScenes.map(({ index }) => index)));
 		imageBatchCancelRequestedRef.current = false;
 
 		try {
-			if (imageBatchCancelRequestedRef.current) return;
 			if (hasLocalDraftChangesUpTo(2)) {
 				await saveSceneDraft(
 					buildSceneDraftPayload(video.scenes, imagePrompts, videoPrompts),
@@ -847,14 +721,16 @@ export function useProjectWizardController(projectId: string) {
 			await apiClient.post(`/projects/${currentProjectId}/generate-images`, {
 				sceneIds: missingScenes.map(({ scene }) => scene.id),
 			});
-			triggerPoll();
+			triggerPollAfterSubmit();
 		} catch {
+			setOptimisticImageGeneratingIndexes(new Set());
 			toast.error(copy.page.toasts.generateMissingImagesError);
 		} finally {
 			const wasCancelled = imageBatchCancelRequestedRef.current;
 			imageBatchCancelRequestedRef.current = false;
 			setIsGeneratingMissingImages(false);
 			if (wasCancelled) {
+				setOptimisticImageGeneratingIndexes(new Set());
 				toast.success(copy.page.toasts.cancelImagesSuccess);
 			}
 		}
@@ -876,10 +752,10 @@ export function useProjectWizardController(projectId: string) {
 		if (missingScenes.length === 0) return;
 
 		setIsGeneratingMissingVideos(true);
+		setOptimisticVideoGeneratingIndexes(new Set(missingScenes.map(({ index }) => index)));
 		videoBatchCancelRequestedRef.current = false;
 
 		try {
-			if (videoBatchCancelRequestedRef.current) return;
 			if (hasLocalDraftChangesUpTo(3)) {
 				await saveSceneDraft(
 					buildSceneDraftPayload(video.scenes, imagePrompts, videoPrompts),
@@ -889,14 +765,16 @@ export function useProjectWizardController(projectId: string) {
 			await apiClient.post(`/projects/${currentProjectId}/generate-videos`, {
 				sceneIds: missingScenes.map(({ scene }) => scene.id),
 			});
-			triggerPoll();
+			triggerPollAfterSubmit();
 		} catch {
+			setOptimisticVideoGeneratingIndexes(new Set());
 			toast.error(copy.page.toasts.generateMissingVideosError);
 		} finally {
 			const wasCancelled = videoBatchCancelRequestedRef.current;
 			videoBatchCancelRequestedRef.current = false;
 			setIsGeneratingMissingVideos(false);
 			if (wasCancelled) {
+				setOptimisticVideoGeneratingIndexes(new Set());
 				toast.success(copy.page.toasts.cancelVideosSuccess);
 			}
 		}
@@ -1008,35 +886,20 @@ export function useProjectWizardController(projectId: string) {
 		}
 	}
 
-	useEffect(() => {
-		if (!video || !isGeneratingMissingVideos) return;
-
-		if (
-			video.status === "generating_videos" ||
-			video.status === "videos_ready" ||
-			video.status === "assembling" ||
-			video.status === "done" ||
-			video.status === "error"
-		) {
-			setIsGeneratingMissingVideos(false);
-		}
-	}, [isGeneratingMissingVideos, video, video?.status]);
-
 	function handleRegenerationStart(index: number) {
 		setRegeneratingCount((current) => current + 1);
 		pendingSnapshotsRef.current.set(index, {
 			imageUrl: video?.scenes[index]?.imageUrl ?? null,
 			videoUrl: video?.scenes[index]?.videoUrl ?? null,
 		});
-		forcePollingRef.current = true;
-		triggerPoll();
+		triggerPollAfterSubmit();
 	}
 
 	function handleRegenerationEnd() {
 		setRegeneratingCount((current) => Math.max(0, current - 1));
 	}
 
-	// Clear force polling as soon as we observe the regenerated scene's URL has changed
+	// Clear pending regeneration snapshots as soon as we observe the scene's URL has changed
 	useEffect(() => {
 		if (!video || pendingSnapshotsRef.current.size === 0) return;
 
@@ -1053,10 +916,6 @@ export function useProjectWizardController(projectId: string) {
 			if (isDone) {
 				pendingSnapshotsRef.current.delete(index);
 			}
-		}
-
-		if (pendingSnapshotsRef.current.size === 0) {
-			forcePollingRef.current = false;
 		}
 	}, [video]);
 

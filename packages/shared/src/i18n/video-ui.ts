@@ -93,9 +93,12 @@ export type VideoUiCopy = {
 		generateImage: string;
 		regenerateVideo: string;
 		generateVideo: string;
+		imageMissing: string;
+		videoMissing: string;
 		imageNeedsRefresh: string;
 		videoNeedsRefresh: string;
 		generateImageFirstError: string;
+		refreshImageFirstError: string;
 		imageGenerateError: string;
 		videoGenerateError: string;
 		imagePromptLabel: string;
@@ -142,6 +145,12 @@ export type VideoUiCopy = {
 		durationOk: string;
 		durationTooShort: (seconds: number) => string;
 		durationTooLong: (seconds: number) => string;
+		durationAdjustmentHint: (
+			seconds: number,
+			sceneNumber: number,
+			direction: "add" | "remove",
+		) => string;
+		autoAdjustDuration: string;
 		emptyScene: string;
 	};
 	videoSetup: {
@@ -159,6 +168,7 @@ export type VideoUiCopy = {
 			maxCharacters: number,
 		) => string;
 		promptMinLength: (minCharacters: number) => string;
+		promptCharactersRemaining: (remainingCharacters: number) => string;
 		ambienceLabel: string;
 		ambienceOptional: string;
 		ambienceLibraryHelperCollapsed: string;
@@ -226,6 +236,7 @@ export type VideoUiCopy = {
 		generateMissing: (count: number) => string;
 		notice: string;
 		staleNotice: (count: number) => string;
+		progress: (ready: number, total: number, active: number) => string;
 		readyNotice: string;
 		errorNotice: string;
 		resumeCurrentStep: string;
@@ -238,6 +249,7 @@ export type VideoUiCopy = {
 		generateMissing: (count: number) => string;
 		notice: string;
 		staleNotice: (count: number) => string;
+		progress: (ready: number, total: number, active: number) => string;
 		readyNotice: string;
 		resumeCurrentStep: string;
 		cancel: string;
@@ -278,6 +290,7 @@ export type VideoUiCopy = {
 		newVideo: string;
 		share: string;
 		sharing: string;
+		shareCopiedCountdown: (seconds: number) => string;
 		shareCopied: string;
 		shareUnavailable: string;
 		shareTitle: string;
@@ -286,6 +299,8 @@ export type VideoUiCopy = {
 		assemblyFailed: string;
 		assemblyFailedDescription: string;
 		assembling: string;
+		assemblyPreparing: string;
+		assemblyPreparingDescription: string;
 		retryAssembly: string;
 		versionsTitle: string;
 		latestVersion: string;
@@ -293,6 +308,10 @@ export type VideoUiCopy = {
 		draftWarning: string;
 		draftWarningDescription: string;
 		openHistory: string;
+		assemblyStagePreparing: string;
+		assemblyStageStitching: string;
+		assemblyStageAudio: string;
+		assemblyStageSubtitles: string;
 	};
 };
 
@@ -394,9 +413,13 @@ const fr: VideoUiCopy = {
 		generateImage: "Générer l'image",
 		regenerateVideo: "Régénérer la vidéo",
 		generateVideo: "Générer la vidéo",
+		imageMissing: "Image non générée",
+		videoMissing: "Vidéo non générée",
 		imageNeedsRefresh: "Image à mettre à jour",
 		videoNeedsRefresh: "Vidéo à mettre à jour",
 		generateImageFirstError: "Génère d'abord l'image de cette scène.",
+		refreshImageFirstError:
+			"Régénère d'abord une image à jour pour cette scène avant de lancer la vidéo.",
 		imageGenerateError: "Impossible de générer cette image.",
 		videoGenerateError: "Impossible de générer cette vidéo.",
 		imagePromptLabel: "Prompt image",
@@ -447,6 +470,11 @@ const fr: VideoUiCopy = {
 		durationOk: "Durée cohérente",
 		durationTooShort: (seconds) => `Il manque ${seconds}s`,
 		durationTooLong: (seconds) => `${seconds}s en trop`,
+		durationAdjustmentHint: (seconds, sceneNumber, direction) =>
+			direction === "add"
+				? `Il manque ${seconds}s. Ajoute-les à la scène ${sceneNumber}, ou laisse Framly l'ajuster automatiquement.`
+				: `Il y a ${seconds}s de trop. Retire-les de la scène ${sceneNumber}, ou laisse Framly l'ajuster automatiquement.`,
+		autoAdjustDuration: "Auto-ajuster",
 		emptyScene: "Chaque scène doit contenir un beat clair.",
 	},
 	videoSetup: {
@@ -465,6 +493,8 @@ const fr: VideoUiCopy = {
 			`${characterCount}/${maxCharacters}`,
 		promptMinLength: (minCharacters) =>
 			`Ajoute un peu de matière: au moins ${minCharacters} caractères pour lancer la génération.`,
+		promptCharactersRemaining: (remainingCharacters) =>
+			`Encore ${remainingCharacters} caractère${remainingCharacters > 1 ? "s" : ""} pour débloquer la génération.`,
 		ambienceLabel: "Ambiance musicale",
 		ambienceOptional:
 			"Optionnelle, choisie avant génération puis réutilisée à l'assemblage",
@@ -1044,11 +1074,13 @@ const fr: VideoUiCopy = {
 		notice: "Lance en un clic toutes les scenes encore sans image.",
 		staleNotice: (count) =>
 			`${count} image${count > 1 ? "s sont" : " est"} obsolète${count > 1 ? "s" : ""}. Regénère seulement ce qui doit être mis à jour.`,
+		progress: (ready, total, active) =>
+			`${ready} / ${total} images prêtes${active > 0 ? ` · ${active} en cours` : ""}`,
 		readyNotice:
 			"Regenerer seulement les images a corriger puis lance les videos.",
 		errorNotice:
 			"Toutes les scènes ont échoué. Corrige un prompt puis relance scène par scène.",
-		resumeCurrentStep: "Continuer",
+		resumeCurrentStep: "Revenir à l'étape active",
 		cancel: "Annuler",
 		continue: "Continuer",
 	},
@@ -1060,8 +1092,10 @@ const fr: VideoUiCopy = {
 			"Lance en un clic tous les clips encore manquants ou obsolètes avant la vidéo finale.",
 		staleNotice: (count) =>
 			`${count} vidéo${count > 1 ? "s sont" : " est"} obsolète${count > 1 ? "s" : ""}. Relance seulement les clips concernés avant l'assemblage.`,
+		progress: (ready, total, active) =>
+			`${ready} / ${total} vidéos prêtes${active > 0 ? ` · ${active} en cours` : ""}`,
 		readyNotice: "Prévisualise les clips avant de lancer l'assemblage.",
-		resumeCurrentStep: "Continuer",
+		resumeCurrentStep: "Revenir à l'étape active",
 		cancel: "Annuler",
 		continue: "Continuer",
 	},
@@ -1081,7 +1115,7 @@ const fr: VideoUiCopy = {
 		removeScene: "Supprimer la scène",
 		minimumScenesNotice:
 			"Garde au moins 2 scènes pour conserver un rythme cohérent.",
-		resumeCurrentStep: "Continuer",
+		resumeCurrentStep: "Revenir à l'étape active",
 		cancel: "Annuler",
 		continue: "Continuer",
 	},
@@ -1111,6 +1145,8 @@ const fr: VideoUiCopy = {
 		newVideo: "Nouvelle vidéo",
 		share: "Partager",
 		sharing: "Partage...",
+		shareCopiedCountdown: (seconds) =>
+			`Lien copié. Confirmation visible encore ${seconds}s.`,
 		shareCopied: "Lien copié. Tu peux le coller dans TikTok, Reels ou Shorts.",
 		shareUnavailable:
 			"Le partage direct n'est pas disponible ici. Tu peux télécharger la vidéo ou copier le lien depuis un navigateur compatible.",
@@ -1121,6 +1157,9 @@ const fr: VideoUiCopy = {
 		assemblyFailedDescription:
 			"Les scènes sont générées mais la vidéo finale n'a pas pu être assemblée.",
 		assembling: "Assemblage...",
+		assemblyPreparing: "Préparation de l'assemblage...",
+		assemblyPreparingDescription:
+			"On vérifie les clips et on lance l'assemblage final en arrière-plan.",
 		retryAssembly: "Réessayer l'assemblage",
 		versionsTitle: "Historique des rendus",
 		latestVersion: "Dernière version",
@@ -1129,6 +1168,10 @@ const fr: VideoUiCopy = {
 		draftWarningDescription:
 			"Une ancienne version finale existe encore. On met à jour le rendu avec tes dernières modifications.",
 		openHistory: "Voir l'historique complet",
+		assemblyStagePreparing: "Préparation des clips...",
+		assemblyStageStitching: "Assemblage des scènes...",
+		assemblyStageAudio: "Mixage audio en cours...",
+		assemblyStageSubtitles: "Application des sous-titres...",
 	},
 };
 
@@ -1229,9 +1272,13 @@ const en: VideoUiCopy = {
 		generateImage: "Generate image",
 		regenerateVideo: "Regenerate video",
 		generateVideo: "Generate video",
+		imageMissing: "Image not generated",
+		videoMissing: "Video not generated",
 		imageNeedsRefresh: "Image needs refresh",
 		videoNeedsRefresh: "Project needs refresh",
 		generateImageFirstError: "Generate this scene image first.",
+		refreshImageFirstError:
+			"Refresh this scene image before generating the video.",
 		imageGenerateError: "Unable to generate this image.",
 		videoGenerateError: "Unable to generate this video.",
 		imagePromptLabel: "Image prompt",
@@ -1282,6 +1329,11 @@ const en: VideoUiCopy = {
 		durationOk: "Duration looks good",
 		durationTooShort: (seconds) => `${seconds}s missing`,
 		durationTooLong: (seconds) => `${seconds}s too long`,
+		durationAdjustmentHint: (seconds, sceneNumber, direction) =>
+			direction === "add"
+				? `${seconds}s are missing. Add them to scene ${sceneNumber}, or let Framly auto-adjust it.`
+				: `${seconds}s need to be removed. Remove them from scene ${sceneNumber}, or let Framly auto-adjust it.`,
+		autoAdjustDuration: "Auto-adjust",
 		emptyScene: "Every scene needs a clear beat.",
 	},
 	videoSetup: {
@@ -1300,6 +1352,8 @@ const en: VideoUiCopy = {
 			`${characterCount}/${maxCharacters}`,
 		promptMinLength: (minCharacters) =>
 			`Add a bit more detail: at least ${minCharacters} characters are required to generate.`,
+		promptCharactersRemaining: (remainingCharacters) =>
+			`${remainingCharacters} more character${remainingCharacters > 1 ? "s" : ""} to unlock generation.`,
 		ambienceLabel: "Background track",
 		ambienceOptional: "Optional, chosen before final generation",
 		ambienceLibraryHelperCollapsed:
@@ -1876,11 +1930,13 @@ const en: VideoUiCopy = {
 		notice: "Generate every scene still missing an image in one click.",
 		staleNotice: (count) =>
 			`${count} image${count > 1 ? "s are" : " is"} outdated. Regenerate only what needs to be refreshed.`,
+		progress: (ready, total, active) =>
+			`${ready} / ${total} images ready${active > 0 ? ` · ${active} running` : ""}`,
 		readyNotice:
 			"Only regenerate the images that need fixes, then start videos.",
 		errorNotice:
 			"All scenes failed. Fix one prompt and relaunch them scene by scene.",
-		resumeCurrentStep: "Continue",
+		resumeCurrentStep: "Return to active step",
 		cancel: "Cancel",
 		continue: "Continue",
 	},
@@ -1892,8 +1948,10 @@ const en: VideoUiCopy = {
 			"Generate every missing or outdated clip before the final video in one click.",
 		staleNotice: (count) =>
 			`${count} video${count > 1 ? "s are" : " is"} outdated. Relaunch only the affected clips before assembly.`,
+		progress: (ready, total, active) =>
+			`${ready} / ${total} videos ready${active > 0 ? ` · ${active} running` : ""}`,
 		readyNotice: "Preview the clips before launching assembly.",
-		resumeCurrentStep: "Continue",
+		resumeCurrentStep: "Return to active step",
 		cancel: "Cancel",
 		continue: "Continue",
 	},
@@ -1912,7 +1970,7 @@ const en: VideoUiCopy = {
 		addScene: "Add scene",
 		removeScene: "Remove scene",
 		minimumScenesNotice: "Keep at least 2 scenes to preserve a clear pacing.",
-		resumeCurrentStep: "Continue",
+		resumeCurrentStep: "Return to active step",
 		cancel: "Cancel",
 		continue: "Continue",
 	},
@@ -1941,6 +1999,8 @@ const en: VideoUiCopy = {
 		newVideo: "New video",
 		share: "Share",
 		sharing: "Sharing...",
+		shareCopiedCountdown: (seconds) =>
+			`Link copied. Confirmation stays visible for ${seconds}s.`,
 		shareCopied: "Link copied. You can paste it into TikTok, Reels, or Shorts.",
 		shareUnavailable:
 			"Direct sharing is not available here. You can download the video or copy the link from a compatible browser.",
@@ -1951,6 +2011,9 @@ const en: VideoUiCopy = {
 		assemblyFailedDescription:
 			"The scenes were generated but the final video could not be assembled.",
 		assembling: "Assembling...",
+		assemblyPreparing: "Preparing assembly...",
+		assemblyPreparingDescription:
+			"We are checking the clips and starting the final assembly in the background.",
 		retryAssembly: "Retry assembly",
 		versionsTitle: "Render history",
 		latestVersion: "Latest version",
@@ -1959,6 +2022,10 @@ const en: VideoUiCopy = {
 		draftWarningDescription:
 			"An older final version still exists. We are updating the render with your latest changes.",
 		openHistory: "View full history",
+		assemblyStagePreparing: "Preparing clips...",
+		assemblyStageStitching: "Stitching scenes together...",
+		assemblyStageAudio: "Mixing audio...",
+		assemblyStageSubtitles: "Applying subtitles...",
 	},
 };
 

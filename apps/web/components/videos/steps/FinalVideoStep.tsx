@@ -44,7 +44,15 @@ export function FinalVideoStep({
 	const [shareState, setShareState] = useState<"idle" | "copied" | "error">(
 		"idle",
 	);
+	const [shareCountdown, setShareCountdown] = useState(5);
 	const hasTriggeredAutoAssemblyRef = useRef(false);
+	const assemblyStatusMessages = [
+		copy.finalVideoStep.assemblyStagePreparing,
+		copy.finalVideoStep.assemblyStageStitching,
+		copy.finalVideoStep.assemblyStageAudio,
+		copy.finalVideoStep.assemblyStageSubtitles,
+	];
+	const [assemblyStatusIndex, setAssemblyStatusIndex] = useState(0);
 	const hasReadyFinalVideo =
 		Boolean(project.finalVideoUrl) &&
 		project.status === "done" &&
@@ -54,6 +62,7 @@ export function FinalVideoStep({
 	const canStartAssembly =
 		isAssemblyReady || (hasOutdatedFinalVideo && project.status !== "error");
 	const finalVideoUrl = project.finalVideoUrl ?? undefined;
+	const isPreparingAssembly = canStartAssembly && !isAssembling;
 
 	useEffect(() => {
 		if (hasReadyFinalVideo || project.status === "error") {
@@ -74,6 +83,42 @@ export function FinalVideoStep({
 		onStartAssembly,
 		project.status,
 	]);
+
+	useEffect(() => {
+		if (shareState !== "copied") {
+			setShareCountdown(5);
+			return;
+		}
+
+		const interval = window.setInterval(() => {
+			setShareCountdown((current) => {
+				if (current <= 1) {
+					window.clearInterval(interval);
+					setShareState("idle");
+					return 5;
+				}
+
+				return current - 1;
+			});
+		}, 1000);
+
+		return () => window.clearInterval(interval);
+	}, [shareState]);
+
+	useEffect(() => {
+		if (!isAssembling && !canStartAssembly) {
+			setAssemblyStatusIndex(0);
+			return;
+		}
+
+		const interval = window.setInterval(() => {
+			setAssemblyStatusIndex(
+				(current) => (current + 1) % assemblyStatusMessages.length,
+			);
+		}, 2200);
+
+		return () => window.clearInterval(interval);
+	}, [assemblyStatusMessages.length, canStartAssembly, isAssembling]);
 
 	const handleShare = async () => {
 		if (!project.finalVideoUrl || isSharing) {
@@ -123,11 +168,23 @@ export function FinalVideoStep({
 			{isAssembling || canStartAssembly ? (
 				<div className="flex flex-col items-center gap-3 rounded-2xl border border-primary/15 bg-primary/5 p-8 text-center">
 					<Loader2 className="h-8 w-8 animate-spin text-primary" />
-					<Typography variant="h3">{copy.page.stepMeta.assemblyInProgress}</Typography>
+					<Typography variant="h3">
+						{isPreparingAssembly
+							? copy.finalVideoStep.assemblyStagePreparing
+							: copy.page.stepMeta.assemblyInProgress}
+					</Typography>
 					<Typography color="muted" variant="sm">
-						{hasOutdatedFinalVideo
+						{isPreparingAssembly
+							? copy.page.stepMeta.assemblingScenes
+							: hasOutdatedFinalVideo
 							? copy.finalVideoStep.draftWarningDescription
 							: copy.page.stepMeta.assemblingScenes}
+					</Typography>
+					<Typography
+						variant="xs"
+						className="rounded-full bg-background/70 px-3 py-1 text-muted-foreground"
+					>
+						{assemblyStatusMessages[assemblyStatusIndex]}
 					</Typography>
 				</div>
 			) : hasReadyFinalVideo ? (
@@ -186,7 +243,7 @@ export function FinalVideoStep({
 						</div>
 						{shareState === "copied" ? (
 							<Typography color="muted" variant="sm">
-								{copy.finalVideoStep.shareCopied}
+								{copy.finalVideoStep.shareCopiedCountdown(shareCountdown)}
 							</Typography>
 						) : null}
 						{shareState === "error" ? (
