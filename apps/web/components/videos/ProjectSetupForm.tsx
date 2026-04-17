@@ -10,6 +10,7 @@ import type {
 	VideoVisualStyle,
 } from "@framly/shared";
 import {
+	detectSensitivePrompt,
 	getAmbienceTracks,
 	getAudioModeOptions,
 	getDefaultToneForVisualStyle,
@@ -142,6 +143,7 @@ export function ProjectSetupForm({
 		? copy.videoSetup.typeHelperText
 		: null;
 	const trimmedPromptLength = prompt.trim().length;
+	const promptIsSensitive = detectSensitivePrompt(prompt).isSensitive;
 	const promptIsTooShort =
 		trimmedPromptLength > 0 && trimmedPromptLength < PROMPT_MIN_LENGTH;
 	const remainingPromptCharacters = Math.max(
@@ -331,6 +333,7 @@ export function ProjectSetupForm({
 	const canSubmit =
 		(!requireVibeSelection || hasSelectedType) &&
 		trimmedPromptLength >= PROMPT_MIN_LENGTH &&
+		!promptIsSensitive &&
 		!isLoading &&
 		!isReadOnly;
 
@@ -378,6 +381,7 @@ export function ProjectSetupForm({
 							promptMaxLength={PROMPT_MAX_LENGTH}
 							promptMinLength={PROMPT_MIN_LENGTH}
 							promptIsTooShort={promptIsTooShort}
+							promptIsSensitive={promptIsSensitive}
 							remainingPromptCharacters={remainingPromptCharacters}
 							trimmedPromptLength={trimmedPromptLength}
 							onCopyPrompt={handleCopyPrompt}
@@ -464,7 +468,12 @@ export function ProjectSetupForm({
 				submitLabel={submitLabel}
 				submitLoadingLabel={submitLoadingLabel}
 				secondaryAction={secondaryAction}
-				onSubmit={() =>
+				onSubmit={() => {
+					if (promptIsSensitive) {
+						toast.error(copy.videoSetup.sensitivePromptError);
+						return;
+					}
+
 					onSubmit({
 						prompt,
 						template,
@@ -477,8 +486,8 @@ export function ProjectSetupForm({
 						keepSourceAudioWhenAvailable,
 						subtitleEnabled,
 						ambienceTrackId,
-					})
-				}
+					});
+				}}
 			/>
 		</div>
 	);

@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { fal } from "@fal-ai/client";
-import { isFakeMode } from "./fakeMode";
+import { isFakeMode } from "./decompose/fakeData";
 
 export const FAL_KLING_MODEL_HQ = "fal-ai/kling-video/v2/master/image-to-video";
 export const FAL_KLING_MODEL_LQ = "fal-ai/kling-video/v1/standard/image-to-video";

@@ -3,6 +3,7 @@ import type { AppLanguage } from "./web.js";
 export const API_ERROR_CODES = {
 	validationError: "VALIDATION_ERROR",
 	serverError: "SERVER_ERROR",
+	sensitivePrompt: "SENSITIVE_PROMPT",
 	insufficientCredits: "INSUFFICIENT_CREDITS",
 	videoNotFound: "VIDEO_NOT_FOUND",
 	sceneNotFound: "SCENE_NOT_FOUND",
@@ -17,6 +18,7 @@ export const API_ERROR_CODES = {
 	duplicatePublication: "DUPLICATE_PUBLICATION",
 	ambienceNotFound: "AMBIENCE_NOT_FOUND",
 	profileNotFound: "PROFILE_NOT_FOUND",
+	decomposeFailed: "DECOMPOSE_FAILED",
 } as const;
 
 export type ApiErrorCode =
@@ -27,6 +29,8 @@ type ApiErrorCopy = Record<ApiErrorCode, string>;
 const fr: ApiErrorCopy = {
 	VALIDATION_ERROR: "Erreur de validation",
 	SERVER_ERROR: "Erreur serveur",
+	SENSITIVE_PROMPT:
+		"Ce brief contient du contenu sensible que Framly ne peut pas générer.",
 	INSUFFICIENT_CREDITS: "Crédits insuffisants",
 	VIDEO_NOT_FOUND: "Vidéo introuvable",
 	SCENE_NOT_FOUND: "Scène introuvable",
@@ -42,11 +46,15 @@ const fr: ApiErrorCopy = {
 	DUPLICATE_PUBLICATION: "Cette publication existe déjà pour ce projet",
 	AMBIENCE_NOT_FOUND: "Ambiance introuvable",
 	PROFILE_NOT_FOUND: "Profil introuvable",
+	DECOMPOSE_FAILED:
+		"Impossible de transformer ce storyboard en scènes assez claires. Essaie de préciser un peu plus les scènes ou relance une génération.",
 };
 
 const en: ApiErrorCopy = {
 	VALIDATION_ERROR: "Validation error",
 	SERVER_ERROR: "Server error",
+	SENSITIVE_PROMPT:
+		"This brief contains sensitive content that Framly cannot generate.",
 	INSUFFICIENT_CREDITS: "Not enough credits",
 	VIDEO_NOT_FOUND: "Project not found",
 	SCENE_NOT_FOUND: "Scene not found",
@@ -62,6 +70,8 @@ const en: ApiErrorCopy = {
 	DUPLICATE_PUBLICATION: "This publication already exists for this project",
 	AMBIENCE_NOT_FOUND: "Track not found",
 	PROFILE_NOT_FOUND: "Profile not found",
+	DECOMPOSE_FAILED:
+		"Unable to turn this storyboard into clear enough scenes. Try making the scenes a bit more specific or run the generation again.",
 };
 
 const copies: Record<AppLanguage, ApiErrorCopy> = { fr, en };

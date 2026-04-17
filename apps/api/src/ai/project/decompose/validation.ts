@@ -1,4 +1,4 @@
-import type { CanonicalVisualStyle } from "./decomposeRules";
+import type { CanonicalVisualStyle } from "./index";
 
 interface SceneLike {
 	narration?: string | null;

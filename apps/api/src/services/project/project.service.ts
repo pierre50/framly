@@ -51,13 +51,10 @@ import type { ImageGenerationProvider } from "../../ai/project/generateImage";
 import { mapToCamel } from "../../utils/mapping";
 import {
 	cancelOpenProjectJobs,
-	failOpenProjectJobs,
-	listOpenProjectJobs,
 	type PersistedProjectJobPhase,
 } from "../jobs/projectJobStore";
 import {
 	enqueueProjectGeneration,
-	getProjectQueueState,
 	hasActiveProjectJob,
 	removeQueuedProjectJobs,
 } from "../jobs/projectQueue";
@@ -65,7 +62,6 @@ import { generateAndStoreNarrationAudio } from "./audio.service";
 import { deriveSceneSignals } from "./deriveSceneSignals";
 import {
 	buildCancelledGenerationState,
-	buildInterruptedGenerationState,
 	inferGenerationPhase,
 } from "./generationCancellation";
 import {
@@ -93,22 +89,6 @@ import {
 
 export class ProjectService {
 	constructor(private fastify: FastifyInstance) {}
-
-	private static readonly ORPHAN_JOB_GRACE_MS = 45_000;
-	private static readonly QUEUED_JOB_GRACE_MS = 5 * 60_000;
-	private static readonly ORPHAN_JOB_MESSAGE =
-		"Le worker a perdu ce job. Relance la generation pour reprendre.";
-
-	private getJobReferenceTime(
-		job: Awaited<ReturnType<typeof listOpenProjectJobs>>[number],
-	): number {
-		return new Date(
-			job.last_heartbeat_at ??
-				job.started_at ??
-				job.updated_at ??
-				job.created_at,
-		).getTime();
-	}
 
 	private getNormalizedVisualStyle(
 		visualStyle: VideoVisualStyle | null | undefined,
@@ -359,6 +339,7 @@ export class ProjectService {
 		userId: string,
 	): Promise<{ scenes: DecomposedScene[]; traceGroupId: string }> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
+		const character: VideoCharacter = "none";
 		const traceGroupId = randomUUID();
 		let sceneBriefs = payload.sceneBriefs;
 		let cast: ProjectCharacterProfile[] = [];
@@ -393,11 +374,11 @@ export class ProjectService {
 			const bible = await generateProjectBible({
 				prompt: payload.prompt,
 				storyboardScenes: this.normalizeStoryboardScenes(sceneBriefs),
-				language: payload.language as ProjectLanguage,
-				template: payload.template as VideoTemplate,
-				tone: payload.tone as VideoTone,
-				visualStyle,
-				character: payload.character as VideoCharacter,
+					language: payload.language as ProjectLanguage,
+					template: payload.template as VideoTemplate,
+					tone: payload.tone as VideoTone,
+					visualStyle,
+					character,
 				provider: (this.fastify.config.TEXT_PROVIDER ||
 					this.fastify.config.DECOMPOSE_PROVIDER ||
 					"openai") as TextGenerationProvider,
@@ -426,9 +407,9 @@ export class ProjectService {
 			template: payload.template as VideoTemplate,
 			sceneCount: payload.sceneCount,
 			targetDurationSeconds: payload.targetDurationSeconds,
-			sceneBriefs,
-			language: payload.language as ProjectLanguage,
-			character: payload.character as VideoCharacter,
+				sceneBriefs,
+				language: payload.language as ProjectLanguage,
+				character,
 			tone: payload.tone as VideoTone,
 			visualStyle,
 			audioMode: (payload.audioMode ?? "narration") as VideoAudioMode,
@@ -449,7 +430,13 @@ export class ProjectService {
 			onTextGenerationLog: (entry) =>
 				this.logTextGeneration(payload.projectId, entry),
 		});
-		if (result.userError) throw new Error(result.userError);
+		if (result.userError) {
+			throw new ApiRouteError(
+				API_ERROR_CODES.decomposeFailed,
+				422,
+				result.userError,
+			);
+		}
 		return { scenes: result.scenes, traceGroupId };
 	}
 
@@ -461,14 +448,15 @@ export class ProjectService {
 		videoTitle: string | null;
 	}> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
+		const character: VideoCharacter = "none";
 		const traceGroupId = randomUUID();
 		const result = await generateStoryboardPrompt({
 			prompt: payload.prompt,
 			template: payload.template as VideoTemplate,
-			sceneCount: payload.sceneCount,
-			targetDurationSeconds: payload.targetDurationSeconds,
-			language: payload.language as ProjectLanguage,
-			character: payload.character as VideoCharacter,
+				sceneCount: payload.sceneCount,
+				targetDurationSeconds: payload.targetDurationSeconds,
+				language: payload.language as ProjectLanguage,
+				character,
 			tone: payload.tone as VideoTone,
 			visualStyle,
 			audioMode: (payload.audioMode ?? "narration") as VideoAudioMode,
@@ -511,17 +499,18 @@ export class ProjectService {
 		payload: CreateStoryboardProjectBody,
 	): Promise<Project> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
+		const character: VideoCharacter = "none";
 		const normalizedStoryboardScenes = this.normalizeStoryboardScenes(
 			payload.storyboardScenes,
 		);
 		const bible = await generateProjectBible({
 			prompt: payload.prompt,
 			storyboardScenes: normalizedStoryboardScenes,
-			language: payload.language as ProjectLanguage,
-			template: payload.template as VideoTemplate,
-			tone: payload.tone as VideoTone,
-			visualStyle,
-			character: payload.character as VideoCharacter,
+				language: payload.language as ProjectLanguage,
+				template: payload.template as VideoTemplate,
+				tone: payload.tone as VideoTone,
+				visualStyle,
+				character,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
 				this.fastify.config.DECOMPOSE_PROVIDER ||
 				"openai") as TextGenerationProvider,
@@ -547,11 +536,11 @@ export class ProjectService {
 		const { data, error } = await this.fastify.supabase
 			.from("projects")
 			.insert({
-				user_id: userId,
-				title: payload.videoTitle || this.buildProjectTitle(payload.prompt),
-				prompt: payload.prompt,
-				template: payload.template,
-				character: payload.character,
+					user_id: userId,
+					title: payload.videoTitle || this.buildProjectTitle(payload.prompt),
+					prompt: payload.prompt,
+					template: payload.template,
+					character,
 				language: payload.language,
 				last_visited_step: 1,
 				scene_count: storyboardScenes.length,
@@ -758,9 +747,9 @@ export class ProjectService {
 				sourcePrompt: video.prompt,
 				visualStyle: video.visual_style,
 			}),
-			imagePrompt: resolveImagePrompt(s, {
-				template: video.template,
-				character: video.character,
+				imagePrompt: resolveImagePrompt(s, {
+					template: video.template,
+					character: "none",
 				cast,
 				continuity,
 				sceneCharacterIds: s.characterIds,
@@ -777,9 +766,9 @@ export class ProjectService {
 		}));
 		const finalizedPromptPackages = finalizeScenePromptPackages(
 			draftResolvedScenes,
-			{
-				template: video.template,
-				character: video.character,
+				{
+					template: video.template,
+					character: "none",
 				cast,
 				continuity,
 				visualStyle: video.visual_style,
@@ -911,6 +900,7 @@ export class ProjectService {
 
 	async create(userId: string, payload: CreateProjectBody): Promise<Project> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
+		const character: VideoCharacter = "none";
 		const initialStoryboardScenes = this.normalizeStoryboardScenes(
 			payload.scenes.map((scene, index) => ({
 				id: scene.storyboardSceneId ?? scene.id,
@@ -923,11 +913,11 @@ export class ProjectService {
 		const bible = await generateProjectBible({
 			prompt: payload.prompt,
 			storyboardScenes: initialStoryboardScenes,
-			language: payload.language as ProjectLanguage,
-			template: payload.template as VideoTemplate,
-			tone: payload.tone as VideoTone,
-			visualStyle,
-			character: payload.character as VideoCharacter,
+				language: payload.language as ProjectLanguage,
+				template: payload.template as VideoTemplate,
+				tone: payload.tone as VideoTone,
+				visualStyle,
+				character,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
 				this.fastify.config.DECOMPOSE_PROVIDER ||
 				"openai") as TextGenerationProvider,
@@ -956,9 +946,9 @@ export class ProjectService {
 				sourcePrompt: payload.prompt,
 				visualStyle,
 			}),
-			imagePrompt: resolveImagePrompt(s, {
-				template: payload.template,
-				character: payload.character,
+				imagePrompt: resolveImagePrompt(s, {
+					template: payload.template,
+					character,
 				cast: bible.cast,
 				continuity: bible.continuity,
 				sceneCharacterIds: s.characterIds,
@@ -975,9 +965,9 @@ export class ProjectService {
 		}));
 		const finalizedPromptPackages = finalizeScenePromptPackages(
 			draftResolvedScenes,
-			{
-				template: payload.template,
-				character: payload.character,
+				{
+					template: payload.template,
+					character,
 				cast: bible.cast,
 				continuity: bible.continuity,
 				visualStyle,
@@ -1017,11 +1007,11 @@ export class ProjectService {
 		const { data, error } = await this.fastify.supabase
 			.from("projects")
 			.insert({
-				user_id: userId,
-				title: this.buildProjectTitle(payload.prompt),
-				prompt: payload.prompt,
-				template: payload.template,
-				character: payload.character,
+					user_id: userId,
+					title: this.buildProjectTitle(payload.prompt),
+					prompt: payload.prompt,
+					template: payload.template,
+					character,
 				language: payload.language,
 				last_visited_step: 1,
 				scene_count: payload.scenes.length,
@@ -1078,15 +1068,15 @@ export class ProjectService {
 			});
 		}
 
-		return {
-			...project,
-			hasDraftChanges: false,
-			dirtyFromStep: null,
-			finalVideoVersions: [],
-			publications: [],
-			scenes: normalizeScenes(video.scenes),
-		};
-	}
+			return {
+				...project,
+				hasDraftChanges: false,
+				dirtyFromStep: null,
+				finalVideoVersions: [],
+				publications: [],
+				scenes,
+			};
+		}
 
 	async rebuild(
 		id: string,
@@ -1094,6 +1084,7 @@ export class ProjectService {
 		payload: CreateProjectBody,
 	): Promise<void> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
+		const character: VideoCharacter = "none";
 		const initialStoryboardScenes = this.normalizeStoryboardScenes(
 			payload.scenes.map((scene, index) => ({
 				id: scene.storyboardSceneId ?? scene.id,
@@ -1106,11 +1097,11 @@ export class ProjectService {
 		const bible = await generateProjectBible({
 			prompt: payload.prompt,
 			storyboardScenes: initialStoryboardScenes,
-			language: payload.language as ProjectLanguage,
-			template: payload.template as VideoTemplate,
-			tone: payload.tone as VideoTone,
-			visualStyle,
-			character: payload.character as VideoCharacter,
+				language: payload.language as ProjectLanguage,
+				template: payload.template as VideoTemplate,
+				tone: payload.tone as VideoTone,
+				visualStyle,
+				character,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
 				this.fastify.config.DECOMPOSE_PROVIDER ||
 				"openai") as TextGenerationProvider,
@@ -1132,9 +1123,9 @@ export class ProjectService {
 
 		const scenes: VideoScene[] = payload.scenes.map((scene) => ({
 			...scene,
-			imagePrompt: resolveImagePrompt(scene, {
-				template: payload.template,
-				character: payload.character,
+				imagePrompt: resolveImagePrompt(scene, {
+					template: payload.template,
+					character,
 				cast: bible.cast,
 				continuity: bible.continuity,
 				sceneCharacterIds: scene.characterIds,
@@ -1164,10 +1155,10 @@ export class ProjectService {
 		const { error } = await this.fastify.supabase
 			.from("projects")
 			.update({
-				prompt: payload.prompt,
-				template: payload.template,
-				language: payload.language,
-				character: payload.character,
+					prompt: payload.prompt,
+					template: payload.template,
+					language: payload.language,
+					character,
 				last_visited_step: 1,
 				scene_count: payload.scenes.length,
 				target_duration_seconds: payload.targetDurationSeconds ?? null,
@@ -1652,9 +1643,8 @@ export class ProjectService {
 				...scene,
 				imagePrompt: imagePrompt ?? scene.imagePrompt,
 			},
-			{
-				character:
-					(videoData.character as VideoCharacter | null | undefined) ?? "none",
+				{
+					character: "none",
 				cast,
 				continuity,
 				sceneCharacterIds: scene.characterIds,

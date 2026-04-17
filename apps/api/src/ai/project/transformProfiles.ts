@@ -2,7 +2,7 @@ import type {
 	CanonicalVisualStyle,
 	PlannedScene,
 	PromptContinuityPack,
-} from "./decomposeRules";
+} from "./decompose";
 import {
 	getTransformContinuityPackDefinition,
 	getTransformStageDefinitions,

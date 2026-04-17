@@ -85,6 +85,7 @@ export function useProjectWizardController(projectId: string) {
 		url: string;
 		type: "image" | "video";
 		label: string;
+		sceneIndex?: number;
 	} | null>(null);
 
 	const imageBatchCancelRequestedRef = useRef(false);
@@ -311,9 +312,33 @@ export function useProjectWizardController(projectId: string) {
 		}
 	}, [globalAudioTargetIds, video]);
 
-	function openPreview(url: string, type: "image" | "video", label: string) {
-		setPreview({ url, type, label });
+	function openPreview(
+		url: string,
+		type: "image" | "video",
+		label: string,
+		sceneIndex?: number,
+	) {
+		setPreview({ url, type, label, sceneIndex });
 	}
+
+	useEffect(() => {
+		if (!preview || preview.sceneIndex === undefined || !video) return;
+
+		const scene = video.scenes[preview.sceneIndex];
+		if (!scene) return;
+
+		const nextUrl =
+			preview.type === "image" ? scene.imageUrl : scene.videoUrl;
+		if (!nextUrl || nextUrl === preview.url) return;
+
+		setPreview((current) =>
+			current &&
+			current.sceneIndex === preview.sceneIndex &&
+			current.type === preview.type
+				? { ...current, url: nextUrl }
+				: current,
+		);
+	}, [preview, video]);
 
 	async function saveSceneDraft(
 		scenes: ReturnType<typeof toDecomposedScene>[],
@@ -627,7 +652,7 @@ export function useProjectWizardController(projectId: string) {
 			targetDurationSeconds: video.targetDurationSeconds,
 			sceneBriefs: storyboardScenes,
 			language: video.language,
-			character: video.character,
+			character: "none",
 			tone: video.tone,
 			visualStyle: video.visualStyle,
 			audioMode: video.audioMode,

@@ -42,7 +42,10 @@ export type ProjectAiCallStep =
 	| "decompose"
 	| "generate_image"
 	| "generate_video";
-export type ProjectAiCallRequestKind = "initial" | "json_retry";
+export type ProjectAiCallRequestKind =
+	| "initial"
+	| "json_retry"
+	| "quality_retry";
 export type ProjectAiCallStatus = "success" | "error";
 
 export type VideoCharacter =
@@ -108,6 +111,14 @@ export interface ProjectLocationProfile {
 	mustKeep: string[];
 }
 
+export interface ProjectSettingProfile {
+	place: string | null;
+	year: string | null;
+	region: string | null;
+	culture: string | null;
+	environmentType: string | null;
+}
+
 export interface ProjectSceneDirective {
 	storyboardSceneId?: string | null;
 	sceneOrder: number;
@@ -119,6 +130,23 @@ export interface ProjectSceneDirective {
 	requiredContinuity: string[];
 	environmentalCarryover: string[];
 	excludedElements: string[];
+	visibleConflict?: string | null;
+	mustReveal?: string | null;
+	startState?: string | null;
+	endState?: string | null;
+}
+
+export interface ProjectSceneContract {
+	storyboardSceneId?: string | null;
+	sceneOrder: number;
+	dramaticRole: string | null;
+	focusCharacterIds: string[];
+	focusLocationId: string | null;
+	visibleConflict: string | null;
+	mustReveal: string | null;
+	mustNotInvent: string[];
+	startState: string | null;
+	endState: string | null;
 }
 
 export interface ProjectContinuityBible {
@@ -126,12 +154,16 @@ export interface ProjectContinuityBible {
 	weather: string | null;
 	era: string | null;
 	locationContext: string | null;
+	setting: ProjectSettingProfile | null;
+	materialCulture: string[];
+	forbiddenAnachronisms: string[];
 	visualContinuityRules: string[];
 	visualMotifs: string[];
 	destructionProgression: string[];
 	lightingProgression: string[];
 	locations: ProjectLocationProfile[];
 	sceneDirectives: ProjectSceneDirective[];
+	sceneContracts: ProjectSceneContract[];
 }
 
 export interface DecomposedScene {

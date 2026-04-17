@@ -32,7 +32,12 @@ interface VideosStepProps {
 	onVideoPromptBlur?: () => void;
 	onRegenerationStart: (index: number) => void;
 	onRegenerationEnd: () => void;
-	onPreview: (url: string, type: "image" | "video", label: string) => void;
+	onPreview: (
+		url: string,
+		type: "image" | "video",
+		label: string,
+		sceneIndex?: number,
+	) => void;
 }
 
 export function VideosStep({

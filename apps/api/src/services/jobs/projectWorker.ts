@@ -102,7 +102,9 @@ async function uploadGeneratedImage(
 		.from("videos")
 		.getPublicUrl(storagePath);
 
-	return data.publicUrl;
+	// Keep a stable storage path for scene images, but version the public URL so
+	// the web preview reloads fresh bytes after an upserted regeneration.
+	return `${data.publicUrl}?v=${Date.now()}`;
 }
 
 async function uploadGeneratedVideo(
@@ -495,8 +497,7 @@ async function runImagePhase(
 	const targetedSceneIds = sceneIds?.length ? new Set(sceneIds) : null;
 	await setProjectStatus(fastify, videoId, "generating_images");
 
-	const character =
-		(videoData.character as VideoCharacter | null | undefined) ?? "none";
+	const character: VideoCharacter = "none";
 	const template =
 		(videoData.template as VideoTemplate | null | undefined) ?? undefined;
 	const visualStyle =

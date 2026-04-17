@@ -1,0 +1,257 @@
+import { randomUUID } from "node:crypto";
+import {
+	normalizeVideoVisualStyle,
+	type ProjectLanguage,
+	type SceneCountOption,
+	type StoryboardSceneBrief,
+	type TargetDurationOption,
+	VIDEO_TEMPLATE_STYLES,
+	VIDEO_VISUAL_STYLE_STYLES,
+	type VideoAudioMode,
+	type VideoCharacter,
+	type VideoTemplate,
+	type VideoTone,
+	type VideoVisualStyle,
+} from "@framly/shared";
+import { tryParseJson } from "../aiJson";
+import {
+	buildEmotionalVisualInstruction,
+	buildOutputSettingsInstruction,
+	buildStoryboardLanguageInstruction,
+	formatCreativeDirectionForPrompt,
+	normalizeCreativeDirectionPayload,
+	normalizeDirectorScenePlan,
+	type ParsedCreativeDirection,
+} from "./helpers";
+import {
+	buildCharacterInstruction,
+	buildPromptContinuityPack,
+	resolveScenePlan,
+} from "./index";
+import {
+	generateJsonText,
+	type TextGenerationLogEntry,
+	type TextGenerationProvider,
+} from "../textGeneration";
+
+export interface StoryboardPromptOptions {
+	prompt: string;
+	template: VideoTemplate;
+	sceneCount?: SceneCountOption;
+	targetDurationSeconds?: TargetDurationOption;
+	language: ProjectLanguage;
+	character: VideoCharacter;
+	tone: VideoTone;
+	visualStyle: VideoVisualStyle;
+	audioMode: VideoAudioMode;
+	keepSourceAudioWhenAvailable?: boolean;
+	subtitleEnabled?: boolean;
+	ambienceTrackId?: string | null;
+	provider: TextGenerationProvider;
+	openaiApiKey?: string;
+	falApiKey?: string;
+	lowQuality?: boolean;
+	traceGroupId?: string;
+	onTextGenerationLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
+}
+
+export interface ResolvedCreativeDirectionPlan {
+	traceGroupId: string;
+	style: string;
+	continuityPack: ReturnType<typeof buildPromptContinuityPack>;
+	plannedScenes: ReturnType<typeof resolveScenePlan>;
+	directorScenePlan: ReturnType<typeof normalizeDirectorScenePlan>;
+	creativeDirection: ReturnType<typeof normalizeCreativeDirectionPayload> & {
+		scenes: ReturnType<typeof normalizeDirectorScenePlan>;
+	};
+	creativeDirectionPrompt: string;
+	outputSettingsInstruction: string;
+	emotionalVisualInstruction: string;
+	normalizedVisualStyle: ReturnType<typeof normalizeVideoVisualStyle>;
+	characterInstruction: string;
+}
+
+export async function resolveCreativeDirectionPlan(
+	params: StoryboardPromptOptions,
+): Promise<ResolvedCreativeDirectionPlan> {
+	const {
+		prompt,
+		template,
+		sceneCount,
+		targetDurationSeconds,
+		language,
+		character,
+		tone,
+		visualStyle,
+		audioMode,
+		keepSourceAudioWhenAvailable = false,
+		subtitleEnabled = true,
+		ambienceTrackId,
+		provider,
+		openaiApiKey,
+		falApiKey,
+		lowQuality = false,
+		traceGroupId = randomUUID(),
+		onTextGenerationLog,
+	} = params;
+	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
+	const style = [
+		VIDEO_TEMPLATE_STYLES[template],
+		VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle],
+	]
+		.filter(Boolean)
+		.join(", ");
+	const continuityPack = buildPromptContinuityPack(
+		prompt,
+		normalizedVisualStyle,
+	);
+	const plannedScenes = resolveScenePlan(
+		prompt,
+		normalizedVisualStyle,
+		targetDurationSeconds,
+		sceneCount,
+	);
+	const outputSettingsInstruction = buildOutputSettingsInstruction({
+		plannedScenes,
+		targetDurationSeconds,
+		audioMode,
+		subtitleEnabled,
+		keepSourceAudioWhenAvailable,
+		ambienceTrackId,
+	});
+	const emotionalVisualInstruction = buildEmotionalVisualInstruction({
+		audioMode,
+		subtitleEnabled,
+		tone,
+	});
+	const storyboardLanguageInstruction =
+		buildStoryboardLanguageInstruction(language);
+	const resolvedSceneCount = plannedScenes.length;
+
+	const creativeDirectionSystemPrompt = `You are a sharp TikTok creative director.
+
+Your job is to create the locked film plan.
+Do NOT write narration, image prompts, or video prompts.
+Do NOT let the selected type replace the user's story.
+
+Selected type: ${normalizedVisualStyle}
+Style hint: ${style}
+Scene count: ${resolvedSceneCount}
+${outputSettingsInstruction}
+${emotionalVisualInstruction}
+${storyboardLanguageInstruction}
+Target scene durations and rough roles:
+${plannedScenes
+	.map(
+		(scene) =>
+			`- Scene ${scene.order}: ${scene.duration}s, intent=${scene.intent}, baseline role=${scene.goal}`,
+	)
+	.join("\n")}
+
+Rules:
+- The user's prompt has priority over all style defaults.
+- Use the selected type only as filming grammar.
+- Do not invent a different final reveal.
+- Do not add category tropes unless the user asked for them.
+- Extract concrete must-preserve details: place, object, character, mood, reveal, transformation, and specific sequence.
+- Build exactly ${resolvedSceneCount} scene briefs.
+- Each scene brief must preserve one concrete beat from the user's prompt when possible.
+- Each scene brief should read like a filmable beat, not a vague summary.
+- When the user's prompt contains people, relationships, blocking, or emotion, mention who is there, what visibly happens, and what changes in that moment.
+- Prefer "father and son step outside and see Vesuvius erupt behind fleeing neighbors" over "they discover the eruption".
+- Prefer "the grandmother cannot keep up, the family must say goodbye in the burning street" over "emotional farewell".
+- If the user clearly mentions vulnerable people, family separation, abandonment, fear, or loss, preserve those human stakes as written. Do not reduce a people-focused brief to only empty streets or props.
+- The final scene must land the user's real payoff, not a generic category payoff.
+- Keep everything concise and useful for the next prompter call.
+
+Return valid JSON only with:
+{
+  "coreIdea": string,
+  "visualIdentity": string,
+  "mustPreserve": string[],
+  "mainReveal": string,
+  "progression": string[],
+  "doNotAdd": string[],
+  "typeUse": string,
+  "tiktokHook": string,
+  "videoTitle": string (short TikTok-style video title, max 6 words, punchy and specific to the user's content — NOT a generic category label),
+  "scenes": [
+    {
+      "order": number,
+      "duration": 5 | 7 | 10,
+      "storyboardBrief": string,
+      "goal": string,
+      "intent": "hook" | "setup" | "development" | "escalation" | "reveal" | "climax" | "payoff",
+      "energy": string,
+      "ambience": string,
+      "userBeat": string,
+      "visualBeat": string,
+      "reveal": string,
+      "forbidden": string[]
+    }
+  ]
+}`;
+
+	const creativeDirectionRaw = await generateJsonText({
+		systemPrompt: creativeDirectionSystemPrompt,
+		userPrompt: `Prompt: ${prompt}`,
+		provider,
+		traceGroupId,
+		requestKind: "initial",
+		openaiApiKey,
+		falApiKey,
+		temperature: 0.6,
+		lowQuality,
+		onLog: onTextGenerationLog,
+	});
+	const parsedCreativeDirection =
+		tryParseJson<ParsedCreativeDirection>(creativeDirectionRaw);
+	const directorScenePlan = normalizeDirectorScenePlan(
+		parsedCreativeDirection,
+		plannedScenes,
+	);
+	const creativeDirection = {
+		...normalizeCreativeDirectionPayload(parsedCreativeDirection),
+		scenes: directorScenePlan,
+	};
+
+	return {
+		traceGroupId,
+		style,
+		continuityPack,
+		plannedScenes,
+		directorScenePlan,
+		creativeDirection,
+		creativeDirectionPrompt:
+			formatCreativeDirectionForPrompt(creativeDirection),
+		outputSettingsInstruction,
+		emotionalVisualInstruction,
+		normalizedVisualStyle,
+		characterInstruction: buildCharacterInstruction(prompt, character, tone),
+	};
+}
+
+export function mapStoryboardScenesFromPlan(
+	plan: ResolvedCreativeDirectionPlan,
+): StoryboardSceneBrief[] {
+	return plan.directorScenePlan.map((scene) => ({
+		id: randomUUID(),
+		order: scene.order,
+		duration: scene.duration,
+		brief: scene.storyboardBrief,
+		userBeat: scene.userBeat || undefined,
+		visualBeat: scene.visualBeat || undefined,
+		reveal: scene.reveal || undefined,
+		mustPreserve: [
+			scene.userBeat,
+			scene.visualBeat,
+			scene.reveal,
+			...plan.creativeDirection.mustPreserve,
+		]
+			.map((item) => item?.trim().replace(/\s+/g, " "))
+			.filter((item): item is string => Boolean(item))
+			.filter((item, index, array) => array.indexOf(item) === index)
+			.slice(0, 8),
+		forbidden: scene.forbidden.length ? scene.forbidden : undefined,
+	}));
+}

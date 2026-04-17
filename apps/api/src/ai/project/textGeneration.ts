@@ -34,6 +34,10 @@ interface FalAnyLLMResponse {
 }
 
 const FAL_TEXT_MODEL = "anthropic/claude-3.5-sonnet";
+const OPENAI_DECOMPOSE_MODEL =
+	process.env.OPENAI_DECOMPOSE_MODEL?.trim() || "gpt-4.1";
+const OPENAI_DECOMPOSE_MODEL_LOW_QUALITY =
+	process.env.OPENAI_DECOMPOSE_MODEL_LOW_QUALITY?.trim() || "gpt-4.1-mini";
 
 export async function generateJsonText(params: {
 	systemPrompt: string;
@@ -160,7 +164,9 @@ export async function generateJsonText(params: {
 	}
 
 	const openai = new OpenAI({ apiKey: openaiApiKey });
-	const model = lowQuality ? "gpt-4o-mini" : "gpt-4o";
+	const model = lowQuality
+		? OPENAI_DECOMPOSE_MODEL_LOW_QUALITY
+		: OPENAI_DECOMPOSE_MODEL;
 	const startedAt = new Date();
 	try {
 		const response = await openai.chat.completions.create({

@@ -38,6 +38,7 @@ export function mapProjectRecord(data: Record<string, unknown>): Project {
 
 	return {
 		...(mapped as unknown as Project),
+		character: "none",
 		cast,
 		continuity,
 	};

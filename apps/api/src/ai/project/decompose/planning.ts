@@ -8,92 +8,19 @@ import {
 	detectTransformProfile,
 	getTransformContinuityPack,
 	resolveTransformScenePlan,
-} from "./transformProfiles";
-import { CHARACTER_DESCRIPTION } from "./decomposeRuleConstants";
+} from "../transformProfiles";
 import type {
 	CanonicalVisualStyle,
 	PlannedScene,
 	PromptContinuityPack,
-} from "./decomposeRules";
-
-const MODERN_CHARACTERS = new Set<VideoCharacter>([
-	"everyman",
-	"scientist",
-	"astronaut",
-]);
-
-function normalizeSearchText(text: string): string {
-	return text
-		.normalize("NFD")
-		.replace(/[\u0300-\u036f]/g, "")
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, " ")
-		.trim();
-}
-
-function includesSearchPhrase(text: string, phrase: string): boolean {
-	const haystack = ` ${normalizeSearchText(text)} `;
-	const needle = ` ${normalizeSearchText(phrase)} `;
-	return haystack.includes(needle);
-}
-
-function includesAnySearchPhrase(text: string, phrases: string[]): boolean {
-	return phrases.some((phrase) => includesSearchPhrase(text, phrase));
-}
-
-function isHistoricalTopic(prompt: string): boolean {
-	const normalized = normalizeSearchText(prompt);
-
-	return (
-		/\b\d{3,4}\b/.test(normalized) ||
-		includesAnySearchPhrase(normalized, [
-			"empire",
-			"rome",
-			"romain",
-			"romaine",
-			"historical",
-			"history",
-			"histoire",
-			"antique",
-			"middle age",
-			"moyen age",
-			"medieval",
-			"roi",
-			"reine",
-			"empereur",
-			"revolution",
-			"guerre",
-			"napoleon",
-			"samurai",
-			"barbares",
-			"apres j c",
-			"avant j c",
-			"after christ",
-			"bc",
-			"ad",
-		])
-	);
-}
+} from "./index";
 
 export function buildCharacterInstruction(
-	prompt: string,
-	character: VideoCharacter,
-	tone: VideoTone,
+	_prompt: string,
+	_character: VideoCharacter,
+	_tone: VideoTone,
 ): string {
-	const characterDesc = CHARACTER_DESCRIPTION[character];
-	if (!characterDesc) {
-		return "NO CENTRAL CHARACTER: each scene must still have a strong visual subject, but do NOT introduce a human, person, presenter, swimmer, diver, silhouette, or figure as the main focus. Prefer architecture, objects, landscapes, symbols, or empty liminal space as the dominant focal point.";
-	}
-
-	const historicalTopic = isHistoricalTopic(prompt);
-	const modernCharacter = MODERN_CHARACTERS.has(character);
-	const groundedTone = tone === "serious" || tone === "dramatic";
-
-	if (historicalTopic && groundedTone && modernCharacter) {
-		return `CENTRAL CHARACTER: "${characterDesc}" must stay visually consistent in every scene, but must NOT appear as a literal person inside the historical event. Use them as a present-day narrator or observer in the foreground, while the historical world appears through maps, visions, murals, reflections, miniatures, projections, or reconstructed tableaux behind them.`;
-	}
-
-	return `CENTRAL CHARACTER: "${characterDesc}" must be active in every scene and remain visually consistent from scene to scene. Keep the same identity, body design, face or skull structure, outfit, color palette, and silhouette unless the script explicitly requires a change. Do not invent unexplained visual variations.`;
+	return "NO CENTRAL CHARACTER: each scene must still have a strong visual subject, but do NOT introduce a human, person, presenter, swimmer, diver, silhouette, or figure as the main focus. Prefer architecture, objects, landscapes, symbols, or empty liminal space as the dominant focal point.";
 }
 
 export function usesNarrativeArc(visualStyle: CanonicalVisualStyle): boolean {

@@ -1,12 +1,17 @@
 "use client";
 
 import type { DecomposedScene, DecomposeProjectBody } from "@framly/shared";
+import { getVideoUiCopy } from "@framly/shared";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useLanguage } from "@/context/LanguageContext";
 import { apiClient } from "@/lib/api-client";
+import { getErrorMessage } from "@/lib/utils";
 
 export const useDecomposeScenes = () => {
 	const [isDecomposing, setIsDecomposing] = useState(false);
+	const { language } = useLanguage();
+	const copy = getVideoUiCopy(language);
 
 	const decomposeScenes = async (
 		payload: DecomposeProjectBody,
@@ -25,7 +30,9 @@ export const useDecomposeScenes = () => {
 			};
 		} catch (error) {
 			console.error("Erreur décomposition:", error);
-			toast.error("Impossible de générer les scènes. Réessaie.");
+			toast.error(
+				getErrorMessage(error, copy.page.toasts.decomposeError),
+			);
 			return null;
 		} finally {
 			setIsDecomposing(false);

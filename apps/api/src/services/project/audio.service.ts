@@ -4,7 +4,7 @@ import type {
 	VideoTone,
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
-import { isFakeMode } from "../../ai/project/fakeMode";
+import { isFakeMode } from "../../ai/project/decompose/fakeData";
 import {
 	type AudioGenerationProvider,
 	generateNarrationAudio,

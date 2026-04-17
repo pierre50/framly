@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { DecomposedScene } from "@framly/shared";
-import type { CanonicalVisualStyle, PlannedScene } from "./decomposeRules";
+import type { CanonicalVisualStyle, PlannedScene } from "./index";
 
 export interface FakeSceneContent {
 	narration: string;
@@ -451,4 +451,8 @@ export function buildFakeDecomposition(params: {
 			duration: scene.duration,
 		};
 	});
+}
+
+export function isFakeMode(fakeData: string | undefined): boolean {
+	return fakeData === "true";
 }

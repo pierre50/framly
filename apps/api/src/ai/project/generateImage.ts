@@ -1,8 +1,7 @@
 import { fal } from "@fal-ai/client";
 import type { VideoCharacter } from "@framly/shared";
 import OpenAI from "openai";
-import { getCharacterLoras } from "./characterModels";
-import { isFakeMode } from "./fakeMode";
+import { isFakeMode } from "./decompose/fakeData";
 
 interface FluxOutput {
 	images: { url: string }[];
@@ -59,16 +58,14 @@ export async function generateImage({
 
 async function generateFalImage(
 	imagePrompt: string,
-	character?: VideoCharacter,
+	_character?: VideoCharacter,
 ): Promise<GeneratedImageAsset> {
-	const loras = getCharacterLoras(character);
 	const result = await fal.subscribe(MODEL_TEXT_TO_IMAGE, {
 		input: {
 			prompt: imagePrompt,
 			image_size: { width: 540, height: 960 },
 			num_inference_steps: 28,
 			num_images: 1,
-			loras,
 			guidance_scale: 3.5,
 		},
 	});

@@ -59,6 +59,7 @@ export type VideoUiCopy = {
 		toasts: {
 			generateVoiceError: string;
 			generateMissingVoicesError: string;
+			decomposeError: string;
 			generateMissingImagesError: string;
 			cancelImagesSuccess: string;
 			generateMissingVideosError: string;
@@ -87,6 +88,8 @@ export type VideoUiCopy = {
 		regenerateVideoError: string;
 		regenerateImage: string;
 		regenerateVideo: string;
+		downloadImage: string;
+		downloadVideo: string;
 	};
 	sceneGenerationCard: {
 		regenerateImage: string;
@@ -106,6 +109,8 @@ export type VideoUiCopy = {
 		imagePromptPlaceholder: string;
 		videoPromptPlaceholder: string;
 		narrationLabel: string;
+		downloadImage: string;
+		downloadVideo: string;
 	};
 	sceneEditor: {
 		scriptValidation: string;
@@ -120,6 +125,7 @@ export type VideoUiCopy = {
 		voiceNeedsRefresh: string;
 		cancel: string;
 		generatedVoiceHint: string;
+		downloadAudio: string;
 		narrationLimitHint: (maxCharacters: number, duration: 5 | 7 | 10) => string;
 		narrationCharactersRemaining: (
 			remainingCharacters: number,
@@ -163,6 +169,8 @@ export type VideoUiCopy = {
 		copyPrompt: string;
 		copyPromptSuccess: string;
 		copyPromptError: string;
+		sensitivePromptError: string;
+		sensitivePromptHint: string;
 		promptCharacterCount: (
 			characterCount: number,
 			maxCharacters: number,
@@ -229,6 +237,7 @@ export type VideoUiCopy = {
 		templates: Record<VideoTemplate, TemplateCopy>;
 		audioModes: Record<VideoAudioMode, OptionCopy>;
 		characters: Record<VideoCharacter, OptionCopy>;
+		subcategories: Record<string, OptionCopy>;
 		ambienceDescriptions: Record<string, string>;
 	};
 	videoStepFooter: { back: string };
@@ -364,6 +373,8 @@ const fr: VideoUiCopy = {
 		toasts: {
 			generateVoiceError: "Impossible de generer cette voix.",
 			generateMissingVoicesError: "Impossible de generer les voix manquantes.",
+			decomposeError:
+				"Impossible de générer des scènes assez claires pour ce storyboard.",
 			generateMissingImagesError:
 				"Impossible de generer toutes les images manquantes.",
 			cancelImagesSuccess:
@@ -407,6 +418,8 @@ const fr: VideoUiCopy = {
 		regenerateVideoError: "Impossible de régénérer la vidéo.",
 		regenerateImage: "Régénérer l'image",
 		regenerateVideo: "Régénérer la vidéo",
+		downloadImage: "Télécharger l'image",
+		downloadVideo: "Télécharger la vidéo",
 	},
 	sceneGenerationCard: {
 		regenerateImage: "Régénérer l'image",
@@ -427,6 +440,8 @@ const fr: VideoUiCopy = {
 		imagePromptPlaceholder: "Décris l'image à générer...",
 		videoPromptPlaceholder: "Décris l'animation à générer...",
 		narrationLabel: "Narration",
+		downloadImage: "Télécharger l'image",
+		downloadVideo: "Télécharger la vidéo",
 	},
 	sceneEditor: {
 		scriptValidation: "Validation du script",
@@ -443,6 +458,7 @@ const fr: VideoUiCopy = {
 		cancel: "Annuler",
 		generatedVoiceHint:
 			"Clique sur le bouton audio à gauche pour écouter la voix générée.",
+		downloadAudio: "Télécharger l'audio",
 		narrationLimitHint: (maxCharacters, duration) =>
 			`${maxCharacters} caractères max estimés pour ${duration}s.`,
 		narrationCharactersRemaining: (remainingCharacters, maxCharacters) =>
@@ -489,6 +505,10 @@ const fr: VideoUiCopy = {
 		copyPrompt: "Copier le brief",
 		copyPromptSuccess: "Brief copié.",
 		copyPromptError: "Impossible de copier le brief.",
+		sensitivePromptError:
+			"Ce brief contient du contenu sensible que Framly ne peut pas générer.",
+		sensitivePromptHint:
+			"Retire les demandes sexuelles explicites, la violence graphique, l'automutilation ou tout contenu sexuel impliquant des mineurs.",
 		promptCharacterCount: (characterCount, maxCharacters) =>
 			`${characterCount}/${maxCharacters}`,
 		promptMinLength: (minCharacters) =>
@@ -1225,6 +1245,8 @@ const en: VideoUiCopy = {
 		toasts: {
 			generateVoiceError: "Unable to generate this voice.",
 			generateMissingVoicesError: "Unable to generate the missing voices.",
+			decomposeError:
+				"Unable to generate scenes that are clear enough for this storyboard.",
 			generateMissingImagesError: "Unable to generate all missing images.",
 			cancelImagesSuccess:
 				"Image generation cancelled after the current scene.",
@@ -1266,6 +1288,8 @@ const en: VideoUiCopy = {
 		regenerateVideoError: "Unable to regenerate this video.",
 		regenerateImage: "Regenerate image",
 		regenerateVideo: "Regenerate video",
+		downloadImage: "Download image",
+		downloadVideo: "Download video",
 	},
 	sceneGenerationCard: {
 		regenerateImage: "Regenerate image",
@@ -1286,6 +1310,8 @@ const en: VideoUiCopy = {
 		imagePromptPlaceholder: "Describe the image to generate...",
 		videoPromptPlaceholder: "Describe the animation to generate...",
 		narrationLabel: "Narration",
+		downloadImage: "Download image",
+		downloadVideo: "Download video",
 	},
 	sceneEditor: {
 		scriptValidation: "Script review",
@@ -1302,6 +1328,7 @@ const en: VideoUiCopy = {
 		cancel: "Cancel",
 		generatedVoiceHint:
 			"Click the audio button on the left to listen to the generated voice.",
+		downloadAudio: "Download audio",
 		narrationLimitHint: (maxCharacters, duration) =>
 			`Estimated max ${maxCharacters} characters for ${duration}s.`,
 		narrationCharactersRemaining: (remainingCharacters, maxCharacters) =>
@@ -1348,6 +1375,10 @@ const en: VideoUiCopy = {
 		copyPrompt: "Copy brief",
 		copyPromptSuccess: "Brief copied.",
 		copyPromptError: "Unable to copy the brief.",
+		sensitivePromptError:
+			"This brief contains sensitive content that Framly cannot generate.",
+		sensitivePromptHint:
+			"Remove explicit sexual requests, graphic violence, self-harm, or any sexual content involving minors.",
 		promptCharacterCount: (characterCount, maxCharacters) =>
 			`${characterCount}/${maxCharacters}`,
 		promptMinLength: (minCharacters) =>

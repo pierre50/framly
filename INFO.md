@@ -50,7 +50,7 @@ Le flow principal:
   - `embodied` -> `body`, `mental`, `pov`
 - `atmospheric` -> `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
 `categorie -> type -> storyboard`
-- personnage central: encore supporte cote pipeline / compat legacy (`none`, `everyman`, `skeleton`, `napoleon`, `samurai`, `scientist`, `astronaut`, `knight`), mais n'est plus expose dans le setup form web; le brief UI envoie desormais `none` pour simplifier la creation
+- personnage central: retire des flux actifs. Le setup web, les defaults de `visualStyle`, le wizard et le backend normalisent desormais toute valeur recue vers `none`; l'ancien enum reste surtout present pour compat type/API le temps de nettoyer completement le legacy
 - ton: encore stocke et utilise cote pipeline (`humor`, `serious`, `dramatic`), mais n'est plus expose comme choix principal dans le setup; il est maintenant derive du type choisi
 - l'ancien concept de "vibe" plate a ete remplace dans l'UI par `categorie -> type`
 - compat legacy cote types/back: `readable`, `cinematic`, `dream`, `surreal` sont encore normalises et supportes
@@ -60,10 +60,13 @@ Le flow principal:
 - piste d'ambiance optionnelle: preset musical choisi avant generation, puis reutilise a l'assemblage final
 - UX ambiance musicale: l'UI montre d'abord `Aucune ambiance` + les suggestions, puis ouvre la bibliotheque complete avec recherche
 - le setup conserve `15 / 30 / 45 / 60` comme seul vrai choix de duree user, mais affiche maintenant aussi une duree recommandee calculee a partir du type choisi et de la densite du prompt, avec application en un clic
+- les defaults de `visualStyle` ne reinjectent plus de preset personnage legacy (`scientist`, `everyman`, `skeleton`, etc.)
 - quand `audioMode = none`, le setup expose maintenant aussi un toggle `son natif du clip`: s'il est actif, l'assemblage garde le son source des clips quand il existe et n'ajoute l'ambiance qu'en fallback si aucun son natif n'est present
 - langue: `fr` et `en` actives dans l'UI
 - la traduction commence aussi a etre branchee cote API pour le flux video: une premiere couche shared de codes/messages d'erreur permet deja de renvoyer certaines erreurs backend video en `fr` ou `en` au lieu de dependre uniquement de strings FR hard-codees
+- le client web envoie maintenant explicitement la langue d'interface via `Accept-Language`, ce qui aligne les erreurs API video sur la langue choisie dans l'app plutot que sur la locale navigateur seule
 - sous-titres: actives par defaut dans le setup, toggle stocke en base et incrustation finale geree par l'assemblage quand l'option est active, y compris en mode sans narration audio si les scenes contiennent du texte
+- les URLs publiques des medias regeneres reutilisant un chemin de storage stable sont maintenant versionnees cote API pour eviter que la preview web conserve une ancienne image ou un ancien audio en cache apres regeneration
 
 ### Parcours video reel dans l'UI
 Le wizard video n'est plus seulement "prompt -> magie noire". Il est semi-guide:
@@ -84,7 +87,9 @@ Le storyboard est une etape intermediaire entre le brief et le script: apres la 
 - `isPromptReviewMode` exclut desormais `hasStoryboardFlow` pour eviter les conflits de navigation
 - chaque scene storyboard peut maintenant aussi transporter une memoire cachee de direction (`userBeat`, `visualBeat`, `reveal`, `mustPreserve`, `forbidden`) conservee entre la proposition initiale et la decomposition, sans complexifier l'UI
 - le projet stocke maintenant aussi une memoire auto de continuite apres storyboard: `cast_bible` (personnages recurrents avec traits/tenues/must-keep), `continuity_bible` (moment de la journee, meteo, epoque, motifs visuels, progression destruction/lumiere, profils de lieux, directives scene-par-scene), et des `characterIds` par scene storyboard/decomposee, reinjectes ensuite dans la decomposition et les prompts media avec selection contextuelle selon la scene
+- la decomposition scene-par-scene demande maintenant aussi des beats cinematographiques internes (`shotIntent`, `startingFrame`, `turningPoint`, `endingFrame`, `cameraFeel`, `dramaticFocus`) pour mieux structurer les `videoPrompt`; ces champs servent a guider la mise en scene generee sans ajouter de nouveau contenu invente ni changer le contrat persiste expose au produit
 - la generation de cette memoire n'est plus confiee a un seul gros appel IA: un premier appel produit `cast + continuity + locations`, puis un second appel plus petit produit uniquement les directives scene-par-scene (`focusCharacterIds`, `locationId`, composition, emotions, exclusions), avant arbitrage final deterministe cote backend
+- cote `decompose`, le backend ne retombe plus sur un fallback creatif en production si l'IA renvoie un JSON invalide ou des scenes trop faibles: il prefere maintenant un `retry JSON`, puis au besoin un `quality retry` complet quand certaines scenes restent trop faibles, avant un echec propre; seul le `fake mode` de dev garde encore un chemin de faux scenes
 
 Important:
 - si `audioMode = narration`, la revue des scenes inclut la generation et la validation des voix
@@ -114,6 +119,7 @@ Important:
 - en cas d'echec d'assemblage, l'utilisateur peut maintenant relancer l'assemblage directement depuis l'etape finale
 - quand la video finale est prete, l'etape finale (`FinalVideoStep`) propose le telechargement, le partage natif (Web Share API avec fallback copie du lien) et la creation d'une nouvelle video; cette meme etape finale sert aussi de loading pendant l'assemblage, sans page dediee supplementaire. L'historique des rendus finaux reste reserve a la page dediee `Historique`. Le layout est side-by-side sur desktop: video a gauche (304×540px, ratio 9:16), panneau droit avec titre + extrait du prompt + boutons empiles (Download primary, Share secondary, Nouvelle video ghost)
 - pendant les generations d'images/videos, le wizard affiche maintenant un compteur de progression intra-step (`X / Y` assets prets + elements en cours), distingue visuellement les scenes `non generees` vs `obsoletes`, garde les actions de preview visibles sur mobile/touch, et n'immobilise plus toutes les cartes pendant un batch: seules les scenes effectivement en cours restent verrouillees
+- chaque carte de scene expose maintenant aussi une action de telechargement directe pour l'asset deja disponible du step courant: audio dans `Script`, image dans `Images`, video dans `Vidéos`
 - l'etape `Storyboard` aide maintenant a corriger un delta de duree exact avec un message prescriptif et un CTA d'auto-ajustement; ce recalage reste aligne sur le contrat scene `5 / 7 / 10` en redistribuant automatiquement la grille de durees au lieu d'injecter des valeurs libres incompatibles
 - l'etape finale enrichit l'attente d'assemblage avec des messages de progression tournants, distingue aussi le pre-lancement d'assemblage du vrai statut `assembling`, et le feedback `Lien copié` affiche maintenant une fenetre visible avec compte a rebours
 - le setup applique aussi des presets contextuels via le `type` choisi, y compris une ambiance musicale suggeree
@@ -128,6 +134,7 @@ Le setup n'est plus un formulaire plat. Il guide deja assez fortement la creatio
 - le champ prompt du setup accepte maintenant jusqu'a `5000` caracteres cote UI (aligne avec l'API) et bloque la generation si le brief fait moins de `25` caracteres, avec un message d'aide traduit
 - le champ prompt du setup affiche maintenant aussi en direct le nombre de caracteres restants avant de debloquer la generation, pour eviter les essais de soumission inutiles
 - le champ prompt du setup est maintenant redimensionnable verticalement via la poignee native du textarea, avec une action icone pour copier rapidement le brief
+- le champ prompt du setup applique maintenant aussi une garde locale sur certains contenus sensibles frequemment bloques par les providers (sexuel explicite, violence graphique, automutilation, sexualisation de mineurs): le textarea passe en etat erreur, affiche une aide dediee et desactive la soumission; les formulations d'exclusion explicites du type `sans gore` / `eviter la violence graphique` ne sont toutefois plus bloquees comme si elles demandaient ce contenu
 - le ton n'est plus selectionne manuellement dans l'UI; il est derive du type
 - le setup utilise maintenant un langage visuel uniforme base sur des icones, sans melange emoji / icones dans les cartes de selection
 - bloc "Ambiance musicale" compacte par defaut
@@ -148,7 +155,8 @@ Le modele actif est desormais lisible:
 ### Hypothese de cout unitaire
 En lisant les providers reels du repo au 2026-04-08, le cout variable d'une video reste surtout porte par la generation video:
 
-- decomposition texte: `gpt-4o` (ou `gpt-4o-mini` en mode `lowQuality`) via OpenAI, ou `anthropic/claude-3.5-sonnet` via `fal-ai/any-llm` selon le provider configure (`TextGenerationProvider: "openai" | "fal"`)
+- decomposition texte: `gpt-4.1` par defaut (ou `gpt-4.1-mini` en mode `lowQuality`) via OpenAI, avec override possible via `OPENAI_DECOMPOSE_MODEL` / `OPENAI_DECOMPOSE_MODEL_LOW_QUALITY`, ou `anthropic/claude-3.5-sonnet` via `fal-ai/any-llm` selon le provider configure (`TextGenerationProvider: "openai" | "fal"`)
+- `POST /projects/decompose` et `POST /projects/storyboard/propose` appliquent maintenant aussi une validation shared de sensibilite sur le brief principal et les `sceneBriefs`; en cas de match, l'API repond avec `SENSITIVE_PROMPT` traduit au lieu de laisser remonter tel quel un message provider type `Your request was blocked by our moderation system.`
 - narration: `tts-1-hd` (ou `tts-1` en mode `lowQuality`), `fal` ou `kokoro` (local)
 - image: `fal-ai/flux-general`
 - video: `fal-ai/kling-video/v2/master/image-to-video` par defaut
@@ -310,20 +318,23 @@ Points notables:
 - la passe finale de `scenePrompts.ts` ne reinjecte plus automatiquement des beats du prompt utilisateur dans les prompts finaux; la preservation du brief doit venir du plan directeur et du deuxieme appel IA, pas d'un collage backend
 - la decomposition ne se contente plus de renvoyer `narration + sceneKeyword + duration`: elle demande aussi maintenant des champs compacts intermediaires (`visualSubject`, `discoveryPoint`, `motionBeat`, `locationAnchor`, `transitionType`) pour limiter les heuristiques aval lors de la composition des prompts media
 - les `sceneKeyword` qui ressemblent a un prompt complet ou a une liste de styles (`photorealistic cinematic frame`, `dramatic natural lighting`, etc.) sont maintenant rejetes/compactes avant d'arriver dans les prompts finaux, afin d'eviter qu'une seule scene retombe dans une soupe de fallback
-- la decompose expose maintenant aussi un registre adaptatif de champs attendus par famille dans `apps/api/src/ai/project/decomposeSignalFields.ts`: le prompt systeme attend un bloc `sceneSignals` different selon le `visualStyle`, `proofDetail` en documentaire, `worldRule` en `what_if`, `luxuryCue` en editorial produit, etc.)
+- la decompose expose maintenant aussi un registre adaptatif de champs attendus par famille dans `apps/api/src/ai/project/decompose/signalFields.ts`: le prompt systeme attend un bloc `sceneSignals` different selon le `visualStyle`, `proofDetail` en documentaire, `worldRule` en `what_if`, `luxuryCue` en editorial produit, etc.)
 - en plus de ces signaux attendus cote LLM, le backend derive maintenant aussi ses propres signaux via `apps/api/src/services/project/deriveSceneSignals.ts` pour completer ou normaliser ce qui manque (`mechanismFocus`, `proofDetail`, `heroObject`, `cameraDistance`, `worldRule`, etc.) avant la composition finale des prompts
 - `scenePrompts.ts` garde une passe de qualite backend legere sur les prompts finaux: elle signale surtout les champs structurels manquants, les prompts video trop surcharges et les hooks/payoffs sans point de decouverte; les warnings de repetition inter-scenes et de `motionBeat` paraphrase ont ete retires pour eviter de bruiter des sorties IA correctes
 - cette passe de qualite s'applique a la decomposition initiale, aux branches fallback/fake data et aussi aux scenes ensuite modifiees via `create` / `updateScenes`, ce qui unifie le niveau de qualite des prompts stockes dans `projects.scenes`
 - regle de non-repetition renforcee: un evenement, une date, une personne ou un fait concret ne peut apparaitre qu'une seule fois dans le script, meme sous des framings differents (hook vs. climax, cause vs. consequence) — cette contrainte est maintenant explicite dans le prompt de planification et dans les regles de scene
 - filtrage de contenu gore dans les prompts image: `scenePrompts.ts` applique maintenant un second filtre (`GORE_IMAGE_PROMPT_PATTERNS`) qui bloque les formulations de blessures ouvertes, sang explicite, decapitation, evisceration ou violence directe. La violence implicite (reactions, aftermath, symbolique) reste autorisee. Ce filtre cible la conformite TikTok/Reels
 - la regle image ajoute aussi une contrainte explicite dans le prompt systeme: jamais de sang, plaies ouvertes ou gore; les moments violents doivent etre suggeres via reactions, expression ou cadrage symbolique
-- la logique de decompose commence aussi a etre redecoupee dans `apps/api/src/ai/project` avec des modules dedies pour les regles de type/decomposition, les fallbacks specialises, et la validation post-generation, afin de sortir progressivement `decomposePrompt.ts` du role de gros fichier monolithique
-- le gros bloc legacy de regles/plans/fallbacks a maintenant ete retire du chemin principal de `decomposePrompt.ts`; les erreurs TypeScript restantes cote API sont a ce stade hors de ce fichier (`generateVideo.ts`, `assemble.service.ts`)
+- la logique de decompose a maintenant une vraie arborescence dediee dans `apps/api/src/ai/project/decompose/`:
+  `index.ts` (types + exports), `planning.ts`, `constants.ts`, `helpers.ts`, `validation.ts`, `signalFields.ts`, `quality.ts`, `fakeData.ts`, `creativeDirection.ts`, `sceneWriter.ts`, `sceneAssembler.ts`
+- tous les imports API pointent maintenant directement vers `./decompose` ou `./decompose/...`; les anciens wrappers racine ont ete supprimes
+- `decomposePrompt.ts` est maintenant redevenu un orchestrateur fin: il delegue la planification creative a `apps/api/src/ai/project/decompose/creativeDirection.ts`, l'ecriture/repair des scenes a `apps/api/src/ai/project/decompose/sceneWriter.ts`, l'assemblage final des `DecomposedScene` a `apps/api/src/ai/project/decompose/sceneAssembler.ts`, et la qualite de scene a `apps/api/src/ai/project/decompose/quality.ts`
 - la famille `transformation` a ete nettoyee: `before_after` n'est plus presente comme simple payoff abstrait mais comme une vraie famille visible `Renovation`, et les sous-profils manuels distinguent maintenant `build`, `renovation`, `restoration` et `makeover` avec des cas plus concrets (`build_pool_project`, `renovation_bathroom_upgrade`, `restoration_furniture`, `makeover_desk_setup`, etc.)
 - le planner de base de `Transform` est maintenant aussi "scene-count aware" via ces sous-profils: il compresse ou detaille les etapes (`site prep`, `excavation`, `structure`, `finishing`, `reveal`, etc.) selon le nombre de scenes disponibles au lieu de repartir d'un canevas narratif trop generique
 
 Implementation:
 - `apps/api/src/ai/project/decomposePrompt.ts`
+- `apps/api/src/ai/project/decompose/*`
 - `apps/api/src/services/project/scenePrompts.ts`
 
 ### 2. Script / narration
@@ -392,7 +403,7 @@ Note audio provider:
 - le provider audio reste selectionnable via `AUDIO_PROVIDER` (`openai`, `fal`, `kokoro`, ou `piper`)
 - **piper**: provider local recommande pour le dev; serveur FastAPI Python sur `http://localhost:8881/v1`, modele open-source piper-tts; voix `fr_FR-tom-medium` (FR masculin) et `en_US-ryan-medium` (EN masculin); demarre automatiquement avec `pnpm dev` via le package `@framly/piper`; l'API recupere desormais le `wav` brut puis applique un nettoyage audio leger avant stockage MP3 pour adoucir le rendu
 - **kokoro**: provider local alternatif via API OpenAI-compatible sur `http://localhost:8880/v1`, modele `kokoro`, voix `ff_siwis` (FR feminin) ou `am_onyx` (EN); necessite que le conteneur Docker tourne en local
-- un mode `LOW_QUALITY=true` est disponible: reduit `gpt-4o` → `gpt-4o-mini` pour la decomposition et `tts-1-hd` → `tts-1` pour la narration
+- un mode `LOW_QUALITY=true` est disponible: reduit `gpt-4.1` → `gpt-4.1-mini` pour la decomposition (sauf override env dedie) et `tts-1-hd` → `tts-1` pour la narration
 - le profil FAL FR a ete retune pour rester plutot masculin / grave tout en reduisant les deformations trop aggressives de pitch / timbre
 
 ### 3. Images
@@ -400,7 +411,7 @@ Chaque scene produit une image verticale a partir de son prompt image enrichi.
 
 Le pipeline:
 - applique les styles template + visual style
-- peut encore appliquer une coherence de personnage pour les projets legacy ou payloads back qui fournissent explicitement un personnage central
+- n'applique plus de preset personnage central legacy; la coherence personnage passe uniquement par `cast_bible` + `characterIds` quand le projet en fournit
 - gere aussi des contraintes historiques pour certains prompts
 
 #### Qualite des prompts image — regles d'injection (scenePrompts.ts)
@@ -423,6 +434,14 @@ Le pipeline:
 - Pour les scenes en interieur (`location.kind = "interieur"`), l'ancre historique Pompei ne mentionne plus les rues, les cendres ni le Vesuve — uniquement les details interieurs (murs en pierre, lampes a huile, table en bois, tuniques).
 - Pour les scenes exterieures ou sans lieu, le comportement reste inchange.
 - Un helper `isSceneIndoors` detecte le type de lieu depuis les `sceneDirectives` de la continuity bible et est passe aux quatre call sites de `inferHistoricalAnchor` qui ont acces au contexte de scene.
+- les prompts media s'appuient desormais prioritairement sur la `continuity` structuree du projet (setting, lieux, directives de scene, contracts) plutot que sur une inference opportuniste depuis le texte brut
+- la sanitation finale des prompts reste volontairement minimale: on prefere enrichir a partir des donnees structurees deja connues du projet plutot que tenter de redeviner le sujet / lieu / epoque via des heuristiques textuelles
+- `inferHistoricalAnchor` ne depend plus d'une petite liste de cas hard-codee: l'ancre historique est maintenant derivee genericement du descripteur de lieu / epoque present dans le brief et la continuite
+- `finalizeScenePromptPackages` considere maintenant aussi comme `promptRepairApplied` les prompts IA existants qui ont ete nettoyes / corriges, et degrade le score qualite quand il detecte une narration trop maigre ou un conflit de contexte
+- cote decomposition, une narration trop courte ou trop "titre de slide" ne suffit plus a elle seule pour faire echouer une scene: le controle qualite regarde maintenant d'abord si la scene a deja un scaffold structure fort (core fields + beats camera + prompts media). Le retry qualite ne se declenche que si la scene reste globalement trop faible, pas juste parce que la narration est breve
+- `projectBibleFallbacks.ts` ne sert plus de fallback creatif pour inventer `cast` / `continuity`: en cas d'echec de la bible IA, le backend conserve seulement les `storyboardScenes` et retombe sur `cast = []`, `continuity = null`
+- la vraie richesse de `cast`, `setting`, `materialCulture`, `forbiddenAnachronisms`, `sceneDirectives` et `sceneContracts` doit maintenant venir des appels IA structures (`buildGlobalBiblePrompt` + `buildSceneDirectivePrompt`), pas d'une generation de secours codee a la main
+- `POST /projects/decompose` expose maintenant aussi un vrai code d'erreur API `DECOMPOSE_FAILED` traduit (`fr` / `en`) quand la decomposition reste insuffisante apres retry, ce qui evite d'afficher au front un message technique brut du backend
 
 Implementation:
 - `apps/api/src/ai/project/generateImage.ts`

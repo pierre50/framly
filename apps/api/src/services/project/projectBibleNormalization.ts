@@ -3,7 +3,9 @@ import type {
 	ProjectCharacterProfile,
 	ProjectContinuityBible,
 	ProjectLocationProfile,
+	ProjectSceneContract,
 	ProjectSceneDirective,
+	ProjectSettingProfile,
 } from "@framly/shared";
 
 function normalizeText(field: unknown): string | null {
@@ -37,6 +39,18 @@ function normalizeLocation(item: unknown): ProjectLocationProfile | null {
 	};
 }
 
+function normalizeSetting(item: unknown): ProjectSettingProfile | null {
+	if (!item || typeof item !== "object") return null;
+	const setting = item as Record<string, unknown>;
+	return {
+		place: normalizeText(setting.place),
+		year: normalizeText(setting.year),
+		region: normalizeText(setting.region),
+		culture: normalizeText(setting.culture),
+		environmentType: normalizeText(setting.environmentType),
+	};
+}
+
 function normalizeDirective(item: unknown): ProjectSceneDirective | null {
 	if (!item || typeof item !== "object") return null;
 	const directive = item as Record<string, unknown>;
@@ -58,6 +72,35 @@ function normalizeDirective(item: unknown): ProjectSceneDirective | null {
 		requiredContinuity: normalizeList(directive.requiredContinuity),
 		environmentalCarryover: normalizeList(directive.environmentalCarryover),
 		excludedElements: normalizeList(directive.excludedElements),
+		visibleConflict: normalizeText(directive.visibleConflict),
+		mustReveal: normalizeText(directive.mustReveal),
+		startState: normalizeText(directive.startState),
+		endState: normalizeText(directive.endState),
+	};
+}
+
+function normalizeSceneContract(item: unknown): ProjectSceneContract | null {
+	if (!item || typeof item !== "object") return null;
+	const contract = item as Record<string, unknown>;
+	const sceneOrder =
+		typeof contract.sceneOrder === "number" &&
+		Number.isInteger(contract.sceneOrder) &&
+		contract.sceneOrder > 0
+			? contract.sceneOrder
+			: null;
+	if (!sceneOrder) return null;
+
+	return {
+		storyboardSceneId: normalizeText(contract.storyboardSceneId),
+		sceneOrder,
+		dramaticRole: normalizeText(contract.dramaticRole),
+		focusCharacterIds: normalizeList(contract.focusCharacterIds),
+		focusLocationId: normalizeText(contract.focusLocationId),
+		visibleConflict: normalizeText(contract.visibleConflict),
+		mustReveal: normalizeText(contract.mustReveal),
+		mustNotInvent: normalizeList(contract.mustNotInvent),
+		startState: normalizeText(contract.startState),
+		endState: normalizeText(contract.endState),
 	};
 }
 
@@ -109,17 +152,26 @@ export function normalizeContinuityBible(
 				.map((item) => normalizeDirective(item))
 				.filter((item): item is ProjectSceneDirective => Boolean(item))
 		: [];
+	const sceneContracts = Array.isArray(value.sceneContracts)
+		? value.sceneContracts
+				.map((item) => normalizeSceneContract(item))
+				.filter((item): item is ProjectSceneContract => Boolean(item))
+		: [];
 
 	return {
 		timeOfDay: normalizeText(value.timeOfDay),
 		weather: normalizeText(value.weather),
 		era: normalizeText(value.era),
 		locationContext: normalizeText(value.locationContext),
+		setting: normalizeSetting(value.setting),
+		materialCulture: normalizeList(value.materialCulture, 16),
+		forbiddenAnachronisms: normalizeList(value.forbiddenAnachronisms, 16),
 		visualContinuityRules: normalizeList(value.visualContinuityRules),
 		visualMotifs: normalizeList(value.visualMotifs),
 		destructionProgression: normalizeList(value.destructionProgression),
 		lightingProgression: normalizeList(value.lightingProgression),
 		locations,
 		sceneDirectives,
+		sceneContracts,
 	};
 }

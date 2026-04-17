@@ -10,11 +10,11 @@ import {
 	type VideoTone,
 	type DecomposedScene,
 } from "@framly/shared";
-import type { PlannedScene } from "./decomposeRules";
+import type { PlannedScene } from "./index";
 import {
 	normalizeSceneKeyword as normalizeSceneKeywordFromValidation,
 	normalizeSceneNarration as normalizeSceneNarrationFromValidation,
-} from "./decomposeValidation";
+} from "./validation";
 
 interface ParsedCreativeDirection {
 	coreIdea?: string;
@@ -114,6 +114,28 @@ export function getNarrationCharacterTargetRange(
 		ideal: Math.max(1, Math.floor(max * 0.95)),
 		max,
 	};
+}
+
+export function isNarrationTooThin(params: {
+	narration?: string | null;
+	duration: 5 | 7 | 10;
+	language: ProjectLanguage;
+}): boolean {
+	const normalized =
+		normalizeSceneNarrationFromValidation(params.narration) ??
+		params.narration?.trim() ??
+		"";
+	if (!normalized) return true;
+
+	const words = normalized.split(/\s+/).filter(Boolean);
+	const range = getNarrationCharacterTargetRange(
+		params.duration,
+		params.language,
+	);
+	const minCharacters = Math.max(24, Math.floor(range.ideal * 0.45));
+	const minWords = params.duration === 10 ? 10 : params.duration === 7 ? 8 : 6;
+
+	return normalized.length < minCharacters || words.length < minWords;
 }
 
 export function normalizeCompactPromptField(

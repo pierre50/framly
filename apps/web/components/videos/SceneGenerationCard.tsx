@@ -11,6 +11,7 @@ import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { SceneCardFrame } from "./SceneCardFrame";
+import { SceneDownloadAction } from "./SceneDownloadAction";
 import { SceneItemHeader } from "./SceneItemHeader";
 import { SceneStaleTag } from "./SceneStaleTag";
 import { SceneThumbnailPanel } from "./SceneThumbnailPanel";
@@ -159,11 +160,11 @@ export function SceneGenerationCard({
 									onPreview(
 										previewTarget.url,
 										previewTarget.type,
-								`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,
-							)
-						}
-						title={previewTarget.title}
-						className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+										`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,
+									)
+								}
+								title={previewTarget.title}
+								className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
 							>
 								<previewTarget.icon className="h-6 w-6 text-panel-foreground" />
 							</button>
@@ -250,6 +251,20 @@ export function SceneGenerationCard({
 					>
 						{actionLabel}
 					</Button>
+					{phase === "image" && scene.imageUrl ? (
+						<SceneDownloadAction
+							href={scene.imageUrl}
+							fileName={`scene-${index + 1}-image`}
+							label={copy.sceneGenerationCard.downloadImage}
+						/>
+					) : null}
+					{phase === "video" && scene.videoUrl ? (
+						<SceneDownloadAction
+							href={scene.videoUrl}
+							fileName={`scene-${index + 1}-video`}
+							label={copy.sceneGenerationCard.downloadVideo}
+						/>
+					) : null}
 				</div>
 			}
 		>

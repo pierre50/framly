@@ -160,11 +160,7 @@ export function getVisualStyleDefaults(
 		case "historical":
 			return { audioMode: "narration", character: "none", tone: "serious" };
 		case "science":
-			return {
-				audioMode: "narration",
-				character: "scientist",
-				tone: "serious",
-			};
+			return { audioMode: "narration", character: "none", tone: "serious" };
 		case "documentary":
 			return { audioMode: "narration", character: "none", tone: "serious" };
 		case "construction":
@@ -173,18 +169,10 @@ export function getVisualStyleDefaults(
 		case "makeover":
 			return { audioMode: "narration", character: "none", tone: "serious" };
 		case "what_if":
-			return {
-				audioMode: "narration",
-				character: "everyman",
-				tone: "serious",
-			};
+			return { audioMode: "narration", character: "none", tone: "serious" };
 		case "mashup":
 		case "absurd":
-			return {
-				audioMode: "narration",
-				character: "skeleton",
-				tone: "humor",
-			};
+			return { audioMode: "narration", character: "none", tone: "humor" };
 		case "body":
 		case "mental":
 		case "pov":
@@ -220,20 +208,21 @@ export function getVisualStyleDefaults(
 				tone: "serious",
 			};
 		case "disposable_film":
-			return {
-				audioMode: "narration",
-				character: "everyman",
-				tone: "serious",
-			};
+			return { audioMode: "narration", character: "none", tone: "serious" };
 		case "editorial":
-			return {
-				audioMode: "narration",
-				character: "everyman",
-				tone: "serious",
-			};
+			return { audioMode: "narration", character: "none", tone: "serious" };
 		default:
 			return {};
 	}
+}
+
+// Central character presets are deprecated in active flows.
+// Keep accepting legacy values at the API/type level, but collapse them to `none`
+// so old payloads or stored projects cannot reactivate the removed behavior.
+export function normalizeVideoCharacter(
+	_character: VideoCharacter | null | undefined,
+): VideoCharacter {
+	return "none";
 }
 
 export const AUDIO_MODE_OPTIONS: readonly AudioModeOption[] = [

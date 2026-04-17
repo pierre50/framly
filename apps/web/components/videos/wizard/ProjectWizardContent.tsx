@@ -83,7 +83,7 @@ export function ProjectWizardContent() {
 							template: project.template,
 							targetDurationSeconds: inferTargetDurationSeconds(project),
 							language: project.language || "fr",
-							character: project.character || "none",
+							character: "none",
 							visualStyle: normalizeVideoVisualStyle(project.visualStyle),
 							tone:
 								project.tone ||

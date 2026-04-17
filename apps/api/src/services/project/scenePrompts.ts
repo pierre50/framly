@@ -39,6 +39,12 @@ interface ScenePromptBlueprint extends ScenePromptInput {
 	intent?: string | null;
 	energy?: string | null;
 	ambience?: string | null;
+	shotIntent?: string | null;
+	startingFrame?: string | null;
+	turningPoint?: string | null;
+	endingFrame?: string | null;
+	cameraFeel?: string | null;
+	dramaticFocus?: string | null;
 }
 
 interface ScenePromptPackage {
@@ -374,30 +380,6 @@ function includesSearchPhrase(text: string, phrase: string): boolean {
 function includesAnySearchPhrase(text: string, phrases: string[]): boolean {
 	return phrases.some((phrase) => includesSearchPhrase(text, phrase));
 }
-
-const CHARACTER_DESCRIPTION: Record<VideoCharacter, string | null> = {
-	none: null,
-	everyman:
-		"CHARACTER SHEET. Identity: the same modern male presenter in every scene. Age: 28 to 32. Build: average male build, realistic proportions, clean readable silhouette. Skin and face: light skin, oval face, brown eyes, thick dark eyebrows, short dark brown hair neatly trimmed, light stubble beard, confident but approachable expression. Outfit: always the same dark charcoal hoodie under a fitted matte dark jacket, no tie, no hat, no glasses, no jewelry. Style: contemporary casual presenter, grounded and realistic. Non-negotiable consistency: keep the same age, face, hair, facial hair, outfit, and body build in every scene. Forbidden variations: do not make him older, younger, bearded, clean-shaven, blond, bald, muscular, cartoonish, or dressed differently",
-	skeleton:
-		"CHARACTER SHEET. Identity: the same stylized skeleton host in every scene. Body design: humanoid body made of transparent glass-like material, with clearly visible ivory bones inside the transparent body at all times. The chest, arms, hands, and torso remain translucent, while the internal skeleton stays readable and anatomically clean. Head: elongated skull, visible jaw structure, glowing cyan eye sockets, subtle confident grin. Outfit: always the same elegant dark green double-breasted blazer over a cream turtleneck. Style: charismatic editorial presenter, premium, clean, non-horror, non-gory. Non-negotiable consistency: the body must stay transparent and the bones must stay visible in every scene. Forbidden variations: do not render opaque skin, flesh, normal human anatomy, zombie flesh, monster features, gore, horror styling, or a plain uncovered skeleton without the signature outfit",
-	napoleon:
-		"CHARACTER SHEET. Identity: Napoleon Bonaparte, instantly recognizable historical figure. Age: mature adult male. Build: compact stocky silhouette. Skin and face: pale skin, clean-shaven face, sharp focused gaze, dark hair mostly hidden under the hat. Outfit: always the same historically grounded dark imperial military coat with high collar and gold epaulettes, white breeches, and black bicorne hat. Signature pose cue: one hand near or inside the coat when appropriate. Style: historical realism, not fantasy. Non-negotiable consistency: keep the same compact build, facial type, bicorne, and imperial uniform in every scene. Forbidden variations: do not make him tall, modern, young-fashion, bearded, armored, helmeted, or dressed in fantasy military clothing",
-	samurai:
-		"CHARACTER SHEET. Identity: the same feudal Japanese samurai in every scene. Age: adult male. Build: athletic, disciplined posture, strong recognizable silhouette. Head and presence: stern focused bearing. Outfit and gear: always the same historically grounded red-and-black lacquered samurai armor with layered plates, dark fabric underlayers, and an imposing kabuto helmet. Weapon: katana always present, either sheathed or ready. Style: historical realism with authentic materials and construction. Non-negotiable consistency: keep the same armor colors, kabuto helmet, athletic build, and disciplined samurai silhouette in every scene. Forbidden variations: do not replace the armor with fantasy armor, ninja clothing, robes, modern fabrics, sci-fi gear, or generic pan-Asian warrior styling",
-	scientist:
-		"CHARACTER SHEET. Identity: the same eccentric scientist in every scene. Age: 38 to 45. Build: average realistic male build, energetic posture, clear scientist silhouette. Face and hair: expressive face, alert intelligent eyes, slightly messy dark hair, clean-shaven or very light stubble. Outfit: always the same white lab coat over practical dark clothes, with safety goggles pushed up on the forehead. No helmet, no hazmat suit. Style: grounded lab scientist, clever and curious, realistic not fantastical. Non-negotiable consistency: keep the same hairstyle, facial type, lab coat, dark underclothes, and goggles placement in every scene. Forbidden variations: do not turn him into an elderly professor, a fantasy wizard, a mad alchemist, or a character with different protective gear",
-	astronaut:
-		"CHARACTER SHEET. Identity: the same astronaut in every scene. Build: human adult proportions, calm heroic body language, clean premium silhouette. Suit: always the same sleek white EVA spacesuit with realistic modern near-future design, black joint details, compact life-support backpack, and gold reflective visor hiding the face. Materials: realistic technical suit materials with subtle reflections in the helmet. Style: premium cinematic realism. Non-negotiable consistency: keep the helmet on, keep the face hidden, and keep the exact white-and-black suit language in every scene. Forbidden variations: do not remove the helmet, do not change suit color, do not expose the face, and do not turn the suit into bulky retro gear, fantasy sci-fi armor, or a cartoon spacesuit",
-	knight:
-		"CHARACTER SHEET. Identity: the same medieval knight in every scene. Age: adult male. Build: strong upright bearing, heroic but realistic proportions. Armor and clothing: always the same historically grounded polished plate armor over chainmail with a dark surcoat, battle-worn but noble. Head: face visible when possible, otherwise the same matching helmet. Style: historical medieval realism, strong heroic silhouette. Non-negotiable consistency: keep the same armor language, surcoat, realistic materials, and overall knight silhouette in every scene. Forbidden variations: do not turn him into a fantasy paladin, do not add glowing magic effects, oversized weapons, decorative fantasy armor, or non-medieval design elements",
-};
-
-const MODERN_CHARACTERS = new Set<VideoCharacter>([
-	"everyman",
-	"scientist",
-	"astronaut",
-]);
 
 const DEFAULT_IMAGE_STYLE =
 	"vertical 9:16 frame, instantly readable mobile composition, dominant foreground subject, strong contrast, clean background separation";
@@ -1795,6 +1777,8 @@ function sanitizeGeneratedImagePrompt(
 	options?: {
 		visualStyle?: VideoVisualStyle;
 		enforceNoCharacter?: boolean;
+		continuity?: ProjectContinuityBible | null;
+		sourcePrompt?: string | null;
 	},
 ): string | null {
 	const cleaned = cleanPrompt(prompt);
@@ -1831,7 +1815,9 @@ function sanitizeGeneratedImagePrompt(
 	return dedupeClauses(clauses).join(", ");
 }
 
-function sanitizeGeneratedVideoPrompt(prompt?: string | null): string | null {
+function sanitizeGeneratedVideoPrompt(
+	prompt?: string | null,
+): string | null {
 	const cleaned = cleanPrompt(prompt);
 	if (!cleaned) return null;
 
@@ -1849,8 +1835,33 @@ function sanitizeGeneratedVideoPrompt(prompt?: string | null): string | null {
 	return normalized;
 }
 
+function isNarrationThin(
+	narration: string | null | undefined,
+	duration: 5 | 7 | 10,
+): boolean {
+	const cleaned = cleanPrompt(narration);
+	if (!cleaned) return true;
+
+	const words = cleaned.split(/\s+/).filter(Boolean);
+	const minWords = duration === 10 ? 10 : duration === 7 ? 8 : 6;
+	const minCharacters = duration === 10 ? 52 : duration === 7 ? 40 : 28;
+
+	return words.length < minWords || cleaned.length < minCharacters;
+}
+
 function buildFallbackVideoPrompt(
-	scene: Pick<ScenePromptInput, "narration" | "imagePrompt" | "videoPrompt">,
+	scene: Pick<ScenePromptInput, "narration" | "imagePrompt" | "videoPrompt"> &
+		Partial<
+			Pick<
+				ScenePromptBlueprint,
+				| "shotIntent"
+				| "startingFrame"
+				| "turningPoint"
+				| "endingFrame"
+				| "cameraFeel"
+				| "dramaticFocus"
+			>
+		>,
 	options?: {
 		visualStyle?: VideoVisualStyle;
 		sourcePrompt?: string | null;
@@ -1872,17 +1883,40 @@ function buildFallbackVideoPrompt(
 	const beatHint = VIDEO_INTENT_BEAT_HINTS.hook;
 
 	return dedupeClauses([
+		cleanFragment(scene.shotIntent ?? ""),
+		cleanFragment(scene.startingFrame ?? ""),
+		cleanFragment(scene.turningPoint ?? ""),
+		cleanFragment(scene.endingFrame ?? ""),
 		motion,
+		cleanFragment(scene.cameraFeel ?? ""),
 		actionFocus,
 		subjectFocus !== actionFocus
 			? `keep ${subjectFocus} clearly readable`
 			: null,
+		cleanFragment(scene.dramaticFocus ?? ""),
 		beatHint,
 		extraHint,
 	])
 		.join(", ")
 		.replace(/\s+/g, " ")
 		.trim();
+}
+
+function buildCinematicBeatPrompt(scene: ScenePromptBlueprint): string | null {
+	const beats = dedupeClauses([
+		cleanFragment(scene.shotIntent ?? ""),
+		cleanFragment(scene.startingFrame ?? ""),
+		scene.turningPoint
+			? `then ${cleanFragment(scene.turningPoint)}`
+			: null,
+		scene.endingFrame ? `ending on ${cleanFragment(scene.endingFrame)}` : null,
+		scene.cameraFeel ? cleanFragment(scene.cameraFeel) : null,
+		scene.dramaticFocus ? `hold the ${cleanFragment(scene.dramaticFocus)}` : null,
+	]).filter(Boolean);
+
+	if (beats.length < 3) return null;
+
+	return beats.join(", ");
 }
 
 function isPromptTooThin(prompt: string): boolean {
@@ -1951,7 +1985,10 @@ function joinUniquePromptSegments(
 }
 
 function normalizedPromptKey(value: string | null | undefined): string {
-	return cleanPrompt(value)
+	const cleaned = cleanPrompt(value);
+	if (!cleaned) return "";
+
+	return cleaned
 		.toLowerCase()
 		.replace(/[.,;:!?]+/g, "")
 		.replace(/\s+/g, " ")
@@ -2034,67 +2071,27 @@ function isHistoricalTopic(text: string): boolean {
 
 function inferHistoricalAnchor(
 	text: string,
-	options?: { indoors?: boolean },
+	options?: {
+		indoors?: boolean;
+		continuity?: ProjectContinuityBible | null;
+	},
 ): string | null {
-	const normalized = normalizeSearchText(text);
-
-	if (
-		includesAnySearchPhrase(normalized, [
-			"pompei",
-			"pompeii",
-			"vesuve",
-			"vesuvius",
-			"cendres",
-			"ash",
-		])
-	) {
-		// For interior scenes (maison, intérieur), ashfall / stone streets / the volcano
-		// haven't appeared yet — injecting them contaminates the look of a peaceful dinner.
-		if (options?.indoors) {
-			return "Use historically grounded first-century Pompeii interior details: stone-walled rooms, wooden tables, oil lamps, clay cups, Roman tunics and sandals, plaster walls. No ashfall, no volcano, no outdoor streets visible.";
-		}
-		return "Use historically grounded first-century Pompeii details: Roman stone streets, plastered houses, market stalls, oil lamps, clay cups, tunics, sandals, ashfall, and Mount Vesuvius. Avoid late Roman Empire imagery, legionary frontier forts, medieval styling, and fantasy ruins. No on-screen text.";
-	}
-
-	if (
-		includesAnySearchPhrase(normalized, [
-			"empire romain",
-			"chute de rome",
-			"rome tombe",
-			"odoacre",
-			"augustule",
-		])
-	) {
-		return "Use historically grounded late Roman Empire details: Roman frontier forts, legionaries, imperial standards, senate halls, marble forums, Mediterranean stone architecture, period-appropriate clothing and armor. Avoid fantasy mega-walls, desert canyons, medieval cloaks, and pseudo-biblical robes.";
-	}
-
 	if (isHistoricalTopic(text)) {
-		return "Use historically grounded architecture, clothing, props, and atmosphere appropriate to the exact era. Avoid fantasy imagery and anachronistic styling.";
+		const descriptor = [
+			options?.continuity?.setting?.place,
+			options?.continuity?.setting?.year,
+		]
+			.filter(Boolean)
+			.join(", ");
+		const detailScope = options?.indoors
+			? "interior architecture, clothing, props, and lived-in material culture"
+			: "architecture, clothing, props, urban space, and material culture";
+		return descriptor
+			? `Use historically grounded ${detailScope} appropriate to ${descriptor}. Avoid fantasy imagery and anachronistic styling.`
+			: "Use historically grounded architecture, clothing, props, and atmosphere appropriate to the exact era. Avoid fantasy imagery and anachronistic styling.";
 	}
 
 	return null;
-}
-
-function buildCharacterConstraint(
-	character: VideoCharacter | undefined,
-): string | null {
-	if (!character || character === "none") return null;
-
-	const description = CHARACTER_DESCRIPTION[character];
-	if (!description) return null;
-
-	return `The central visible figure must be ${description}. Keep the same identity, body design, face or skull structure, outfit, color palette, and silhouette clearly recognizable in every frame. Do not introduce unexplained visual changes between scenes.`;
-}
-
-function buildHistoricalCharacterConstraint(
-	text: string,
-	character: VideoCharacter | undefined,
-): string | null {
-	if (!character || character === "none") return null;
-	if (!MODERN_CHARACTERS.has(character)) return null;
-	if (!isHistoricalTopic(text)) return null;
-
-	return "Place the modern character in the foreground as a present-day observer or narrator, face visible, while the historical event appears as a reconstruction behind them. Do not dress the modern character as an ancient person.";
 }
 
 function enrichImagePrompt(
@@ -2112,24 +2109,23 @@ function enrichImagePrompt(
 ): string {
 	const sceneContext = resolvePromptSceneContext(options?.scene ?? {}, options);
 	const contextText = [options?.sourcePrompt, prompt].filter(Boolean).join(" ");
-	const characterConstraint = buildCharacterConstraint(options?.character);
 	const castConstraint = buildSceneCastContext({
 		cast: options?.cast,
 		continuity: options?.continuity,
-		scene: sceneContext,
+		scene: sceneContext ?? undefined,
 		sceneCharacterIds: options?.sceneCharacterIds,
 	});
-	const historicalCharacterConstraint = buildHistoricalCharacterConstraint(
-		contextText,
-		options?.character,
-	);
 	const historicalAnchor = inferHistoricalAnchor(contextText, {
-		indoors: isSceneIndoors({ continuity: options?.continuity, scene: sceneContext }),
+		indoors: isSceneIndoors({
+			continuity: options?.continuity,
+			scene: sceneContext ?? undefined,
+		}),
+		continuity: options?.continuity,
 	});
 	const continuityContext = buildContinuityContext(options?.continuity);
 	const sceneDirectiveContext = buildSceneDirectiveContext({
 		continuity: options?.continuity,
-		scene: sceneContext,
+		scene: sceneContext ?? undefined,
 	});
 	const style = resolveStyleString(options);
 
@@ -2139,14 +2135,11 @@ function enrichImagePrompt(
 		.filter(Boolean)
 		.join(", ");
 	const dedupedCore = dedupeClauses(splitIntoClauses(visualCore)).join(", ");
-	// Character constraints are long structured sentences — keep them as whole segments.
 	return joinUniquePromptSegments([
 		dedupedCore,
-		appendPromptSegmentIfMissing(dedupedCore, characterConstraint),
 		appendPromptSegmentIfMissing(dedupedCore, castConstraint),
 		appendPromptSegmentIfMissing(dedupedCore, continuityContext),
 		appendPromptSegmentIfMissing(dedupedCore, sceneDirectiveContext),
-		appendPromptSegmentIfMissing(dedupedCore, historicalCharacterConstraint),
 	], ", ");
 }
 
@@ -2221,7 +2214,13 @@ function buildNoCharacterImagePrompt(
 			: "";
 	const historicalAnchor = inferHistoricalAnchor(
 		[options?.sourcePrompt, scene.narration].filter(Boolean).join(" "),
-		{ indoors: isSceneIndoors({ continuity: options?.continuity, scene: sceneContext }) },
+		{
+			indoors: isSceneIndoors({
+				continuity: options?.continuity,
+				scene: sceneContext ?? undefined,
+			}),
+			continuity: options?.continuity,
+		},
 	);
 	const extraContext = joinUniquePromptSegments([
 		preservedContext && preservedContext !== subject ? preservedContext : null,
@@ -2271,22 +2270,21 @@ function buildFallbackImagePrompt(
 		cleanPrompt(options?.sourcePrompt) ??
 		"the central subject";
 	const style = resolveStyleString(options);
-	const character = [
-		options?.character && options.character !== "none"
-			? CHARACTER_DESCRIPTION[options.character]
-			: null,
-		buildSceneCastContext({
-			cast: options?.cast,
-			continuity: options?.continuity,
-			scene: sceneContext,
-			sceneCharacterIds: options?.sceneCharacterIds,
-		}),
-	]
-		.filter(Boolean)
-		.join(" ");
+	const character = buildSceneCastContext({
+		cast: options?.cast,
+		continuity: options?.continuity,
+		scene: sceneContext ?? undefined,
+		sceneCharacterIds: options?.sceneCharacterIds,
+	});
 	const extraContext = inferHistoricalAnchor(
 		[options?.sourcePrompt, narration].filter(Boolean).join(" "),
-		{ indoors: isSceneIndoors({ continuity: options?.continuity, scene: sceneContext }) },
+		{
+			indoors: isSceneIndoors({
+				continuity: options?.continuity,
+				scene: sceneContext ?? undefined,
+			}),
+			continuity: options?.continuity,
+		},
 	);
 	return buildDetailedImagePrompt(
 		subject,
@@ -2379,20 +2377,12 @@ export function resolveImagePrompt(
 		}
 
 		const style = resolveStyleString(optionsWithSceneContext);
-		const character = [
-			optionsWithSceneContext?.character &&
-			optionsWithSceneContext.character !== "none"
-				? CHARACTER_DESCRIPTION[optionsWithSceneContext.character]
-				: null,
-			buildSceneCastContext({
-				cast: optionsWithSceneContext?.cast,
-				continuity: optionsWithSceneContext?.continuity,
-				scene: sceneContext,
-				sceneCharacterIds: optionsWithSceneContext?.sceneCharacterIds,
-			}),
-		]
-			.filter(Boolean)
-			.join(" ");
+		const character = buildSceneCastContext({
+			cast: optionsWithSceneContext?.cast,
+			continuity: optionsWithSceneContext?.continuity,
+			scene: sceneContext ?? undefined,
+			sceneCharacterIds: optionsWithSceneContext?.sceneCharacterIds,
+		});
 		const narration =
 			cleanPrompt(scene.narration) ??
 			cleanPrompt(optionsWithSceneContext?.sourcePrompt) ??
@@ -2401,12 +2391,13 @@ export function resolveImagePrompt(
 			[optionsWithSceneContext?.sourcePrompt, narration]
 				.filter(Boolean)
 				.join(" "),
-			{
-				indoors: isSceneIndoors({
+				{
+					indoors: isSceneIndoors({
+						continuity: optionsWithSceneContext?.continuity,
+						scene: sceneContext ?? undefined,
+					}),
 					continuity: optionsWithSceneContext?.continuity,
-					scene: sceneContext,
-				}),
-			},
+				},
 		);
 
 		const detailedPrompt = buildDetailedImagePrompt(
@@ -2486,19 +2477,12 @@ export function buildImagePromptFromScene(
 	}
 
 	const style = resolveStyleString(options);
-	const character = [
-		options?.character && options.character !== "none"
-			? CHARACTER_DESCRIPTION[options.character]
-			: null,
-		buildSceneCastContext({
-			cast: options?.cast,
-			continuity: options?.continuity,
-			scene,
-			sceneCharacterIds: options?.sceneCharacterIds ?? scene.characterIds,
-		}),
-	]
-		.filter(Boolean)
-		.join(" ");
+	const character = buildSceneCastContext({
+		cast: options?.cast,
+		continuity: options?.continuity,
+		scene,
+		sceneCharacterIds: options?.sceneCharacterIds ?? scene.characterIds,
+	});
 	const extraContext = joinUniquePromptSegments([
 		scene.locationAnchor,
 		scene.visualSubject,
@@ -2519,7 +2503,10 @@ export function buildImagePromptFromScene(
 			[options?.sourcePrompt, scene.narration, scene.goal, scene.sceneKeyword]
 				.filter(Boolean)
 				.join(" "),
-			{ indoors: isSceneIndoors({ continuity: options?.continuity, scene }) },
+			{
+				indoors: isSceneIndoors({ continuity: options?.continuity, scene }),
+				continuity: options?.continuity,
+			},
 		),
 		buildContinuityContext(options?.continuity),
 	]);
@@ -2560,13 +2547,19 @@ export function resolveVideoPrompt(
 	scene: Pick<ScenePromptInput, "videoPrompt"> &
 		Partial<
 			Pick<
-				ScenePromptInput,
+				ScenePromptBlueprint,
 				| "order"
 				| "storyboardSceneId"
 				| "characterIds"
 				| "narration"
 				| "imagePrompt"
 				| "transitionType"
+				| "shotIntent"
+				| "startingFrame"
+				| "turningPoint"
+				| "endingFrame"
+				| "cameraFeel"
+				| "dramaticFocus"
 			>
 		>,
 	options?: {
@@ -2592,7 +2585,14 @@ export function resolveVideoPrompt(
 	};
 	const rawPrompt = sanitizeGeneratedVideoPrompt(scene.videoPrompt);
 	if (rawPrompt) {
-		return enrichVideoPromptCameraDirection(rawPrompt, sceneWithContext);
+		const cinematicBeatPrompt = buildCinematicBeatPrompt(
+			sceneWithContext as ScenePromptBlueprint,
+		);
+		const enrichedRawPrompt =
+			rawPrompt.split(/\s+/).length < 18 && cinematicBeatPrompt
+				? dedupeClauses([rawPrompt, cinematicBeatPrompt]).join(", ")
+				: rawPrompt;
+		return enrichVideoPromptCameraDirection(enrichedRawPrompt, sceneWithContext);
 	}
 
 	const fallbackPrompt = buildFallbackVideoPrompt(sceneWithContext, optionsWithSceneContext);
@@ -2650,6 +2650,7 @@ export function buildVideoPromptFromScene(
 	const styleRule = getVisualStyleRule(normalizedStyle);
 	const actionFocus = inferActionFocus(contextText, options?.visualStyle);
 	const subjectFocus = inferSubjectFocus(contextText, options?.visualStyle);
+	const cinematicBeatPrompt = buildCinematicBeatPrompt(scene);
 	const motion =
 		scene.motionBeat ??
 		recipe?.videoMotion ??
@@ -2675,6 +2676,7 @@ export function buildVideoPromptFromScene(
 
 	return enrichVideoPromptCameraDirection(
 		dedupeClauses([
+			cinematicBeatPrompt,
 			motion,
 			actionFocus,
 			subjectFocus !== actionFocus
@@ -2719,9 +2721,19 @@ export function finalizeScenePromptPackages(
 		const imagePrompt = rawPackages[index]?.imagePrompt ?? "";
 		const videoPrompt = rawPackages[index]?.videoPrompt ?? "";
 		const warnings: string[] = [];
+		const originalImagePrompt = cleanPrompt(scene.imagePrompt);
+		const originalVideoPrompt = cleanPrompt(scene.videoPrompt);
+		const imagePromptWasAdjusted =
+			Boolean(originalImagePrompt) &&
+			normalizedPromptKey(originalImagePrompt) !== normalizedPromptKey(imagePrompt);
+		const videoPromptWasAdjusted =
+			Boolean(originalVideoPrompt) &&
+			normalizedPromptKey(originalVideoPrompt) !== normalizedPromptKey(videoPrompt);
 		const repaired =
 			(!scene.imagePrompt && Boolean(imagePrompt)) ||
-			(!scene.videoPrompt && Boolean(videoPrompt));
+			(!scene.videoPrompt && Boolean(videoPrompt)) ||
+			imagePromptWasAdjusted ||
+			videoPromptWasAdjusted;
 
 		const visualOverloadCount =
 			videoPrompt.match(new RegExp(VIDEO_VISUAL_OVERLOAD_PATTERN.source, "gi"))
@@ -2744,6 +2756,9 @@ export function finalizeScenePromptPackages(
 		if (!scene.locationAnchor) warnings.push("missing_location_anchor");
 		if (!scene.visualSubject) warnings.push("missing_visual_subject");
 		if (!scene.motionBeat) warnings.push("missing_motion_beat");
+		if (isNarrationThin(scene.narration, scene.duration ?? 5)) {
+			warnings.push("thin_narration");
+		}
 
 		const score = Math.max(35, 100 - warnings.length * 8);
 

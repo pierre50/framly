@@ -7,15 +7,20 @@ import type {
 	GenerateStoryboardBody,
 	ProjectListItem,
 } from "@framly/shared";
+import { API_ERROR_CODES, getVideoUiCopy } from "@framly/shared";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useProjects } from "@/context/ProjectsContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { apiClient } from "@/lib/api-client";
+import { getErrorMessage } from "@/lib/utils";
 
 export const useCreateProject = () => {
 	const router = useRouter();
 	const { setProjects } = useProjects();
+	const { language } = useLanguage();
+	const copy = getVideoUiCopy(language);
 
 	const [isCreating, setIsCreating] = useState(false);
 
@@ -48,11 +53,11 @@ export const useCreateProject = () => {
 				language: payload.language,
 				character: payload.character,
 				tone: payload.tone,
-					visualStyle: payload.visualStyle,
-					audioMode: payload.audioMode,
-					keepSourceAudioWhenAvailable: payload.keepSourceAudioWhenAvailable,
-					targetDurationSeconds: payload.targetDurationSeconds,
-					subtitleEnabled: payload.subtitleEnabled,
+				visualStyle: payload.visualStyle,
+				audioMode: payload.audioMode,
+				keepSourceAudioWhenAvailable: payload.keepSourceAudioWhenAvailable,
+				targetDurationSeconds: payload.targetDurationSeconds,
+				subtitleEnabled: payload.subtitleEnabled,
 				ambienceTrackId: payload.ambienceTrackId,
 				decomposeTraceGroupId: traceGroupId,
 				scenes,
@@ -69,13 +74,20 @@ export const useCreateProject = () => {
 			return newProject;
 		} catch (error) {
 			console.error("Erreur création vidéo:", error);
-			const message =
-				error instanceof Error ? error.message : "Impossible de lancer la génération.";
-			if (message.toLowerCase().includes("crédits insuffisants")) {
-				toast.error("Credits insuffisants. Redirection vers la page tarifs.");
+			const message = getErrorMessage(error, copy.page.toasts.decomposeError);
+			const errorCode =
+				error instanceof Error && "code" in error
+					? (error as Error & { code?: string }).code
+					: undefined;
+			if (
+				errorCode === API_ERROR_CODES.insufficientCredits ||
+				message.toLowerCase().includes("crédits insuffisants") ||
+				message.toLowerCase().includes("not enough credits")
+			) {
+				toast.error(message);
 				router.push("/settings/pricing");
 			} else {
-				toast.error("Impossible de lancer la génération.");
+				toast.error(message);
 			}
 			throw error;
 		} finally {
@@ -100,7 +112,7 @@ export const useCreateProject = () => {
 			return newProject;
 		} catch (error) {
 			console.error("Erreur création storyboard:", error);
-			toast.error("Impossible de créer le storyboard.");
+			toast.error(getErrorMessage(error, copy.page.generatingScenes));
 			throw error;
 		} finally {
 			setIsCreating(false);

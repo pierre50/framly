@@ -14,6 +14,7 @@ import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
 import { AudioWaveform } from "./AudioWaveform";
 import { SceneCardFrame } from "./SceneCardFrame";
+import { SceneDownloadAction } from "./SceneDownloadAction";
 import { SceneItemHeader } from "./SceneItemHeader";
 import { SceneStaleTag } from "./SceneStaleTag";
 import { SceneThumbnailPanel } from "./SceneThumbnailPanel";
@@ -191,19 +192,30 @@ export function SceneEditor({
 			}
 			header={<SceneItemHeader index={index} status={effectiveStatus} />}
 			footer={
-				<div className="flex justify-end gap-3">
-					{savedScene.current && !hasAudio && !readOnly ? (
-						<Button
-							variant="ghost"
-							size="sm"
-							onClick={handleCancel}
-							disabled={isInteractionLocked}
-							leftIcon={X}
-							className="shrink-0"
-						>
-							{copy.sceneEditor.cancel}
-						</Button>
-					) : null}
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<div>
+						{hasAudio ? (
+							<SceneDownloadAction
+								href={scene.audioUrl as string}
+								fileName={`scene-${index + 1}-audio`}
+								label={copy.sceneEditor.downloadAudio}
+							/>
+						) : null}
+					</div>
+					<div className="flex justify-end gap-3">
+						{savedScene.current && !hasAudio && !readOnly ? (
+							<Button
+								variant="ghost"
+								size="sm"
+								onClick={handleCancel}
+								disabled={isInteractionLocked}
+								leftIcon={X}
+								className="shrink-0"
+							>
+								{copy.sceneEditor.cancel}
+							</Button>
+						) : null}
+					</div>
 				</div>
 			}
 		>

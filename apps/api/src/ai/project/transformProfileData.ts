@@ -1,8 +1,7 @@
 import type {
-	CanonicalVisualStyle,
 	PlannedScene,
 	PromptContinuityPack,
-} from "./decomposeRules";
+} from "./decompose";
 import type { TransformProfile } from "./transformProfiles";
 
 interface TransformStageDefinition {

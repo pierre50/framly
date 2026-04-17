@@ -13,7 +13,11 @@ import type {
 	UpdateProjectLastVisitedStepBody,
 	UpdateProjectMetaBody,
 } from "@framly/shared";
-import { API_ERROR_CODES, getApiErrorMessage } from "@framly/shared";
+import {
+	API_ERROR_CODES,
+	containsSensitivePromptContent,
+	getApiErrorMessage,
+} from "@framly/shared";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { guardProjectAuthenticated } from "@/routes/guards/project.guards";
@@ -196,6 +200,24 @@ function requireNarrationWhenEnabled<
 	}
 }
 
+function requireSafePrompt<
+	T extends {
+		prompt: string;
+		sceneBriefs?: { brief: string }[];
+	},
+>(body: T, ctx: z.RefinementCtx) {
+	const sceneBriefs = body.sceneBriefs?.map((scene) => scene.brief) ?? [];
+	if (!containsSensitivePromptContent([body.prompt, ...sceneBriefs])) {
+		return;
+	}
+
+	ctx.addIssue({
+		code: z.ZodIssueCode.custom,
+		message: API_ERROR_CODES.sensitivePrompt,
+		path: ["prompt"],
+	});
+}
+
 const previewAudioBodySchema = z.object({
 	scenes: z
 		.array(
@@ -213,44 +235,46 @@ const previewAudioBodySchema = z.object({
 		.max(7, "Trop de scenes"),
 });
 
-const decomposeBodySchema = z.object({
-	projectId: z.string().uuid().optional(),
-	prompt: z
-		.string()
-		.trim()
-		.min(
-			VIDEO_PROMPT_MIN_LENGTH,
-			`Le prompt doit contenir au moins ${VIDEO_PROMPT_MIN_LENGTH} caractères`,
-		)
-		.max(VIDEO_PROMPT_MAX_LENGTH),
-	template: templateSchema,
-	sceneCount: sceneCountSchema.optional(),
-	targetDurationSeconds: targetDurationSchema.optional(),
-	sceneBriefs: z
-		.array(
-			z.object({
-				id: z.string().uuid().optional(),
-				order: z.number().int().min(1).max(7),
-				duration: sceneDurationSchema,
-				brief: z.string().trim().min(1).max(1500),
-				characterIds: z
-					.array(characterProfileIdSchema)
-					.max(8)
-					.optional(),
-			}),
-		)
-		.min(1)
-		.max(7)
-		.optional(),
-	language: languageSchema,
-	character: characterSchema,
-	tone: toneSchema,
-	visualStyle: visualStyleSchema.optional(),
-	audioMode: audioModeSchema.optional(),
-	keepSourceAudioWhenAvailable: z.boolean().optional(),
-	subtitleEnabled: z.boolean().optional(),
-	ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
-});
+const decomposeBodySchema = z
+	.object({
+		projectId: z.string().uuid().optional(),
+		prompt: z
+			.string()
+			.trim()
+			.min(
+				VIDEO_PROMPT_MIN_LENGTH,
+				`Le prompt doit contenir au moins ${VIDEO_PROMPT_MIN_LENGTH} caractères`,
+			)
+			.max(VIDEO_PROMPT_MAX_LENGTH),
+		template: templateSchema,
+		sceneCount: sceneCountSchema.optional(),
+		targetDurationSeconds: targetDurationSchema.optional(),
+		sceneBriefs: z
+			.array(
+				z.object({
+					id: z.string().uuid().optional(),
+					order: z.number().int().min(1).max(7),
+					duration: sceneDurationSchema,
+					brief: z.string().trim().min(1).max(1500),
+					characterIds: z
+						.array(characterProfileIdSchema)
+						.max(8)
+						.optional(),
+				}),
+			)
+			.min(1)
+			.max(7)
+			.optional(),
+		language: languageSchema,
+		character: characterSchema,
+		tone: toneSchema,
+		visualStyle: visualStyleSchema.optional(),
+		audioMode: audioModeSchema.optional(),
+		keepSourceAudioWhenAvailable: z.boolean().optional(),
+		subtitleEnabled: z.boolean().optional(),
+		ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
+	})
+	.superRefine(requireSafePrompt);
 
 const storyboardSceneBriefSchema = z.object({
 	id: z.string().uuid("Identifiant de scene invalide").optional(),
@@ -297,27 +321,29 @@ const createProjectBodySchema = z
 	})
 	.superRefine(requireNarrationWhenEnabled);
 
-const generateStoryboardBodySchema = z.object({
-	prompt: z
-		.string()
-		.trim()
-		.min(
-			VIDEO_PROMPT_MIN_LENGTH,
-			`Le prompt doit contenir au moins ${VIDEO_PROMPT_MIN_LENGTH} caractères`,
-		)
-		.max(VIDEO_PROMPT_MAX_LENGTH),
-	template: templateSchema,
-	sceneCount: sceneCountSchema.optional(),
-	targetDurationSeconds: targetDurationSchema.optional(),
-	language: languageSchema,
-	character: characterSchema,
-	tone: toneSchema,
-	visualStyle: visualStyleSchema.optional(),
-	audioMode: audioModeSchema.optional(),
-	keepSourceAudioWhenAvailable: z.boolean().optional(),
-	subtitleEnabled: z.boolean().optional(),
-	ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
-});
+const generateStoryboardBodySchema = z
+	.object({
+		prompt: z
+			.string()
+			.trim()
+			.min(
+				VIDEO_PROMPT_MIN_LENGTH,
+				`Le prompt doit contenir au moins ${VIDEO_PROMPT_MIN_LENGTH} caractères`,
+			)
+			.max(VIDEO_PROMPT_MAX_LENGTH),
+		template: templateSchema,
+		sceneCount: sceneCountSchema.optional(),
+		targetDurationSeconds: targetDurationSchema.optional(),
+		language: languageSchema,
+		character: characterSchema,
+		tone: toneSchema,
+		visualStyle: visualStyleSchema.optional(),
+		audioMode: audioModeSchema.optional(),
+		keepSourceAudioWhenAvailable: z.boolean().optional(),
+		subtitleEnabled: z.boolean().optional(),
+		ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
+	})
+	.superRefine(requireSafePrompt);
 
 const updateStoryboardProjectBodySchema = z.object({
 	storyboardScenes: z.array(storyboardSceneBriefSchema).min(1).max(7),
@@ -449,6 +475,8 @@ const LEGACY_VIDEO_ERROR_CODES: Record<string, ApiErrorCode> = {
 		API_ERROR_CODES.duplicatePublication,
 	"Ambiance introuvable": API_ERROR_CODES.ambienceNotFound,
 	"Profil introuvable": API_ERROR_CODES.profileNotFound,
+	"Your request was blocked by our moderation system.":
+		API_ERROR_CODES.sensitivePrompt,
 };
 
 function translateApiError(reply: FastifyReply, code: ApiErrorCode) {
@@ -456,6 +484,17 @@ function translateApiError(reply: FastifyReply, code: ApiErrorCode) {
 }
 
 function sendValidationError(reply: FastifyReply, error: z.ZodError) {
+	const sensitivePromptIssue = error.issues.find(
+		(issue) => issue.message === API_ERROR_CODES.sensitivePrompt,
+	);
+	if (sensitivePromptIssue) {
+		return reply.status(400).send({
+			error: translateApiError(reply, API_ERROR_CODES.sensitivePrompt),
+			code: API_ERROR_CODES.sensitivePrompt,
+			details: error.flatten().fieldErrors,
+		});
+	}
+
 	return reply.status(400).send({
 		error: translateApiError(reply, API_ERROR_CODES.validationError),
 		code: API_ERROR_CODES.validationError,
@@ -508,6 +547,8 @@ function sendRouteError(
 			[API_ERROR_CODES.narrationDisabledForVideo]: 409,
 			[API_ERROR_CODES.noValidSceneToGenerate]: 400,
 			[API_ERROR_CODES.duplicatePublication]: 409,
+			[API_ERROR_CODES.sensitivePrompt]: 400,
+			[API_ERROR_CODES.decomposeFailed]: 422,
 		};
 		return reply.status(statusCodeByCode[legacyCode] ?? 400).send({
 			error: translateApiError(reply, legacyCode),

@@ -8,9 +8,16 @@ async function getAuthHeaders(isFormData = false, hasBody = false) {
 		typeof window !== "undefined"
 			? localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN)
 			: null;
+	const preferredLanguage =
+		typeof window !== "undefined"
+			? localStorage.getItem(STORAGE_KEYS.PREFERRED_LANGUAGE)
+			: null;
 	const headers: Record<string, string> = {};
 
 	if (token) headers["Authorization"] = `Bearer ${token}`;
+	if (preferredLanguage === "fr" || preferredLanguage === "en") {
+		headers["Accept-Language"] = preferredLanguage;
+	}
 	if (!isFormData && hasBody) headers["Content-Type"] = "application/json";
 
 	return headers;
@@ -35,14 +42,18 @@ async function handleResponse(res: Response) {
 			return;
 		}
 		let errorMessage = "Une erreur est survenue";
+		let errorCode: string | undefined;
 		try {
 			const errorData = await res.json();
 			errorMessage = errorData.message || errorData.error || errorMessage;
+			errorCode =
+				typeof errorData.code === "string" ? errorData.code : undefined;
 		} catch {
 			// Ignore malformed error payloads and keep the fallback message.
 		}
-
-		throw new Error(errorMessage);
+		const error = new Error(errorMessage) as Error & { code?: string };
+		error.code = errorCode;
+		throw error;
 	}
 
 	if (res.status === 204) return null;

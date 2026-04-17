@@ -27,6 +27,7 @@ export function MediaPreviewModal({
 				{preview?.type === "video" ? (
 					// biome-ignore lint/a11y/useMediaCaption: preview modal
 					<video
+						key={preview.url}
 						src={preview.url}
 						controls
 						loop
@@ -36,6 +37,7 @@ export function MediaPreviewModal({
 				) : preview?.type === "image" ? (
 					// biome-ignore lint/performance/noImgElement: preview modal
 					<img
+						key={preview.url}
 						src={preview.url}
 						alt={preview.label}
 						className="w-full max-h-[80vh] object-contain"

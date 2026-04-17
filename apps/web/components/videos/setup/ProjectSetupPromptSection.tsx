@@ -15,6 +15,7 @@ interface ProjectSetupPromptSectionProps {
 	promptMaxLength: number;
 	promptMinLength: number;
 	promptIsTooShort: boolean;
+	promptIsSensitive: boolean;
 	remainingPromptCharacters: number;
 	trimmedPromptLength: number;
 	onCopyPrompt: () => void;
@@ -29,6 +30,7 @@ export function ProjectSetupPromptSection({
 	promptMaxLength,
 	promptMinLength,
 	promptIsTooShort,
+	promptIsSensitive,
 	remainingPromptCharacters,
 	trimmedPromptLength,
 	onCopyPrompt,
@@ -65,9 +67,14 @@ export function ProjectSetupPromptSection({
 				maxLength={promptMaxLength}
 				value={prompt}
 				disabled={isReadOnly}
+				error={promptIsSensitive}
 				onChange={(event) => onPromptChange(event.target.value)}
 			/>
-			{promptIsTooShort ? (
+			{promptIsSensitive ? (
+				<Typography variant="sm" color="muted" className="mt-2">
+					{copy.videoSetup.sensitivePromptHint}
+				</Typography>
+			) : promptIsTooShort ? (
 				<Typography variant="sm" color="muted" className="mt-2">
 					{copy.videoSetup.promptCharactersRemaining(remainingPromptCharacters)}
 				</Typography>

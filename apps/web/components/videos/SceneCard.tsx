@@ -11,6 +11,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { InlineAction } from "./InlineAction";
 import { SceneCardFrame } from "./SceneCardFrame";
+import { SceneDownloadAction } from "./SceneDownloadAction";
 import { SceneItemHeader } from "./SceneItemHeader";
 import { SceneThumbnailPanel } from "./SceneThumbnailPanel";
 import { getVideoToneFromSceneStatus } from "./videoStyles";
@@ -161,6 +162,14 @@ export function SceneCard({
 					)}
 
 					{showRegenerateImage && scene.imageUrl && (
+						<SceneDownloadAction
+							href={scene.imageUrl}
+							fileName={`scene-${index + 1}-image`}
+							label={copy.sceneCard.downloadImage}
+						/>
+					)}
+
+					{showRegenerateImage && scene.imageUrl && (
 						<InlineAction
 							onClick={handleRegenerateImage}
 							disabled={isRegenerating || scene.status === "generating_image"}
@@ -170,6 +179,14 @@ export function SceneCard({
 							{copy.sceneCard.regenerateImage}
 						</InlineAction>
 					)}
+					{showRegenerateVideo && scene.videoUrl && (
+						<SceneDownloadAction
+							href={scene.videoUrl}
+							fileName={`scene-${index + 1}-video`}
+							label={copy.sceneCard.downloadVideo}
+						/>
+					)}
+
 					{showRegenerateVideo && scene.videoUrl && (
 						<InlineAction
 							onClick={handleRegenerateVideo}
