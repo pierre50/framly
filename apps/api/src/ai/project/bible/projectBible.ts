@@ -1,6 +1,7 @@
 import type {
 	ProjectCharacterProfile,
 	ProjectLanguage,
+	ProjectSceneDirective,
 	StoryboardSceneBrief,
 	VideoCharacter,
 	VideoTemplate,
@@ -10,15 +11,12 @@ import type {
 import {
 	generateJsonText,
 	type TextGenerationProvider,
-} from "./textGeneration";
-import { tryParseJson } from "./aiJson";
+} from "../textGeneration";
+import { tryParseJson } from "../decompose/helpers";
 import {
 	applySceneCharacterExclusions,
-	buildFallbackBible,
-	buildGlobalBiblePrompt,
 	buildNormalizedContinuity,
 	buildSceneContract,
-	buildSceneDirectivePrompt,
 	findSceneDirective,
 	finalizeSceneDirective,
 	inferCharacterIdsFromSceneText,
@@ -30,8 +28,13 @@ import {
 	remapSceneDirectives,
 	type ParsedGlobalBibleResponse,
 	type ParsedSceneDirectiveResponse,
-	type ProjectBibleResult,
 } from "./projectBibleUtils";
+import {
+	buildFallbackBible,
+	buildGlobalBiblePrompt,
+	buildSceneDirectivePrompt,
+	type ProjectBibleResult,
+} from "./projectBiblePrompts";
 
 export async function generateProjectBible(params: {
 	prompt: string;
@@ -141,19 +144,20 @@ export async function generateProjectBible(params: {
 			directives: parsedSceneDirectives,
 			storyboardScenes: params.storyboardScenes,
 		});
-		const effectiveSceneDirectives = remappedSceneDirectives.map((directive) => {
+		const effectiveSceneDirectives = remappedSceneDirectives.flatMap((directive) => {
 			const scene =
 				params.storyboardScenes.find(
 					(item) =>
 						item.id === normalizeText(directive.storyboardSceneId) ||
 						item.order === directive.sceneOrder,
 				) ?? params.storyboardScenes[directive.sceneOrder - 1];
-			return finalizeSceneDirective({
+			if (!scene) return [];
+			return [finalizeSceneDirective({
 				directive,
 				scene,
 				cast: effectiveCast,
 				continuity: normalizedContinuity,
-			});
+			})];
 		});
 		const effectiveScenes = params.storyboardScenes.map((scene, index) => {
 			const directive = findSceneDirective({

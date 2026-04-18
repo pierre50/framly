@@ -1,4 +1,6 @@
 import type {
+	ProjectCharacterProfile,
+	ProjectContinuityBible,
 	ProjectLanguage,
 	StoryboardSceneBrief,
 	VideoCharacter,
@@ -8,8 +10,8 @@ import type {
 } from "@framly/shared";
 
 export interface ProjectBibleResult {
-	cast: [];
-	continuity: null;
+	cast: ProjectCharacterProfile[];
+	continuity: ProjectContinuityBible | null;
 	storyboardScenes: StoryboardSceneBrief[];
 }
 
@@ -171,7 +173,7 @@ Return strict JSON only with this shape:
 Rules:
 - Use only the provided cast ids when filling characterIds.
 - Use only the provided location ids when filling locationId.
-- Never leave characterIds empty if a recurring cast character is clearly present or emotionally central in the storyboard beat.
+- Never leave characterIds empty if a recurring cast member is clearly present or emotionally central in the storyboard beat.
 - If a scene centers on background passengers only and no recurring cast member matters, characterIds may be empty.
 - Excluded elements should be concrete and scene-specific, not vague opposites like "darkness" when the story is at night.
 - Prefer specific narrative exclusions such as "panic not yet visible", "lifeboat not yet present", or an absent character id/label.

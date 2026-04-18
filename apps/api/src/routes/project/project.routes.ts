@@ -127,8 +127,17 @@ const characterProfileIdSchema = z
 	.max(80, "Identifiant personnage invalide")
 	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/i, "Identifiant personnage invalide");
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SCENE_ID_RE = /^scene-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-\d{1,2}$/i;
+const sceneIdSchema = z
+	.string()
+	.refine(
+		(v) => UUID_RE.test(v) || SCENE_ID_RE.test(v),
+		"Identifiant de scene invalide",
+	);
+
 const sceneSchema = z.object({
-	id: z.string().uuid("Identifiant de scene invalide"),
+	id: sceneIdSchema,
 	order: z.number().int().min(0).max(20),
 	storyboardSceneId: z
 		.string()
@@ -222,7 +231,7 @@ const previewAudioBodySchema = z.object({
 	scenes: z
 		.array(
 			z.object({
-				id: z.string().uuid("Identifiant de scene invalide"),
+				id: sceneIdSchema,
 				narration: z
 					.string()
 					.trim()
@@ -277,7 +286,7 @@ const decomposeBodySchema = z
 	.superRefine(requireSafePrompt);
 
 const storyboardSceneBriefSchema = z.object({
-	id: z.string().uuid("Identifiant de scene invalide").optional(),
+	id: sceneIdSchema.optional(),
 	order: z.number().int().min(1).max(7),
 	duration: sceneDurationSchema,
 	brief: z
@@ -409,7 +418,7 @@ const generateImagesBodySchema = z
 	.object({
 		imageProvider: imageProviderSchema.optional(),
 		sceneIds: z
-			.array(z.string().uuid("Identifiant de scene invalide"))
+			.array(sceneIdSchema)
 			.max(7)
 			.optional(),
 	})
@@ -419,7 +428,7 @@ const generateImagesBodySchema = z
 const generateAudioBodySchema = z
 	.object({
 		sceneIds: z
-			.array(z.string().uuid("Identifiant de scene invalide"))
+			.array(sceneIdSchema)
 			.max(7)
 			.optional(),
 	})
@@ -438,7 +447,7 @@ const regenerateVideoBodySchema = z.object({
 const generateVideosBodySchema = z
 	.object({
 		sceneIds: z
-			.array(z.string().uuid("Identifiant de scene invalide"))
+			.array(sceneIdSchema)
 			.max(7)
 			.optional(),
 	})

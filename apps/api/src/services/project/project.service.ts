@@ -46,7 +46,7 @@ import {
 	decomposePrompt,
 	generateStoryboardPrompt,
 } from "../../ai/project/decomposePrompt";
-import { generateProjectBible } from "../../ai/project/projectBible";
+import { generateProjectBible } from "../../ai/project/bible/projectBible";
 import type { ImageGenerationProvider } from "../../ai/project/generateImage";
 import { mapToCamel } from "../../utils/mapping";
 import {
@@ -59,7 +59,6 @@ import {
 	removeQueuedProjectJobs,
 } from "../jobs/projectQueue";
 import { generateAndStoreNarrationAudio } from "./audio.service";
-import { deriveSceneSignals } from "./deriveSceneSignals";
 import {
 	buildCancelledGenerationState,
 	inferGenerationPhase,
@@ -81,11 +80,11 @@ import {
 	finalizeScenePromptPackages,
 	resolveImagePrompt,
 	resolveVideoPrompt,
-} from "./scenePrompts";
+} from "../../ai/project/prompts/scenePrompts";
 import {
 	normalizeCharacterProfile,
 	normalizeContinuityBible,
-} from "./projectBibleNormalization";
+} from "../../ai/project/bible/projectBibleNormalization";
 
 export class ProjectService {
 	constructor(private fastify: FastifyInstance) {}
@@ -742,11 +741,7 @@ export class ProjectService {
 		}
 		const draftResolvedScenes = scenes.map((s) => ({
 			...s,
-			sceneSignals: deriveSceneSignals({
-				...s,
-				sourcePrompt: video.prompt,
-				visualStyle: video.visual_style,
-			}),
+			sceneSignals: s.sceneSignals ?? null,
 				imagePrompt: resolveImagePrompt(s, {
 					template: video.template,
 					character: "none",
@@ -941,11 +936,7 @@ export class ProjectService {
 
 		const draftResolvedScenes = payload.scenes.map((s) => ({
 			...s,
-			sceneSignals: deriveSceneSignals({
-				...s,
-				sourcePrompt: payload.prompt,
-				visualStyle,
-			}),
+			sceneSignals: s.sceneSignals ?? null,
 				imagePrompt: resolveImagePrompt(s, {
 					template: payload.template,
 					character,

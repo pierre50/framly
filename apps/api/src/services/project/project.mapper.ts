@@ -10,7 +10,7 @@ import { mapToCamel } from "../../utils/mapping";
 import {
 	normalizeCharacterProfile,
 	normalizeContinuityBible,
-} from "./projectBibleNormalization";
+} from "../../ai/project/bible/projectBibleNormalization";
 
 export function buildProjectTitle(input: string | null | undefined) {
 	const normalized = (input ?? "")

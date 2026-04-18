@@ -13,7 +13,7 @@ import {
 	type VideoTone,
 	type VideoVisualStyle,
 } from "@framly/shared";
-import { tryParseJson } from "../aiJson";
+import { tryParseJson } from "./helpers";
 import {
 	buildEmotionalVisualInstruction,
 	buildOutputSettingsInstruction,

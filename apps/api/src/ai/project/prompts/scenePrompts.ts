@@ -1,0 +1,121 @@
+import {
+	buildImagePromptFromScene,
+	resolveImagePrompt,
+} from "./imagePromptResolver";
+import {
+	cleanPrompt,
+	dedupeClauses,
+	isNarrationThin,
+	normalizedPromptKey,
+	type ScenePromptBlueprint,
+	type ScenePromptPackage,
+	splitIntoClauses,
+} from "./scenePromptUtils";
+import {
+	buildVideoPromptFromScene,
+	resolveVideoPrompt,
+	VIDEO_VISUAL_OVERLOAD_PATTERN,
+} from "./videoPromptResolver";
+
+export type {
+	ScenePromptBlueprint,
+	ScenePromptInput,
+	ScenePromptPackage,
+} from "./scenePromptUtils";
+
+export {
+	buildImagePromptFromScene,
+	buildVideoPromptFromScene,
+	resolveImagePrompt,
+	resolveVideoPrompt,
+};
+
+export function finalizeScenePromptPackages(
+	scenes: ScenePromptBlueprint[],
+	options?: Parameters<typeof resolveImagePrompt>[1] & {
+		continuityTemplate?: string | null;
+	},
+): ScenePromptPackage[] {
+	const rawPackages = scenes.map((scene) => ({
+		imagePrompt: scene.imagePrompt
+			? resolveImagePrompt(scene, options)
+			: buildImagePromptFromScene(scene, options),
+		videoPrompt: scene.videoPrompt
+			? resolveVideoPrompt(scene, options)
+			: buildVideoPromptFromScene(scene, options),
+	}));
+
+	return scenes.map((scene, index) => {
+		const imagePrompt = rawPackages[index]?.imagePrompt ?? "";
+		const videoPrompt = rawPackages[index]?.videoPrompt ?? "";
+		const warnings: string[] = [];
+		const originalImagePrompt = cleanPrompt(scene.imagePrompt);
+		const originalVideoPrompt = cleanPrompt(scene.videoPrompt);
+		const imagePromptWasAdjusted =
+			Boolean(originalImagePrompt) &&
+			normalizedPromptKey(originalImagePrompt) !==
+				normalizedPromptKey(imagePrompt);
+		const videoPromptWasAdjusted =
+			Boolean(originalVideoPrompt) &&
+			normalizedPromptKey(originalVideoPrompt) !==
+				normalizedPromptKey(videoPrompt);
+		const repaired =
+			(!scene.imagePrompt && Boolean(imagePrompt)) ||
+			(!scene.videoPrompt && Boolean(videoPrompt)) ||
+			imagePromptWasAdjusted ||
+			videoPromptWasAdjusted;
+
+		const visualOverloadCount =
+			videoPrompt.match(new RegExp(VIDEO_VISUAL_OVERLOAD_PATTERN.source, "gi"))
+				?.length ?? 0;
+		if (visualOverloadCount >= 3 || splitIntoClauses(videoPrompt).length > 8) {
+			warnings.push("video_prompt_overloaded");
+		}
+
+		if (index === 0 && !scene.discoveryPoint) {
+			warnings.push("weak_hook_discovery");
+		}
+		if (
+			index === scenes.length - 1 &&
+			!scene.discoveryPoint &&
+			!scene.transitionType?.includes("payoff")
+		) {
+			warnings.push("weak_payoff_discovery");
+		}
+
+		if (!scene.locationAnchor) warnings.push("missing_location_anchor");
+		if (!scene.visualSubject) warnings.push("missing_visual_subject");
+		if (!scene.motionBeat) warnings.push("missing_motion_beat");
+		if (
+			isNarrationThin(
+				scene.narration,
+				scene.duration === 7 || scene.duration === 10 ? scene.duration : 5,
+			)
+		) {
+			warnings.push("thin_narration");
+		}
+
+		const WARNING_WEIGHTS: Record<string, number> = {
+			missing_visual_subject: 20,
+			missing_location_anchor: 15,
+			weak_hook_discovery: 12,
+			weak_payoff_discovery: 12,
+			missing_motion_beat: 10,
+			video_prompt_overloaded: 8,
+			thin_narration: 5,
+		};
+		const penalty = warnings.reduce(
+			(sum, w) => sum + (WARNING_WEIGHTS[w] ?? 8),
+			0,
+		);
+		const score = Math.max(10, 100 - penalty);
+
+		return {
+			imagePrompt,
+			videoPrompt,
+			promptQualityScore: score,
+			promptQualityWarnings: dedupeClauses(warnings),
+			promptRepairApplied: repaired,
+		};
+	});
+}

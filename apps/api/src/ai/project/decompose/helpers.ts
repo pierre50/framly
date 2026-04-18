@@ -1,4 +1,5 @@
 import {
+	type DecomposedScene,
 	getAmbienceTrackById,
 	getNarrationCharacterLimit,
 	type ProjectCharacterProfile,
@@ -8,7 +9,6 @@ import {
 	type TargetDurationOption,
 	type VideoAudioMode,
 	type VideoTone,
-	type DecomposedScene,
 } from "@framly/shared";
 import type { PlannedScene } from "./index";
 import {
@@ -201,8 +201,12 @@ export function normalizeSceneSignals(
 		.map(([key, raw]) => {
 			const cleanedKey = key.trim();
 			if (!cleanedKey) return null;
-			const cleanedValue = normalizeCompactPromptField(raw);
-			return cleanedValue ? [cleanedKey, cleanedValue] : null;
+			// Use a higher word limit for signals than compact fields — scene signals
+			// often carry multi-word historical/scientific anchors that lose meaning at 18 words.
+			const normalized = normalizeSceneKeywordFromValidation(raw);
+			if (!normalized) return null;
+			const extended = normalized.split(/\s+/).slice(0, 30).join(" ");
+			return extended ? [cleanedKey, extended] : null;
 		})
 		.filter(
 			(entry): entry is [string, string] =>
@@ -330,7 +334,7 @@ ${
 		? direction.scenes
 				.map(
 					(scene) =>
-						`- Scene ${scene.order} (${scene.duration}s): goal=${scene.goal}; userBeat=${scene.userBeat}; visualBeat=${scene.visualBeat}; reveal=${scene.reveal}; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${scene.forbidden || []}.join("; ") || "None"}`,
+						`- Scene ${scene.order} (${scene.duration}s): goal=${scene.goal}; userBeat=${scene.userBeat}; visualBeat=${scene.visualBeat}; reveal=${scene.reveal}; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${(scene.forbidden || []).join("; ") || "None"}`,
 				)
 				.join("\n")
 		: "- None"
@@ -563,3 +567,33 @@ export function normalizeCreativeDirectionPayload(
 }
 
 export type { ParsedCreativeDirection };
+
+// ---------------------------------------------------------------------------
+// JSON parsing utilities (merged from aiJson.ts)
+// ---------------------------------------------------------------------------
+
+function extractJsonBlock(raw: string): string {
+	const trimmed = raw.trim();
+	const fencedMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+	if (fencedMatch?.[1]) return fencedMatch[1].trim();
+
+	const firstBrace = trimmed.indexOf("{");
+	const lastBrace = trimmed.lastIndexOf("}");
+	if (firstBrace >= 0 && lastBrace > firstBrace) {
+		return trimmed.slice(firstBrace, lastBrace + 1);
+	}
+	return trimmed;
+}
+
+export function parseJson<T>(raw: string): T {
+	return JSON.parse(extractJsonBlock(raw)) as T;
+}
+
+export function tryParseJson<T>(raw: string | null | undefined): T | null {
+	if (!raw) return null;
+	try {
+		return parseJson<T>(raw);
+	} catch {
+		return null;
+	}
+}

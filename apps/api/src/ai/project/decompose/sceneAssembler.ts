@@ -1,12 +1,12 @@
 import {
 	type DecomposedScene,
 	normalizeVideoVisualStyle,
-	VIDEO_TEMPLATE_STYLES,
-	VIDEO_VISUAL_STYLE_STYLES,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
 	type ProjectLanguage,
 	type StoryboardSceneBrief,
+	VIDEO_TEMPLATE_STYLES,
+	VIDEO_VISUAL_STYLE_STYLES,
 	type VideoCharacter,
 	type VideoTemplate,
 	type VideoVisualStyle,
@@ -15,8 +15,8 @@ import {
 	buildImagePromptFromScene,
 	buildVideoPromptFromScene,
 	finalizeScenePromptPackages,
-} from "../../../services/project/scenePrompts";
-import { buildFakeDecomposition } from "./fakeData";
+} from "../prompts/scenePrompts";
+import type { buildFakeDecomposition } from "./fakeData";
 import {
 	enforceNarrationCharacterLimit,
 	normalizeCompactPromptField,
@@ -117,7 +117,9 @@ export function finalizeDecomposedScenes(params: {
 		id: scene.id,
 		order: scene.order,
 		storyboardSceneId: scene.storyboardSceneId ?? null,
-		characterIds: params.sceneBriefs?.[index]?.characterIds ?? [],
+		characterIds: params.sceneBriefs?.[index]?.characterIds?.length
+			? params.sceneBriefs[index].characterIds
+			: params.cast.map((c) => c.id),
 		narration: scene.narration,
 		sceneKeyword: scene.sceneKeyword,
 		visualSubject: scene.visualSubject,

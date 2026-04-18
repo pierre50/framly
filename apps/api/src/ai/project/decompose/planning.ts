@@ -4,11 +4,6 @@ import type {
 	VideoCharacter,
 	VideoTone,
 } from "@framly/shared";
-import {
-	detectTransformProfile,
-	getTransformContinuityPack,
-	resolveTransformScenePlan,
-} from "../transformProfiles";
 import type {
 	CanonicalVisualStyle,
 	PlannedScene,
@@ -48,18 +43,17 @@ function inferSceneIntent(
 	order: number,
 	totalScenes: number,
 ): string {
-	const normalizedGoal = goal.toLowerCase();
-
+	const g = goal.toLowerCase();
 	if (order === 1) return "hook";
 	if (order === totalScenes) return "payoff";
-	if (normalizedGoal.includes("climax")) return "climax";
-	if (normalizedGoal.includes("conclusion")) return "payoff";
-	if (normalizedGoal.includes("setup")) return "setup";
-	if (normalizedGoal.includes("cause")) return "explanation";
-	if (normalizedGoal.includes("escalation")) return "escalation";
-	if (normalizedGoal.includes("distortion")) return "distortion";
-	if (normalizedGoal.includes("release")) return "release";
-	if (normalizedGoal.includes("exploration")) return "exploration";
+	if (g.includes("climax")) return "climax";
+	if (g.includes("conclusion") || g.includes("reveal")) return "payoff";
+	if (g.includes("setup") || g.includes("before") || g.includes("damaged") || g.includes("original")) return "setup";
+	if (g.includes("cause")) return "explanation";
+	if (g.includes("escalation")) return "escalation";
+	if (g.includes("distortion")) return "distortion";
+	if (g.includes("release")) return "release";
+	if (g.includes("exploration")) return "exploration";
 	return order < totalScenes / 2 ? "development" : "reveal";
 }
 
@@ -69,21 +63,21 @@ function inferSceneEnergy(
 	order: number,
 	totalScenes: number,
 ): string {
-	const normalizedGoal = goal.toLowerCase();
+	const g = goal.toLowerCase();
 	const atmospheric = !usesNarrativeArc(visualStyle);
 
 	if (atmospheric) {
 		if (order === 1) return "intriguing";
 		if (order === totalScenes) return "lingering";
-		if (normalizedGoal.includes("distortion")) return "unsettling";
+		if (g.includes("distortion")) return "unsettling";
 		return "hypnotic";
 	}
 
 	if (order === 1) return "urgent";
 	if (order === totalScenes) return "decisive";
-	if (normalizedGoal.includes("climax")) return "explosive";
-	if (normalizedGoal.includes("escalation")) return "rising";
-	if (normalizedGoal.includes("cause")) return "tense";
+	if (g.includes("climax")) return "explosive";
+	if (g.includes("escalation")) return "rising";
+	if (g.includes("cause")) return "tense";
 	return "driven";
 }
 
@@ -100,11 +94,11 @@ function inferSceneAmbience(
 			return "observational realism, concrete evidence, believable environment, factual momentum";
 		case "construction":
 			return intent === "hook"
-				? "clear chantier starting state, visible stakes, strong before-build readability"
+				? "clear site starting state, visible stakes, strong before-build readability"
 				: "grounded physical progression, tools, materials, site continuity, satisfying build logic";
 		case "before_after":
 			return intent === "hook"
-				? "obvious starting state, strong room or object identity, clear transformation setup"
+				? "obvious starting state, strong location or object identity, clear transformation setup"
 				: "high-contrast transformation beats, satisfying visual upgrade, readable before-and-after logic";
 		case "restoration":
 			return "aged materials, tactile repair detail, visible wear turning into renewed craft";
@@ -129,8 +123,85 @@ function inferSceneAmbience(
 	}
 }
 
+const TRANSFORM_PRESET_DURATIONS: Record<TargetDurationOption, Array<5 | 7 | 10>> = {
+	15: [5, 5, 5],
+	30: [5, 5, 10, 10],
+	45: [5, 10, 10, 10, 10],
+	60: [10, 10, 10, 10, 10, 10],
+};
+
+const TRANSFORM_GOAL_SETS: Record<
+	"construction" | "before_after" | "restoration" | "makeover",
+	Record<number, string[]>
+> = {
+	construction: {
+		1: ["Finished build reveal"],
+		2: ["Site before build", "Finished reveal"],
+		3: ["Site before build", "Construction in progress", "Finished reveal"],
+		4: ["Site before build", "Groundwork", "Build progress", "Finished reveal"],
+		5: ["Site before build", "Groundwork", "Structure", "Finishing work", "Finished reveal"],
+		6: ["Site before build", "Site prep", "Foundation", "Structure", "Finishing work", "Finished reveal"],
+		7: ["Site before build", "Site prep", "Foundation", "Structure", "Fitting", "Finishing work", "Finished reveal"],
+	},
+	before_after: {
+		1: ["Final transformed state"],
+		2: ["Before state", "After contrast"],
+		3: ["Before state", "Transformation in progress", "After contrast"],
+		4: ["Before state", "First transformation beat", "Second transformation beat", "After contrast"],
+		5: ["Before state", "First beat", "Second beat", "Third beat", "After contrast"],
+		6: ["Before state", "First beat", "Second beat", "Third beat", "Fourth beat", "After contrast"],
+		7: ["Before state", "First beat", "Second beat", "Third beat", "Fourth beat", "Fifth beat", "After contrast"],
+	},
+	restoration: {
+		1: ["Restored reveal"],
+		2: ["Damaged starting state", "Restored reveal"],
+		3: ["Damaged starting state", "Repair in progress", "Restored reveal"],
+		4: ["Damaged starting state", "Detailed repair work", "Finishing and polish", "Restored reveal"],
+		5: ["Damaged starting state", "Cleaning and prep", "Core repair", "Finishing and polish", "Restored reveal"],
+		6: ["Damaged starting state", "Assessment and cleaning", "Core repair 1", "Core repair 2", "Finishing and polish", "Restored reveal"],
+		7: ["Damaged starting state", "Assessment", "Cleaning and prep", "Core repair 1", "Core repair 2", "Finishing and polish", "Restored reveal"],
+	},
+	makeover: {
+		1: ["Polished final reveal"],
+		2: ["Original state", "Polished final reveal"],
+		3: ["Original state", "Makeover in progress", "Polished final reveal"],
+		4: ["Original state", "First upgrade", "Styling and polish", "Polished final reveal"],
+		5: ["Original state", "First upgrade", "Second upgrade", "Styling and polish", "Polished final reveal"],
+		6: ["Original state", "First upgrade", "Second upgrade", "Third upgrade", "Styling and polish", "Polished final reveal"],
+		7: ["Original state", "First upgrade", "Second upgrade", "Third upgrade", "Fourth upgrade", "Styling and polish", "Polished final reveal"],
+	},
+};
+
+function resolveTransformScenePlan(
+	visualStyle: "construction" | "before_after" | "restoration" | "makeover",
+	targetDurationSeconds?: TargetDurationOption,
+	sceneCount?: SceneCountOption,
+): PlannedScene[] {
+	const durations =
+		(targetDurationSeconds ? TRANSFORM_PRESET_DURATIONS[targetDurationSeconds] : null) ??
+		Array.from(
+			{ length: sceneCount ?? 4 },
+			(_, i) => (i === 0 ? 5 : 7) as 5 | 7 | 10,
+		);
+	const goalSet = TRANSFORM_GOAL_SETS[visualStyle];
+	const goals = goalSet[durations.length] ?? goalSet[4] ?? [];
+	return durations.map((duration, index) => {
+		const order = index + 1;
+		const goal = goals[index] ?? `Phase ${order}`;
+		const intent = inferSceneIntent(goal, order, durations.length);
+		return {
+			order,
+			duration,
+			goal,
+			intent,
+			energy: inferSceneEnergy(visualStyle, goal, order, durations.length),
+			ambience: inferSceneAmbience(visualStyle, intent),
+		};
+	});
+}
+
 export function resolveScenePlan(
-	prompt: string,
+	_prompt: string,
 	visualStyle: CanonicalVisualStyle,
 	targetDurationSeconds?: TargetDurationOption,
 	sceneCount?: SceneCountOption,
@@ -141,11 +212,7 @@ export function resolveScenePlan(
 		visualStyle === "restoration" ||
 		visualStyle === "makeover"
 	) {
-		return resolveTransformScenePlan(
-			detectTransformProfile(prompt),
-			targetDurationSeconds,
-			sceneCount,
-		);
+		return resolveTransformScenePlan(visualStyle, targetDurationSeconds, sceneCount);
 	}
 
 	const presetDurations: Record<TargetDurationOption, Array<5 | 7 | 10>> = {
@@ -212,13 +279,13 @@ export function getPlanningBiasInstruction(
 		case "documentary":
 			return "For documentary topics, prefer real-world observation -> process -> proof -> payoff.";
 		case "construction":
-			return "For construction topics, prefer initial site -> groundwork -> build structure -> finishing -> final reveal.";
+			return "For construction topics, show the site or object before the work starts, then concrete build phases matching the actual prompt subject, then the finished reveal. Let the prompt determine what is being built — do not impose a generic build scenario.";
 		case "before_after":
-			return "For before/after topics, prefer ugly or plain initial state -> key transformation beats -> satisfying final contrast.";
+			return "For before/after topics, establish the clear starting state first, then show the transformation beats that match the actual subject of the prompt, then the final high-contrast reveal.";
 		case "restoration":
-			return "For restoration topics, prefer damaged state -> repair detail -> renewal -> final restored object.";
+			return "For restoration topics, show the damaged or worn state first, then concrete repair or renewal steps that match the actual subject, then the fully restored reveal.";
 		case "makeover":
-			return "For makeover topics, prefer ordinary state -> upgrade beats -> polished final reveal.";
+			return "For makeover topics, show the original ordinary state first, then the upgrade or styling steps that match the actual subject, then the polished final reveal.";
 		case "what_if":
 			return "For what-if topics, open immediately on the changed premise, then escalate the visible consequences.";
 		case "mashup":
@@ -237,7 +304,7 @@ export function getPlanningBiasInstruction(
 }
 
 export function buildPromptContinuityPack(
-	prompt: string,
+	_prompt: string,
 	visualStyle: CanonicalVisualStyle,
 ): PromptContinuityPack {
 	if (
@@ -246,10 +313,26 @@ export function buildPromptContinuityPack(
 		visualStyle === "restoration" ||
 		visualStyle === "makeover"
 	) {
-		return getTransformContinuityPack(
-			detectTransformProfile(prompt),
-			visualStyle,
-		);
+		return {
+			continuityFocus:
+				"Keep the exact same physical location, object, or room identity across every scene. Every scene must show a clearly different stage of the transformation while maintaining recognizable visual anchors from the starting state.",
+			requiredElements: [
+				"the starting state clearly established and recognizable in scene 1",
+				"visible physical materials, tools, or tangible change at each work phase",
+				"the same dominant location or object present as a through-line",
+				"a satisfying high-contrast reveal or finished state in the final scene",
+			],
+			forbiddenElements: [
+				"stock footage feel or generic work imagery unrelated to the actual subject",
+				"floating text overlays or before/after graphic captions inside the frame",
+				"abstract mood shots instead of concrete physical transformation progress",
+				"a different location or object substituted for the one established in scene 1",
+			],
+			imageTemplate:
+				"exact current transformation state + specific material and surface detail + environment anchors from scene 1 + camera angle that highlights the visible change + lighting consistent with the work context",
+			videoTemplate:
+				"slow forward push or reveal motion that exposes the physical change happening in this beat — let the transformation itself be the motion",
+		};
 	}
 
 	return {

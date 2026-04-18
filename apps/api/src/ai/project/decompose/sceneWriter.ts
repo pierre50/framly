@@ -1,17 +1,21 @@
-import type {
-	ProjectCharacterProfile,
-	ProjectContinuityBible,
-	ProjectLanguage,
-	StoryboardSceneBrief,
+import {
+	normalizeVideoVisualStyle,
+	type ProjectCharacterProfile,
+	type ProjectContinuityBible,
+	type ProjectLanguage,
+	type StoryboardSceneBrief,
 	type VideoAudioMode,
 	type VideoCharacter,
 	type VideoTemplate,
 	type VideoTone,
 	type VideoVisualStyle,
 } from "@framly/shared";
-import { normalizeVideoVisualStyle } from "@framly/shared";
-import { deriveSceneSignals } from "../../../services/project/deriveSceneSignals";
-import { tryParseJson } from "../aiJson";
+import {
+	generateJsonText,
+	type TextGenerationLogEntry,
+	type TextGenerationProvider,
+} from "../textGeneration";
+import type { ResolvedCreativeDirectionPlan } from "./creativeDirection";
 import {
 	buildEmotionalVisualInstruction,
 	buildOutputSettingsInstruction,
@@ -25,29 +29,25 @@ import {
 	normalizeMediaPrompt,
 	normalizeSceneSignals,
 	normalizeTransitionType,
+	type ParsedCreativeDirection,
 	resolveManualStoryboardPlan,
+	tryParseJson,
 } from "./helpers";
 import {
+	AUDIO_MODE_INSTRUCTION,
 	buildCharacterInstruction,
 	buildPromptContinuityPack,
 	buildSceneContinuityContext,
-	getPlanningBiasInstruction,
 	GLOBAL_NARRATION_RULES,
+	getPlanningBiasInstruction,
+	LANGUAGE_INSTRUCTION,
 	NARRATION_FEW_SHOT,
 	PRESET_INSTRUCTION,
+	resolveScenePlan,
 	SCENE_CONTINUITY_RULES,
 	TONE_INSTRUCTION,
-	LANGUAGE_INSTRUCTION,
-	AUDIO_MODE_INSTRUCTION,
-	resolveScenePlan,
 	usesNarrativeArc,
 } from "./index";
-import { buildExpectedSceneSignalFieldsInstruction } from "./signalFields";
-import {
-	normalizeSceneKeyword,
-	normalizeSceneNarration,
-	violatesTypeQuality,
-} from "./validation";
 import {
 	findWeakSceneBlueprints,
 	getWeakSceneReasons,
@@ -55,13 +55,12 @@ import {
 	type ParsedScene,
 	type SceneBlueprint,
 } from "./quality";
-import type { ParsedCreativeDirection } from "./helpers";
-import type { ResolvedCreativeDirectionPlan } from "./creativeDirection";
+import { buildExpectedSceneSignalFieldsInstruction } from "./signalFields";
 import {
-	generateJsonText,
-	type TextGenerationLogEntry,
-	type TextGenerationProvider,
-} from "../textGeneration";
+	normalizeSceneKeyword,
+	normalizeSceneNarration,
+	violatesTypeQuality,
+} from "./validation";
 
 interface ParsedDecomposeResponse {
 	scenes?: ParsedScene[];
@@ -383,8 +382,22 @@ STEP 4 — STRUCTURED VISUAL FIELDS:
 ${expectedSceneSignalFieldsInstruction}
 
 STEP 5 — FINAL MEDIA PROMPTS:
-- imagePrompt: write a complete English prompt for the still image generator.
-- videoPrompt: write a complete English prompt for the image-to-video model.
+
+imagePrompt rules:
+- Write a complete English prompt for the still image generator.
+- Lead with the dominant visual subject, then composition, lighting, material/surface detail, environment, and mood.
+- This frame will be the exact input to the video model — every element you describe must be physically consistent with what the video model will animate.
+- Do not describe motion or time; describe only what the frame looks like at the start of the shot.
+
+videoPrompt rules:
+- Write a complete English prompt for the image-to-video model.
+- The video model animates the exact frame produced by imagePrompt — do not add objects, characters, or locations that are not already in the imagePrompt.
+- If a character or subject faces a specific direction in imagePrompt, keep that consistent in videoPrompt.
+- Focus on: one camera move, the visible action or change, and the emotional beat the motion should land on.
+- MOTION BUDGET — scale camera motion to the scene duration:
+  - 5s scenes: static frame, micro-zoom, or very slow push only. No wide sweeps or multi-phase moves.
+  - 7s scenes: gentle tracking, slow dolly, or moderate pan. One clean motion that serves the beat.
+  - 10s scenes: full camera move allowed (dolly, orbit, crane reveal). Motion must still be in service of the scene beat, not filling time.
 - Do not let the type write the story.
 
 ---
@@ -452,8 +465,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				index,
 				normalizedVisualStyle,
 			);
-			const order =
-				typeof s?.order === "number" ? s.order : plannedScene.order;
+			const order = typeof s?.order === "number" ? s.order : plannedScene.order;
 			const duration: 5 | 7 | 10 =
 				s?.duration === 5 || s?.duration === 7 || s?.duration === 10
 					? s.duration
@@ -477,7 +489,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				storyboardSceneId: sceneBriefs?.[index]?.id ?? null,
 				characterIds: sceneBriefs?.[index]?.characterIds ?? [],
 				narration,
-				sceneKeyword: selectedSceneKeyword,
+				sceneKeyword: selectedSceneKeyword ?? plannedScene.goal,
 				visualSubject: normalizeCompactPromptField(
 					s?.visualSubject,
 					selectedSceneKeyword,
@@ -498,37 +510,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 					s?.transitionType,
 					plannedScene.intent,
 				),
-				sceneSignals: deriveSceneSignals({
-					narration,
-					sceneKeyword: selectedSceneKeyword,
-					visualSubject: normalizeCompactPromptField(
-						s?.visualSubject,
-						selectedSceneKeyword,
-					),
-					discoveryPoint: normalizeCompactPromptField(
-						s?.discoveryPoint,
-						plannedScene.goal,
-					),
-					motionBeat: normalizeCompactPromptField(
-						s?.motionBeat,
-						plannedScene.intent,
-					),
-					locationAnchor: normalizeCompactPromptField(
-						s?.locationAnchor,
-						selectedSceneKeyword,
-					),
-					transitionType: normalizeTransitionType(
-						s?.transitionType,
-						plannedScene.intent,
-					),
-					sceneSignals: normalizeSceneSignals(s?.sceneSignals),
-					goal: plannedScene.goal,
-					intent: plannedScene.intent,
-					energy: plannedScene.energy,
-					ambience: plannedScene.ambience,
-					sourcePrompt: prompt,
-					visualStyle,
-				}),
+				sceneSignals: normalizeSceneSignals(s?.sceneSignals),
 				goal: plannedScene.goal,
 				intent: plannedScene.intent,
 				energy: plannedScene.energy,
@@ -601,12 +583,9 @@ Return strictly valid JSON only.`,
 		});
 		const qualityRetryParsed =
 			tryParseJson<ParsedDecomposeResponse>(qualityRetryRaw);
-		if ((qualityRetryParsed?.scenes?.length ?? 0) === resolvedSceneCount) {
+		if (qualityRetryParsed && (qualityRetryParsed.scenes?.length ?? 0) === resolvedSceneCount) {
 			sceneBlueprints = buildSceneBlueprints(qualityRetryParsed);
-			weakSceneBlueprints = findWeakSceneBlueprints(
-				sceneBlueprints,
-				language,
-			);
+			weakSceneBlueprints = findWeakSceneBlueprints(sceneBlueprints, language);
 		}
 	}
 

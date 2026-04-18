@@ -73,7 +73,7 @@ export function ProjectList({ variant = "recent" }: ProjectListProps) {
 										/>
 									)}
 									<Typography truncate color="white">
-										{project.prompt}
+										{project.title}
 									</Typography>
 								</div>
 								<ChevronRight

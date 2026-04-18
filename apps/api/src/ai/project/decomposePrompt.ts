@@ -37,6 +37,7 @@ interface DecomposeResult {
 }
 
 export type TextGenerationProvider = BaseTextGenerationProvider;
+export type { TextGenerationLogEntry };
 
 interface DecomposePromptOptions {
 	prompt: string;

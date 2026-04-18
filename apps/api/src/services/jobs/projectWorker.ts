@@ -39,8 +39,8 @@ import { normalizeScenes } from "../project/sceneNormalization";
 import {
 	normalizeCharacterProfile,
 	normalizeContinuityBible,
-} from "../project/projectBibleNormalization";
-import { resolveImagePrompt } from "../project/scenePrompts";
+} from "../../ai/project/bible/projectBibleNormalization";
+import { resolveImagePrompt } from "../../ai/project/prompts/scenePrompts";
 import { createProjectAiCall } from "../project/projectAiCallStore";
 import {
 	finalizeProjectJob,

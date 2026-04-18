@@ -32,6 +32,7 @@ export {
 	TONE_INSTRUCTION,
 } from "./constants";
 export { isFakeMode } from "./fakeData";
+export { parseJson, tryParseJson } from "./helpers";
 export {
 	buildCharacterInstruction,
 	buildPromptContinuityPack,

@@ -1,5 +1,5 @@
 import type { VideoScene } from "@framly/shared";
-import { resolveImagePrompt, resolveVideoPrompt } from "./scenePrompts";
+import { resolveImagePrompt, resolveVideoPrompt } from "../../ai/project/prompts/scenePrompts";
 
 type LegacyScene = Partial<VideoScene> & {
 	promptImage?: string | null;
