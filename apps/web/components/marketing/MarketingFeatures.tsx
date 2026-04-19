@@ -13,6 +13,7 @@ const icons = [Workflow, Layers3, Activity, Radar] as const;
 export function MarketingFeatures() {
 	const { copy } = useLanguage();
 	const features = copy.marketing.features;
+	const groups = [features.cards.slice(0, 2), features.cards.slice(2, 4)];
 
 	return (
 		<MarketingSection variant="slate" id="why-framly" className="py-20 md:py-24">
@@ -25,59 +26,68 @@ export function MarketingFeatures() {
 				/>
 
 				<div className="grid gap-5 md:grid-cols-2">
-					{features.cards.map((card, index) => {
-						const Icon = icons[index] ?? Workflow;
+					{groups.map((group, groupIndex) => {
 						return (
 							<MarketingFrame
-								key={card.title}
-								variant={index === 1 ? "spotlight" : index === 3 ? "ghost" : "default"}
-								glow={index === 1 ? "primary" : index === 0 ? "cyan" : "none"}
+								key={groupIndex}
+								variant={groupIndex === 0 ? "panel" : "ghost"}
+								glow={groupIndex === 0 ? "primary" : "none"}
 								className="marketing-reveal min-h-[17rem] p-5 sm:p-6"
-								style={{ animationDelay: `${index * 0.12}s` }}
+								style={{ animationDelay: `${groupIndex * 0.12}s` }}
 							>
-								<div className="flex h-full flex-col justify-between gap-8">
-									<div className="space-y-5">
-										<IconBox
-											icon={Icon}
-											size="xl"
-											className={
-												index === 1
-													? "bg-white/10 text-white ring-4 ring-white/6"
-													: "bg-primary/12 text-primary ring-4 ring-primary/10"
-											}
-										/>
-										<div className="space-y-3">
-											<MarketingTypography
-												variant="cardTitle"
-												color={index === 1 ? "white" : "default"}
-												className={index === 1 ? undefined : "text-white/94"}
-											>
-												{card.title}
-											</MarketingTypography>
-											<MarketingTypography
-												variant="body"
-												color={index === 1 ? "mutedDark" : "muted"}
-												className={index === 1 ? "text-base" : "text-base text-white/60"}
-											>
-												{card.description}
-											</MarketingTypography>
-										</div>
-									</div>
+								<div className="space-y-6">
+									{group.map((card, index) => {
+										const iconIndex = groupIndex * 2 + index;
+										const Icon = icons[iconIndex] ?? Workflow;
 
-									<div className="grid gap-3">
-										{card.items.map((item) => (
+										return (
 											<div
-												key={item}
-												className={`rounded-[1.2rem] border px-4 py-3 text-sm font-medium ${
-													index === 1
-														? "border-white/10 bg-white/[0.06] text-white/82"
-														: "border-white/8 bg-white/[0.03] text-white/70"
-												}`}
+												key={card.title}
+												className="grid gap-5 border-b border-white/6 pb-6 last:border-b-0 last:pb-0 md:grid-cols-[auto_1fr]"
 											>
-												{item}
+												<IconBox
+													icon={Icon}
+													size="xl"
+													className={
+														groupIndex === 0
+															? "bg-primary/10 text-primary ring-4 ring-primary/8"
+															: "bg-white/6 text-white ring-4 ring-white/4"
+													}
+												/>
+												<div className="space-y-4">
+													<div className="space-y-3">
+														<MarketingTypography
+															variant="cardTitle"
+															color="white"
+															className="text-[1.55rem] leading-[1.04] text-white/94"
+														>
+															{card.title}
+														</MarketingTypography>
+														<MarketingTypography
+															variant="body"
+															color="white"
+															className="text-base text-white/62"
+														>
+															{card.description}
+														</MarketingTypography>
+													</div>
+
+													<div className="grid gap-2">
+														{card.items.map((item) => (
+															<MarketingTypography
+																key={item}
+																variant="body"
+																color="white"
+																className="text-sm text-white/72"
+															>
+																{item}
+															</MarketingTypography>
+														))}
+													</div>
+												</div>
 											</div>
-										))}
-									</div>
+										);
+									})}
 								</div>
 							</MarketingFrame>
 						);

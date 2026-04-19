@@ -272,23 +272,10 @@ If your narration is over the hard max: cut sentences, not characters. Remove th
 - Subtitles are disabled, so narration text is internal planning metadata unless voice-over is enabled.
 - Do not make the story depend on captions, title cards, readable signs, or on-screen writing.
 - Put essential meaning into visible action, objects, expressions, composition, and camera movement.`;
-	const atmosphericNarrationHint = [
-		"pov",
-		"dreamcore",
-		"liminal",
-		"weirdcore",
-		"analog_horror",
-		"archive_vhs",
-		"ps2",
-		"disposable_film",
-	].includes(normalizedVisualStyle)
-		? "ATMOSPHERIC NARRATION: Write 1–2 compact lines within the target range. Visceral and felt, not explained. No padding, no context-setting prose."
-		: "";
 	const narrativeStructureInstruction = usesNarrativeArc(normalizedVisualStyle)
 		? `STRUCTURE:
 CAUSE -> MECHANISM -> CONSEQUENCE`
-		: `STRUCTURE:
-ATMOSPHERE -> SPATIAL DETAIL -> EMOTIONAL SHIFT`;
+		: "";
 	const toneSpecificNarrationRules =
 		tone === "serious" || tone === "dramatic"
 			? usesNarrativeArc(normalizedVisualStyle)
@@ -387,7 +374,6 @@ ${directorPlanInstructions}
 STEP 2 — NARRATION:
 ${narrationLengthInstruction}
 ${narrationDeliveryInstruction}
-${atmosphericNarrationHint ? `\n${atmosphericNarrationHint}\n` : ""}
 ${NARRATION_FEW_SHOT}
 
 ${GLOBAL_NARRATION_RULES}

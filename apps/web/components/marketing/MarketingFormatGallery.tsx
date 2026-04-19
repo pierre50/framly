@@ -5,6 +5,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { MarketingFrame } from "./MarketingFrame";
 import { MarketingSection } from "./MarketingSection";
 import { MarketingSectionHeader } from "./MarketingSectionHeader";
+import { MarketingTypography } from "./MarketingTypography";
 
 export function MarketingFormatGallery() {
 	const { copy } = useLanguage();
@@ -27,26 +28,38 @@ export function MarketingFormatGallery() {
 							<MarketingFrame
 								key={item.title}
 								className={`marketing-reveal min-h-[14rem] p-5 ${index === 0 ? "md:col-span-2" : ""}`}
-								glow={index % 2 === 0 ? "primary" : "cyan"}
+								glow={index === 0 ? "primary" : "none"}
 								style={{ animationDelay: `${index * 0.12}s` }}
 							>
 								<div className="flex h-full flex-col justify-between space-y-10">
-									<div className="flex items-center justify-between">
+									<div className="flex flex-wrap items-start justify-between gap-3">
 										<Badge variant="outline" className="rounded-full border-white/10 bg-white/[0.04] text-white/74">
 											{item.tag}
 										</Badge>
-										<span className="text-[11px] uppercase tracking-[0.22em] text-white/38">
+										<MarketingTypography
+											variant="overline"
+											color="white"
+											className="max-w-[10rem] text-right text-white/38"
+										>
 											{item.metric}
-										</span>
+										</MarketingTypography>
 									</div>
 
 									<div className="space-y-3">
-										<div className="text-xl font-semibold tracking-tight text-white/94">
+										<MarketingTypography
+											variant="cardTitle"
+											color="white"
+											className="text-[1.55rem] leading-[1.02] text-white/94"
+										>
 											{item.title}
-										</div>
-										<div className="text-sm leading-relaxed text-white/60">
+										</MarketingTypography>
+										<MarketingTypography
+											variant="body"
+											color="white"
+											className="text-sm leading-relaxed text-white/60"
+										>
 											{item.description}
-										</div>
+										</MarketingTypography>
 									</div>
 								</div>
 							</MarketingFrame>
@@ -55,33 +68,52 @@ export function MarketingFormatGallery() {
 
 					<MarketingFrame className="marketing-reveal p-6 sm:p-7" variant="ghost">
 						<div className="space-y-5">
-							<div className="text-[11px] uppercase tracking-[0.24em] text-white/38">
+							<MarketingTypography variant="overline" color="white" className="text-white/38">
 								{gallery.spotlightLabel}
-							</div>
-							<div className="marketing-panel-ink rounded-[1.7rem] bg-[linear-gradient(180deg,rgba(255,145,77,0.16),rgba(15,14,22,0.9)_44%,rgba(6,8,18,0.96)_100%)] p-5">
-								<div className="flex min-h-[20rem] flex-col justify-between">
-									<div className="flex items-center justify-between text-[11px] uppercase tracking-[0.22em] text-white/52">
-										<span>{gallery.spotlightTopline}</span>
-										<span>{gallery.spotlightMetric}</span>
-									</div>
-									<div className="space-y-4">
-										<div className="text-3xl font-semibold tracking-tight text-white">
-											{gallery.spotlightTitle}
-										</div>
-										<div className="max-w-md text-sm leading-relaxed text-white/68">
-											{gallery.spotlightDescription}
-										</div>
-										<div className="grid gap-3">
-											{gallery.spotlightPills.map((item) => (
-												<div
-													key={item}
-													className="rounded-[1.1rem] border border-white/10 bg-black/18 px-4 py-3 text-sm font-medium text-white/70"
-												>
-													{item}
-												</div>
-											))}
-										</div>
-									</div>
+							</MarketingTypography>
+							<div className="space-y-6">
+								<div className="flex flex-wrap items-start justify-between gap-3">
+									<MarketingTypography variant="overline" color="white" className="text-white/52">
+										{gallery.spotlightTopline}
+									</MarketingTypography>
+									<MarketingTypography
+										variant="overline"
+										color="white"
+										className="max-w-[10rem] text-right text-white/52"
+									>
+										{gallery.spotlightMetric}
+									</MarketingTypography>
+								</div>
+								<div className="space-y-4">
+									<MarketingTypography
+										variant="cardTitle"
+										color="white"
+										className="max-w-md text-[2rem] leading-[1.02]"
+									>
+										{gallery.spotlightTitle}
+									</MarketingTypography>
+									<MarketingTypography
+										variant="body"
+										color="white"
+										className="max-w-md text-sm leading-relaxed text-white/68"
+									>
+										{gallery.spotlightDescription}
+									</MarketingTypography>
+								</div>
+								<div className="grid gap-3">
+									{gallery.spotlightPills.map((item) => (
+										<MarketingTypography
+											key={item}
+											asChild
+											variant="body"
+											color="white"
+											className="text-sm font-medium text-white/70"
+										>
+											<div className="marketing-card-quiet rounded-[1.1rem] px-4 py-3">
+												{item}
+											</div>
+										</MarketingTypography>
+									))}
 								</div>
 							</div>
 						</div>

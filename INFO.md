@@ -8,6 +8,8 @@ Le produit vivant dans le code au `2026-04-18` est deja bien structure:
 - hero marketing recentre sur un trailer video principal, sans seconde vitrine redondante juste en dessous
 - homepage marketing refondue dans une direction plus creator-first, editoriale et verticale
 - composants marketing progressivement refactorises vers davantage de blocs reutilisables et de donnees de demo centralisees
+- hierarchie typo marketing en cours de mutualisation autour de `MarketingTypography` pour stabiliser les labels, titres de cartes et meta-textes
+- surfaces marketing en cours d'uniformisation autour de quelques classes globales (`marketing-card`, `marketing-card-soft`, `marketing-chip`) afin de reduire les hardcodes couleur et l'effet "trop de cartes"
 - direction visuelle marketing retravaillee pour casser le rendu "page IA generique" avec plus de contraste entre sections, une palette plus chaude et une hierarchie plus marquee
 - hero marketing remanie autour d'un bloc trailer video avec overlays courts plutot qu'un cluster de cartes textuelles
 - auth + dashboard utilisateur
@@ -68,6 +70,7 @@ Le wizard video est semi-guide:
 Comportement important:
 - le storyboard est une vraie etape persistante avant la decomposition finale
 - `Script` reste une etape obligatoire meme sans voix
+- en mode sans narration avec sous-titres actifs, l'etape `Script` reste explicitement presente pour valider le texte qui alimentera les sous-titres avant les images
 - les etapes aval sont lancees explicitement par l'utilisateur
 - revenir sur une etape precedente cree un draft et ne supprime pas agressivement les assets existants
 - les images / videos deja generees restent visibles tant qu'elles ne sont pas remplacees, mais peuvent etre marquees obsoletes

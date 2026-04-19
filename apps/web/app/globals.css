@@ -421,38 +421,69 @@
 	}
 
 	.marketing-shell {
-		border: 1px solid hsl(0 0% 100% / 0.08);
-		background: linear-gradient(180deg, hsl(0 0% 100% / 0.06), hsl(0 0% 100% / 0.02));
-		box-shadow: 0 30px 80px -42px rgba(0, 0, 0, 0.92);
-		backdrop-filter: blur(24px);
-	}
-
-	.marketing-kicker {
-		border: 1px solid hsl(24 100% 82% / 0.14);
-		background:
-			linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
-			radial-gradient(circle at left, rgba(255, 145, 77, 0.14), transparent 58%);
-		color: hsl(24 100% 88%);
-		box-shadow: 0 20px 50px -36px rgba(255, 145, 77, 0.45);
-		backdrop-filter: blur(18px);
-	}
-
-	.marketing-panel-matte {
-		border: 1px solid hsl(0 0% 100% / 0.08);
-		background:
-			linear-gradient(180deg, rgba(255, 248, 238, 0.07), rgba(255, 255, 255, 0.02)),
-			radial-gradient(circle at top left, rgba(255, 166, 98, 0.08), transparent 32%);
-		box-shadow: 0 26px 72px -42px rgba(0, 0, 0, 0.9);
+		border: 1px solid hsl(var(--border) / 0.82);
+		background: linear-gradient(
+			180deg,
+			hsl(var(--surface-2) / 0.86),
+			hsl(var(--panel) / 0.78)
+		);
+		box-shadow: 0 28px 74px -44px rgba(0, 0, 0, 0.88);
 		backdrop-filter: blur(20px);
 	}
 
-	.marketing-panel-ink {
-		border: 1px solid hsl(0 0% 100% / 0.08);
+	.marketing-kicker {
+		border: 1px solid hsl(var(--border) / 0.8);
 		background:
-			linear-gradient(180deg, rgba(12, 17, 28, 0.96), rgba(12, 17, 28, 0.82)),
-			radial-gradient(circle at top right, rgba(255, 116, 83, 0.12), transparent 28%);
-		box-shadow: 0 32px 90px -48px rgba(0, 0, 0, 0.94);
-		backdrop-filter: blur(24px);
+			linear-gradient(180deg, hsl(var(--surface-2) / 0.88), hsl(var(--panel) / 0.72)),
+			radial-gradient(circle at left, hsl(var(--primary) / 0.08), transparent 58%);
+		color: hsl(var(--ink-soft) / 0.9);
+		box-shadow: 0 18px 40px -34px rgba(0, 0, 0, 0.68);
+		backdrop-filter: blur(16px);
+	}
+
+	.marketing-panel-matte {
+		border: 1px solid hsl(var(--border) / 0.8);
+		background:
+			linear-gradient(180deg, hsl(var(--surface-2) / 0.88), hsl(var(--panel) / 0.72)),
+			radial-gradient(circle at top left, hsl(var(--primary) / 0.06), transparent 30%);
+		box-shadow: 0 24px 64px -42px rgba(0, 0, 0, 0.82);
+		backdrop-filter: blur(18px);
+	}
+
+	.marketing-panel-ink {
+		border: 1px solid hsl(var(--border) / 0.82);
+		background:
+			linear-gradient(180deg, hsl(var(--panel) / 0.96), hsl(var(--surface) / 0.9)),
+			radial-gradient(circle at top right, hsl(var(--primary) / 0.08), transparent 24%);
+		box-shadow: 0 30px 82px -48px rgba(0, 0, 0, 0.9);
+		backdrop-filter: blur(22px);
+	}
+
+	.marketing-card {
+		border: 1px solid hsl(var(--border) / 0.8);
+		background: linear-gradient(180deg, hsl(var(--surface-2) / 0.82), hsl(var(--surface) / 0.74));
+		box-shadow: 0 24px 62px -42px rgba(0, 0, 0, 0.8);
+		backdrop-filter: blur(18px);
+	}
+
+	.marketing-card-soft {
+		border: 1px solid hsl(var(--border) / 0.72);
+		background: linear-gradient(180deg, hsl(var(--surface-2) / 0.56), hsl(var(--panel) / 0.46));
+		box-shadow: 0 16px 42px -32px rgba(0, 0, 0, 0.58);
+	}
+
+	.marketing-card-quiet {
+		border: 1px solid hsl(var(--border) / 0.58);
+		background: hsl(var(--surface) / 0.34);
+	}
+
+	.marketing-chip {
+		border: 1px solid hsl(var(--border) / 0.72);
+		background: linear-gradient(180deg, hsl(var(--surface-2) / 0.68), hsl(var(--panel) / 0.54));
+	}
+
+	.marketing-accent-line {
+		background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.35), transparent);
 	}
 
 	.marketing-divider {
@@ -462,8 +493,8 @@
 
 	.marketing-surface-hero {
 		background:
-			radial-gradient(circle at top, rgba(255, 114, 76, 0.16), transparent 30%),
-			linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(255, 255, 255, 0.005) 100%);
+			radial-gradient(circle at top, hsl(var(--primary) / 0.12), transparent 28%),
+			linear-gradient(180deg, hsl(var(--surface) / 0.12) 0%, transparent 100%);
 	}
 
 	.marketing-surface-editorial {
@@ -480,9 +511,8 @@
 
 	.marketing-surface-gallery-light {
 		background:
-			linear-gradient(180deg, rgba(20, 19, 26, 0.96) 0%, rgba(24, 21, 28, 0.92) 100%),
-			radial-gradient(circle at 10% 18%, rgba(255, 145, 77, 0.08), transparent 18%),
-			radial-gradient(circle at 84% 14%, rgba(255, 114, 76, 0.05), transparent 16%);
+			linear-gradient(180deg, hsl(var(--surface) / 0.96) 0%, hsl(var(--surface-2) / 0.9) 100%),
+			radial-gradient(circle at 10% 18%, hsl(var(--primary) / 0.05), transparent 18%);
 	}
 
 	.marketing-surface-studio {
@@ -493,8 +523,8 @@
 
 	.marketing-surface-editorial-light {
 		background:
-			linear-gradient(180deg, rgba(18, 20, 29, 0.96) 0%, rgba(22, 23, 32, 0.92) 100%),
-			radial-gradient(circle at 88% 22%, rgba(255, 145, 77, 0.06), transparent 18%);
+			linear-gradient(180deg, hsl(var(--surface-2) / 0.94) 0%, hsl(var(--panel) / 0.88) 100%),
+			radial-gradient(circle at 88% 22%, hsl(var(--brand-strong) / 0.045), transparent 16%);
 	}
 
 	.marketing-surface-cta {

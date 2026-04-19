@@ -46,7 +46,11 @@ function buildContinuityDescription(
 	return lines.join("\n");
 }
 
-function buildSceneInput(scene: SceneBlueprint): string {
+function buildSceneInput(
+	scene: SceneBlueprint,
+	prev: SceneBlueprint | undefined,
+	next: SceneBlueprint | undefined,
+): string {
 	const lines: string[] = [
 		`Scene ${scene.order} (${scene.duration}s, transition: ${scene.transitionType ?? "observe"}):`,
 	];
@@ -55,6 +59,9 @@ function buildSceneInput(scene: SceneBlueprint): string {
 	if (scene.discoveryPoint) lines.push(`Discovery: ${scene.discoveryPoint}`);
 	if (scene.motionBeat) lines.push(`Motion beat: ${scene.motionBeat}`);
 	if (scene.locationAnchor) lines.push(`Location: ${scene.locationAnchor}`);
+	if (scene.startingFrame) lines.push(`Starting frame: ${scene.startingFrame}`);
+	if (scene.turningPoint) lines.push(`Turning point: ${scene.turningPoint}`);
+	if (scene.endingFrame) lines.push(`Ending frame: ${scene.endingFrame}`);
 	const signals = scene.sceneSignals
 		? Object.entries(scene.sceneSignals)
 				.filter(([, v]) => v)
@@ -64,8 +71,16 @@ function buildSceneInput(scene: SceneBlueprint): string {
 	if (signals) lines.push(`Signals: ${signals}`);
 	if (scene.shotIntent) lines.push(`Shot intent: ${scene.shotIntent}`);
 	if (scene.cameraFeel) lines.push(`Camera feel: ${scene.cameraFeel}`);
-	if (scene.dramaticFocus)
-		lines.push(`Dramatic focus: ${scene.dramaticFocus}`);
+	if (scene.dramaticFocus) lines.push(`Dramatic focus: ${scene.dramaticFocus}`);
+	if (prev) {
+		const handoff: string[] = [];
+		if (prev.endingFrame) handoff.push(`ending frame: ${prev.endingFrame}`);
+		if (prev.locationAnchor) handoff.push(`location: ${prev.locationAnchor}`);
+		if (handoff.length) lines.push(`Visual handoff from scene ${prev.order} — ${handoff.join(", ")}`);
+	}
+	if (next?.locationAnchor) {
+		lines.push(`Leads into scene ${next.order} — location: ${next.locationAnchor}`);
+	}
 	lines.push(
 		scene.characterIds.length
 			? `Characters visible: ${scene.characterIds.join(", ")}`
@@ -124,17 +139,26 @@ ${continuityDescription ? `\nCONTINUITY\n${continuityDescription}\n` : ""}
 imagePrompt rules:
 - Max 100 words per scene
 - Structure: [visual register], [main subject + action], [environment + light], [atmosphere]
+- Use "Starting frame" as the opening composition anchor — the image should show this moment
+- Use "Ending frame" as the emotional register and visual state the imagePrompt locks onto
 - Capture one frozen cinematic frame — no motion, no time passing described
 - Character appearance is defined in CAST above — name them, do not redescribe
 - CATASTROPHE / DESTRUCTION scenes: show atmospheric environment, scale of devastation, or distant silhouettes — never bodies mid-impact or close physical injury
 - Do not add clothing or props not already defined in CAST or the scene context
 
 videoPrompt rules:
-- 5s scenes: max 6 comma-separated clauses. 7s: max 9 clauses. 10s: max 12 clauses.
+- 5s scenes: max 6 comma-separated clauses. 7s: max 8 clauses. 10s: max 10 clauses.
 - Animate only what is visible in imagePrompt — no new objects, characters, or locations
+- Use "Turning point" to define the motion or atmospheric shift that happens inside the clip
+- Move from the imagePrompt state toward the "Ending frame" across the clip's duration
 - One camera move + one visible action or atmospheric beat only
 - No meta-directing phrases ("carry the viewer", "land the hook", "readable development beat", "next readable beat")
 - CATASTROPHE / DESTRUCTION scenes: camera moves and atmosphere only — never describe bodies in motion or physical harm
+
+SCENE CONTINUITY:
+- "Visual handoff from scene N" gives the visual state the imagePrompt must connect to
+- The locationAnchor must stay consistent across adjacent scenes unless a new location is explicitly signaled
+- The ending frame of one scene should rhyme with or lead into the starting frame of the next
 
 CHARACTER PRESENCE:
 - Set characterIds: [] for atmospheric shots, wide exteriors, or environmental close-ups
@@ -143,7 +167,15 @@ CHARACTER PRESENCE:
 Return valid JSON only:
 { "scenes": [{ "order": number, "imagePrompt": string, "videoPrompt": string, "characterIds": string[] }] }`;
 
-	const userPrompt = opts.sceneBlueprints.map(buildSceneInput).join("\n\n");
+	const userPrompt = opts.sceneBlueprints
+		.map((scene, i) =>
+			buildSceneInput(
+				scene,
+				opts.sceneBlueprints[i - 1],
+				opts.sceneBlueprints[i + 1],
+			),
+		)
+		.join("\n\n");
 
 	const raw = await generateJsonText({
 		systemPrompt,

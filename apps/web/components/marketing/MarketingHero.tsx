@@ -17,15 +17,15 @@ export function MarketingHero() {
 			<div className="relative">
 				<div className="grid gap-10 lg:grid-cols-[1.12fr_0.88fr] lg:items-end">
 					<div className="max-w-5xl space-y-7 text-left">
-						<div className="marketing-reveal marketing-delay-1 inline-flex max-w-max items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 shadow-[0_22px_50px_-34px_rgba(0,0,0,0.9)] backdrop-blur-xl">
-							<span className="h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_0_6px_rgba(255,0,122,0.14)]" />
-							<span className="text-xs font-semibold uppercase tracking-[0.24em] text-white/68">
+						<div className="marketing-chip marketing-reveal marketing-delay-1 inline-flex max-w-max items-center gap-3 rounded-full px-4 py-2 shadow-[0_22px_50px_-34px_rgba(0,0,0,0.78)]">
+							<span className="h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_0_6px_hsl(var(--primary)/0.12)]" />
+							<MarketingTypography variant="overline" color="white" className="text-white/68">
 								{hero.eyebrow.label}
-							</span>
+							</MarketingTypography>
 							<span className="hidden text-white/24 md:inline">|</span>
-							<span className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-strong">
+							<MarketingTypography variant="overline" className="text-brand-strong">
 								{hero.eyebrow.accent}
-							</span>
+							</MarketingTypography>
 						</div>
 
 						<div className="marketing-reveal marketing-delay-2 space-y-5">
@@ -65,12 +65,12 @@ export function MarketingHero() {
 									key={item.label}
 									className="marketing-panel-matte rounded-[1.15rem] px-4 py-3"
 								>
-									<div className="text-base font-semibold tracking-tight text-white">
+									<MarketingTypography variant="stat" color="white" className="text-base normal-case">
 										{item.value}
-									</div>
-									<div className="mt-1 text-[11px] uppercase tracking-[0.22em] text-white/46">
+									</MarketingTypography>
+									<MarketingTypography variant="overline" color="white" className="mt-1 block text-white/46">
 										{item.label}
-									</div>
+									</MarketingTypography>
 								</div>
 							))}
 						</div>

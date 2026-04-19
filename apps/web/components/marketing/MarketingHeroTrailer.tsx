@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 import { MARKETING_SAMPLE_VIDEO_URLS } from "./marketingDemo";
+import { MarketingTypography } from "./MarketingTypography";
 
 const TRAILER_INTERVAL_MS = 2800;
 
@@ -21,12 +22,12 @@ export function MarketingHeroTrailer() {
 		return () => window.clearInterval(timer);
 	}, [trailer.slides.length]);
 
-	return (
+		return (
 		<div className="marketing-reveal marketing-delay-3 relative w-full max-w-[30rem] lg:justify-self-end">
-			<div className="pointer-events-none absolute inset-x-12 top-10 h-32 rounded-full bg-[rgba(255,140,84,0.14)] blur-[80px]" />
+			<div className="pointer-events-none absolute inset-x-12 top-10 h-32 rounded-full bg-[hsl(var(--primary)/0.12)] blur-[80px]" />
 
-			<div className="relative overflow-hidden rounded-[2.2rem] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.02))] p-4 shadow-[0_36px_90px_-46px_rgba(0,0,0,0.95)] backdrop-blur-xl">
-				<div className="relative overflow-hidden rounded-[1.7rem] border border-white/10 bg-black/24">
+			<div className="marketing-shell relative overflow-hidden rounded-[2.2rem] p-4">
+				<div className="relative overflow-hidden rounded-[1.7rem] border border-border/80 bg-panel/40">
 					<div className="relative aspect-[4/5] overflow-hidden">
 						{trailer.slides.map((slide, index) => (
 							<video
@@ -45,28 +46,43 @@ export function MarketingHeroTrailer() {
 							/>
 						))}
 
-						<div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.06)_0%,rgba(0,0,0,0)_24%,rgba(8,10,18,0.2)_52%,rgba(8,10,18,0.92)_100%)]" />
+						<div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.05)_0%,rgba(0,0,0,0)_24%,rgba(8,10,18,0.18)_52%,rgba(8,10,18,0.9)_100%)]" />
 
 						<div className="absolute inset-x-4 top-4 flex items-center justify-between">
-							<Badge variant="outline" className="rounded-full border-white/12 bg-black/18 text-white/76">
+							<Badge variant="outline" className="rounded-full border-border/80 bg-panel/44 text-white/76">
 								{trailer.badge}
 							</Badge>
-							<div className="rounded-full border border-white/12 bg-black/18 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">
-								{trailer.format}
-							</div>
+							<MarketingTypography
+								asChild
+								variant="overline"
+								color="white"
+								className="text-white/60"
+							>
+								<div className="rounded-full border border-border/80 bg-panel/44 px-3 py-1.5">
+									{trailer.format}
+								</div>
+							</MarketingTypography>
 						</div>
 
 						<div className="absolute inset-x-4 bottom-4 space-y-4">
-							<div className="rounded-[1.4rem] border border-white/10 bg-black/26 p-4 backdrop-blur-md">
-								<div className="text-[11px] uppercase tracking-[0.22em] text-white/46">
+							<div className="marketing-card-soft rounded-[1.4rem] p-4 backdrop-blur-md">
+								<MarketingTypography variant="overline" color="white" className="text-white/46">
 									{trailer.eyebrow}
-								</div>
-								<div className="mt-3 min-h-[4.75rem] text-2xl font-black leading-[1.02] tracking-[-0.04em] text-white">
+								</MarketingTypography>
+								<MarketingTypography
+									variant="cardTitle"
+									color="white"
+									className="mt-3 min-h-[4.75rem] text-[2rem] leading-[1.02]"
+								>
 									{trailer.slides[activeIndex]?.title}
-								</div>
-								<div className="mt-3 max-w-[18rem] text-sm leading-relaxed text-white/68">
+								</MarketingTypography>
+								<MarketingTypography
+									variant="body"
+									color="white"
+									className="mt-3 max-w-[18rem] text-sm leading-relaxed text-white/68"
+								>
 									{trailer.slides[activeIndex]?.description}
-								</div>
+								</MarketingTypography>
 							</div>
 
 							<div className="flex items-center gap-2">

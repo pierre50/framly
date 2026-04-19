@@ -130,6 +130,7 @@ export function ProjectWizardContent() {
 				<ScenesStep
 					scenes={wizard.editableScenes}
 					hasNarration={wizard.hasNarration}
+					subtitleEnabled={project.subtitleEnabled ?? true}
 					narrationLanguage={project.language}
 					generatingIds={wizard.audioGeneratingIds}
 					isEditable={true}

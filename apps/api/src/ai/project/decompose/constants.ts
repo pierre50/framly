@@ -370,7 +370,7 @@ const TITLE_RULES_BY_STYLE: Record<CanonicalVisualStyle, string> = {
 
 const SCENE_1_HOOK_BY_STYLE: Record<CanonicalVisualStyle, string> = {
 	historical:
-		"The first sentence must name the event, subject, or date — the viewer must know immediately what historical moment they are watching. Do not open with atmosphere alone.",
+		"The first sentence must name the event, subject, or date AND extend into what is happening or who is affected — a label alone is a title card, not a hook. BAD: 'Le 6 août 1945, à Hiroshima.' — this is a title card. GOOD: 'Le 6 août 1945, à Hiroshima, une famille prend son petit déjeuner. Dans moins de deux heures, il ne restera rien.' The date anchors the viewer; the action gives them a reason to stay.",
 	science:
 		"The first sentence must state the question, mechanism, or fact the video will explain — don't open with context, open with the phenomenon.",
 	documentary:

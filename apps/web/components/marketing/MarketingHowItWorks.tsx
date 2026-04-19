@@ -25,12 +25,17 @@ export function MarketingHowItWorks() {
 					<div className="marketing-panel-matte rounded-[2rem] p-6">
 						<div className="grid gap-3">
 							{workflow.summary.map((item) => (
-								<div
+								<MarketingTypography
 									key={item}
-									className="rounded-[1.2rem] border border-white/8 bg-black/14 px-4 py-3 text-sm font-medium text-white/74"
+									asChild
+									variant="body"
+									color="white"
+									className="text-sm font-medium text-white/74"
 								>
-									{item}
-								</div>
+									<div className="rounded-[1.2rem] border border-white/8 bg-black/14 px-4 py-3">
+										{item}
+									</div>
+								</MarketingTypography>
 							))}
 						</div>
 					</div>
@@ -73,26 +78,35 @@ export function MarketingHowItWorks() {
 
 								<div className="space-y-3">
 									<div className="rounded-[1.5rem] border border-white/10 bg-black/18 p-4">
-										<div className="text-xs uppercase tracking-[0.22em] text-white/42">
+										<MarketingTypography variant="overline" color="white" className="text-white/42">
 											{step.panelTitle}
-										</div>
-										<div className="mt-3 text-sm leading-relaxed text-white/72">
+										</MarketingTypography>
+										<MarketingTypography variant="body" color="white" className="mt-3 text-sm leading-relaxed text-white/72">
 											{step.panelDescription}
-										</div>
+										</MarketingTypography>
 									</div>
 
-									<div className="grid gap-3 sm:grid-cols-3">
+									<div className="flex flex-wrap gap-3">
 										{step.items.map((item) => (
-											<div
+											<MarketingTypography
 												key={item}
-												className={`rounded-[1.15rem] border px-4 py-4 text-sm font-medium ${
-													index === 1
-														? "border-white/10 bg-white/[0.05] text-white/82"
-														: "border-white/8 bg-white/[0.025] text-white/72"
+												asChild
+												variant="body"
+												color="white"
+												className={`text-sm font-medium ${
+													index === 1 ? "text-white/82" : "text-white/72"
 												}`}
 											>
-												{item}
-											</div>
+												<div
+													className={`marketing-card-quiet rounded-full px-4 py-2.5 ${
+														index === 1
+															? "border-white/10 bg-white/[0.05]"
+															: ""
+													}`}
+												>
+													{item}
+												</div>
+											</MarketingTypography>
 										))}
 									</div>
 

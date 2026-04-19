@@ -27,6 +27,9 @@ export function ProjectSetupDurationSection({
 	onTargetDurationChange,
 	onApplyRecommendedDuration,
 }: ProjectSetupDurationSectionProps) {
+	const shouldShowRecommendedDuration =
+		!isReadOnly && targetDurationSeconds !== recommendedDuration;
+
 	return (
 		<FormField
 			id="target-duration"
@@ -37,7 +40,7 @@ export function ProjectSetupDurationSection({
 				</Typography>
 			}
 		>
-			<div className="flex gap-2">
+			<div className="flex flex-wrap gap-2">
 				{TARGET_DURATION_OPTIONS.map((duration) => (
 					<ToggleButton
 						key={duration}
@@ -50,21 +53,21 @@ export function ProjectSetupDurationSection({
 					</ToggleButton>
 				))}
 			</div>
-			<div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-4 py-3">
-				<div className="flex min-w-0 flex-1 flex-col gap-1">
-					<div className="flex items-center gap-2">
-						<Badge variant="secondary">
-							{copy.videoSetup.recommendedDurationBadge}
-						</Badge>
-						<Typography variant="sm" className="font-medium">
-							{copy.videoSetup.recommendedDurationLabel(recommendedDuration)}
+			{shouldShowRecommendedDuration ? (
+				<div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-4 py-3">
+					<div className="flex min-w-0 flex-1 flex-col gap-1">
+						<div className="flex items-center gap-2">
+							<Badge variant="secondary">
+								{copy.videoSetup.recommendedDurationBadge}
+							</Badge>
+							<Typography variant="sm" className="font-medium">
+								{copy.videoSetup.recommendedDurationLabel(recommendedDuration)}
+							</Typography>
+						</div>
+						<Typography variant="sm" color="muted">
+							{recommendedDurationReason}
 						</Typography>
 					</div>
-					<Typography variant="sm" color="muted">
-						{recommendedDurationReason}
-					</Typography>
-				</div>
-				{targetDurationSeconds !== recommendedDuration ? (
 					<Button
 						variant="outline"
 						size="sm"
@@ -73,8 +76,8 @@ export function ProjectSetupDurationSection({
 					>
 						{copy.videoSetup.applyRecommendedDuration}
 					</Button>
-				) : null}
-			</div>
+				</div>
+			) : null}
 		</FormField>
 	);
 }

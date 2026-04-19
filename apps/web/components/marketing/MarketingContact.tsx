@@ -47,7 +47,7 @@ export function MarketingContact() {
 					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 						<a
 							href={`mailto:${APP_CONFIG.SUPPORT_EMAIL}`}
-							className="group rounded-2xl border border-border bg-surface/70 p-4 transition-colors hover:border-primary/30"
+							className="marketing-card-soft group rounded-2xl p-4 transition-colors hover:border-primary/24"
 						>
 							<Mail
 								className="text-primary mb-2 group-hover:scale-110 transition-transform"
@@ -67,7 +67,7 @@ export function MarketingContact() {
 								{APP_CONFIG.SUPPORT_EMAIL}
 							</MarketingTypography>
 						</a>
-						<div className="rounded-2xl border border-border bg-surface/70 p-4">
+						<div className="marketing-card-soft rounded-2xl p-4">
 							<MessageSquare className="text-primary mb-2" size={20} />
 							<MarketingTypography
 								variant="overline"
@@ -85,8 +85,8 @@ export function MarketingContact() {
 
 				<div className="marketing-reveal marketing-delay-2 order-1 lg:order-2 lg:col-span-7">
 					<div className="relative group">
-						<Card className="relative overflow-hidden rounded-[2.5rem] border border-white/8 bg-surface/82 shadow-[0_32px_64px_-20px_rgba(0,0,0,0.75)]">
-							<div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/18 to-transparent" />
+						<Card className="relative overflow-hidden rounded-[2.5rem] border border-border/80 bg-surface/82 shadow-[0_32px_64px_-20px_rgba(0,0,0,0.75)]">
+							<div className="marketing-accent-line absolute inset-x-8 top-0 h-px" />
 							<CardHeader className="border-b border-border bg-surface-2/60 p-8">
 								<MarketingTypography variant="cardTitle">
 									{copy.marketing.contact.formTitle}

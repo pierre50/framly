@@ -14,8 +14,8 @@ export function MarketingCTA() {
 	return (
 		<MarketingSection variant="gradient" id="CTA" className="pt-0 pb-24">
 			<div className="marketing-panel-ink relative overflow-hidden rounded-[2.5rem] px-6 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
-				<div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,0,122,0.16),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(41,245,255,0.12),transparent_26%)]" />
-				<div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/18 to-transparent" />
+				<div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,hsl(var(--primary)/0.12),transparent_30%),radial-gradient(circle_at_bottom_right,hsl(var(--brand-strong)/0.08),transparent_26%)]" />
+				<div className="marketing-accent-line absolute inset-x-10 top-0 h-px" />
 
 				<div className="relative grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
 					<div className="space-y-5">
@@ -33,7 +33,7 @@ export function MarketingCTA() {
 							{cta.stats.map((stat) => (
 								<div
 									key={stat.label}
-									className="rounded-[1.5rem] border border-white/10 bg-white/[0.04] px-4 py-5"
+									className="marketing-card-soft rounded-[1.5rem] px-4 py-5"
 								>
 									<MarketingTypography variant="stat" color="white" className="text-2xl md:text-3xl">
 										{stat.value}
@@ -63,7 +63,9 @@ export function MarketingCTA() {
 							</Link>
 						</div>
 
-						<div className="text-sm text-white/54">{cta.footnote}</div>
+						<MarketingTypography variant="body" color="white" className="text-sm text-white/54">
+							{cta.footnote}
+						</MarketingTypography>
 					</div>
 				</div>
 			</div>

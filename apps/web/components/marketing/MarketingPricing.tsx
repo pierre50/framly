@@ -38,11 +38,11 @@ export function MarketingPricing() {
 			</div>
 
 			<div className="marketing-reveal marketing-delay-2 relative order-1 md:order-2 group">
-				<div className="absolute -top-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-primary px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-widest text-primary-foreground shadow-lg shadow-primary/30">
+				<div className="absolute -top-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-primary px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-widest text-primary-foreground shadow-[0_18px_38px_-18px_hsl(var(--primary)/0.38)]">
 					{copy.marketing.pricing.recommended}
 				</div>
 
-				<Card className="rounded-[2.5rem] border-2 border-primary bg-panel shadow-[0_32px_64px_-20px_rgba(255,0,122,0.28)]">
+				<Card className="rounded-[2.5rem] border border-primary/24 bg-panel shadow-[0_28px_58px_-24px_hsl(var(--primary)/0.22)]">
 					<CardHeader className="space-y-2">
 						<CardTitle asChild>
 							<Typography variant="div" className="text-2xl">

@@ -43,7 +43,7 @@ export const Navbar = () => {
 				className={cn(
 					"fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-in-out px-4",
 					isScrolled || isMenuOpen
-						? "border-b border-border/60 bg-panel/70 backdrop-blur-xl shadow-[0_18px_48px_-24px_rgba(0,0,0,0.55)] py-3"
+						? "border-b border-border/60 bg-panel/76 backdrop-blur-xl shadow-[0_18px_48px_-24px_rgba(0,0,0,0.55)] py-3"
 						: "bg-transparent py-5",
 				)}
 			>
@@ -99,7 +99,7 @@ export const Navbar = () => {
 								</Button>
 							</Link>
 							<Link href="/login?mode=signup">
-								<Button className="shadow-xl shadow-primary/25 hover:shadow-primary/40 transition-all duration-300">
+								<Button className="shadow-[0_18px_42px_-20px_hsl(var(--primary)/0.38)] transition-all duration-300 hover:shadow-[0_20px_48px_-18px_hsl(var(--primary)/0.44)]">
 									{copy.marketing.nav.createProject}
 								</Button>
 							</Link>
@@ -172,7 +172,7 @@ export const Navbar = () => {
 							</Button>
 						</Link>
 						<Link href="/login?mode=signup" className="w-full">
-							<Button className="w-full shadow-xl shadow-primary/25">
+							<Button className="w-full shadow-[0_18px_42px_-20px_hsl(var(--primary)/0.38)]">
 								{copy.marketing.nav.createProject}
 							</Button>
 						</Link>

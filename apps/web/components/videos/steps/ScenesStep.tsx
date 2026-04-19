@@ -12,6 +12,7 @@ import { ProjectStepFooter } from "./ProjectStepFooter";
 interface ScenesStepProps {
 	scenes: DecomposedScene[];
 	hasNarration: boolean;
+	subtitleEnabled: boolean;
 	narrationLanguage: ProjectLanguage;
 	generatingIds: Set<string>;
 	isEditable: boolean;
@@ -36,6 +37,7 @@ interface ScenesStepProps {
 export function ScenesStep({
 	scenes,
 	hasNarration,
+	subtitleEnabled,
 	narrationLanguage,
 	generatingIds,
 	isEditable,
@@ -105,7 +107,9 @@ export function ScenesStep({
 					<Typography variant="sm" color="muted">
 						{missingNarrationCount > 0
 							? copy.voicesStep.noNarrationPendingNotice(missingNarrationCount)
-							: copy.voicesStep.noNarrationNotice}
+							: subtitleEnabled
+								? copy.voicesStep.noNarrationWithSubtitlesNotice
+								: copy.voicesStep.noNarrationNotice}
 					</Typography>
 				</ProjectPhaseNotice>
 			) : missingAudioCount > 0 ? (
