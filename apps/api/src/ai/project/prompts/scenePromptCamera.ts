@@ -12,9 +12,8 @@ const VIDEO_CAMERA_DIRECTION_BY_TRANSITION: Partial<Record<string, string>> = {
 	discover: "over-the-shoulder wide shot, subjects facing the discovered scene",
 	escalate:
 		"tightening push in, frame compresses toward the point of tension",
-	reveal:
-		"slow lateral or pull-back reveal, the key element slides into frame from out of sight",
-	payoff: "backs to camera, subjects contemplating the final scene ahead",
+	reveal: "slow lateral or pull-back reveal",
+	payoff: "backs to camera, hold steady on the final beat",
 };
 
 const IMAGE_CAMERA_DIRECTION_BY_TRANSITION: Partial<Record<string, string>> = {
@@ -30,8 +29,7 @@ const IMAGE_CAMERA_DIRECTION_BY_TRANSITION: Partial<Record<string, string>> = {
 		"low angle or compressed telephoto, tension rising through spatial tightening",
 	reveal:
 		"partial occlusion or frame-edge crop revealing the key element entering the shot",
-	payoff:
-		"rear view, backs to camera, subjects contemplating the final scene ahead",
+	payoff: "rear view, backs to camera",
 };
 
 const ENVIRONMENTAL_GAZE_PATTERN =
@@ -48,17 +46,19 @@ function enrichPromptCameraDirection(
 	const transitionHint =
 		directionByTransition[scene.transitionType?.toLowerCase() ?? ""] ?? null;
 
+	const cleanedPrompt = prompt.replace(/[.!?]+\s*$/, "");
+
 	if (transitionHint) {
 		// Check first ~25 chars of the hint to avoid duplicating on re-processing
 		const hintPrefix = transitionHint.toLowerCase().slice(0, 25);
 		if (prompt.toLowerCase().includes(hintPrefix)) return prompt;
-		return `${prompt}, ${transitionHint}`;
+		return `${cleanedPrompt}, ${transitionHint}`;
 	}
 
 	if (ENVIRONMENTAL_GAZE_PATTERN.test(prompt)) {
 		const fallbackPrefix = fallbackHint.toLowerCase().slice(0, 25);
 		if (prompt.toLowerCase().includes(fallbackPrefix)) return prompt;
-		return `${prompt}, ${fallbackHint}`;
+		return `${cleanedPrompt}, ${fallbackHint}`;
 	}
 
 	return prompt;

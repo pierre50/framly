@@ -24,6 +24,8 @@ export interface ParsedScene {
 	imagePrompt?: string;
 	videoPrompt?: string;
 	duration?: number;
+	// LLM-declared character presence: [] = no characters, omitted = not specified
+	characterIds?: string[];
 }
 
 export interface SceneBlueprint {
@@ -31,6 +33,8 @@ export interface SceneBlueprint {
 	order: number;
 	storyboardSceneId: string | null;
 	characterIds: string[];
+	// true when characterIds was explicitly set by LLM or brief (even if empty)
+	hasExplicitCharacterIds: boolean;
 	narration: string;
 	sceneKeyword: string;
 	visualSubject: string | null;
@@ -51,6 +55,7 @@ export interface SceneBlueprint {
 	dramaticFocus: string | null;
 	imagePrompt: string | null;
 	videoPrompt: string | null;
+	imagePromptReady?: boolean;
 	duration: 5 | 7 | 10;
 	sceneContinuityContext: string;
 	useFallbackForQuality: boolean;
@@ -71,41 +76,17 @@ export function hasUsableStructuredScene(
 	);
 }
 
-export function hasStrongStructuredCoverage(scene: SceneBlueprint): boolean {
-	const coreFields = [
-		scene.sceneKeyword,
-		scene.visualSubject,
-		scene.discoveryPoint,
-		scene.motionBeat,
-		scene.locationAnchor,
-	];
-	const cinematicFields = [
-		scene.shotIntent,
-		scene.startingFrame,
-		scene.turningPoint,
-		scene.endingFrame,
-		scene.cameraFeel,
-		scene.dramaticFocus,
-	];
-	const coreCount = coreFields.filter(Boolean).length;
-	const cinematicCount = cinematicFields.filter(Boolean).length;
-	const hasMediaPrompts = Boolean(scene.imagePrompt && scene.videoPrompt);
-	return coreCount >= 4 && cinematicCount >= 4 && hasMediaPrompts;
-}
-
 export function getWeakSceneReasons(params: {
 	scene: SceneBlueprint;
 	language: ProjectLanguage;
 }): string[] {
 	const reasons: string[] = [];
-	const strongStructuredCoverage = hasStrongStructuredCoverage(params.scene);
 	if (params.scene.useFallbackForQuality) {
 		reasons.push(
 			"the structured fields were too vague, too generic, or missing concrete scene detail",
 		);
 	}
 	if (
-		!strongStructuredCoverage &&
 		isNarrationTooThin({
 			narration: params.scene.narration,
 			duration: params.scene.duration,
@@ -113,10 +94,14 @@ export function getWeakSceneReasons(params: {
 		})
 	) {
 		reasons.push(
-			"the narration was too thin and the scene scaffold was not strong enough",
+			"the narration is too short for subtitle display — add at least one concrete visual or tension detail to meet the reading time requirement",
 		);
 	}
 	return reasons;
+}
+
+export function findHighRiskSceneBlueprints(blueprints: SceneBlueprint[]): SceneBlueprint[] {
+	return blueprints.filter((scene) => scene.sceneSignals?.contentWarning != null);
 }
 
 export function findWeakSceneBlueprints(

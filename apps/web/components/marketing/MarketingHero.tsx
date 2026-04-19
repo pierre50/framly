@@ -1,58 +1,82 @@
 "use client";
 
-import { MarketingSection } from "@/components/marketing/MarketingSection";
-import { MarketingTypography } from "@/components/marketing/MarketingTypography";
+import Link from "next/link";
+import { ArrowUpRight, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { useLanguage } from "@/context/LanguageContext";
-import { MarketingHeroInteractive } from "./MarketingHeroInteractive";
+import { MarketingHeroTrailer } from "./MarketingHeroTrailer";
+import { MarketingSection } from "./MarketingSection";
+import { MarketingTypography } from "./MarketingTypography";
 
 export function MarketingHero() {
 	const { copy } = useLanguage();
-	const highlights = [
-		copy.marketing.trustBar.items[0],
-		copy.marketing.trustBar.items[1],
-		copy.marketing.trustBar.items[2],
-	];
+	const hero = copy.marketing.hero;
 
 	return (
-		<MarketingSection variant="hero">
-			<div className="flex flex-col items-center gap-12 text-center">
-				<div className="marketing-reveal marketing-delay-1 inline-flex flex-wrap items-center justify-center gap-3 rounded-full border border-border/70 bg-surface/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-foreground/75 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.8)] backdrop-blur-sm">
-					<span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_0_6px_rgba(255,0,122,0.16)]" />
-					{copy.marketing.hero.eyebrow.label}
-					<span className="hidden text-foreground/40 md:inline">|</span>
-					<span className="text-brand-strong">
-						{copy.marketing.hero.eyebrow.accent}
-					</span>
-				</div>
-
-				<div className="marketing-reveal marketing-delay-2 max-w-3xl space-y-6">
-					<MarketingTypography variant="hero">
-						{copy.marketing.hero.titleStart}
-						<br />
-						<span className="text-primary">
-							{copy.marketing.hero.titleHighlight}
-						</span>
-					</MarketingTypography>
-
-					<MarketingTypography variant="body" className="md:text-xl">
-						{copy.marketing.hero.description}
-					</MarketingTypography>
-				</div>
-
-				<div className="marketing-reveal marketing-delay-3 flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground">
-					{highlights.map((item, index) => (
-						<div
-							key={item}
-							className="rounded-full border border-border/70 bg-surface/65 px-4 py-2 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.8)] backdrop-blur-sm"
-						>
-							<span className="font-semibold text-foreground/90">0{index + 1}.</span>{" "}
-							{item}
+		<MarketingSection variant="hero" containerSize="7xl" className="pb-14 md:pb-20">
+			<div className="relative">
+				<div className="grid gap-10 lg:grid-cols-[1.12fr_0.88fr] lg:items-end">
+					<div className="max-w-5xl space-y-7 text-left">
+						<div className="marketing-reveal marketing-delay-1 inline-flex max-w-max items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 shadow-[0_22px_50px_-34px_rgba(0,0,0,0.9)] backdrop-blur-xl">
+							<span className="h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_0_6px_rgba(255,0,122,0.14)]" />
+							<span className="text-xs font-semibold uppercase tracking-[0.24em] text-white/68">
+								{hero.eyebrow.label}
+							</span>
+							<span className="hidden text-white/24 md:inline">|</span>
+							<span className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-strong">
+								{hero.eyebrow.accent}
+							</span>
 						</div>
-					))}
-				</div>
 
-				<div className="marketing-reveal marketing-delay-4 w-full">
-					<MarketingHeroInteractive />
+						<div className="marketing-reveal marketing-delay-2 space-y-5">
+							<MarketingTypography variant="hero" className="max-w-4xl text-balance">
+								{hero.titleStart} <span className="text-primary">{hero.titleHighlight}</span>
+							</MarketingTypography>
+
+							<MarketingTypography
+								variant="body"
+								className="max-w-2xl text-white/72 md:max-w-xl"
+							>
+								{hero.description}
+							</MarketingTypography>
+						</div>
+
+						<div className="marketing-reveal marketing-delay-3 flex flex-col gap-4 sm:flex-row sm:flex-wrap">
+							<Link href="/login?mode=signup">
+								<Button size="lg" className="h-[3.25rem] rounded-full px-7 text-base font-semibold" rightIcon={Sparkles}>
+									{copy.marketing.heroInteractive.primaryCta}
+								</Button>
+							</Link>
+							<Link href="/pricing">
+								<Button
+									size="lg"
+									variant="outline"
+									className="h-[3.25rem] rounded-full border-white/14 bg-white/[0.02] px-7 text-base text-white hover:bg-white/[0.06] hover:text-white"
+									rightIcon={ArrowUpRight}
+								>
+									{copy.marketing.heroInteractive.secondaryCta}
+								</Button>
+							</Link>
+						</div>
+
+						<div className="marketing-reveal marketing-delay-4 flex flex-wrap gap-3">
+							{hero.microStats.map((item) => (
+								<div
+									key={item.label}
+									className="marketing-panel-matte rounded-[1.15rem] px-4 py-3"
+								>
+									<div className="text-base font-semibold tracking-tight text-white">
+										{item.value}
+									</div>
+									<div className="mt-1 text-[11px] uppercase tracking-[0.22em] text-white/46">
+										{item.label}
+									</div>
+								</div>
+							))}
+						</div>
+					</div>
+
+					<MarketingHeroTrailer />
 				</div>
 			</div>
 		</MarketingSection>

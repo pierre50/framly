@@ -24,6 +24,10 @@ export interface PlannedScene {
 
 export {
 	AUDIO_MODE_INSTRUCTION,
+	buildContinuityRule,
+	buildNarrationStyleRules,
+	buildScene1HookRule,
+	buildTitleRules,
 	GLOBAL_NARRATION_RULES,
 	LANGUAGE_INSTRUCTION,
 	NARRATION_FEW_SHOT,

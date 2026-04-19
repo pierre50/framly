@@ -45,7 +45,9 @@ export type ProjectAiCallStep =
 export type ProjectAiCallRequestKind =
 	| "initial"
 	| "json_retry"
-	| "quality_retry";
+	| "quality_retry"
+	| "safety_rewrite"
+	| "media_prompts";
 export type ProjectAiCallStatus = "success" | "error";
 
 export type VideoCharacter =
@@ -185,6 +187,7 @@ export interface DecomposedScene {
 	promptQualityScore?: number | null;
 	promptQualityWarnings?: string[] | null;
 	promptRepairApplied?: boolean | null;
+	imagePromptReady?: boolean;
 	audioUrl?: string | null;
 	audioDurationSeconds?: number | null;
 	narrationFitStatus?: NarrationFitStatus | null;

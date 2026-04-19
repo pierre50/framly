@@ -20,6 +20,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
 	const isProtected = protectedPages.some((page) => pathname.startsWith(page));
 	const isAuth = authPages.some((page) => pathname.startsWith(page));
+	const shouldBlockRender = isProtected || isAuth;
 
 	useEffect(() => {
 		setMounted(true);
@@ -37,7 +38,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 		}
 	}, [profile, loading, pathname, router, isAuth, isProtected, mounted]);
 
-	if (!mounted || loading) {
+	if (shouldBlockRender && (!mounted || loading)) {
 		return (
 			<div className="flex h-screen w-full flex-col items-center justify-center gap-4 bg-background">
 				<Loader2 className="h-8 w-8 animate-spin text-primary" />

@@ -10,7 +10,13 @@ export interface ExpectedSceneSignalField {
 	instruction: string;
 }
 
-const BASE_SCENE_SIGNAL_FIELDS: ExpectedSceneSignalField[] = [];
+const BASE_SCENE_SIGNAL_FIELDS: ExpectedSceneSignalField[] = [
+	{
+		key: "contentWarning",
+		instruction:
+			"set ONLY if this scene shows physical harm, injury, bodies in distress, or content that could be refused by AI image generation — describe the risk in 2 to 6 words. Omit entirely if no such content.",
+	},
+];
 
 const VISUAL_STYLE_SIGNAL_FIELDS: Partial<
 	Record<CanonicalVisualStyle, ExpectedSceneSignalField[]>

@@ -47,6 +47,7 @@ export async function generateProjectBible(params: {
 	provider: TextGenerationProvider;
 	openaiApiKey?: string;
 	falApiKey?: string;
+	anthropicApiKey?: string;
 	lowQuality?: boolean;
 	traceGroupId: string;
 }): Promise<ProjectBibleResult> {
@@ -68,6 +69,7 @@ export async function generateProjectBible(params: {
 			requestKind: "initial",
 			openaiApiKey: params.openaiApiKey,
 			falApiKey: params.falApiKey,
+			anthropicApiKey: params.anthropicApiKey,
 			temperature: 0.2,
 			lowQuality: params.lowQuality,
 		});
@@ -111,6 +113,7 @@ export async function generateProjectBible(params: {
 			requestKind: "json_retry",
 			openaiApiKey: params.openaiApiKey,
 			falApiKey: params.falApiKey,
+			anthropicApiKey: params.anthropicApiKey,
 			temperature: 0.2,
 			lowQuality: params.lowQuality,
 		});

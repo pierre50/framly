@@ -122,9 +122,13 @@ export function Footer({
 						))}
 					</div>
 				</div>
+			</div>
 
+			<div className="mx-auto mt-2 h-px w-full bg-border/70" />
+
+			<div className="max-w-6xl mx-auto px-6">
 				{/* Copyright */}
-				<div className="flex flex-col items-center justify-between gap-4 border-t border-border pt-8 md:flex-row">
+				<div className="flex flex-col items-center justify-between gap-4 pt-8 md:flex-row">
 					<Typography variant="sm" color="muted">
 						{copyText}
 					</Typography>

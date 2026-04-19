@@ -3,6 +3,7 @@ import {
 	resolveImagePrompt,
 } from "./imagePromptResolver";
 import {
+	clampVideoPromptClauses,
 	cleanPrompt,
 	dedupeClauses,
 	isNarrationThin,
@@ -36,14 +37,20 @@ export function finalizeScenePromptPackages(
 		continuityTemplate?: string | null;
 	},
 ): ScenePromptPackage[] {
-	const rawPackages = scenes.map((scene) => ({
-		imagePrompt: scene.imagePrompt
-			? resolveImagePrompt(scene, options)
-			: buildImagePromptFromScene(scene, options),
-		videoPrompt: scene.videoPrompt
-			? resolveVideoPrompt(scene, options)
-			: buildVideoPromptFromScene(scene, options),
-	}));
+	const rawPackages = scenes.map((scene) => {
+		const duration = (scene.duration === 7 || scene.duration === 10 ? scene.duration : 5) as 5 | 7 | 10;
+		return {
+			imagePrompt: scene.imagePrompt
+				? resolveImagePrompt(scene, options)
+				: buildImagePromptFromScene(scene, options),
+			videoPrompt: clampVideoPromptClauses(
+				scene.videoPrompt
+					? resolveVideoPrompt(scene, options)
+					: buildVideoPromptFromScene(scene, options),
+				duration,
+			) ?? "",
+		};
+	});
 
 	return scenes.map((scene, index) => {
 		const imagePrompt = rawPackages[index]?.imagePrompt ?? "";
@@ -68,8 +75,14 @@ export function finalizeScenePromptPackages(
 		const visualOverloadCount =
 			videoPrompt.match(new RegExp(VIDEO_VISUAL_OVERLOAD_PATTERN.source, "gi"))
 				?.length ?? 0;
-		if (visualOverloadCount >= 3 || splitIntoClauses(videoPrompt).length > 8) {
+		const sceneDuration = scene.duration === 7 || scene.duration === 10 ? scene.duration : 5;
+		const maxClauses = sceneDuration === 5 ? 6 : sceneDuration === 7 ? 8 : 10;
+		if (visualOverloadCount >= 3 || splitIntoClauses(videoPrompt).length > maxClauses) {
 			warnings.push("video_prompt_overloaded");
+		}
+
+		if (scene.sceneSignals?.contentWarning != null) {
+			warnings.push("moderation_risk");
 		}
 
 		if (index === 0 && !scene.discoveryPoint) {
@@ -101,6 +114,7 @@ export function finalizeScenePromptPackages(
 			weak_hook_discovery: 12,
 			weak_payoff_discovery: 12,
 			missing_motion_beat: 10,
+			moderation_risk: 10,
 			video_prompt_overloaded: 8,
 			thin_narration: 5,
 		};

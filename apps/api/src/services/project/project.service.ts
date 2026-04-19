@@ -383,6 +383,7 @@ export class ProjectService {
 					"openai") as TextGenerationProvider,
 				openaiApiKey: this.fastify.config.OPENAI_API_KEY,
 				falApiKey: this.fastify.config.FAL_KEY,
+				anthropicApiKey: this.fastify.config.ANTHROPIC_API_KEY,
 				lowQuality: this.fastify.config.LOW_QUALITY === "true",
 				traceGroupId,
 			});

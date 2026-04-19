@@ -1,153 +1,111 @@
 "use client";
 
-import { MarketingSection } from "@/components/marketing/MarketingSection";
-import { MarketingTypography } from "@/components/marketing/MarketingTypography";
+import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
+import { MarketingFrame } from "./MarketingFrame";
+import { MarketingSection } from "./MarketingSection";
+import { MarketingSectionHeader } from "./MarketingSectionHeader";
+import { MarketingTypography } from "./MarketingTypography";
 
 export function MarketingHowItWorks() {
 	const { copy } = useLanguage();
+	const workflow = copy.marketing.workflowStudio;
 
 	return (
-		<MarketingSection variant="gradient" id="how-it-works" className="py-32">
-			<div className="max-w-7xl mx-auto space-y-32">
-				{(() => {
-					const step = copy.marketing.howItWorks.steps[0];
-					return (
-				<div className="grid grid-cols-1 gap-16 items-center lg:grid-cols-2">
-					<div className="marketing-reveal marketing-delay-1 space-y-8">
-						<div className="space-y-6">
-							<div className="relative z-10 space-y-4">
-								<Badge
-									size="lg"
-									variant="primaryGlass"
-									className="rounded-full"
+		<MarketingSection variant="gradient" id="workflow-studio" className="py-22 md:py-26">
+			<div className="grid gap-8 lg:grid-cols-[0.78fr_1.22fr] lg:items-start">
+				<div className="space-y-7 lg:sticky lg:top-28">
+					<MarketingSectionHeader
+						eyebrow={workflow.eyebrow}
+						title={workflow.title}
+						description={workflow.description}
+					/>
+
+					<div className="marketing-panel-matte rounded-[2rem] p-6">
+						<div className="grid gap-3">
+							{workflow.summary.map((item) => (
+								<div
+									key={item}
+									className="rounded-[1.2rem] border border-white/8 bg-black/14 px-4 py-3 text-sm font-medium text-white/74"
 								>
-									{step.badge}
-								</Badge>
-								<MarketingTypography variant="sectionTitle">
-									{step.title} <br /> {step.titleHighlight}
-								</MarketingTypography>
-							</div>
-						</div>
-						<MarketingTypography variant="body">
-							{step.description}
-						</MarketingTypography>
-
-						<div className="flex items-start gap-4 rounded-2xl border border-border bg-surface/70 p-5">
-							<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-primary font-bold shadow-sm">
-								1
-							</div>
-							<Typography color="muted" variant="sm" italic>
-								&ldquo;{step.quote}&rdquo;
-							</Typography>
-						</div>
-					</div>
-
-					<div className="marketing-reveal marketing-delay-2 relative group">
-						<div className="marketing-beam relative overflow-hidden rounded-[2rem] border border-border bg-surface/80 p-8 shadow-[0_20px_48px_-28px_rgba(0,0,0,0.7)]">
-							<div className="space-y-3">
-								<Typography variant="p" bold>
-									{step.cardTitle}
-								</Typography>
-								<div className="rounded-2xl border border-border bg-panel/70 p-5 text-sm leading-relaxed text-muted-foreground">
-									&ldquo;{step.cardBody}&rdquo;
+									{item}
 								</div>
-							</div>
+							))}
 						</div>
 					</div>
 				</div>
-					);
-				})()}
 
-				{(() => {
-					const step = copy.marketing.howItWorks.steps[1];
-					return (
-				<div className="grid grid-cols-1 gap-16 items-center lg:grid-cols-2">
-					<div className="marketing-reveal marketing-delay-1 space-y-8 lg:order-2">
-						<div className="relative z-10 space-y-4">
-							<Badge variant="successGlass" size="lg" className="rounded-full">
-								{step.badge}
-							</Badge>
-							<MarketingTypography variant="sectionTitle">
-								{step.title} <br /> {step.titleHighlight}
-							</MarketingTypography>
-						</div>
-						<MarketingTypography variant="body">
-							{step.description}
-						</MarketingTypography>
-					</div>
+				<div className="grid gap-5">
+					{workflow.steps.map((step, index) => (
+						<MarketingFrame
+							key={step.badge}
+							variant={index === 1 ? "spotlight" : "panel"}
+							glow={index === 1 ? "primary" : "none"}
+							className="marketing-reveal p-5 sm:p-6"
+							style={{ animationDelay: `${index * 0.14}s` }}
+						>
+							<div className="grid gap-6 lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
+								<div className="space-y-4">
+									<Badge
+										variant={index === 1 ? "glass" : "outline"}
+										className={`rounded-full ${index === 1 ? "text-white" : "bg-white/[0.03] text-white/72"}`}
+									>
+										{step.badge}
+									</Badge>
 
-					<div className="marketing-reveal marketing-delay-2 relative group lg:order-1">
-						<div className="relative overflow-hidden rounded-[2rem] border border-border bg-panel p-8 text-white shadow-[0_24px_52px_-24px_rgba(0,0,0,0.8)]">
-							<div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-brand-strong/60 to-transparent" />
-							<div className="space-y-4">
-								<Typography variant="p" bold className="text-white">
-									{step.cardTitle}
-								</Typography>
+									<div className="space-y-3">
+										<MarketingTypography
+											variant="cardTitle"
+											color={index === 1 ? "white" : "default"}
+										>
+											{step.title}
+										</MarketingTypography>
+										<MarketingTypography
+											variant="body"
+											color={index === 1 ? "mutedDark" : "muted"}
+											className="text-base"
+										>
+											{step.description}
+										</MarketingTypography>
+									</div>
+								</div>
+
 								<div className="space-y-3">
-									{step.cardItems.map((item, index) => (
-										<div
-											key={item}
-											className="flex items-center gap-3 rounded-2xl border border-border bg-surface/30 p-4"
-										>
-											<div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-												{index + 1}
-											</div>
-											<Typography variant="sm" className="text-foreground/90">
+									<div className="rounded-[1.5rem] border border-white/10 bg-black/18 p-4">
+										<div className="text-xs uppercase tracking-[0.22em] text-white/42">
+											{step.panelTitle}
+										</div>
+										<div className="mt-3 text-sm leading-relaxed text-white/72">
+											{step.panelDescription}
+										</div>
+									</div>
+
+									<div className="grid gap-3 sm:grid-cols-3">
+										{step.items.map((item) => (
+											<div
+												key={item}
+												className={`rounded-[1.15rem] border px-4 py-4 text-sm font-medium ${
+													index === 1
+														? "border-white/10 bg-white/[0.05] text-white/82"
+														: "border-white/8 bg-white/[0.025] text-white/72"
+												}`}
+											>
 												{item}
-											</Typography>
+											</div>
+										))}
+									</div>
+
+									{index < workflow.steps.length - 1 ? (
+										<div className="flex justify-end pt-1 text-white/32">
+											<ArrowRight className="h-5 w-5" />
 										</div>
-									))}
+									) : null}
 								</div>
 							</div>
-						</div>
-					</div>
+						</MarketingFrame>
+					))}
 				</div>
-					);
-				})()}
-
-				{(() => {
-					const step = copy.marketing.howItWorks.steps[2];
-					return (
-				<div className="grid grid-cols-1 gap-16 items-center lg:grid-cols-2">
-					<div className="marketing-reveal marketing-delay-1 space-y-8">
-						<div className="relative z-10 space-y-4">
-							<Badge size="lg" variant="primaryGlass" className="rounded-full">
-								{step.badge}
-							</Badge>
-							<MarketingTypography variant="sectionTitle">
-								{step.title} <br /> {step.titleHighlight}
-							</MarketingTypography>
-						</div>
-						<MarketingTypography variant="body">
-							{step.description}
-						</MarketingTypography>
-					</div>
-
-					<div className="marketing-reveal marketing-delay-2 relative group">
-						<div className="rounded-[2rem] border border-border bg-surface/80 p-8 shadow-[0_20px_48px_-28px_rgba(0,0,0,0.7)]">
-							<div className="space-y-3">
-								<Typography variant="p" bold>
-									{step.cardTitle}
-								</Typography>
-								<div className="grid grid-cols-2 gap-3">
-									{step.cardItems.map((item) => (
-										<div
-											key={item}
-											className="rounded-xl border border-border bg-panel/55 px-4 py-3 text-sm font-medium text-foreground/85"
-										>
-											{item}
-										</div>
-									))}
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-					);
-				})()}
 			</div>
 		</MarketingSection>
 	);

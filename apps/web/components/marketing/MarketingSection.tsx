@@ -21,7 +21,7 @@ export function MarketingSection({
 		slate: "bg-transparent",
 		dark: "bg-panel/80 text-foreground",
 		gradient: "bg-transparent",
-		hero: "relative overflow-hidden",
+		hero: "relative isolate overflow-hidden pt-32 pb-16 md:pt-40 md:pb-24",
 	};
 
 	const sizes = {
@@ -33,10 +33,10 @@ export function MarketingSection({
 	return (
 		<section
 			id={id}
-			className={cn("py-24 px-6 scroll-mt-20", backgrounds[variant], className)}
+			className={cn("px-6 py-24 scroll-mt-20", backgrounds[variant], className)}
 		>
 			{variant === "hero" && <HeroBackground />}
-			<div className={cn("mx-auto relative", sizes[containerSize])}>
+			<div className={cn("relative z-10 mx-auto", sizes[containerSize])}>
 				{children}
 			</div>
 		</section>

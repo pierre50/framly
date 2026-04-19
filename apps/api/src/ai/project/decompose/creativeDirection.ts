@@ -26,6 +26,7 @@ import {
 import {
 	buildCharacterInstruction,
 	buildPromptContinuityPack,
+	buildTitleRules,
 	resolveScenePlan,
 } from "./index";
 import {
@@ -50,6 +51,7 @@ export interface StoryboardPromptOptions {
 	provider: TextGenerationProvider;
 	openaiApiKey?: string;
 	falApiKey?: string;
+	anthropicApiKey?: string;
 	lowQuality?: boolean;
 	traceGroupId?: string;
 	onTextGenerationLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
@@ -90,6 +92,7 @@ export async function resolveCreativeDirectionPlan(
 		provider,
 		openaiApiKey,
 		falApiKey,
+		anthropicApiKey,
 		lowQuality = false,
 		traceGroupId = randomUUID(),
 		onTextGenerationLog,
@@ -148,6 +151,8 @@ ${plannedScenes
 	)
 	.join("\n")}
 
+${buildTitleRules(normalizedVisualStyle)}
+
 Rules:
 - The user's prompt has priority over all style defaults.
 - Use the selected type only as filming grammar.
@@ -162,6 +167,7 @@ Rules:
 - Prefer "the grandmother cannot keep up, the family must say goodbye in the burning street" over "emotional farewell".
 - If the user clearly mentions vulnerable people, family separation, abandonment, fear, or loss, preserve those human stakes as written. Do not reduce a people-focused brief to only empty streets or props.
 - The final scene must land the user's real payoff, not a generic category payoff.
+- For scenes involving explosions, destruction, combat, disasters, collapses, or physical violence: always include "no physical harm depiction" and "no bodies in motion" in that scene's forbidden array.
 - Keep everything concise and useful for the next prompter call.
 
 Return valid JSON only with:
@@ -174,7 +180,7 @@ Return valid JSON only with:
   "doNotAdd": string[],
   "typeUse": string,
   "tiktokHook": string,
-  "videoTitle": string (short TikTok-style video title, max 6 words, punchy and specific to the user's content — NOT a generic category label),
+  "videoTitle": string — see TITLE RULES above,
   "scenes": [
     {
       "order": number,
@@ -200,6 +206,7 @@ Return valid JSON only with:
 		requestKind: "initial",
 		openaiApiKey,
 		falApiKey,
+		anthropicApiKey,
 		temperature: 0.6,
 		lowQuality,
 		onLog: onTextGenerationLog,

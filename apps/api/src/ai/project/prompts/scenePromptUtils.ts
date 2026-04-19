@@ -17,6 +17,7 @@ export interface ScenePromptInput {
 	imagePrompt?: string | null;
 	videoPrompt?: string | null;
 	transitionType?: string | null;
+	imagePromptReady?: boolean;
 }
 
 export interface ScenePromptBlueprint extends ScenePromptInput {
@@ -898,6 +899,18 @@ export function splitIntoClauses(text: string): string[] {
 		.filter(Boolean);
 }
 
+export const VIDEO_PROMPT_MAX_CLAUSES: Record<5 | 7 | 10, number> = { 5: 6, 7: 8, 10: 10 };
+
+export function clampVideoPromptClauses(
+	videoPrompt: string | null | undefined,
+	duration: 5 | 7 | 10,
+): string | null {
+	if (!videoPrompt) return null;
+	const clauses = videoPrompt.split(/,\s*/);
+	const max = VIDEO_PROMPT_MAX_CLAUSES[duration];
+	return clauses.length <= max ? videoPrompt : clauses.slice(0, max).join(", ");
+}
+
 export function joinUniquePromptSegments(
 	segments: Array<string | null | undefined>,
 	delimiter = " ",
@@ -955,7 +968,7 @@ export function isNarrationThin(
 
 	const words = cleaned.split(/\s+/).filter(Boolean);
 	const minWords = duration === 10 ? 10 : duration === 7 ? 8 : 6;
-	const minCharacters = duration === 10 ? 52 : duration === 7 ? 40 : 28;
+	const minCharacters = duration === 10 ? 74 : duration === 7 ? 52 : 36;
 
 	return words.length < minWords || cleaned.length < minCharacters;
 }

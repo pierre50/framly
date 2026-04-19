@@ -1,8 +1,9 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { fal } from "@fal-ai/client";
-import OpenAI from "openai";
 import type { ProjectAiCallRequestKind } from "@framly/shared";
+import OpenAI from "openai";
 
-export type TextGenerationProvider = "fal" | "openai";
+export type TextGenerationProvider = "fal" | "openai" | "anthropic";
 
 export interface TextGenerationLogEntry {
 	traceGroupId: string;
@@ -38,6 +39,8 @@ const OPENAI_DECOMPOSE_MODEL =
 	process.env.OPENAI_DECOMPOSE_MODEL?.trim() || "gpt-4.1";
 const OPENAI_DECOMPOSE_MODEL_LOW_QUALITY =
 	process.env.OPENAI_DECOMPOSE_MODEL_LOW_QUALITY?.trim() || "gpt-4.1-mini";
+const ANTHROPIC_MODEL = "claude-sonnet-4-6";
+const ANTHROPIC_MODEL_LOW_QUALITY = "claude-haiku-4-5-20251001";
 
 export async function generateJsonText(params: {
 	systemPrompt: string;
@@ -47,6 +50,7 @@ export async function generateJsonText(params: {
 	requestKind: ProjectAiCallRequestKind;
 	openaiApiKey?: string;
 	falApiKey?: string;
+	anthropicApiKey?: string;
 	temperature: number;
 	lowQuality?: boolean;
 	onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
@@ -59,6 +63,7 @@ export async function generateJsonText(params: {
 		requestKind,
 		openaiApiKey,
 		falApiKey,
+		anthropicApiKey,
 		temperature,
 		lowQuality = false,
 		onLog,
@@ -148,6 +153,103 @@ export async function generateJsonText(params: {
 					prompt: finalPrompt,
 					temperature,
 				},
+				responsePayload: null,
+				responseText: null,
+				errorMessage: error instanceof Error ? error.message : "Unknown error",
+				metadata: {},
+			});
+			throw error;
+		}
+	}
+
+	if (provider === "anthropic") {
+		if (!anthropicApiKey) {
+			throw new Error(
+				"ANTHROPIC_API_KEY manquante pour la décomposition des scènes",
+			);
+		}
+
+		const anthropic = new Anthropic({ apiKey: anthropicApiKey });
+		const model = lowQuality ? ANTHROPIC_MODEL_LOW_QUALITY : ANTHROPIC_MODEL;
+		const startedAt = new Date();
+		try {
+			const response = await anthropic.messages.create({
+				model,
+				max_tokens: 8192,
+				temperature,
+				system: [
+					{
+						type: "text",
+						text: systemPrompt,
+						cache_control: { type: "ephemeral" },
+					},
+				],
+				messages: [{ role: "user", content: userPrompt }],
+			});
+			const finishedAt = new Date();
+			const responseText =
+				response.content[0]?.type === "text"
+					? response.content[0].text
+					: null;
+			const usage = response.usage as typeof response.usage & {
+				cache_creation_input_tokens?: number;
+				cache_read_input_tokens?: number;
+			};
+			await emitLog({
+				traceGroupId,
+				step: "decompose",
+				requestKind,
+				provider,
+				model,
+				status: "success",
+				inputTokens: usage.input_tokens,
+				outputTokens: usage.output_tokens,
+				totalTokens: usage.input_tokens + usage.output_tokens,
+				latencyMs: finishedAt.getTime() - startedAt.getTime(),
+				startedAt: startedAt.toISOString(),
+				finishedAt: finishedAt.toISOString(),
+				systemPrompt,
+				userPrompt,
+				finalPrompt,
+				requestPayload: { model, temperature, systemPromptLength: systemPrompt.length },
+				responsePayload: {
+					id: response.id,
+					model: response.model,
+					stopReason: response.stop_reason,
+					usage: {
+						inputTokens: usage.input_tokens,
+						outputTokens: usage.output_tokens,
+						cacheCreationTokens: usage.cache_creation_input_tokens ?? 0,
+						cacheReadTokens: usage.cache_read_input_tokens ?? 0,
+					},
+				},
+				responseText,
+				errorMessage: null,
+				metadata: {
+					cacheCreationTokens: usage.cache_creation_input_tokens ?? 0,
+					cacheReadTokens: usage.cache_read_input_tokens ?? 0,
+				},
+			});
+			return responseText;
+		} catch (error) {
+			const finishedAt = new Date();
+			await emitLog({
+				traceGroupId,
+				step: "decompose",
+				requestKind,
+				provider,
+				model,
+				status: "error",
+				inputTokens: null,
+				outputTokens: null,
+				totalTokens: null,
+				latencyMs: finishedAt.getTime() - startedAt.getTime(),
+				startedAt: startedAt.toISOString(),
+				finishedAt: finishedAt.toISOString(),
+				systemPrompt,
+				userPrompt,
+				finalPrompt,
+				requestPayload: { model, temperature },
 				responsePayload: null,
 				responseText: null,
 				errorMessage: error instanceof Error ? error.message : "Unknown error",

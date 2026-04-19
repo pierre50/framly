@@ -7,13 +7,13 @@ const marketingTypoVariants = cva("", {
 	variants: {
 		variant: {
 			// Hero page title
-			hero: "text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.05]",
+			hero: "text-5xl md:text-7xl font-black tracking-[-0.04em] leading-[0.94]",
 			// Section headings (h2)
-			sectionTitle: "text-4xl md:text-5xl font-extrabold tracking-tighter",
+			sectionTitle: "text-4xl md:text-[3.4rem] font-black tracking-[-0.04em] leading-[0.96]",
 			// Card/sub-section headings (h3)
-			cardTitle: "text-2xl font-bold",
+			cardTitle: "text-[1.75rem] font-black tracking-[-0.03em] leading-[1]",
 			// Large body text used in marketing sections
-			body: "text-xl leading-relaxed",
+			body: "text-[1.05rem] md:text-[1.125rem] leading-relaxed",
 			// Tiny all-caps label (badge sub-text, overline)
 			overline: "text-[10px] uppercase font-extrabold tracking-[0.2em]",
 			// Stat value in CTA badges

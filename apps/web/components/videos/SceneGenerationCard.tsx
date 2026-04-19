@@ -161,6 +161,7 @@ export function SceneGenerationCard({
 										previewTarget.url,
 										previewTarget.type,
 										`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,
+										index,
 									)
 								}
 								title={previewTarget.title}

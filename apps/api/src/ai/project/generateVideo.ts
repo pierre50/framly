@@ -12,6 +12,45 @@ const FALLBACK_FAKE_VIDEO_URL =
 const OPENAI_POLL_INTERVAL_MS = 5_000;
 const OPENAI_POLL_TIMEOUT_MS = 10 * 60 * 1000;
 
+const MODERATION_REPLACEMENTS: [RegExp, string][] = [
+	[/\bviolent(ly)?\b/gi, "sudden"],
+	[/\bshockwave[s]?\b/gi, "wave"],
+	[/\b(bodies|body)\s+(thrown|hurled|flying|projected|lifted|airborne)\b/gi, "figures displaced"],
+	[/\b(people|persons?)\s+(thrown|hurled|flying|projected)\b/gi, "figures displaced"],
+	[/\bhurled\b/gi, "moved"],
+	[/\bobliterate[sd]?\b/gi, "destroyed"],
+	[/\bpulveri[sz]e[sd]?\b/gi, "shattered"],
+	[/\bexplode[sd]?\s+outward\b/gi, "burst apart"],
+	[/\bwalls\s+explode[sd]?\b/gi, "walls collapse"],
+	[/\bdetonation\b/gi, "impact"],
+];
+
+export function isModerationError(err: unknown): boolean {
+	if (!(err instanceof Error)) return false;
+	const msg = err.message.toLowerCase();
+	return (
+		msg.includes("moderation") ||
+		msg.includes("blocked") ||
+		msg.includes("content policy") ||
+		msg.includes("safety system") ||
+		msg.includes("inappropriate")
+	);
+}
+
+export function getModerationErrorMessage(language: string): string {
+	return language === "fr"
+		? "Ce prompt a été bloqué par la modération. Modifiez le prompt vidéo et régénérez."
+		: "This prompt was blocked by moderation. Edit the video prompt and regenerate.";
+}
+
+export function sanitizePromptForModeration(prompt: string): string {
+	let sanitized = prompt;
+	for (const [pattern, replacement] of MODERATION_REPLACEMENTS) {
+		sanitized = sanitized.replace(pattern, replacement);
+	}
+	return sanitized.replace(/\s{2,}/g, " ").trim();
+}
+
 // Prompt de fallback utilisé uniquement si aucun videoPrompt n'est fourni.
 // Vaut mieux un mouvement générique correct qu'un placeholder qui casse l'énergie.
 const DEFAULT_VIDEO_PROMPT =
@@ -215,6 +254,21 @@ async function downloadOpenAIVideo(
 	};
 }
 
+async function falSubscribe(
+	model: string,
+	imageUrl: string,
+	prompt: string,
+	klingDuration: "5" | "10",
+): Promise<GeneratedVideoAsset> {
+	const result = await fal.subscribe(model, {
+		input: { image_url: imageUrl, prompt, duration: klingDuration },
+	});
+	const output = result.data as KlingOutput;
+	const videoUrl = output?.video?.url;
+	if (!videoUrl) throw new Error(`No video URL returned by FAL for image: ${imageUrl}`);
+	return { provider: "fal", url: videoUrl };
+}
+
 async function generateFalVideo(
 	imageUrl: string,
 	duration: 5 | 7 | 10,
@@ -227,24 +281,12 @@ async function generateFalVideo(
 	const model = lowQuality ? FAL_KLING_MODEL_LQ : FAL_KLING_MODEL_HQ;
 	const finalPrompt = videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT;
 
-	const result = await fal.subscribe(model, {
-		input: {
-			image_url: imageUrl,
-			prompt: finalPrompt,
-			duration: klingDuration,
-		},
-	});
-
-	const output = result.data as KlingOutput;
-	const videoUrl = output?.video?.url;
-	if (!videoUrl) {
-		throw new Error(`No video URL returned by FAL for image: ${imageUrl}`);
+	try {
+		return await falSubscribe(model, imageUrl, finalPrompt, klingDuration);
+	} catch (err) {
+		if (!isModerationError(err)) throw err;
+		return falSubscribe(model, imageUrl, sanitizePromptForModeration(finalPrompt), klingDuration);
 	}
-
-	return {
-		provider: "fal",
-		url: videoUrl,
-	};
 }
 
 async function generateOpenAIVideo(
@@ -255,16 +297,19 @@ async function generateOpenAIVideo(
 	lowQuality = false,
 ): Promise<GeneratedVideoAsset> {
 	const finalPrompt = videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT;
-	const jobId = await createOpenAIVideoJob(
-		apiKey,
-		finalPrompt,
-		imageUrl,
-		duration,
-		lowQuality,
-	);
 
-	await pollOpenAIVideoJob(apiKey, jobId);
-	return downloadOpenAIVideo(apiKey, jobId);
+	async function run(prompt: string): Promise<GeneratedVideoAsset> {
+		const jobId = await createOpenAIVideoJob(apiKey, prompt, imageUrl, duration, lowQuality);
+		await pollOpenAIVideoJob(apiKey, jobId);
+		return downloadOpenAIVideo(apiKey, jobId);
+	}
+
+	try {
+		return await run(finalPrompt);
+	} catch (err) {
+		if (!isModerationError(err)) throw err;
+		return run(sanitizePromptForModeration(finalPrompt));
+	}
 }
 
 export async function generateVideo({

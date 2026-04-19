@@ -14,7 +14,8 @@ interface ImagesStepProps {
 	imagePrompts: string[];
 	projectId: string;
 	optimisticGeneratingIndexes: Set<number>;
-	allScenesErrored: boolean;
+	erroredImagesCount: number;
+	allImageScenesErrored: boolean;
 	allImagesReady: boolean;
 	missingImagesCount: number;
 	staleImagesCount: number;
@@ -45,7 +46,8 @@ export function ImagesStep({
 	imagePrompts,
 	projectId,
 	optimisticGeneratingIndexes,
-	allScenesErrored,
+	erroredImagesCount,
+	allImageScenesErrored,
 	allImagesReady,
 	missingImagesCount,
 	staleImagesCount,
@@ -75,6 +77,7 @@ export function ImagesStep({
 	const readyImageCount = scenes.filter(
 		(scene) => Boolean(scene.imageUrl) && !scene.imageStale,
 	).length;
+	const pendingImageGenerationCount = missingImagesCount + staleImagesCount;
 
 	return (
 		<>
@@ -115,7 +118,7 @@ export function ImagesStep({
 				))}
 			</div>
 
-			{missingImagesCount > 0 && !isReviewMode ? (
+			{pendingImageGenerationCount > 0 && !isReviewMode ? (
 				<ProjectPhaseNotice
 					action={
 						<Button
@@ -124,7 +127,7 @@ export function ImagesStep({
 							loading={isGeneratingMissingImages}
 							disabled={isGenerationBusy}
 						>
-							{copy.imagesStep.generateMissing(missingImagesCount)}
+							{copy.imagesStep.generatePending(pendingImageGenerationCount)}
 						</Button>
 					}
 				>
@@ -138,7 +141,7 @@ export function ImagesStep({
 						{copy.imagesStep.staleNotice(staleImagesCount)}
 					</Typography>
 				</ProjectPhaseNotice>
-			) : allImagesReady && !allScenesErrored ? (
+			) : allImagesReady && !allImageScenesErrored ? (
 				<ProjectPhaseNotice tone="success">
 					<Typography variant="sm" color="muted">
 						{copy.imagesStep.readyNotice}
@@ -146,10 +149,10 @@ export function ImagesStep({
 				</ProjectPhaseNotice>
 			) : null}
 
-			{allScenesErrored ? (
+			{erroredImagesCount > 0 ? (
 				<ProjectPhaseNotice tone="danger">
 					<Typography variant="sm" className="text-destructive">
-						{copy.imagesStep.errorNotice}
+						{copy.imagesStep.errorNotice(erroredImagesCount)}
 					</Typography>
 				</ProjectPhaseNotice>
 			) : null}
@@ -176,7 +179,7 @@ export function ImagesStep({
 					isReviewMode
 						? undefined
 						: !allImagesReady ||
-							allScenesErrored ||
+							allImageScenesErrored ||
 							regeneratingCount > 0 ||
 							isGenerationBusy
 				}

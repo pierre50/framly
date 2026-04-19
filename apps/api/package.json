@@ -10,6 +10,7 @@
 		"lint": "biome lint src"
 	},
 	"dependencies": {
+		"@anthropic-ai/sdk": "^0.54.0",
 		"@fal-ai/client": "^1.9.5",
 		"@fastify/cookie": "^11.0.2",
 		"@fastify/cors": "^11.2.0",

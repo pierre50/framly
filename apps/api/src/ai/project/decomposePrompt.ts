@@ -14,21 +14,21 @@ import {
 	type VideoTone,
 	type VideoVisualStyle,
 } from "@framly/shared";
-import { buildFakeDecomposition, isFakeMode } from "./decompose/fakeData";
 import {
 	mapStoryboardScenesFromPlan,
 	resolveCreativeDirectionPlan,
 	type StoryboardPromptOptions,
 } from "./decompose/creativeDirection";
+import { buildFakeDecomposition, isFakeMode } from "./decompose/fakeData";
 import {
 	buildFallbackVisualStyleLabel,
 	finalizeDecomposedScenes,
 	mapFakeScenesToDecomposedScenes,
 } from "./decompose/sceneAssembler";
 import { generateSceneBlueprints } from "./decompose/sceneWriter";
-import {
-	type TextGenerationLogEntry,
-	type TextGenerationProvider as BaseTextGenerationProvider,
+import type {
+	TextGenerationLogEntry,
+	TextGenerationProvider as BaseTextGenerationProvider,
 } from "./textGeneration";
 
 interface DecomposeResult {
@@ -58,6 +58,7 @@ interface DecomposePromptOptions {
 	provider: TextGenerationProvider;
 	openaiApiKey?: string;
 	falApiKey?: string;
+	anthropicApiKey?: string;
 	fakeData?: string;
 	lowQuality?: boolean;
 	traceGroupId?: string;
@@ -98,6 +99,7 @@ export async function decomposePrompt({
 	provider,
 	openaiApiKey,
 	falApiKey,
+	anthropicApiKey,
 	fakeData,
 	lowQuality = false,
 	traceGroupId = randomUUID(),
@@ -121,6 +123,7 @@ export async function decomposePrompt({
 				provider,
 				openaiApiKey,
 				falApiKey,
+				anthropicApiKey,
 				lowQuality,
 				traceGroupId,
 				onTextGenerationLog,
@@ -166,6 +169,7 @@ export async function decomposePrompt({
 		provider,
 		openaiApiKey,
 		falApiKey,
+		anthropicApiKey,
 		lowQuality,
 		traceGroupId,
 		onTextGenerationLog,

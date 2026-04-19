@@ -176,7 +176,8 @@ export function ProjectWizardContent() {
 					imagePrompts={wizard.imagePrompts}
 					projectId={project.id}
 					optimisticGeneratingIndexes={wizard.optimisticImageGeneratingIndexes}
-					allScenesErrored={wizard.allScenesErrored}
+					erroredImagesCount={wizard.erroredImagesCount}
+					allImageScenesErrored={wizard.allImageScenesErrored}
 					allImagesReady={wizard.allImagesReady}
 					missingImagesCount={wizard.missingImagesCount}
 					staleImagesCount={wizard.staleImagesCount}
@@ -313,13 +314,6 @@ export function ProjectWizardContent() {
 					}
 					title={wizard.localizedStepMeta.title}
 					subtitle={wizard.localizedStepMeta.subtitle}
-					notice={
-						wizard.isDraftMode && wizard.displayStep !== 5
-							? wizard.copy.page.draftModeNotice(
-									wizard.draftStepLabel ?? wizard.localizedStepMeta.title,
-								)
-							: undefined
-					}
 				/>
 			) : null}
 

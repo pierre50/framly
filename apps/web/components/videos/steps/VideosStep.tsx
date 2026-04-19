@@ -75,6 +75,7 @@ export function VideosStep({
 	const readyVideoCount = scenes.filter(
 		(scene) => Boolean(scene.videoUrl) && !scene.videoStale,
 	).length;
+	const pendingVideoGenerationCount = missingVideosCount + staleVideosCount;
 	const primaryActionLabel =
 		primaryAction === "regenerate"
 			? copy.videosStep.regenerate
@@ -121,7 +122,7 @@ export function VideosStep({
 				))}
 			</div>
 
-			{missingVideosCount > 0 && !isReviewMode ? (
+			{pendingVideoGenerationCount > 0 && !isReviewMode ? (
 				<ProjectPhaseNotice
 					action={
 						<Button
@@ -130,7 +131,7 @@ export function VideosStep({
 							loading={isGeneratingMissingVideos}
 							disabled={isGenerationBusy}
 						>
-							{copy.videosStep.generateMissing(missingVideosCount)}
+							{copy.videosStep.generatePending(pendingVideoGenerationCount)}
 						</Button>
 					}
 				>

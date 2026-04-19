@@ -91,6 +91,7 @@ export function finalizeDecomposedScenes(params: {
 			sceneSignals: scene.sceneSignals,
 			imagePrompt: scene.imagePrompt,
 			videoPrompt: scene.videoPrompt,
+			imagePromptReady: scene.imagePromptReady,
 			goal: scene.goal,
 			intent: scene.intent,
 			energy: scene.energy,
@@ -117,8 +118,10 @@ export function finalizeDecomposedScenes(params: {
 		id: scene.id,
 		order: scene.order,
 		storyboardSceneId: scene.storyboardSceneId ?? null,
-		characterIds: params.sceneBriefs?.[index]?.characterIds?.length
-			? params.sceneBriefs[index].characterIds
+		// Respect LLM or brief character choice (including empty = no characters).
+		// Only fall back to all cast when neither the LLM nor the brief specified anything.
+		characterIds: scene.hasExplicitCharacterIds
+			? scene.characterIds
 			: params.cast.map((c) => c.id),
 		narration: scene.narration,
 		sceneKeyword: scene.sceneKeyword,
@@ -135,7 +138,9 @@ export function finalizeDecomposedScenes(params: {
 				character: params.character,
 				cast: params.cast,
 				continuity: params.continuity,
-				sceneCharacterIds: params.sceneBriefs?.[index]?.characterIds ?? [],
+				sceneCharacterIds: scene.hasExplicitCharacterIds
+					? scene.characterIds
+					: (params.sceneBriefs?.[index]?.characterIds ?? []),
 				visualStyle: params.visualStyle,
 				sourcePrompt: `${params.sourcePrompt}. ${scene.sceneContinuityContext}`,
 			}),
@@ -144,7 +149,9 @@ export function finalizeDecomposedScenes(params: {
 			buildVideoPromptFromScene(scene, {
 				cast: params.cast,
 				continuity: params.continuity,
-				sceneCharacterIds: params.sceneBriefs?.[index]?.characterIds ?? [],
+				sceneCharacterIds: scene.hasExplicitCharacterIds
+					? scene.characterIds
+					: (params.sceneBriefs?.[index]?.characterIds ?? []),
 				visualStyle: params.normalizedVisualStyle,
 				sourcePrompt: `${params.sourcePrompt}. ${scene.sceneContinuityContext}`,
 				continuityTemplate: params.continuityTemplate,
@@ -153,5 +160,6 @@ export function finalizeDecomposedScenes(params: {
 		promptQualityScore: promptPackages[index]?.promptQualityScore ?? null,
 		promptQualityWarnings: promptPackages[index]?.promptQualityWarnings ?? null,
 		promptRepairApplied: promptPackages[index]?.promptRepairApplied ?? null,
+		imagePromptReady: scene.imagePromptReady ?? false,
 	}));
 }

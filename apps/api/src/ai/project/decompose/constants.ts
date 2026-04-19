@@ -63,11 +63,17 @@ GLOBAL NARRATION RULES (CRITICAL):
   → the joke must be based on something real or relatable
   → not random absurdity without substance
 
+- Do NOT write narration as a colon-separated enumeration ("A : B, C, D") — that reads as a list ticker, not narration
+  BAD: "L'onde de choc pulvérise la maison : la table se renverse, les cloisons sont arrachées"
+  GOOD: "L'onde de choc pulvérise la maison. La table vole, les cloisons s'effondrent."
+  If multiple things happen simultaneously, connect them with conjunctions or write them as a single flowing sentence.
+
 - NEVER use Roman numerals (I, II, III, IV, V, VI…) in the narration
   → Always use Arabic numerals: 1, 2, 3, 4, 5…
   → This applies to dates, rankings, centuries, and any other numeric reference
   BAD: "au IIe siècle", "Henri IV", "chapitre III"
   GOOD: "au 2e siècle", "Henri 4", "chapitre 3"
+
 
 BAD:
 "Rome devient faible"
@@ -268,6 +274,389 @@ PRESET: EDITORIAL
 - Push elegance, pose, silhouette, and texture
 `,
 };
+
+const TITLE_RULES_BY_STYLE: Record<CanonicalVisualStyle, string> = {
+	historical: `- The event and subject must be identifiable — the viewer needs context to care.
+- A date, name, or concrete "what happened" anchors the hook.
+- ✓ "Hiroshima, 6 août 1945" ✓ "Le jour où Rome a brûlé" ✓ "8h15" ✓ "Trois jours avant la chute"
+- ✗ Poetic image that hides the subject ✗ Vague emotional labels with no factual anchor`,
+
+	science: `- Name the mechanism, phenomenon, or what the viewer will learn — directly.
+- Numbers, body parts, and "what X does to Y" structures work best.
+- ✓ "Pourquoi ton cœur lâche" ✓ "Le cerveau sous adrénaline" ✓ "0,003 secondes"
+- ✗ "La science explique" ✗ Wonder-language that withholds the subject`,
+
+	documentary: `- Name the subject, craft, or person — specific noun phrase, not a theme.
+- ✓ "Le dernier couteau forgé à la main" ✓ "L'homme qui répare les montres"
+- ✗ Abstract admiration ("Un artisan passionné") ✗ Thematic summary with no concrete anchor`,
+
+	construction: `- Name the project, the stage, or the duration. Specificity beats aspiration.
+- ✓ "3 mois pour tout refaire" ✓ "De la dalle au carrelage" ✓ "Avant les fondations"
+- ✗ Generic upgrade language ✗ "Belle transformation"`,
+
+	before_after: `- The contrast IS the hook — name what changed or hint the gap between states.
+- ✓ "La cuisine avant/après" ✓ "6 semaines" ✓ "Ce que personne n'a vu entre les deux"
+- ✗ Generic "transformation" language ✗ Describing the reveal instead of hinting it`,
+
+	restoration: `- Name the object or material being restored. Specificity and age work as hooks.
+- ✓ "La chaise de 1923" ✓ "45 minutes pour effacer 80 ans" ✓ "Avant qu'il disparaisse"
+- ✗ Generic nostalgia ✗ Abstract beauty language`,
+
+	makeover: `- Name what gets upgraded or hint the payoff gap. The result should feel imminent.
+- ✓ "Ce bureau avant" ✓ "3 jours pour tout refaire" ✓ "La pièce que personne ne regardait"
+- ✗ "Glow up" without a specific subject ✗ Generic aspirational labels`,
+
+	what_if: `- State the premise directly. "Et si", alternate framing, or named consequence.
+- ✓ "Et si Rome n'avait jamais chuté" ✓ "Sans la Révolution" ✓ "Napoléon survit"
+- ✗ "Un autre monde" ✗ Philosophical framing that hides the actual premise`,
+
+	mashup: `- Name the collision — both elements must be instantly readable.
+- ✓ "Napoléon à TikTok" ✓ "Versailles en 2084" ✓ "Le chevalier au bureau"
+- ✗ "Deux mondes" ✗ One-sided reference that hides the other element`,
+
+	absurd: `- State the ridiculous premise directly. More specific = funnier.
+- ✓ "J'ai commandé un avocat à la NASA" ✓ "Mon chat gère mes finances"
+- ✗ "C'est absurde" ✗ Describing the joke from the outside instead of stating it`,
+
+	body: `- Name the physical state or symptom viscerally. Numbers and durations anchor it.
+- ✓ "Quand le corps lâche" ✓ "48h sans dormir" ✓ "Ce que la douleur fait au cerveau"
+- ✗ Generic wellness language ✗ Abstract "ton corps" without a concrete symptom`,
+
+	mental: `- Name the psychological state directly. First-person or clinical both work.
+- ✓ "3h du matin, encore" ✓ "Le cerveau en burn-out" ✓ "Ce que l'anxiété ressemble"
+- ✗ Abstract introspection ✗ Generic "émotions" without any concrete anchor`,
+
+	pov: `- Put the viewer inside the moment. Direct address or first-person framing.
+- ✓ "Tu tombes" ✓ "Première fois en chute libre" ✓ "Ce que tu vois à l'impact"
+- ✗ Third-person description of the experience ✗ Distant observation`,
+
+	dreamcore: `- Short, quiet, slightly wrong. The atmosphere IS the title — don't explain it.
+- ✓ "Le couloir" ✓ "Tu connais cet endroit" ✓ "Porte 7"
+- ✗ Describing the vibe ✗ Mentioning "dreamcore" or "nostalgie" explicitly`,
+
+	liminal: `- Name the space or suspended moment. Short, flat, slightly uneasy.
+- ✓ "Niveau -3" ✓ "La salle d'attente" ✓ "Couloir C"
+- ✗ Poetic or dramatic titles ✗ Over-explaining the unease`,
+
+	weirdcore: `- Name the broken rule or wrong object. Slightly off, symbolic, childlike.
+- ✓ "Le panneau dit non" ✓ "Tu n'es pas censé être là" ✓ "Porte 7"
+- ✗ Explaining the weirdness ✗ Abstract surrealism labels`,
+
+	analog_horror: `- Use found-footage conventions: tape numbers, dates, institutional references.
+- ✓ "Bande #7 — 1987" ✓ "Enregistrement retrouvé" ✓ "Cassette 4"
+- ✗ Cinematic titles that break the found-footage frame ✗ Describing the dread`,
+
+	archive_vhs: `- Name it like a real document: date, place, broadcast code.
+- ✓ "Été 1994 — bande VHS" ✓ "Archive #12" ✓ "Retransmission 1989"
+- ✗ Poetic framing ✗ Titles that don't feel like recovered documents`,
+
+	ps2: `- Name it like a game screen: level, zone, loading state. Short and flat.
+- ✓ "Zone 3" ✓ "Chargement..." ✓ "Niveau oublié"
+- ✗ Descriptive titles that break the game-world feeling ✗ Meta-commentary`,
+
+	disposable_film: `- Name the memory, the night, or the person. Intimate, specific, dateable.
+- ✓ "La soirée d'avant" ✓ "Août 2019" ✓ "Le dernier été"
+- ✗ Stylized or poetic titles ✗ Abstractions that lose the candid memory feel`,
+
+	editorial: `- Single noun or minimal phrase. Premium, intentional, no storytelling.
+- ✓ "Automne" ✓ "Soie" ✓ "La collection" ✓ "Blanc"
+- ✗ Descriptive sentences ✗ Storytelling titles ✗ Adjectives without a noun anchor`,
+
+	none: `- Write what concretely happens, changes, or is lost — from inside the story.
+- Numbers, names, and direct actions work best.
+- ✓ "3 secondes" ✓ "Elle n'a pas attendu" ✓ "Le dernier virage"
+- ✗ Summaries from the outside ✗ Emotional labels that could fit any story`,
+};
+
+const SCENE_1_HOOK_BY_STYLE: Record<CanonicalVisualStyle, string> = {
+	historical:
+		"The first sentence must name the event, subject, or date — the viewer must know immediately what historical moment they are watching. Do not open with atmosphere alone.",
+	science:
+		"The first sentence must state the question, mechanism, or fact the video will explain — don't open with context, open with the phenomenon.",
+	documentary:
+		"The first sentence must introduce the specific subject, person, or craft directly — not a general theme but the exact thing being documented.",
+	construction:
+		"The first sentence must establish the starting state of the project — what exists now and what is about to change.",
+	before_after:
+		"The first sentence must show the current state clearly so the contrast will land — the viewer needs to see what will be transformed.",
+	restoration:
+		"The first sentence must name the object or material and its current condition — specificity makes the restoration satisfying.",
+	makeover:
+		"The first sentence must establish the before state or the gap — the payoff is only powerful if the starting point is clear.",
+	what_if:
+		"The first sentence must state the alternate premise directly — do not delay or build up to it. The concept is the hook.",
+	mashup:
+		"The first sentence must make the collision between the two worlds immediately readable — name both elements or make the contrast obvious.",
+	absurd:
+		"The first sentence must state the absurd premise directly — the more specific and ridiculous, the better. Do not build up slowly.",
+	body:
+		"The first sentence must name the physical state or symptom directly — put the viewer in the body immediately, not after context.",
+	mental:
+		"The first sentence must establish the psychological state directly — name the feeling, behavior, or situation without preamble.",
+	pov:
+		"The first sentence must drop the viewer into the experience immediately — direct address or present-tense action, no setup.",
+	dreamcore:
+		"The first sentence must establish the specific space or sensation with one concrete detail — not a theme, a detail.",
+	liminal:
+		"The first sentence must place the viewer in the transitional space with one observable physical detail — corridor, light, sound, surface.",
+	weirdcore:
+		"The first sentence must present the broken rule or wrong element immediately — the wrongness IS the hook.",
+	analog_horror:
+		"The first sentence must feel like a document or recording — establish the source, date, or anomaly that frames everything after.",
+	archive_vhs:
+		"The first sentence must read like archival material — establish the context, date, or subject as if from a real recovered document.",
+	ps2:
+		"The first sentence must establish the game-world context — level, zone, or world state — so the viewer is inside the space immediately.",
+	disposable_film:
+		"The first sentence must place the viewer in the specific memory — name the time, person, or occasion that makes this moment real.",
+	editorial:
+		"The first sentence can be minimal but must establish the subject, product, or collection — the viewer must know what they are looking at.",
+	none:
+		"The first sentence must deliver the clearest surprising fact, tension, or visual contradiction — no setup, no preamble.",
+};
+
+export function buildScene1HookRule(visualStyle: CanonicalVisualStyle): string {
+	const rule = SCENE_1_HOOK_BY_STYLE[visualStyle] ?? SCENE_1_HOOK_BY_STYLE.none;
+	return `SCENE 1 — FIRST NARRATION RULE:\n- ${rule}`;
+}
+
+export function buildTitleRules(visualStyle: CanonicalVisualStyle): string {
+	const styleRule = TITLE_RULES_BY_STYLE[visualStyle] ?? TITLE_RULES_BY_STYLE.none;
+	return `TITLE RULES (for "videoTitle"):
+- Max 6 words. Can be as short as 1–3 words if more powerful.
+- The best title makes the viewer instantly understand the subject OR lean in with tension — never both at once.
+${styleRule}`;
+}
+
+const NARRATION_STYLE_RULES: Record<CanonicalVisualStyle, string> = {
+	historical: `HISTORICAL NARRATION RULES:
+- Every scene must name at least one specific actor, institution, place, date, or mechanism
+- Avoid abstract decline language ("l'empire s'affaiblit", "la situation se dégrade") — use who did what, when, and what broke
+- Build FACT → MECHANISM → CONSEQUENCE in every scene
+- Named actors, dates, and institutions anchor viewer attention`,
+
+	science: `SCIENCE NARRATION RULES:
+- Every scene must unlock a visible mechanism, symptom, reaction, or consequence
+- Avoid "the body reacts" or "science explains" — use concrete verbs, material changes, body-state shifts
+- Make each scene answer one specific "why" or "what happens when"
+- Wonder language earns its place only after the mechanism is shown`,
+
+	documentary: `DOCUMENTARY NARRATION RULES:
+- Start from a visible real-world oddity, gesture, tool, material, place, or proof
+- Do not romanticize early — earn admiration through concrete process beats
+- Avoid passion, beauty, craftsmanship, calm, or meaning language until earned by a specific action
+- Prefer tactile verbs and visible actions over admiration`,
+
+	construction: `CONSTRUCTION NARRATION RULES:
+- Each scene must name the specific stage, material, or tool being shown
+- No vague "the project advances" — name what exists now and what the next step will produce
+- Move through recognizable stages: site preparation, structure, finishing, reveal
+- Specificity earns the final payoff`,
+
+	before_after: `BEFORE/AFTER NARRATION RULES:
+- Show intermediate process beats — don't jump from start to reveal
+- Each scene must mark a visible, named state change that earns the contrast
+- The before state must be as specific as the after state
+- Avoid vague transformation language — name what exactly changed`,
+
+	restoration: `RESTORATION NARRATION RULES:
+- Name the specific damage and the specific intervention technique
+- Use tactile verbs: sand, strip, press, re-glue, coat, polish, seal
+- Avoid aesthetic commentary before the result is shown
+- Build damage → method → recovered state in concrete material terms`,
+
+	makeover: `MAKEOVER NARRATION RULES:
+- Each scene must mark a specific visible upgrade — name what changed
+- Show the gap between before and after through concrete details, not aspirational language
+- Land the final payoff on an unambiguous visual result
+- "Amazing transformation" is not narration — the specific change is`,
+
+	what_if: `WHAT IF NARRATION RULES:
+- Commit to the alternate premise — no hedging ("perhaps", "one could imagine")
+- Every scene must show a concrete consequence of the changed premise
+- Don't describe the concept — show what would happen as a result
+- Escalate consequences from scene to scene, don't restart the premise`,
+
+	mashup: `MASHUP NARRATION RULES:
+- Both worlds must stay readable in every scene — don't let one dominate and drop the other
+- Each scene must pay off the collision with a concrete beat, not just describe the juxtaposition
+- Escalate the absurdity of the combination, not the world-building
+- Keep the collision coherent enough to read on mobile in one pass`,
+
+	absurd: `ABSURD NARRATION RULES:
+- Stay committed to the one ridiculous premise — don't multiply absurd elements
+- Each scene must escalate or reveal a new consequence of the original premise
+- Humor comes from specificity and commitment, not random chaos
+- Build: premise → consequence → escalation → payoff`,
+
+	body: `BODY NARRATION RULES:
+- Write in second person ("tu ressens") or present-tense first person
+- Name specific physical sensations, not categories — "les jambes cèdent, les paumes transpirent" not "le corps s'affaiblit"
+- Each scene must identify one concrete bodily signal or state change
+- Never describe the body from outside — stay inside the physical experience`,
+
+	mental: `MENTAL NARRATION RULES:
+- Name the psychological state through behavior or perception, not abstract labels
+- "Tu relis le message trois fois" not "tu te sens anxieux"
+- Each scene must show one observable manifestation of the inner state
+- Build escalation through behavior and perception shifts, not emotional summaries`,
+
+	pov: `POV NARRATION RULES:
+- Direct address or present-tense immersion — no external observer description
+- Every scene must be from inside the experience
+- Name what is being seen, felt, heard — not what "someone" would experience
+- The viewer should feel dropped in, not watching someone else`,
+
+	dreamcore: `DREAMCORE NARRATION RULES:
+- Concrete specific detail over vague atmosphere — name the exact object, surface, or sound
+- "Le lino rayé de la salle d'attente" not "une atmosphère étrange"
+- Do not explain the feeling — let the detail carry the emotional weight
+- Short, still, specific — atmosphere through precision, not description`,
+
+	liminal: `LIMINAL NARRATION RULES:
+- Name the exact transitional space and one observable physical detail per scene
+- Do not explain the unease — present the detail and let the viewer feel it
+- Keep narration minimal and observational — never interpretive or atmospheric
+- Silence belongs in the space, not the sentence`,
+
+	weirdcore: `WEIRDCORE NARRATION RULES:
+- Each scene must state the specific broken rule or wrong element directly
+- Do not explain why it is wrong — state the anomaly and stop
+- "Le panneau dit SORTIE mais il n'y a pas de porte" not "quelque chose ne va pas"
+- Present wrongness as fact, not as observation`,
+
+	analog_horror: `ANALOG HORROR NARRATION RULES:
+- Write narration as a document, log entry, or archival observation — anomaly-first
+- State the specific observation before any context: "Cassette 4. Le sujet ne bouge plus. Les lumières s'éteignent à 3h17."
+- Date, source, and specific anomaly — never atmospheric introduction
+- The dread comes from accumulating evidence, not descriptive language`,
+
+	archive_vhs: `ARCHIVE/VHS NARRATION RULES:
+- Write narration like recovered material — date, source, subject — factual register
+- Archival description: what is documented, when, where — not storytelling prose
+- Signal loss and imperfections belong in the image prompt, not interpreted in narration
+- Keep the register documentary, not cinematic`,
+
+	ps2: `PS2 NARRATION RULES:
+- Write narration as game prompts, status messages, or loading text — flat, system-like
+- One-liners work better than prose — let the image carry the atmospheric weight
+- "Zone 3. Chargement interrompu." not "tu te trouves dans un espace étrange"
+- Minimal, functional, slightly wrong — never literary`,
+
+	disposable_film: `DISPOSABLE FILM NARRATION RULES:
+- Write from inside the memory — specific names, dates, what was said or done
+- Present-tense memory beat, not reflective summary from distance
+- "Le flash grille les yeux. Quelqu'un rit derrière la caméra." not "c'était une belle soirée"
+- Name the specific person, moment, or detail that makes this memory real`,
+
+	editorial: `EDITORIAL NARRATION RULES:
+- Narration must be minimal — one line max per scene, or absent
+- Subject or collection name only — no storytelling, no narrative arc
+- "Soie. Automne. La collection." — the image IS the message
+- If in doubt, write less. Silence serves editorial better than explanation`,
+
+	none: `NARRATION RULES:
+- Follow global narration rules directly — no style-specific constraints
+- Ground every scene in concrete visual detail
+- Name the specific subject, action, or consequence`,
+};
+
+export function buildNarrationStyleRules(visualStyle: CanonicalVisualStyle): string {
+	return NARRATION_STYLE_RULES[visualStyle] ?? NARRATION_STYLE_RULES.none;
+}
+
+const CONTINUITY_EXTENSION: Partial<Record<CanonicalVisualStyle, string>> = {
+	historical: `- Maintain a single chronological thread — each scene advances the timeline or deepens the same mechanism
+- No scene should be a parallel example or digression — everything traces back to the same event thread
+- Named actors and places should carry forward unless a handoff is explicit`,
+
+	science: `- Each scene must build on the previous mechanism — progressive unlocking, not parallel examples
+- Do not revisit an already-explained step — advance the mechanism or show its consequence`,
+
+	documentary: `- Keep the same subject, craft, or person visible across all scenes — this is one document, not an anthology
+- Progression must trace through observable stages of the same process`,
+
+	construction: `- The same physical space must be recognizable in every scene
+- Progression must be spatial and material: what is present now that wasn't before
+- Don't skip stages — if scene 2 shows structure, scene 3 can't return to bare foundations`,
+
+	before_after: `- The same physical space must anchor every scene
+- Progression must be visible and directional — no returning to a previous state
+- Each scene marks one clear step toward the final contrast`,
+
+	restoration: `- The same object or surface must be identifiable across all scenes
+- Progression must be tactile and directional: damage → method → recovered state
+- Don't show the final result early — earn it step by step`,
+
+	makeover: `- The same space or subject must carry through all scenes
+- Each scene marks one visible step in the upgrade — no skipping, no backtracking
+- The payoff only works if the starting point was clearly established`,
+
+	what_if: `- Every scene must follow from the same alternate premise — no drifting back toward reality
+- Escalate consequences rather than introducing a second premise
+- The viewer must be able to trace the "what if" logic from scene 1 to the payoff`,
+
+	mashup: `- Both worlds must remain visible throughout — don't let one element fade after scene 1
+- Each scene should escalate the specific collision between the two worlds
+- The final scene must pay off the mashup, not resolve into one world alone`,
+
+	absurd: `- Stay committed to the one premise — don't add a second absurd element mid-script
+- Each scene must follow as a direct consequence of the original premise
+- Escalation must feel inevitable, not random`,
+
+	body: `- The physical state must escalate or transform linearly — no bouncing between states
+- Each scene is one step deeper into the same bodily experience
+- The arc must feel like one continuous physical progression`,
+
+	mental: `- The psychological state must build in one direction — no mood resets between scenes
+- Each scene adds one behavioral or perceptual step deeper into the same state
+- The arc must be traceable from the opening sensation to the final consequence`,
+
+	pov: `- The subjective experience must feel continuous — one body, one moment, unbroken
+- Each scene advances the same sensory or emotional arc
+- Do not cut to an external observer — stay inside the experience throughout`,
+
+	dreamcore: `- Each space should feel like the next room in the same dream, not a different dream
+- Continuity is tonal: same palette, same emotional weight, same quality of strangeness
+- Emotional and atmospheric thread — not narrative escalation`,
+
+	liminal: `- Each scene should feel like the next space in the same building or system
+- Unease must deepen without explanation — let the spaces escalate it
+- Maintain consistent flat light, emptiness, and implied silence across all scenes`,
+
+	weirdcore: `- Anomalies must compound — what was ambiguous in scene 1 should escalate by the end
+- Keep the same visual register: childlike, flat affect, internet-born
+- The broken rules should feel related, not random — a consistent system of wrongness`,
+
+	analog_horror: `- Maintain the document or recording frame throughout — every scene is evidence
+- Anomalies must accumulate — ambiguous in scene 1, undeniable by the final scene
+- Keep the same archival register: dates, sources, specific observed details`,
+
+	archive_vhs: `- Maintain the recovered-document register across all scenes
+- Each scene is the next tape, the next timestamp, the next observation
+- The continuity is archival: same source, same subject, sequential documentation`,
+
+	ps2: `- Maintain the game-world register across all scenes — same zone, same system rules
+- Progression feels like moving through levels, not switching games
+- The same spatial logic and visual register should carry throughout`,
+
+	disposable_film: `- Keep all scenes inside the same memory or evening — one roll of film, one night
+- Intimacy and spontaneity must stay consistent — no polished retrospective shots
+- Each scene is the next frame in the same real moment, not a different memory`,
+
+	editorial: `- Visual continuity through palette, light direction, and composition — not story
+- Each scene is the next spread in the same editorial session
+- Maintain the same styling, mood, and product world throughout`,
+};
+
+export function buildContinuityRule(visualStyle: CanonicalVisualStyle): string {
+	const extension = CONTINUITY_EXTENSION[visualStyle];
+	if (!extension) return SCENE_CONTINUITY_RULES;
+	return `${SCENE_CONTINUITY_RULES}
+
+STYLE-SPECIFIC CONTINUITY:
+${extension}`;
+}
 
 export const NARRATION_FEW_SHOT = `
 EXAMPLES OF GOOD NARRATIONS — study the structure, not just the tone:

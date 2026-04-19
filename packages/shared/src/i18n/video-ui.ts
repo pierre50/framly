@@ -242,12 +242,12 @@ export type VideoUiCopy = {
 	};
 	videoStepFooter: { back: string };
 	imagesStep: {
-		generateMissing: (count: number) => string;
+		generatePending: (count: number) => string;
 		notice: string;
 		staleNotice: (count: number) => string;
 		progress: (ready: number, total: number, active: number) => string;
 		readyNotice: string;
-		errorNotice: string;
+		errorNotice: (count: number) => string;
 		resumeCurrentStep: string;
 		cancel: string;
 		continue: string;
@@ -255,7 +255,7 @@ export type VideoUiCopy = {
 	videosStep: {
 		generate: string;
 		regenerate: string;
-		generateMissing: (count: number) => string;
+		generatePending: (count: number) => string;
 		notice: string;
 		staleNotice: (count: number) => string;
 		progress: (ready: number, total: number, active: number) => string;
@@ -1090,16 +1090,20 @@ const fr: VideoUiCopy = {
 	},
 	videoStepFooter: { back: "Retour" },
 	imagesStep: {
-		generateMissing: (count) => `Générer les ${count} images manquantes`,
-		notice: "Lance en un clic toutes les scenes encore sans image.",
+		generatePending: (count) =>
+			`Générer les ${count} image${count > 1 ? "s" : ""} manquante${count > 1 ? "s" : ""} ou obsolète${count > 1 ? "s" : ""}`,
+		notice:
+			"Lance en un clic toutes les scènes encore manquantes ou obsolètes.",
 		staleNotice: (count) =>
 			`${count} image${count > 1 ? "s sont" : " est"} obsolète${count > 1 ? "s" : ""}. Regénère seulement ce qui doit être mis à jour.`,
 		progress: (ready, total, active) =>
 			`${ready} / ${total} images prêtes${active > 0 ? ` · ${active} en cours` : ""}`,
 		readyNotice:
 			"Regenerer seulement les images a corriger puis lance les videos.",
-		errorNotice:
-			"Toutes les scènes ont échoué. Corrige un prompt puis relance scène par scène.",
+		errorNotice: (count) =>
+			count === 1
+				? "1 scène a échoué. Corrige son prompt puis relance-la."
+				: `${count} scènes ont échoué. Corrige leurs prompts puis relance-les scène par scène.`,
 		resumeCurrentStep: "Revenir à l'étape active",
 		cancel: "Annuler",
 		continue: "Continuer",
@@ -1107,7 +1111,8 @@ const fr: VideoUiCopy = {
 	videosStep: {
 		generate: "Générer la vidéo",
 		regenerate: "Régénérer la vidéo",
-		generateMissing: (count) => `Générer les ${count} vidéos manquantes`,
+		generatePending: (count) =>
+			`Générer les ${count} vidéo${count > 1 ? "s" : ""} manquante${count > 1 ? "s" : ""} ou obsolète${count > 1 ? "s" : ""}`,
 		notice:
 			"Lance en un clic tous les clips encore manquants ou obsolètes avant la vidéo finale.",
 		staleNotice: (count) =>
@@ -1957,16 +1962,19 @@ const en: VideoUiCopy = {
 	},
 	videoStepFooter: { back: "Back" },
 	imagesStep: {
-		generateMissing: (count) => `Generate ${count} missing images`,
-		notice: "Generate every scene still missing an image in one click.",
+		generatePending: (count) =>
+			`Generate ${count} missing or outdated image${count > 1 ? "s" : ""}`,
+		notice: "Generate every missing or outdated image in one click.",
 		staleNotice: (count) =>
 			`${count} image${count > 1 ? "s are" : " is"} outdated. Regenerate only what needs to be refreshed.`,
 		progress: (ready, total, active) =>
 			`${ready} / ${total} images ready${active > 0 ? ` · ${active} running` : ""}`,
 		readyNotice:
 			"Only regenerate the images that need fixes, then start videos.",
-		errorNotice:
-			"All scenes failed. Fix one prompt and relaunch them scene by scene.",
+		errorNotice: (count) =>
+			count === 1
+				? "1 scene failed. Fix its prompt and relaunch it."
+				: `${count} scenes failed. Fix their prompts and relaunch them scene by scene.`,
 		resumeCurrentStep: "Return to active step",
 		cancel: "Cancel",
 		continue: "Continue",
@@ -1974,7 +1982,8 @@ const en: VideoUiCopy = {
 	videosStep: {
 		generate: "Generate video",
 		regenerate: "Regenerate video",
-		generateMissing: (count) => `Generate ${count} missing videos`,
+		generatePending: (count) =>
+			`Generate ${count} missing or outdated video${count > 1 ? "s" : ""}`,
 		notice:
 			"Generate every missing or outdated clip before the final video in one click.",
 		staleNotice: (count) =>

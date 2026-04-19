@@ -132,7 +132,7 @@ export function isNarrationTooThin(params: {
 		params.duration,
 		params.language,
 	);
-	const minCharacters = Math.max(24, Math.floor(range.ideal * 0.45));
+	const minCharacters = Math.max(30, range.min);
 	const minWords = params.duration === 10 ? 10 : params.duration === 7 ? 8 : 6;
 
 	return normalized.length < minCharacters || words.length < minWords;

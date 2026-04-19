@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { MarketingContact } from "@/components/marketing/MarketingContact";
-import { MarketingSection } from "@/components/marketing/MarketingSection";
-import { MarketingTypography } from "@/components/marketing/MarketingTypography";
+import { MarketingContactPageContent } from "@/components/marketing/MarketingContactPageContent";
 
 export const metadata: Metadata = {
 	title: "Contact | Framly",
@@ -13,20 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function ContactPage() {
-	return (
-		<MarketingSection variant="hero" id="contact">
-			<div className="text-center mb-20 space-y-6">
-				<MarketingTypography variant="hero">
-					Une question sur <br />
-					<span className="text-primary">votre studio vidéo ?</span>
-				</MarketingTypography>
-				<MarketingTypography variant="body" className="max-w-2xl mx-auto">
-					Produit, pricing, feedback, support ou partenariat: écrivez-nous et
-					on vous répond avec le bon contexte.
-				</MarketingTypography>
-			</div>
-
-			<MarketingContact />
-		</MarketingSection>
-	);
+	return <MarketingContactPageContent />;
 }

@@ -1,77 +1,69 @@
 "use client";
 
-import { MarketingSection } from "@/components/marketing/MarketingSection";
-import { MarketingTypography } from "@/components/marketing/MarketingTypography";
+import Link from "next/link";
+import { ArrowUpRight, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { useLanguage } from "@/context/LanguageContext";
-import { MarketingCTAButton } from "./MarketingCTAButton";
+import { MarketingSection } from "./MarketingSection";
+import { MarketingTypography } from "./MarketingTypography";
 
 export function MarketingCTA() {
 	const { copy } = useLanguage();
+	const cta = copy.marketing.cta;
 
 	return (
-		<MarketingSection variant="gradient" id="CTA" className="pt-0">
-			<div className="max-w-6xl mx-auto relative">
-				<div className="marketing-reveal relative overflow-hidden rounded-[3rem] border border-white/8 bg-panel/88 px-8 py-16 shadow-[0_40px_80px_-15px_rgba(0,0,0,0.55)] md:py-24">
-					<div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.04)_0%,rgba(255,255,255,0)_42%)]" />
-					<div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+		<MarketingSection variant="gradient" id="CTA" className="pt-0 pb-24">
+			<div className="marketing-panel-ink relative overflow-hidden rounded-[2.5rem] px-6 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
+				<div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,0,122,0.16),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(41,245,255,0.12),transparent_26%)]" />
+				<div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/18 to-transparent" />
 
-					<div className="max-w-3xl mx-auto text-center space-y-10 relative z-10">
-						<div className="space-y-4">
-							<MarketingTypography
-								variant="sectionTitle"
-								color="white"
-								className="leading-[1.1]"
-							>
-								{copy.marketing.cta.titleStart} <br />
-								<span className="text-primary">
-									{copy.marketing.cta.titleHighlight}
-								</span>
-							</MarketingTypography>
-							<MarketingTypography
-								variant="body"
-								color="mutedDark"
-								className="max-w-xl mx-auto opacity-90"
-							>
-								{copy.marketing.cta.description}
-							</MarketingTypography>
+				<div className="relative grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+					<div className="space-y-5">
+						<MarketingTypography variant="sectionTitle" color="white" className="text-balance leading-[1.02]">
+							{cta.titleStart}{" "}
+							<span className="text-primary">{cta.titleHighlight}</span>
+						</MarketingTypography>
+						<MarketingTypography variant="body" color="mutedDark" className="max-w-xl text-base sm:text-lg">
+							{cta.description}
+						</MarketingTypography>
+					</div>
+
+					<div className="space-y-6">
+						<div className="grid gap-3 sm:grid-cols-3">
+							{cta.stats.map((stat) => (
+								<div
+									key={stat.label}
+									className="rounded-[1.5rem] border border-white/10 bg-white/[0.04] px-4 py-5"
+								>
+									<MarketingTypography variant="stat" color="white" className="text-2xl md:text-3xl">
+										{stat.value}
+									</MarketingTypography>
+									<MarketingTypography variant="overline" color="primary" className="mt-2 block">
+										{stat.label}
+									</MarketingTypography>
+								</div>
+							))}
 						</div>
 
-						<div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-							<MarketingCTAButton />
+						<div className="flex flex-col gap-3 sm:flex-row">
+							<Link href="/login?mode=signup">
+								<Button size="lg" className="h-14 rounded-full px-8 text-base font-semibold" rightIcon={Sparkles}>
+									{cta.primaryCta}
+								</Button>
+							</Link>
+							<Link href="/pricing">
+								<Button
+									size="lg"
+									variant="outline"
+									className="h-14 rounded-full border-white/12 bg-white/[0.02] px-8 text-base text-white hover:bg-white/[0.06] hover:text-white"
+									rightIcon={ArrowUpRight}
+								>
+									{cta.secondaryCta}
+								</Button>
+							</Link>
 						</div>
 
-						<div className="flex items-center justify-center gap-6 md:gap-8 pt-4">
-							<div className="flex flex-col items-center gap-1">
-								<MarketingTypography variant="stat" color="white">
-									{copy.marketing.cta.stats[0].value}
-								</MarketingTypography>
-								<MarketingTypography variant="overline" color="primary">
-									{copy.marketing.cta.stats[0].label}
-								</MarketingTypography>
-							</div>
-
-							<div className="h-8 w-px bg-border" />
-
-							<div className="flex flex-col items-center gap-1">
-								<MarketingTypography variant="stat" color="white">
-									{copy.marketing.cta.stats[1].value}
-								</MarketingTypography>
-								<MarketingTypography variant="overline" color="primary">
-									{copy.marketing.cta.stats[1].label}
-								</MarketingTypography>
-							</div>
-
-							<div className="h-8 w-px bg-border" />
-
-							<div className="flex flex-col items-center gap-1">
-								<MarketingTypography variant="stat" color="white">
-									{copy.marketing.cta.stats[2].value}
-								</MarketingTypography>
-								<MarketingTypography variant="overline" color="primary">
-									{copy.marketing.cta.stats[2].label}
-								</MarketingTypography>
-							</div>
-						</div>
+						<div className="text-sm text-white/54">{cta.footnote}</div>
 					</div>
 				</div>
 			</div>

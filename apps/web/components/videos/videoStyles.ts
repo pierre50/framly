@@ -87,13 +87,17 @@ export function getAssetSceneStatus(
 		return generatingStatus;
 	}
 
-	if (scene.status === "error") {
-		return "error";
-	}
-
 	if (phase === "image") {
-		return scene.imageUrl ? "done" : "pending";
+		if (scene.imageUrl) {
+			return "done";
+		}
+
+		return scene.status === "error" ? "error" : "pending";
 	}
 
-	return scene.videoUrl ? "done" : "pending";
+	if (scene.videoUrl) {
+		return "done";
+	}
+
+	return scene.status === "error" ? "error" : "pending";
 }

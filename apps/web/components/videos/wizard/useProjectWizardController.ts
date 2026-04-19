@@ -1086,6 +1086,12 @@ export function useProjectWizardController(projectId: string) {
 	const allScenesErrored = video?.scenes.length
 		? video.scenes.every((scene) => scene.status === "error")
 		: false;
+	const erroredImagesCount = video
+		? video.scenes.filter((scene) => scene.status === "error" && !scene.imageUrl)
+				.length
+		: 0;
+	const allImageScenesErrored =
+		video?.scenes.length ? erroredImagesCount === video.scenes.length : false;
 	const missingPendingAudioCount = editableScenes.filter(
 		(scene) => !scene.audioUrl || scene.audioStale,
 	).length;
@@ -1309,6 +1315,8 @@ export function useProjectWizardController(projectId: string) {
 		effectiveMissingPendingAudioCount,
 		isPendingScenesStepReady,
 		allScenesErrored,
+		erroredImagesCount,
+		allImageScenesErrored,
 		allImagesReady,
 		missingImagesCount,
 		staleImagesCount,

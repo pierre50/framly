@@ -669,7 +669,7 @@ const frCopy = {
 	marketing: {
 		nav: {
 			links: [
-				{ name: "Fonctionnement", href: "/#how-it-works" },
+				{ name: "Workflow", href: "/#workflow-studio" },
 				{ name: "Tarifs", href: "/pricing" },
 				{ name: "FAQ", href: "/faq" },
 			],
@@ -679,30 +679,66 @@ const frCopy = {
 		},
 		hero: {
 			eyebrow: {
-				label: "Studio video IA",
-				accent: "Prompt vers video verticale",
+				label: "Creator video studio",
+				accent: "Reels, Shorts, TikTok",
 			},
-			showcase: {
-				label: "Exemples de sorties",
-				items: [
+			titleStart: "Des vidéos qui ressemblent à de vraies",
+			titleHighlight: "sorties de créateurs.",
+			description:
+				"Framly aide les créateurs, influenceurs et équipes social media à transformer une idée en reel, short ou TikTok avec une direction visuelle crédible, une structure lisible et un rendu prêt à publier.",
+			trailer: {
+				badge: "Hero trailer",
+				eyebrow: "Séquence",
+				format: "9:16 / Trailer",
+				slides: [
 					{
-						title: "Histoire",
-						subtitle: "Hook rapide, narration claire, montage vertical",
+						title: "Des hooks qui arrêtent le scroll.",
+						description: "Une ouverture courte, lisible et pensée pour capter l'attention dès la première seconde.",
 					},
 					{
-						title: "Produit",
-						subtitle: "Script, scenes et assemble final prets a publier",
+						title: "Des sorties pensées pour Reels, Shorts et TikTok.",
+						description: "Le rendu garde les codes des plateformes, sans tomber dans le mockup générique d'outil IA.",
 					},
 					{
-						title: "Storytelling",
-						subtitle: "Rythme court pense pour TikTok, Reels et Shorts",
+						title: "Une idée devient une vraie cadence de contenu.",
+						description: "Le but n'est pas juste une vidéo. Le but est d'avoir une base qui aide à publier plus souvent.",
 					},
 				],
 			},
-			titleStart: "Transformez une idee",
-			titleHighlight: "en video courte.",
+			microStats: [
+				{ value: "1 prompt", label: "Point de départ" },
+				{ value: "3-7 scènes", label: "Cadence native" },
+				{ value: "MP4 final", label: "Prêt à poster" },
+			],
+		},
+		creatorProof: {
+			eyebrow: "Pensé pour la creator economy",
+			title: "Un studio qui comprend les codes reels, shorts et social video.",
 			description:
-				"Prompt, scenes, voix off, images, clips et assemblage final: Framly genere le pipeline video de bout en bout.",
+				"Le sujet n'est pas juste la génération. Le sujet, c'est de tenir une cadence, tester des angles et sortir un rendu qui fasse moins template et plus vrai contenu de marque ou de créateur.",
+			audiences: [
+				{
+					label: "Use case 01",
+					title: "Influenceurs et personal brands",
+					description: "Pour transformer une idée, un angle ou une anecdote en vidéo courte prête à capter l'attention.",
+				},
+				{
+					label: "Use case 02",
+					title: "Créateurs faceless et storytelling",
+					description: "Pour publier plus souvent sans monter chaque variation à la main.",
+				},
+				{
+					label: "Use case 03",
+					title: "Studios social media",
+					description: "Pour sortir plus vite des séries, des tests de hooks et des concepts vertical-first.",
+				},
+			],
+			signals: [
+				"Angles testables en série",
+				"Rendus taillés pour le mobile",
+				"Workflow visuel plus crédible",
+				"Plus simple à itérer",
+			],
 		},
 		heroInteractive: {
 			badges: {
@@ -762,17 +798,27 @@ const frCopy = {
 			},
 		},
 		cta: {
-			titleStart: "Passez de l'idee au rendu",
-			titleHighlight: "sans monter un workflow a la main.",
+			titleStart: "Passez d'une intuition a un",
+			titleHighlight: "vrai rythme de publication.",
 			description:
-				"Framly vous aide a produire plus vite des videos courtes structurees, avec un vrai suivi de progression jusqu'au MP4 final.",
+				"Le but n'est pas juste de générer une vidéo. Le but est de vous donner un studio qui aide à tester plus d'idées, garder une cadence et sortir des rendus qui ont les codes des plateformes.",
 			stats: [
-				{ value: "3 Offertes", label: "Générations test" },
-				{ value: "Studio Complet", label: "Scenes, Audio, Project" },
-				{ value: "Sans CB", label: "Pour Decouvrir" },
+				{ value: "1 vidéo test", label: "Pour démarrer" },
+				{ value: "Workflow complet", label: "Du brief au MP4" },
+				{ value: "Cadence creator", label: "Pensé social first" },
 			],
+			primaryCta: "Créer ma première vidéo",
+			secondaryCta: "Voir les packs",
+			footnote:
+				"Commencez avec une vidéo test offerte, puis rechargez en crédits selon votre rythme de publication.",
 		},
 		contact: {
+			page: {
+				titleStart: "Une question sur",
+				titleHighlight: "votre studio video ?",
+				description:
+					"Produit, pricing, feedback, support ou partenariat: ecrivez-nous et on vous repond avec le bon contexte.",
+			},
 			title: "Pourquoi nous contacter ?",
 			reasons: [
 				{
@@ -799,80 +845,140 @@ const frCopy = {
 			defaultSubject: "Assistance Framly",
 		},
 		features: {
-			title: "Ce que Framly produit pour vous",
+			eyebrow: "Pourquoi les créateurs y gagnent",
+			title: "Plus d'angles à tester, moins d'étapes à bricoler.",
 			description:
-				"Le studio ne se contente pas de generer un visuel. Il construit un vrai pipeline de creation, scene par scene.",
+				"Chaque bloc doit aider à produire avec plus de clarté: trouver le bon angle, garder une direction visuelle et sortir un rendu qui ne sente pas la page IA assemblée trop vite.",
 			cards: [
 				{
-					title: "Structure narrative",
+					title: "Un système pour multiplier les angles",
 					description:
-						"Le prompt devient un scenario exploitable avec plusieurs scenes, des durees et une narration pensee pour le format court.",
+						"Un même concept peut devenir plusieurs sorties plus facilement, avec une structure déjà pensée pour le scroll.",
 					items: [
-						"3 a 7 scenes structurees",
-						"Prompts visuels par scene",
-						"Voix off preparee automatiquement",
-						"Format adapte au vertical",
+						"Tester plusieurs hooks plus vite",
+						"Transformer un sujet en série",
+						"Varier le ton sans repartir de zéro",
+						"Garder une lecture mobile immédiate",
 					],
 				},
 				{
-					title: "Generation multimedia",
+					title: "Un rendu qui parle le langage des plateformes",
 					description:
-						"Framly enchaine la voix, les images puis les clips video pour aboutir a une sortie exploitable.",
+						"Le studio assemble des éléments conçus pour du vertical, avec rythme, lisibilité et cohérence de sortie.",
 					items: [
-						"Voix off par scene",
-						"Images coherentes avec le style",
-						"Clips video generes automatiquement",
-						"Assemblage final en MP4",
+						"Story beats pensés short-form",
+						"Clips et images alignés au style",
+						"Assemblage final prêt à publier",
+						"Direction visuelle plus premium",
 					],
 				},
 				{
-					title: "Controle creatif",
+					title: "Une chaîne créative plus fluide",
 					description:
-						"Vous gardez la main sur les scenes avant le rendu et suivez chaque phase depuis votre espace.",
+						"Framly garde la main sur la mécanique pendant que vous restez concentré sur l'angle, le rythme et le résultat final.",
 					items: [
-						"Choix du template visuel",
-						"Personnage central optionnel",
-						"Edition et regeneration de scenes",
-						"Suivi de progression pas a pas",
+						"Storyboard avant production",
+						"Édition et régénération scène par scène",
+						"Vue claire des étapes en cours",
+						"Moins de friction entre idée et rendu",
+					],
+				},
+				{
+					title: "Pensé pour tenir la cadence",
+					description:
+						"Quand il faut publier souvent, le vrai sujet est la régularité. La plateforme aide à relancer, adapter et finaliser plus vite.",
+					items: [
+						"Studio réutilisable pour plusieurs concepts",
+						"Reprise des projets à l'étape voulue",
+						"Variations plus simples à sortir",
+						"Plus crédible pour une production continue",
 					],
 				},
 			],
 		},
-		howItWorks: {
+		formatGallery: {
+			eyebrow: "Formats créateurs",
+			title: "Des formats pensés pour ce que les créateurs publient vraiment.",
+			description:
+				"Au lieu d'un discours produit générique, la page montre les types de contenus que Framly peut aider à produire: narration courte, lancement produit, explication mobile-first et séries visuelles.",
+			items: [
+				{
+					tag: "Narration",
+					title: "Mini-docs et histoires courtes",
+					description: "Pour raconter vite, fort et de manière mémorable.",
+					metric: "Accroche forte",
+				},
+				{
+					tag: "Produit",
+					title: "Lancements et révélations produit",
+					description: "Pour des créateurs, marques ou studios qui veulent publier des sorties plus premium.",
+					metric: "Prêt à convertir",
+				},
+				{
+					tag: "Explication",
+					title: "Formats éducatifs sans face cam",
+					description: "Pour condenser une idée en narration courte et séquencée.",
+					metric: "Rétention",
+				},
+				{
+					tag: "Univers visuel",
+					title: "Reels d'ambiance et séries visuelles",
+					description: "Pour les comptes qui misent davantage sur la direction artistique et l'atmosphère.",
+					metric: "Identité visuelle",
+				},
+			],
+			spotlightLabel: "Pourquoi ça compte",
+			spotlightTopline: "Usage réel",
+			spotlightMetric: "Pensé créateurs",
+			spotlightTitle: "Une page qui montre enfin des cas d'usage clairs.",
+			spotlightDescription:
+				"Le but n'est pas de lister des buzzwords. Le but est de montrer à quoi sert Framly pour quelqu'un qui doit publier souvent, tester des angles et garder un niveau visuel crédible.",
+			spotlightPills: [
+				"Tester plusieurs concepts plus vite",
+				"Décliner un sujet en série",
+				"Garder une sortie cohérente et publish-ready",
+			],
+		},
+		workflowStudio: {
+			eyebrow: "Studio de production",
+			title: "Le studio tient la mécanique. Vous gardez le goût et l'intention.",
+			description:
+				"Le vrai sujet n'est pas seulement de générer. C'est de passer d'un angle à un rendu sans perdre le fil, tout en gardant du contrôle là où le regard compte vraiment.",
+			summary: [
+				"Brief, storyboard, script, images, vidéos, finale",
+				"Chaque étape reste lisible et pilotable",
+				"Le créateur reste focus sur l'idée, pas sur la chaîne technique",
+			],
 			steps: [
 				{
-					badge: "Etape 1",
-					title: "Decrivez la video",
-					titleHighlight: "que vous voulez publier.",
+					badge: "Phase 01",
+					title: "Poser le concept, le ton et l'angle.",
 					description:
-						"Un prompt suffit pour lancer le projet. Choisissez ensuite un template, un nombre de scenes et un personnage si vous voulez une coherence visuelle plus marquee.",
-					quote:
-						"Une seule entree, puis le studio prend le relais sur toute la structure du projet.",
-					cardTitle: "Prompt de depart",
-					cardBody:
-						"Explique pourquoi la chute de Rome a change l'Europe en 60 secondes, avec un ton clair et memorable.",
+						"Vous partez d'une intuition, d'un hook, d'une histoire ou d'une idée de série. Le studio transforme cela en structure exploitable.",
+					panelTitle: "Ce qui se joue ici",
+					panelDescription:
+						"Le cadrage créatif se fait tôt: sujet, style, durée, type de contenu et logique narrative.",
+					items: ["Hook", "Angle", "Style"],
 				},
 				{
-					badge: "Etape 2",
-					title: "Revoyez les scenes",
-					titleHighlight: "avant production.",
+					badge: "Phase 02",
+					title: "Designer la sortie avant de produire les assets.",
 					description:
-						"Framly prepare la narration, les prompts d'image et la duree de chaque scene. Vous pouvez ajuster avant de lancer la generation des medias.",
-					cardTitle: "Scènes générées",
-					cardItems: [
-						"Hook d'ouverture",
-						"Explication principale",
-						"Conclusion memorable",
-					],
+						"Storyboard, script et prompts sont visibles avant la génération finale. Vous ajustez les moments qui doivent vraiment porter la vidéo.",
+					panelTitle: "Point clé",
+					panelDescription:
+						"Framly évite le tunnel noir: on voit ce qui va être produit, on corrige, puis on lance.",
+					items: ["Storyboard", "Script", "Prompts"],
 				},
 				{
-					badge: "Etape 3",
-					title: "Generez, suivez",
-					titleHighlight: "et assemblez.",
+					badge: "Phase 03",
+					title: "Générer, suivre, itérer et sortir le rendu.",
 					description:
-						"Le studio enchaine audio, images puis clips video. Vous suivez l'avancement scene par scene avant de lancer l'assemblage final.",
-					cardTitle: "Phases visibles",
-					cardItems: ["Prompt", "Scenes", "Voix", "Images", "Videos", "Assemblage"],
+						"Audio, images, clips et assemblage final s'enchaînent dans un flux lisible, avec régénération ciblée quand une scène doit évoluer.",
+					panelTitle: "Sortie finale",
+					panelDescription:
+						"Vous gardez un workflow compatible avec une vraie cadence de contenu, pas juste un one-shot expérimental.",
+					items: ["Clips", "Assembly", "Iterations"],
 				},
 			],
 		},
@@ -880,6 +986,37 @@ const frCopy = {
 			tryFree: "Essayer gratuitement",
 			recommended: "Recommande",
 			switchToPrefix: "Passer a",
+			page: {
+				titleStart: "Choisissez le rythme",
+				titleHighlight: "de votre studio video.",
+				description:
+					"Commencez avec 1 video test offerte, puis rechargez en credits selon votre rythme de production.",
+				faqTitle: "Questions frequentes",
+				disclaimerFree: "Pas de carte bancaire requise pour l'offre gratuite.",
+				disclaimerStripe: "Propulse par Stripe • 100% securise",
+				faq: [
+					{
+						question: "Que comprend l'offre gratuite ?",
+						answer:
+							"Vous pouvez tester Framly avec 1 video test offerte, soit 5 credits inclus pour decouvrir le workflow sans carte bancaire.",
+					},
+					{
+						question: "Puis-je annuler mon abonnement Pro ?",
+						answer:
+							"Oui, a tout moment depuis votre espace client. Aucun engagement de duree, aucune penalite.",
+					},
+					{
+						question: "Mes projets sont-ils confidentiels ?",
+						answer:
+							"Vos prompts et vos generations sont utilises pour produire votre video dans votre espace. Ils ne sont pas exposes publiquement par defaut.",
+					},
+					{
+						question: "Le plan Pro sert a quoi ?",
+						answer:
+							"Le plan Pro correspond surtout a un accompagnement pour les equipes ou les usages reguliers. Le parcours principal reste l'achat de credits.",
+					},
+				],
+			},
 		},
 		trustBar: {
 			description:
@@ -923,7 +1060,7 @@ const frCopy = {
 			resources: "Ressources",
 		},
 		copyright: "Tous droits reserves.",
-		dashboardStatus: "Connecte a votre studio video",
+		dashboardStatus: "Connecté à votre studio vidéo",
 	},
 	public: {
 		faq: {
@@ -2325,7 +2462,7 @@ const enOverrides = {
 	marketing: {
 		nav: {
 			links: [
-				{ name: "How it works", href: "/#how-it-works" },
+				{ name: "Workflow", href: "/#workflow-studio" },
 				{ name: "Pricing", href: "/pricing" },
 				{ name: "FAQ", href: "/faq" },
 			],
@@ -2335,30 +2472,66 @@ const enOverrides = {
 		},
 		hero: {
 			eyebrow: {
-				label: "AI video studio",
-				accent: "Prompt to vertical video",
+				label: "Creator video studio",
+				accent: "Reels, Shorts, TikTok",
 			},
-			showcase: {
-				label: "Output examples",
-				items: [
+			titleStart: "Publish faster videos that speak the",
+			titleHighlight: "language of the platforms.",
+			description:
+				"Framly is an AI studio for creators, influencers and social teams who need reels, shorts and TikToks with rhythm, style and a real series mindset.",
+			trailer: {
+				badge: "Hero trailer",
+				eyebrow: "Sequence",
+				format: "9:16 / Trailer",
+				slides: [
 					{
-						title: "History",
-						subtitle: "Fast hook, clear narration, vertical editing",
+						title: "Hooks that stop the scroll.",
+						description: "A short, readable opener built to catch attention from the very first second.",
 					},
 					{
-						title: "Product",
-						subtitle: "Script, scenes and final assembly ready to publish",
+						title: "Outputs made for Reels, Shorts and TikTok.",
+						description: "The result keeps platform codes without falling into the generic AI tool mockup look.",
 					},
 					{
-						title: "Storytelling",
-						subtitle: "Short-form pacing for TikTok, Reels and Shorts",
+						title: "One idea becomes a real content rhythm.",
+						description: "The goal is not only one video. The goal is a base that helps you publish more often.",
 					},
 				],
 			},
-			titleStart: "Turn an idea",
-			titleHighlight: "into a short video.",
+			microStats: [
+				{ value: "1 prompt", label: "Starting point" },
+				{ value: "3-7 scenes", label: "Native pacing" },
+				{ value: "Final MP4", label: "Ready to post" },
+			],
+		},
+		creatorProof: {
+			eyebrow: "Built for the creator economy",
+			title: "A studio aligned with reels, shorts and social video behavior.",
 			description:
-				"Prompt, scenes, voice-over, images, clips and final assembly: Framly generates the full video pipeline end to end.",
+				"Framly does not only talk about AI generation. It talks about publishing cadence, angle variation, vertical formats and content output without friction.",
+			audiences: [
+				{
+					label: "Use case 01",
+					title: "Influencers & personal brands",
+					description: "Turn an idea, angle or anecdote into a short video ready to catch attention.",
+				},
+				{
+					label: "Use case 02",
+					title: "Faceless creators & storytellers",
+					description: "Publish more often without editing every variation by hand.",
+				},
+				{
+					label: "Use case 03",
+					title: "Social media studios",
+					description: "Ship series, hook tests and vertical-first concepts faster.",
+				},
+			],
+			signals: [
+				"Series-friendly angles",
+				"Outputs tuned for mobile",
+				"More credible visual workflow",
+				"Easier to iterate",
+			],
 		},
 		heroInteractive: {
 			badges: {
@@ -2408,17 +2581,27 @@ const enOverrides = {
 			},
 		},
 		cta: {
-			titleStart: "Go from idea to final render",
-			titleHighlight: "without building a workflow by hand.",
+			titleStart: "Go from a raw intuition to a real",
+			titleHighlight: "publishing rhythm.",
 			description:
-				"Framly helps you produce structured short videos faster, with real progress tracking all the way to the final MP4.",
+				"The goal is not only to generate one video. The goal is to give you a studio that helps test more ideas, keep a cadence and ship outputs that match platform culture.",
 			stats: [
-				{ value: "3 Free", label: "Test Generations" },
-				{ value: "Full Studio", label: "Scenes, Audio, Project" },
-				{ value: "No Card", label: "To Discover" },
+				{ value: "1 test video", label: "To start" },
+				{ value: "Full workflow", label: "From brief to MP4" },
+				{ value: "Creator cadence", label: "Social-first mindset" },
 			],
+			primaryCta: "Create my first video",
+			secondaryCta: "See pricing",
+			footnote:
+				"Start with one free test video, then top up with credits based on your publishing rhythm.",
 		},
 		contact: {
+			page: {
+				titleStart: "A question about",
+				titleHighlight: "your video studio?",
+				description:
+					"Product, pricing, feedback, support or partnerships: write to us and we will reply with the right context.",
+			},
 			title: "Why contact us?",
 			reasons: [
 				{
@@ -2444,76 +2627,140 @@ const enOverrides = {
 			defaultSubject: "Framly support",
 		},
 		features: {
-			title: "What Framly produces for you",
+			eyebrow: "Why creators gain from it",
+			title: "More cadence, more variations, less friction.",
 			description:
-				"The studio does more than generate a visual. It builds a real creation pipeline, scene by scene.",
+				"Every Framly block is designed for creator reality: testing hooks, expanding a concept, keeping visual direction and publishing without stitching a workflow together by hand.",
 			cards: [
 				{
-					title: "Narrative structure",
+					title: "A system to multiply angles",
 					description:
-						"Your prompt becomes an actionable scenario with multiple scenes, timings and narration designed for short-form content.",
+						"The same concept can become several outputs more easily, with a structure already designed for the scroll.",
 					items: [
-						"3 to 7 structured scenes",
-						"Visual prompts for each scene",
-						"Voice-over prepared automatically",
-						"Format adapted to vertical video",
+						"Test multiple hooks faster",
+						"Turn one topic into a series",
+						"Change tone without restarting",
+						"Keep instant mobile readability",
 					],
 				},
 				{
-					title: "Multimedia generation",
+					title: "An output that speaks platform language",
 					description:
-						"Framly chains voice, images and video clips together to deliver a usable output.",
+						"The studio assembles elements designed for vertical video, with pacing, clarity and consistent outputs.",
 					items: [
-						"Voice-over for each scene",
-						"Images consistent with the style",
-						"Project clips generated automatically",
-						"Final MP4 assembly",
+						"Short-form story beats",
+						"Style-aligned images and clips",
+						"Final assembly ready to publish",
+						"More premium visual direction",
 					],
 				},
 				{
-					title: "Creative control",
+					title: "A smoother creative chain",
 					description:
-						"You stay in control of scenes before rendering and can follow each phase from your workspace.",
+						"Framly handles the mechanics while you stay focused on the angle, the pacing and the final result.",
 					items: [
-						"Visual template selection",
-						"Optional main character",
-						"Scene editing and regeneration",
-						"Step-by-step progress tracking",
+						"Storyboard before production",
+						"Scene-by-scene edits and regeneration",
+						"Clear visibility on every step",
+						"Less friction from idea to render",
+					],
+				},
+				{
+					title: "Designed to sustain cadence",
+					description:
+						"When you need to publish often, consistency is the real challenge. The platform helps restart, adapt and finalize faster.",
+					items: [
+						"Reusable studio for multiple concepts",
+						"Resume projects at the right step",
+						"Simpler variations",
+						"More credible for ongoing production",
 					],
 				},
 			],
 		},
-		howItWorks: {
+		formatGallery: {
+			eyebrow: "Creator formats",
+			title: "Formats that feel like creator culture, not generic SaaS demos.",
+			description:
+				"Instead of flat product talk, the landing shows what Framly can feed: storytelling, product edits, explainers, aesthetic loops and fast-variation series.",
+			items: [
+				{
+					tag: "Storytelling",
+					title: "Mini-docs & lore drops",
+					description: "For short, strong and memorable narrative publishing.",
+					metric: "Hook led",
+				},
+				{
+					tag: "Product",
+					title: "Launch edits & product reveals",
+					description: "For creators, brands or studios that want more premium drops.",
+					metric: "Conversion ready",
+				},
+				{
+					tag: "Explainers",
+					title: "Faceless educational formats",
+					description: "For condensing an idea into short, sequenced narration.",
+					metric: "Retention",
+				},
+				{
+					tag: "Aesthetic",
+					title: "Mood reels & visual series",
+					description: "For accounts driven by art direction and atmosphere.",
+					metric: "Visual identity",
+				},
+			],
+			spotlightLabel: "Why it matters",
+			spotlightTopline: "Real usage",
+			spotlightMetric: "Creator-first",
+			spotlightTitle: "A homepage that shows concrete use cases more clearly.",
+			spotlightDescription:
+				"The goal is not to stack buzzwords. It is to show what Framly is for when you need to publish often, test angles and keep a credible visual level.",
+			spotlightPills: [
+				"Test multiple concepts faster",
+				"Turn one topic into a series",
+				"Keep outputs coherent and publish-ready",
+			],
+		},
+		workflowStudio: {
+			eyebrow: "Creative operating flow",
+			title: "The studio handles the mechanics. You keep the intent.",
+			description:
+				"The real point is not only to generate. It is to move from an angle to an output without losing the thread, while keeping control where it matters.",
+			summary: [
+				"Brief, storyboard, script, images, videos, final",
+				"Each step stays visible and steerable",
+				"Creators stay focused on ideas, not technical chains",
+			],
 			steps: [
 				{
-					badge: "Step 1",
-					title: "Describe the video",
-					titleHighlight: "you want to publish.",
+					badge: "Phase 01",
+					title: "Shape the concept, tone and angle.",
 					description:
-						"A prompt is enough to start the project. Then choose a template, a number of scenes and a character if you want stronger visual consistency.",
-					quote:
-						"One input, then the studio takes over the full structure of the project.",
-					cardTitle: "Starting prompt",
-					cardBody:
-						"Explain why the fall of Rome changed Europe in 60 seconds, with a clear and memorable tone.",
+						"Start from an intuition, a hook, a story or a series concept. The studio turns it into an actionable structure.",
+					panelTitle: "What happens here",
+					panelDescription:
+						"Creative framing happens early: subject, style, duration, content type and narrative direction.",
+					items: ["Hook", "Angle", "Style"],
 				},
 				{
-					badge: "Step 2",
-					title: "Review the scenes",
-					titleHighlight: "before production.",
+					badge: "Phase 02",
+					title: "Design the output before producing assets.",
 					description:
-						"Framly prepares narration, image prompts and the duration of each scene. You can adjust everything before launching media generation.",
-					cardTitle: "Generated scenes",
-					cardItems: ["Opening hook", "Main explanation", "Memorable conclusion"],
+						"Storyboard, script and prompts are visible before final generation. You tune the moments that truly need to carry the video.",
+					panelTitle: "Key point",
+					panelDescription:
+						"Framly avoids the black box: you see what will be produced, you adjust, then you launch.",
+					items: ["Storyboard", "Script", "Prompts"],
 				},
 				{
-					badge: "Step 3",
-					title: "Generate, track",
-					titleHighlight: "and assemble.",
+					badge: "Phase 03",
+					title: "Generate, track, iterate and ship.",
 					description:
-						"The studio chains audio, images and video clips. You track progress scene by scene before launching final assembly.",
-					cardTitle: "Visible phases",
-					cardItems: ["Prompt", "Scenes", "Voice", "Images", "Videos", "Assembly"],
+						"Audio, images, clips and final assembly happen in a readable flow, with targeted regeneration when one scene needs to evolve.",
+					panelTitle: "Final output",
+					panelDescription:
+						"You keep a workflow compatible with real publishing cadence, not just one experimental one-off.",
+					items: ["Clips", "Assembly", "Iterations"],
 				},
 			],
 		},
@@ -2521,6 +2768,37 @@ const enOverrides = {
 			tryFree: "Try for free",
 			recommended: "Recommended",
 			switchToPrefix: "Upgrade to",
+			page: {
+				titleStart: "Choose the pace",
+				titleHighlight: "of your video studio.",
+				description:
+					"Start with 1 free test video, then top up with credits based on your production rhythm.",
+				faqTitle: "Frequently asked questions",
+				disclaimerFree: "No credit card required for the free offer.",
+				disclaimerStripe: "Powered by Stripe • 100% secure",
+				faq: [
+					{
+						question: "What does the free offer include?",
+						answer:
+							"You can test Framly with 1 free test video, which means 5 included credits to discover the workflow without a credit card.",
+					},
+					{
+						question: "Can I cancel the Pro subscription?",
+						answer:
+							"Yes, anytime from your customer area. No time commitment and no penalties.",
+					},
+					{
+						question: "Are my projects confidential?",
+						answer:
+							"Your prompts and generations are used to produce your video inside your workspace. They are not publicly exposed by default.",
+					},
+					{
+						question: "What is the Pro plan for?",
+						answer:
+							"The Pro plan is mainly for teams or recurring use cases that need more guidance. The main path remains credit packs.",
+					},
+				],
+			},
 		},
 		trustBar: {
 			description:

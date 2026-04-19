@@ -15,6 +15,7 @@ import {
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
 } from "../textGeneration";
+import { clampVideoPromptClauses } from "../prompts/scenePromptUtils";
 import type { ResolvedCreativeDirectionPlan } from "./creativeDirection";
 import {
 	buildEmotionalVisualInstruction,
@@ -36,19 +37,23 @@ import {
 import {
 	AUDIO_MODE_INSTRUCTION,
 	buildCharacterInstruction,
+	buildContinuityRule,
+	buildNarrationStyleRules,
 	buildPromptContinuityPack,
+	buildScene1HookRule,
 	buildSceneContinuityContext,
-	GLOBAL_NARRATION_RULES,
 	getPlanningBiasInstruction,
+	GLOBAL_NARRATION_RULES,
 	LANGUAGE_INSTRUCTION,
 	NARRATION_FEW_SHOT,
 	PRESET_INSTRUCTION,
 	resolveScenePlan,
-	SCENE_CONTINUITY_RULES,
 	TONE_INSTRUCTION,
 	usesNarrativeArc,
 } from "./index";
+import { generateSceneMediaPrompts } from "./mediaPromptWriter";
 import {
+	findHighRiskSceneBlueprints,
 	findWeakSceneBlueprints,
 	getWeakSceneReasons,
 	hasUsableStructuredScene,
@@ -85,6 +90,7 @@ export interface SceneWriterOptions {
 	provider: TextGenerationProvider;
 	openaiApiKey?: string;
 	falApiKey?: string;
+	anthropicApiKey?: string;
 	lowQuality?: boolean;
 	traceGroupId: string;
 	onTextGenerationLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
@@ -97,6 +103,72 @@ export interface SceneWriterResult {
 	continuityPack: ReturnType<typeof buildPromptContinuityPack>;
 	normalizedVisualStyle: ReturnType<typeof normalizeVideoVisualStyle>;
 }
+
+async function rewriteHighRiskScenePrompts(
+	scenes: SceneBlueprint[],
+	opts: {
+		provider: TextGenerationProvider;
+		traceGroupId: string;
+		openaiApiKey?: string;
+		falApiKey?: string;
+		anthropicApiKey?: string;
+		lowQuality?: boolean;
+		onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
+	},
+): Promise<Map<number, { imagePrompt: string; videoPrompt: string }>> {
+	const systemPrompt = `You are a cinematic safety editor. Rewrite imagePrompt and videoPrompt for scenes with a power-shift signal (explosion, disaster, catastrophe, sudden destruction).
+
+REMOVE from both prompts:
+- Bodies being thrown, hurled, projected, or displaced
+- People in violent or chaotic motion (falling mid-impact, reaching frantically, stumbling from a blast)
+- Physical impacts on people or explicit injury detail
+- Phrases: "Camera shakes", "chaos", "shockwave tears through", "violent motion", "cries out amid debris"
+
+REPLACE WITH cinematically powerful but safe alternatives:
+- characterIds [] → pure atmosphere: wall of light expanding from below, surging dust cloud, collapsing architecture seen from distance, scale of devastation from a wide exterior angle
+- Characters present → show them frozen in shock, paralyzed by sudden light, overwhelmed by atmosphere, or as distant silhouettes — never mid-impact or in physical distress
+- videoPrompt motion: camera moves (slow push, drift, hold) and atmospheric motion (light surging, dust rolling, debris floating in silence) — never body-in-motion
+
+PRESERVE: location, time of day, emotional weight, character appearance, cinematic quality.
+
+Return valid JSON only: { "scenes": [{ "order": number, "imagePrompt": string, "videoPrompt": string }] }`;
+
+	const userPrompt = scenes
+		.map((s) => {
+			const risk = s.sceneSignals?.contentWarning ?? s.sceneSignals?.powerShift;
+			return `Scene ${s.order} | risk: "${risk}" | characterIds: ${JSON.stringify(s.characterIds)}
+imagePrompt: ${s.imagePrompt}
+videoPrompt: ${s.videoPrompt}`;
+		})
+		.join("\n\n");
+
+	const raw = await generateJsonText({
+		systemPrompt,
+		userPrompt,
+		provider: opts.provider,
+		traceGroupId: opts.traceGroupId,
+		requestKind: "safety_rewrite",
+		openaiApiKey: opts.openaiApiKey,
+		falApiKey: opts.falApiKey,
+		anthropicApiKey: opts.anthropicApiKey,
+		temperature: 0.3,
+		lowQuality: false,
+		onLog: opts.onLog,
+	});
+
+	const parsed = tryParseJson<{
+		scenes?: Array<{ order?: number; imagePrompt?: string; videoPrompt?: string }>;
+	}>(raw);
+
+	const result = new Map<number, { imagePrompt: string; videoPrompt: string }>();
+	for (const s of parsed?.scenes ?? []) {
+		if (typeof s?.order === "number" && s.imagePrompt && s.videoPrompt) {
+			result.set(s.order, { imagePrompt: s.imagePrompt, videoPrompt: s.videoPrompt });
+		}
+	}
+	return result;
+}
+
 
 export async function generateSceneBlueprints(
 	options: SceneWriterOptions,
@@ -120,6 +192,7 @@ export async function generateSceneBlueprints(
 		provider,
 		openaiApiKey,
 		falApiKey,
+		anthropicApiKey,
 		lowQuality = false,
 		traceGroupId,
 		onTextGenerationLog,
@@ -185,11 +258,15 @@ ${plannedScenes
 	})
 	.join("\n")}
 Audio and subtitle settings do not change these targets: keep the narration text useful as planning metadata even when it is not rendered.
-If your narration is under the target range, add one concrete visual or tension detail.
+If your narration is below the minimum character count: you MUST write more — this is subtitle screen time, not a stylistic choice. Add a concrete sentence about what the viewer sees, feels, or hears in this moment. One-line captions are not acceptable for scenes longer than 3 seconds.
 If your narration is over the hard max: cut sentences, not characters. Remove the least essential clause. Do not rephrase — shorten.`;
 	const narrationDeliveryInstruction = subtitleEnabled
-		? `NARRATION DELIVERY:
-- Narration text may be used for voice-over or subtitles.
+		? `NARRATION DELIVERY (subtitles enabled):
+- Narration text will be displayed as on-screen subtitles for the full scene duration.
+- The target character range is a READING TIME requirement, not a suggestion — a subtitle that is too short leaves the viewer staring at an empty screen.
+- Do not write title cards or one-line captions. Each scene needs enough text to fill its screen time.
+- BAD: "Un matin d'été à Hiroshima." — BAD: "Hiroshima, 6 août 1945." — these are title cards, not narration.
+- GOOD: "La mère pose le bol de riz sur la table. Le père ajuste le col du fils. La petite sœur sourit."
 - Still make every scene understandable from the image and motion alone.`
 		: `NARRATION DELIVERY:
 - Subtitles are disabled, so narration text is internal planning metadata unless voice-over is enabled.
@@ -218,29 +295,14 @@ ATMOSPHERE -> SPATIAL DETAIL -> EMOTIONAL SHIFT`;
 				? `If tone is serious or dramatic:
 - No modern references
 - Stay grounded
-- For historical topics, avoid vague abstract decline language; use specific actors, places, institutions, and mechanisms`
+- For historical topics, avoid vague abstract decline language; use specific actors, places, institutions, and mechanisms
+- Serious tone does NOT mean minimal narration — still hit the character target range`
 				: `If tone is serious or dramatic:
 - No modern references unless the user's prompt explicitly asks for them
 - Stay grounded in concrete sensory detail
-- For atmospheric presets, prefer visual precision and emotional coherence over explanation`
+- For atmospheric presets, prefer visual precision and emotional coherence over explanation
+- Serious tone does NOT mean minimal narration — still hit the character target range`
 			: "";
-	const styleTighteningRules = (() => {
-		switch (normalizedVisualStyle) {
-			case "science":
-				return `If the preset is science:
-- Every scene must unlock a visible mechanism, symptom, reaction, or consequence
-- Avoid vague "the body reacts" or "science explains" phrasing
-- Prefer concrete verbs, material changes, or body-state shifts over wonder language`;
-			case "documentary":
-				return `If the preset is documentary:
-- The hook should start from a visible real-world oddity, gesture, tool, material, place, or proof
-- Do not romanticize the subject too early
-- Avoid lines about passion, beauty, craftsmanship, calm, or meaning unless they are earned by a concrete process beat
-- Prefer tactile verbs and visible actions over admiration`;
-			default:
-				return "";
-		}
-	})();
 	const expectedSceneSignalFieldsInstruction =
 		buildExpectedSceneSignalFieldsInstruction(normalizedVisualStyle);
 
@@ -330,7 +392,9 @@ ${NARRATION_FEW_SHOT}
 
 ${GLOBAL_NARRATION_RULES}
 
-${SCENE_CONTINUITY_RULES}
+${buildContinuityRule(normalizedVisualStyle)}
+
+${buildScene1HookRule(normalizedVisualStyle)}
 
 Additional rules:
 - No filler
@@ -345,7 +409,7 @@ Additional rules:
 ${narrativeStructureInstruction}
 
 ${toneSpecificNarrationRules}
-${styleTighteningRules}
+${buildNarrationStyleRules(normalizedVisualStyle)}
 
 ---
 
@@ -381,30 +445,17 @@ STEP 4 — STRUCTURED VISUAL FIELDS:
 - Use these fields to express scene grammar, not to create new story content
 ${expectedSceneSignalFieldsInstruction}
 
-STEP 5 — FINAL MEDIA PROMPTS:
-
-imagePrompt rules:
-- Write a complete English prompt for the still image generator.
-- Lead with the dominant visual subject, then composition, lighting, material/surface detail, environment, and mood.
-- This frame will be the exact input to the video model — every element you describe must be physically consistent with what the video model will animate.
-- Do not describe motion or time; describe only what the frame looks like at the start of the shot.
-
-videoPrompt rules:
-- Write a complete English prompt for the image-to-video model.
-- The video model animates the exact frame produced by imagePrompt — do not add objects, characters, or locations that are not already in the imagePrompt.
-- If a character or subject faces a specific direction in imagePrompt, keep that consistent in videoPrompt.
-- Focus on: one camera move, the visible action or change, and the emotional beat the motion should land on.
-- MOTION BUDGET — scale camera motion to the scene duration:
-  - 5s scenes: static frame, micro-zoom, or very slow push only. No wide sweeps or multi-phase moves.
-  - 7s scenes: gentle tracking, slow dolly, or moderate pan. One clean motion that serves the beat.
-  - 10s scenes: full camera move allowed (dolly, orbit, crane reveal). Motion must still be in service of the scene beat, not filling time.
-- Do not let the type write the story.
-
----
+CHARACTER PRESENCE:
+- Character presence is a narrative choice — not every scene requires characters.
+- For each scene, output a characterIds array containing only the IDs of characters actually visible in that scene.
+- Use characterIds: [] for atmospheric shots, wide establishing exteriors, environmental close-ups, or any scene where no specific character needs to be present.
+- Only include a character ID if that character is an active or visible element in the imagePrompt.
+- Available character IDs come from the cast provided in the project bible. If no cast exists, always use [].
 
 OUTPUT RULES:
 - Return valid JSON only
-- Each scene must include: order, narration, sceneKeyword, visualSubject, discoveryPoint, motionBeat, locationAnchor, transitionType, shotIntent, startingFrame, turningPoint, endingFrame, cameraFeel, dramaticFocus, sceneSignals, imagePrompt, videoPrompt, duration
+- Each scene must include: order, narration, sceneKeyword, visualSubject, discoveryPoint, motionBeat, locationAnchor, transitionType, shotIntent, startingFrame, turningPoint, endingFrame, cameraFeel, dramaticFocus, sceneSignals, duration, characterIds
+- Do NOT include imagePrompt or videoPrompt — these are generated in a separate pass
 - Avoid repeating the same wording across scenes
 
 Return JSON with ${resolvedSceneCount} scenes.`;
@@ -417,6 +468,7 @@ Return JSON with ${resolvedSceneCount} scenes.`;
 		requestKind: "initial",
 		openaiApiKey,
 		falApiKey,
+		anthropicApiKey,
 		temperature: 0.7,
 		lowQuality,
 		onLog: onTextGenerationLog,
@@ -483,11 +535,20 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				normalizeSceneKeyword(s?.sceneKeyword) ??
 				normalizeSceneKeyword(s?.imagePrompt) ??
 				normalizeCompactPromptField(plannedScene.goal);
+			const briefCharacterIds = sceneBriefs?.[index]?.characterIds;
+			const llmCharacterIds = s?.characterIds;
+			const hasExplicitCharacterIds =
+				(briefCharacterIds?.length ?? 0) > 0 || llmCharacterIds !== undefined;
 			return {
 				id: `scene-${traceGroupId}-${index + 1}`,
 				order,
 				storyboardSceneId: sceneBriefs?.[index]?.id ?? null,
-				characterIds: sceneBriefs?.[index]?.characterIds ?? [],
+				hasExplicitCharacterIds,
+				characterIds: briefCharacterIds?.length
+					? briefCharacterIds
+					: llmCharacterIds !== undefined
+						? (llmCharacterIds ?? [])
+						: [],
 				narration,
 				sceneKeyword: selectedSceneKeyword ?? plannedScene.goal,
 				visualSubject: normalizeCompactPromptField(
@@ -540,7 +601,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 					plannedScene.energy,
 				),
 				imagePrompt: normalizeMediaPrompt(s?.imagePrompt),
-				videoPrompt: normalizeMediaPrompt(s?.videoPrompt),
+				videoPrompt: clampVideoPromptClauses(normalizeMediaPrompt(s?.videoPrompt), duration),
 				duration,
 				sceneContinuityContext,
 				useFallbackForQuality,
@@ -551,49 +612,148 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 	let weakSceneBlueprints = findWeakSceneBlueprints(sceneBlueprints, language);
 
 	if (weakSceneBlueprints.length) {
+		const weakOrders = new Set(weakSceneBlueprints.map((s) => s.order));
 		const qualityRetryRaw = await generateJsonText({
 			systemPrompt,
 			userPrompt: `Prompt: ${prompt}
 
-The previous decomposition returned valid JSON, but some scenes were still too weak or incomplete.
-Regenerate the FULL JSON for all ${resolvedSceneCount} scenes.
-Keep the same story, same chronology, same scene count, and same durations.
-Strengthen the weak scenes without inventing a new story.
+The previous decomposition had weak scenes. Repair ONLY the scenes listed below.
+Keep the same story, chronology, and durations. Do not invent a new story.
 
-Weak scenes to repair:
+Full scene plan for context:
+${directorScenePlan.map((s) => `- Scene ${s.order}: ${s.storyboardBrief}`).join("\n")}
+
+Scenes to repair (return ONLY these in your response):
 ${weakSceneBlueprints
 	.map((scene) => {
 		const index = Math.max(0, scene.order - 1);
 		const brief =
 			sceneBriefs?.[index]?.brief ?? directorScenePlan[index]?.storyboardBrief;
 		const reasons = getWeakSceneReasons({ scene, language }).join("; ");
-		return `- Scene ${scene.order}: ${brief}\n  Issues: ${reasons}`;
+		const range = getNarrationCharacterTargetRange(scene.duration, language);
+		const currentLen = scene.narration?.length ?? 0;
+		const narrationNote =
+			currentLen < range.min
+				? `\n  Current narration (${currentLen} chars, need ${range.min}–${range.ideal}): "${scene.narration}" — rewrite it completely if needed; use the scene brief above as your guide`
+				: "";
+		return `- Scene ${scene.order}: ${brief}\n  Issues: ${reasons}${narrationNote}`;
 	})
 	.join("\n")}
 
+Return JSON with ONLY the repaired scenes: { "scenes": [...] }
+Each scene must include all fields: order, narration, sceneKeyword, visualSubject, discoveryPoint, motionBeat, locationAnchor, transitionType, shotIntent, startingFrame, turningPoint, endingFrame, cameraFeel, dramaticFocus, sceneSignals, duration, characterIds. Do NOT include imagePrompt or videoPrompt.
 Return strictly valid JSON only.`,
 			provider,
 			traceGroupId,
 			requestKind: "quality_retry",
 			openaiApiKey,
 			falApiKey,
+			anthropicApiKey,
 			temperature: 0.4,
 			lowQuality,
 			onLog: onTextGenerationLog,
 		});
 		const qualityRetryParsed =
 			tryParseJson<ParsedDecomposeResponse>(qualityRetryRaw);
-		if (qualityRetryParsed && (qualityRetryParsed.scenes?.length ?? 0) === resolvedSceneCount) {
-			sceneBlueprints = buildSceneBlueprints(qualityRetryParsed);
-			weakSceneBlueprints = findWeakSceneBlueprints(sceneBlueprints, language);
+		if (qualityRetryParsed?.scenes?.length) {
+			const repairedByOrder = new Map<number, ParsedScene>(
+				qualityRetryParsed.scenes
+					.filter((s): s is ParsedScene & { order: number } =>
+						typeof s?.order === "number" && weakOrders.has(s.order),
+					)
+					.map((s) => [s.order, s]),
+			);
+			if (repairedByOrder.size > 0) {
+				const mergedParsed: ParsedDecomposeResponse = {
+					scenes: (parsed.scenes ?? []).map((s) => {
+						if (typeof s?.order !== "number" || !repairedByOrder.has(s.order))
+							return s;
+						const repaired = repairedByOrder.get(s.order) ?? s;
+						return {
+							...repaired,
+							// preserve original characterIds if repair didn't output them
+							characterIds: repaired.characterIds ?? s.characterIds,
+						};
+					}),
+				};
+				sceneBlueprints = buildSceneBlueprints(mergedParsed);
+				weakSceneBlueprints = findWeakSceneBlueprints(sceneBlueprints, language);
+			}
 		}
 	}
 
-	const invalidScene = weakSceneBlueprints[0];
-	if (invalidScene) {
+	// Only structural issues (missing fields, useFallbackForQuality) cause a hard fail.
+	// Thin narration passes through — it's flagged as a warning so users can fix it.
+	const structurallyBrokenScene = weakSceneBlueprints.find(
+		(s) => s.useFallbackForQuality,
+	);
+	if (structurallyBrokenScene) {
 		return {
-			userError: `Scene ${invalidScene.order} from decomposition was too weak or incomplete after retry.`,
+			userError: `Scene ${structurallyBrokenScene.order} from decomposition was too weak or incomplete after retry.`,
 		};
+	}
+
+	// Phase 2 — generate media prompts from the finalised structure.
+	// The model now has a focused task (visual only) and full cast + continuity context.
+	const mediaResults = await generateSceneMediaPrompts({
+		sceneBlueprints,
+		visualStyle,
+		template,
+		cast,
+		continuity,
+		provider,
+		openaiApiKey,
+		falApiKey,
+		anthropicApiKey,
+		lowQuality,
+		traceGroupId,
+		onLog: onTextGenerationLog,
+	});
+
+	if (mediaResults) {
+		sceneBlueprints = sceneBlueprints.map((scene) => {
+			const media = mediaResults.get(scene.order);
+			if (!media) return scene;
+			const rawVideo = normalizeMediaPrompt(media.videoPrompt);
+			return {
+				...scene,
+				imagePrompt: normalizeMediaPrompt(media.imagePrompt) ?? scene.imagePrompt,
+				imagePromptReady: normalizeMediaPrompt(media.imagePrompt) != null ? true : scene.imagePromptReady,
+				videoPrompt: clampVideoPromptClauses(rawVideo, scene.duration) ?? scene.videoPrompt,
+				characterIds:
+					media.characterIds !== undefined
+						? media.characterIds
+						: scene.characterIds,
+			};
+		});
+	}
+
+	// Safety rewrite pass — runs after phase 2 so prompts are populated
+	const highRiskScenes = findHighRiskSceneBlueprints(sceneBlueprints);
+	if (highRiskScenes.length) {
+		const safeRewrites = await rewriteHighRiskScenePrompts(highRiskScenes, {
+			provider,
+			traceGroupId,
+			openaiApiKey,
+			falApiKey,
+			anthropicApiKey,
+			lowQuality,
+			onLog: onTextGenerationLog,
+		});
+		if (safeRewrites.size > 0) {
+			sceneBlueprints = sceneBlueprints.map((scene) => {
+				const rewrite = safeRewrites.get(scene.order);
+				if (!rewrite) return scene;
+				const newImagePrompt =
+					normalizeMediaPrompt(rewrite.imagePrompt) ?? scene.imagePrompt;
+				const newVideoPrompt = normalizeMediaPrompt(rewrite.videoPrompt);
+				return {
+					...scene,
+					imagePrompt: newImagePrompt,
+					videoPrompt: clampVideoPromptClauses(newVideoPrompt, scene.duration) ?? scene.videoPrompt,
+				};
+			});
+		}
 	}
 
 	return {

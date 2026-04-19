@@ -130,7 +130,16 @@ export function sanitizeGeneratedVideoPrompt(
 		return null;
 	}
 
-	return normalized;
+	// Remove duplicate comma-separated clauses produced by LLM repetition
+	const clauses = normalized.split(/,\s*/);
+	const seen = new Set<string>();
+	const deduped = clauses.filter((clause) => {
+		const key = clause.trim().toLowerCase().replace(/\s+/g, " ");
+		if (!key || seen.has(key)) return false;
+		seen.add(key);
+		return true;
+	});
+	return deduped.join(", ");
 }
 
 // ─── Builders ─────────────────────────────────────────────────────────────────

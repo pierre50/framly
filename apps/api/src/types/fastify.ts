@@ -26,8 +26,9 @@ interface EnvConfig {
 	TRUST_PROXY: string;
 	FAKE_DATA: string;
 	LOW_QUALITY: string;
-	TEXT_PROVIDER: "fal" | "openai";
-	DECOMPOSE_PROVIDER: "fal" | "openai";
+	ANTHROPIC_API_KEY: string;
+	TEXT_PROVIDER: "fal" | "openai" | "anthropic";
+	DECOMPOSE_PROVIDER: "fal" | "openai" | "anthropic";
 	IMAGE_PROVIDER: "fal" | "openai";
 	VIDEO_PROVIDER: "fal" | "openai";
 	AUDIO_PROVIDER: "fal" | "openai" | "kokoro" | "piper";
