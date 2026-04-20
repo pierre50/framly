@@ -899,16 +899,22 @@ export function splitIntoClauses(text: string): string[] {
 		.filter(Boolean);
 }
 
-export const VIDEO_PROMPT_MAX_CLAUSES: Record<5 | 7 | 10, number> = { 5: 6, 7: 8, 10: 10 };
+export const VIDEO_PROMPT_MAX_CLAUSES: Record<3 | 5 | 7 | 10, number> = { 3: 3, 5: 6, 7: 8, 10: 10 };
 
 export function clampVideoPromptClauses(
 	videoPrompt: string | null | undefined,
-	duration: 5 | 7 | 10,
+	duration: 3 | 5 | 7 | 10,
 ): string | null {
 	if (!videoPrompt) return null;
-	const clauses = videoPrompt.split(/,\s*/);
+	// Normalize sentence separators to commas so the clamp applies regardless of model output format
+	const normalized = videoPrompt
+		.replace(/[.!?]+\s+/g, ", ")
+		.replace(/[.!?]+$/, "")
+		.replace(/,\s*,+/g, ", ")
+		.trim();
+	const clauses = normalized.split(/,\s*/).map((s) => s.trim()).filter(Boolean);
 	const max = VIDEO_PROMPT_MAX_CLAUSES[duration];
-	return clauses.length <= max ? videoPrompt : clauses.slice(0, max).join(", ");
+	return clauses.slice(0, max).join(", ");
 }
 
 export function joinUniquePromptSegments(
@@ -961,14 +967,14 @@ export function appendPromptSegmentIfMissing(
 
 export function isNarrationThin(
 	narration: string | null | undefined,
-	duration: 5 | 7 | 10,
+	duration: 3 | 5 | 7 | 10,
 ): boolean {
 	const cleaned = cleanPrompt(narration);
 	if (!cleaned) return true;
 
 	const words = cleaned.split(/\s+/).filter(Boolean);
-	const minWords = duration === 10 ? 10 : duration === 7 ? 8 : 6;
-	const minCharacters = duration === 10 ? 74 : duration === 7 ? 52 : 36;
+	const minWords = duration === 10 ? 10 : duration === 7 ? 8 : duration === 3 ? 3 : 6;
+	const minCharacters = duration === 10 ? 74 : duration === 7 ? 52 : duration === 3 ? 18 : 36;
 
 	return words.length < minWords || cleaned.length < minCharacters;
 }

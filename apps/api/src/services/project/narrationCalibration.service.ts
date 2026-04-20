@@ -7,7 +7,7 @@ import ffmpegStatic from "ffmpeg-static";
 
 export function getNarrationFitStatus(
 	audioDurationSeconds: number,
-	targetDuration: 5 | 7 | 10,
+	targetDuration: 3 | 5 | 7 | 10,
 ): NarrationFitStatus {
 	// Tolérance augmentée : le TTS varie naturellement de ~1s selon les mots.
 	// Une narration à 8.5s pour une cible de 7s n'est pas un problème réel.

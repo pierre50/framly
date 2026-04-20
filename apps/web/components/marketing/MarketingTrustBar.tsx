@@ -11,8 +11,8 @@ export function MarketingTrustBar() {
 	const creatorProof = copy.marketing.creatorProof;
 
 	return (
-		<MarketingSection variant="slate" className="py-16 md:py-18" id="creator-proof">
-			<div className="space-y-8">
+		<MarketingSection variant="slate" className="py-14 md:py-16" id="creator-proof">
+			<div className="space-y-7">
 				<MarketingSectionHeader
 					eyebrow={creatorProof.eyebrow}
 					title={creatorProof.title}
@@ -20,7 +20,7 @@ export function MarketingTrustBar() {
 					className="max-w-3xl"
 				/>
 
-				<div className="grid gap-4 lg:grid-cols-[0.92fr_1.08fr]">
+				<div className="grid gap-4 xl:grid-cols-[0.92fr_1.08fr]">
 					<div className="marketing-panel-ink rounded-[2rem] p-6">
 						<div className="space-y-4">
 							<MarketingTypography variant="overline" color="white" className="text-white/42">

@@ -4,8 +4,8 @@ import type { VideoScene } from "@framly/shared";
 import { getVideoUiCopy } from "@framly/shared";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
-import { SceneGenerationCard } from "@/components/videos/SceneGenerationCard";
 import { ProjectPhaseNotice } from "@/components/videos/ProjectPhaseNotice";
+import { SceneGenerationCard } from "@/components/videos/SceneGenerationCard";
 import { useLanguage } from "@/context/LanguageContext";
 import { ProjectStepFooter } from "./ProjectStepFooter";
 
@@ -33,6 +33,7 @@ interface ImagesStepProps {
 	onImagePromptBlur?: () => void;
 	onRegenerationStart: (index: number) => void;
 	onRegenerationEnd: () => void;
+	onAssetUploaded?: () => Promise<void> | void;
 	onPreview: (
 		url: string,
 		type: "image" | "video",
@@ -65,6 +66,7 @@ export function ImagesStep({
 	onImagePromptBlur,
 	onRegenerationStart,
 	onRegenerationEnd,
+	onAssetUploaded,
 	onPreview,
 }: ImagesStepProps) {
 	const { language } = useLanguage();
@@ -113,6 +115,7 @@ export function ImagesStep({
 						onPromptBlur={onImagePromptBlur}
 						onRegenerationStart={onRegenerationStart}
 						onRegenerationEnd={onRegenerationEnd}
+						onAssetUploaded={onAssetUploaded}
 						onPreview={onPreview}
 					/>
 				))}

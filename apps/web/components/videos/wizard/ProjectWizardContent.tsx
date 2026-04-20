@@ -11,14 +11,14 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { MediaPreviewModal } from "@/components/videos/MediaPreviewModal";
+import { ProjectSetupForm } from "@/components/videos/ProjectSetupForm";
+import { ProjectStepHeader } from "@/components/videos/ProjectStepHeader";
 import { ScenePlaceholder } from "@/components/videos/ScenePlaceholder";
 import { FinalVideoStep } from "@/components/videos/steps/FinalVideoStep";
 import { ImagesStep } from "@/components/videos/steps/ImagesStep";
 import { ScenesStep } from "@/components/videos/steps/ScenesStep";
 import { StoryboardStep } from "@/components/videos/steps/StoryboardStep";
 import { VideosStep } from "@/components/videos/steps/VideosStep";
-import { ProjectSetupForm } from "@/components/videos/ProjectSetupForm";
-import { ProjectStepHeader } from "@/components/videos/ProjectStepHeader";
 import { useProjectWizardContext } from "./ProjectWizardProvider";
 import { inferTargetDurationSeconds } from "./videoWizard.utils";
 
@@ -37,7 +37,9 @@ export function ProjectWizardContent() {
 		return (
 			<div className="flex flex-col items-center justify-center gap-3 py-20">
 				<XCircle className="h-10 w-10 text-destructive" />
-				<Typography variant="h3">{wizard.copy.page.loadProjectError}</Typography>
+				<Typography variant="h3">
+					{wizard.copy.page.loadProjectError}
+				</Typography>
 				<Typography color="muted">{wizard.error}</Typography>
 			</div>
 		);
@@ -113,9 +115,7 @@ export function ProjectWizardContent() {
 									{wizard.copy.page.returnToCurrentStep}
 								</Button>
 							) : wizard.isPromptReviewMode ? (
-								<Button
-									onClick={() => wizard.setDisplayStep(1)}
-								>
+								<Button onClick={() => wizard.setDisplayStep(1)}>
 									{wizard.copy.page.returnToCurrentStep}
 								</Button>
 							) : undefined
@@ -222,14 +222,21 @@ export function ProjectWizardContent() {
 					onImagePromptChange={wizard.handleImagePromptChange}
 					onImagePromptBlur={() => {
 						if (wizard.hasLocalDraftChangesUpTo(2)) {
-							wizard.saveSceneDraft(
-								wizard.buildSceneDraftPayload(project.scenes, wizard.imagePrompts, wizard.videoPrompts),
-								2,
-							).catch(() => {});
+							wizard
+								.saveSceneDraft(
+									wizard.buildSceneDraftPayload(
+										project.scenes,
+										wizard.imagePrompts,
+										wizard.videoPrompts,
+									),
+									2,
+								)
+								.catch(() => {});
 						}
 					}}
 					onRegenerationStart={wizard.handleRegenerationStart}
 					onRegenerationEnd={wizard.handleRegenerationEnd}
+					onAssetUploaded={wizard.refresh}
 					onPreview={wizard.openPreview}
 				/>
 			);
@@ -268,14 +275,21 @@ export function ProjectWizardContent() {
 					onVideoPromptChange={wizard.handleVideoPromptChange}
 					onVideoPromptBlur={() => {
 						if (wizard.hasLocalDraftChangesUpTo(3)) {
-							wizard.saveSceneDraft(
-								wizard.buildSceneDraftPayload(project.scenes, wizard.imagePrompts, wizard.videoPrompts),
-								3,
-							).catch(() => {});
+							wizard
+								.saveSceneDraft(
+									wizard.buildSceneDraftPayload(
+										project.scenes,
+										wizard.imagePrompts,
+										wizard.videoPrompts,
+									),
+									3,
+								)
+								.catch(() => {});
 						}
 					}}
 					onRegenerationStart={wizard.handleRegenerationStart}
 					onRegenerationEnd={wizard.handleRegenerationEnd}
+					onAssetUploaded={wizard.refresh}
 					onPreview={wizard.openPreview}
 				/>
 			);

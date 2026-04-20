@@ -33,7 +33,7 @@ export function MarketingSection({
 	return (
 		<section
 			id={id}
-			className={cn("px-6 py-24 scroll-mt-20", backgrounds[variant], className)}
+			className={cn("px-6 py-20 md:py-22 scroll-mt-20", backgrounds[variant], className)}
 		>
 			{variant === "hero" && <HeroBackground />}
 			<div className={cn("relative z-10 mx-auto", sizes[containerSize])}>

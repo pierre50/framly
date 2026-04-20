@@ -11,6 +11,7 @@ import {
 	type ScenePromptBlueprint,
 	type ScenePromptPackage,
 	splitIntoClauses,
+	VIDEO_PROMPT_MAX_CLAUSES,
 } from "./scenePromptUtils";
 import {
 	buildVideoPromptFromScene,
@@ -38,7 +39,7 @@ export function finalizeScenePromptPackages(
 	},
 ): ScenePromptPackage[] {
 	const rawPackages = scenes.map((scene) => {
-		const duration = (scene.duration === 7 || scene.duration === 10 ? scene.duration : 5) as 5 | 7 | 10;
+		const duration = (scene.duration === 3 || scene.duration === 7 || scene.duration === 10 ? scene.duration : 5) as 3 | 5 | 7 | 10;
 		return {
 			imagePrompt: scene.imagePrompt
 				? resolveImagePrompt(scene, options)
@@ -75,8 +76,8 @@ export function finalizeScenePromptPackages(
 		const visualOverloadCount =
 			videoPrompt.match(new RegExp(VIDEO_VISUAL_OVERLOAD_PATTERN.source, "gi"))
 				?.length ?? 0;
-		const sceneDuration = scene.duration === 7 || scene.duration === 10 ? scene.duration : 5;
-		const maxClauses = sceneDuration === 5 ? 6 : sceneDuration === 7 ? 8 : 10;
+		const sceneDuration = scene.duration === 3 || scene.duration === 7 || scene.duration === 10 ? scene.duration : 5;
+		const maxClauses = VIDEO_PROMPT_MAX_CLAUSES[sceneDuration];
 		if (visualOverloadCount >= 3 || splitIntoClauses(videoPrompt).length > maxClauses) {
 			warnings.push("video_prompt_overloaded");
 		}
@@ -102,7 +103,7 @@ export function finalizeScenePromptPackages(
 		if (
 			isNarrationThin(
 				scene.narration,
-				scene.duration === 7 || scene.duration === 10 ? scene.duration : 5,
+				scene.duration === 3 || scene.duration === 7 || scene.duration === 10 ? scene.duration : 5,
 			)
 		) {
 			warnings.push("thin_narration");

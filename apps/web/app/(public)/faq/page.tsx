@@ -23,6 +23,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
+import { MarketingFrame } from "@/components/marketing/MarketingFrame";
+import { MarketingPublicPageShell } from "@/components/marketing/MarketingPublicPageShell";
+import { MarketingTypography } from "@/components/marketing/MarketingTypography";
 
 export default function FAQPage() {
 	const { copy, language } = useLanguage();
@@ -84,14 +87,12 @@ export default function FAQPage() {
 	const hasResults = filteredCategories.length > 0;
 
 	return (
-		<div className="space-y-12">
-			<div className="text-center space-y-4">
-				<Typography variant="h1">{copy.public.faq.title}</Typography>
-				<Typography variant="p" color="muted" className="max-w-2xl mx-auto">
-					{copy.public.faq.description}
-				</Typography>
-			</div>
-
+		<MarketingPublicPageShell
+			title={copy.public.faq.title}
+			description={copy.public.faq.description}
+			containerSize="7xl"
+			className="pb-12 md:pb-16"
+		>
 			<SearchInput
 				placeholder={copy.public.faq.searchPlaceholder}
 				value={searchQuery}
@@ -104,20 +105,22 @@ export default function FAQPage() {
 					{filteredCategories.map((category) => (
 						<div key={category.id} className="space-y-4">
 							<div className="flex items-center gap-3">
-								<Typography variant="h2">{category.title}</Typography>
-								<Typography
-									variant="sm"
-									color="muted"
-									className="ml-auto font-medium"
+								<MarketingTypography variant="cardTitle" className="text-[1.6rem]">
+									{category.title}
+								</MarketingTypography>
+								<MarketingTypography
+									variant="overline"
+									color="white"
+									className="ml-auto text-white/42"
 								>
 									{category.questions.length}{" "}
 									{language === "en"
 										? `question${category.questions.length > 1 ? "s" : ""}`
 										: `question${category.questions.length > 1 ? "s" : ""}`}
-								</Typography>
+								</MarketingTypography>
 							</div>
 
-							<Card>
+							<Card className="marketing-card-soft overflow-hidden border-border/80 bg-transparent">
 								<Accordion type="single" collapsible>
 									{category.questions.map((question, index) => (
 										<AccordionItem
@@ -167,19 +170,21 @@ export default function FAQPage() {
 				/>
 			)}
 
-			<Alert variant="primary">
-				<div className="text-center space-y-4">
-					<Typography variant="h3" color="primary">
+			<MarketingFrame variant="ghost" className="p-6 sm:p-8">
+				<Alert variant="primary">
+					<div className="text-center space-y-4">
+						<Typography variant="h3" color="primary">
 						{copy.public.faq.alertTitle}
-					</Typography>
-					<Typography variant="p">
+						</Typography>
+						<Typography variant="p">
 						{copy.public.faq.alertDescription}
-					</Typography>
-					<Link href="/contact">
-						<Button>{copy.public.faq.alertCta}</Button>
-					</Link>
-				</div>
-			</Alert>
-		</div>
+						</Typography>
+						<Link href="/contact">
+							<Button>{copy.public.faq.alertCta}</Button>
+						</Link>
+					</div>
+				</Alert>
+			</MarketingFrame>
+		</MarketingPublicPageShell>
 	);
 }

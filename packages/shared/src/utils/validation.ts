@@ -109,7 +109,7 @@ const NARRATION_CHARACTERS_PER_SECOND: Record<ProjectLanguage, number> = {
 
 export interface NarrationDurationValidationInput {
 	narration: string;
-	duration: 5 | 7 | 10;
+	duration: 3 | 5 | 7 | 10;
 	language?: ProjectLanguage;
 }
 
@@ -131,7 +131,7 @@ export function countNarrationTimingCharacters(narration: string): number {
 }
 
 export function getNarrationCharacterLimit(
-	duration: 5 | 7 | 10,
+	duration: 3 | 5 | 7 | 10,
 	language: ProjectLanguage = "fr",
 ): number {
 	return Math.max(

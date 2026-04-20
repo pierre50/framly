@@ -22,7 +22,7 @@ interface StoryboardStepProps {
 	continueDisabledOverride?: boolean;
 }
 
-const DURATION_OPTIONS = [5, 7, 10] as const;
+const DURATION_OPTIONS = [3, 5, 7, 10] as const;
 
 function findDurationPlan(
 	sceneCount: number,

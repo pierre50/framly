@@ -12,7 +12,7 @@ export function MarketingFormatGallery() {
 	const gallery = copy.marketing.formatGallery;
 
 	return (
-		<MarketingSection variant="gradient" id="format-gallery" className="py-20 md:py-24">
+		<MarketingSection variant="gradient" id="format-gallery" className="py-18 md:py-22">
 			<div className="space-y-10">
 				<MarketingSectionHeader
 					eyebrow={gallery.eyebrow}
@@ -22,7 +22,7 @@ export function MarketingFormatGallery() {
 					className="max-w-3xl"
 				/>
 
-				<div className="grid gap-5 lg:grid-cols-[1.08fr_0.92fr]">
+				<div className="grid gap-5 xl:grid-cols-[1.08fr_0.92fr]">
 					<div className="grid gap-5 md:grid-cols-2">
 						{gallery.items.slice(0, 4).map((item, index) => (
 							<MarketingFrame
@@ -66,7 +66,7 @@ export function MarketingFormatGallery() {
 						))}
 					</div>
 
-					<MarketingFrame className="marketing-reveal p-6 sm:p-7" variant="ghost">
+					<MarketingFrame className="marketing-reveal p-6 sm:p-7 xl:sticky xl:top-28" variant="ghost">
 						<div className="space-y-5">
 							<MarketingTypography variant="overline" color="white" className="text-white/38">
 								{gallery.spotlightLabel}

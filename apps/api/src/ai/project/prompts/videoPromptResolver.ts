@@ -11,7 +11,7 @@ import {
 	buildSceneDirectiveContext,
 	resolvePromptSceneContext,
 } from "./promptContext";
-import { enrichVideoPromptCameraDirection } from "./scenePromptCamera";
+
 import {
 	cleanFragment,
 	cleanPrompt,
@@ -289,10 +289,7 @@ export function resolveVideoPrompt(
 			rawPrompt.split(/\s+/).length < 18 && cinematicBeatPrompt
 				? dedupeClauses([rawPrompt, cinematicBeatPrompt]).join(", ")
 				: rawPrompt;
-		return enrichVideoPromptCameraDirection(
-			enrichedRawPrompt,
-			sceneWithContext,
-		);
+		return enrichedRawPrompt;
 	}
 
 	const fallbackPrompt = buildFallbackVideoPrompt(sceneWithContext, {
@@ -307,10 +304,7 @@ export function resolveVideoPrompt(
 				"development"
 		] ?? VIDEO_INTENT_BEAT_HINTS.development,
 	]);
-	return enrichVideoPromptCameraDirection(
-		combined.join(", "),
-		sceneWithContext,
-	);
+	return combined.join(", ");
 }
 
 export function buildVideoPromptFromScene(
@@ -383,22 +377,19 @@ export function buildVideoPromptFromScene(
 			? cleanFragment(scene.energy)
 			: null;
 
-	return enrichVideoPromptCameraDirection(
-		dedupeClauses([
-			cinematicBeatPrompt,
-			motion,
-			actionFocus,
-			subjectFocus !== actionFocus
-				? `keep ${subjectFocus} clearly readable`
-				: null,
-			intentBeatHint,
-			cleanIntent,
-			cleanEnergy,
-			styleRule?.positiveVideoHints?.[0],
-		])
-			.join(", ")
-			.replace(/\s+/g, " ")
-			.trim(),
-		scene,
-	);
+	return dedupeClauses([
+		cinematicBeatPrompt,
+		motion,
+		actionFocus,
+		subjectFocus !== actionFocus
+			? `keep ${subjectFocus} clearly readable`
+			: null,
+		intentBeatHint,
+		cleanIntent,
+		cleanEnergy,
+		styleRule?.positiveVideoHints?.[0],
+	])
+		.join(", ")
+		.replace(/\s+/g, " ")
+		.trim();
 }

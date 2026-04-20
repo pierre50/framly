@@ -47,7 +47,8 @@ export type ProjectAiCallRequestKind =
 	| "json_retry"
 	| "quality_retry"
 	| "safety_rewrite"
-	| "media_prompts";
+	| "media_prompts"
+	| "visual_bible";
 export type ProjectAiCallStatus = "success" | "error";
 
 export type VideoCharacter =
@@ -83,6 +84,7 @@ export type SceneStatus =
 	| "done"
 	| "error";
 export type NarrationFitStatus = "ok" | "too_short" | "too_long";
+export type SceneAssetSource = "generated" | "uploaded";
 export type SceneTransitionType =
 	| "enter"
 	| "approach"
@@ -183,7 +185,7 @@ export interface DecomposedScene {
 	sceneSignals?: SceneSignalMap | null;
 	imagePrompt: string;
 	videoPrompt: string;
-	duration: 5 | 7 | 10;
+	duration: 3 | 5 | 7 | 10;
 	promptQualityScore?: number | null;
 	promptQualityWarnings?: string[] | null;
 	promptRepairApplied?: boolean | null;
@@ -192,6 +194,8 @@ export interface DecomposedScene {
 	audioDurationSeconds?: number | null;
 	narrationFitStatus?: NarrationFitStatus | null;
 	narrationFitAttempts?: number | null;
+	imageSource?: SceneAssetSource | null;
+	videoSource?: SceneAssetSource | null;
 	audioStale?: boolean;
 	imageStale?: boolean;
 	videoStale?: boolean;
@@ -202,7 +206,7 @@ export interface DecomposedScene {
 export interface StoryboardSceneBrief {
 	id?: string;
 	order: number;
-	duration: 5 | 7 | 10;
+	duration: 3 | 5 | 7 | 10;
 	brief: string;
 	characterIds?: string[];
 	userBeat?: string;

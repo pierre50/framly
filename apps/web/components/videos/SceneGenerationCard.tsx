@@ -2,16 +2,29 @@
 
 import type { SceneStatus, VideoScene } from "@framly/shared";
 import { getVideoUiCopy } from "@framly/shared";
-import { ImageIcon, Loader2, RefreshCw, Video } from "lucide-react";
-import { useState } from "react";
+import {
+	Download,
+	ImageIcon,
+	Loader2,
+	MoreHorizontal,
+	RefreshCw,
+	Upload,
+	Video,
+} from "lucide-react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/DropdownMenu";
 import { Textarea } from "@/components/ui/Textarea";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { SceneCardFrame } from "./SceneCardFrame";
-import { SceneDownloadAction } from "./SceneDownloadAction";
 import { SceneItemHeader } from "./SceneItemHeader";
 import { SceneStaleTag } from "./SceneStaleTag";
 import { SceneThumbnailPanel } from "./SceneThumbnailPanel";
@@ -33,6 +46,7 @@ interface SceneGenerationCardProps {
 	onPromptBlur?: () => void;
 	onRegenerationStart: (index: number) => void;
 	onRegenerationEnd: () => void;
+	onAssetUploaded?: () => Promise<void> | void;
 	onPreview: (url: string, type: "image" | "video", label: string) => void;
 }
 
@@ -49,17 +63,20 @@ export function SceneGenerationCard({
 	onPromptBlur,
 	onRegenerationStart,
 	onRegenerationEnd,
+	onAssetUploaded,
 	onPreview,
 }: SceneGenerationCardProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
+	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isUploading, setIsUploading] = useState(false);
 
 	const isVideoPhase = phase === "video";
 	const effectiveStatus: SceneStatus = getAssetSceneStatus(
 		scene,
 		phase,
-		isSubmitting || isGeneratingOverride,
+		isSubmitting || isUploading || isGeneratingOverride,
 	);
 	const isActive =
 		effectiveStatus === "generating_image" ||
@@ -110,8 +127,18 @@ export function SceneGenerationCard({
 	const isActionDisabled =
 		isReadOnly ||
 		disableGeneration ||
+		isUploading ||
 		isActive ||
 		(phase === "video" && !canGenerateVideo);
+	const isUploadDisabled =
+		isReadOnly ||
+		disableGeneration ||
+		isSubmitting ||
+		isActive ||
+		(phase === "video" && !canGenerateVideo);
+	const currentAssetUrl = phase === "image" ? scene.imageUrl : scene.videoUrl;
+	const currentAssetDownloadName =
+		phase === "image" ? `scene-${index + 1}-image` : `scene-${index + 1}-video`;
 
 	async function handleRegenerate() {
 		if (isActionDisabled) return;
@@ -147,6 +174,58 @@ export function SceneGenerationCard({
 		}
 	}
 
+	async function handleUpload(files: FileList) {
+		const file = files.item(0);
+		if (!file || isUploadDisabled) return;
+
+		setIsUploading(true);
+
+		try {
+			const formData = new FormData();
+			formData.append("file", file);
+			await apiClient.post(
+				phase === "image"
+					? `/projects/${projectId}/scenes/${index}/upload-image`
+					: `/projects/${projectId}/scenes/${index}/upload-video`,
+				formData,
+				true,
+			);
+			await onAssetUploaded?.();
+		} catch {
+			toast.error(
+				phase === "image"
+					? copy.sceneGenerationCard.uploadImageError
+					: copy.sceneGenerationCard.uploadVideoError,
+			);
+		} finally {
+			setIsUploading(false);
+		}
+	}
+
+	function handlePickUpload() {
+		if (isUploadDisabled) return;
+		fileInputRef.current?.click();
+	}
+
+	function handleFileInputChange(event: React.ChangeEvent<HTMLInputElement>) {
+		if (event.target.files?.length) {
+			void handleUpload(event.target.files);
+		}
+		event.target.value = "";
+	}
+
+	function handleDownload() {
+		if (!currentAssetUrl || typeof document === "undefined") return;
+
+		const link = document.createElement("a");
+		link.href = currentAssetUrl;
+		link.download = currentAssetDownloadName;
+		link.rel = "noopener noreferrer";
+		document.body.appendChild(link);
+		link.click();
+		link.remove();
+	}
+
 	return (
 		<SceneCardFrame
 			tone={isActive ? "active" : getVideoToneFromSceneStatus(effectiveStatus)}
@@ -161,7 +240,6 @@ export function SceneGenerationCard({
 										previewTarget.url,
 										previewTarget.type,
 										`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,
-										index,
 									)
 								}
 								title={previewTarget.title}
@@ -173,7 +251,6 @@ export function SceneGenerationCard({
 					}
 				>
 					{isVideoPhase && scene.videoUrl ? (
-						// biome-ignore lint/a11y/useMediaCaption: card thumbnail preview only
 						<video
 							src={scene.videoUrl}
 							className="h-full w-full object-cover"
@@ -204,6 +281,18 @@ export function SceneGenerationCard({
 			header={<SceneItemHeader index={index} status={effectiveStatus} />}
 			footer={
 				<div className="flex flex-col gap-2">
+					<input
+						ref={fileInputRef}
+						type="file"
+						accept={
+							phase === "image"
+								? "image/jpeg,image/png,image/webp"
+								: "video/mp4,video/quicktime,video/webm"
+						}
+						className="hidden"
+						onChange={handleFileInputChange}
+						disabled={isUploadDisabled}
+					/>
 					{showMissingTag ? (
 						<SceneStaleTag
 							tone="missing"
@@ -241,31 +330,61 @@ export function SceneGenerationCard({
 						</Typography>
 					) : null}
 
-					<Button
-						variant="outline"
-						size="sm"
-						leftIcon={isSubmitting ? undefined : RefreshCw}
-						loading={isSubmitting}
-						disabled={isActionDisabled}
-						onClick={handleRegenerate}
-						className="w-fit"
-					>
-						{actionLabel}
-					</Button>
-					{phase === "image" && scene.imageUrl ? (
-						<SceneDownloadAction
-							href={scene.imageUrl}
-							fileName={`scene-${index + 1}-image`}
-							label={copy.sceneGenerationCard.downloadImage}
-						/>
-					) : null}
-					{phase === "video" && scene.videoUrl ? (
-						<SceneDownloadAction
-							href={scene.videoUrl}
-							fileName={`scene-${index + 1}-video`}
-							label={copy.sceneGenerationCard.downloadVideo}
-						/>
-					) : null}
+					<div className="flex items-center gap-2">
+						<Button
+							variant="outline"
+							size="sm"
+							leftIcon={isSubmitting ? undefined : RefreshCw}
+							loading={isSubmitting}
+							disabled={isActionDisabled}
+							onClick={handleRegenerate}
+							className="w-fit"
+						>
+							{actionLabel}
+						</Button>
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<button
+									type="button"
+									aria-label={copy.sceneGenerationCard.moreActions}
+									className="inline-flex h-8 w-8 items-center justify-center rounded-(--radius) border-2 border-border bg-transparent text-foreground transition-colors hover:border-primary hover:bg-brand-soft hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+									disabled={isSubmitting || isUploading}
+								>
+									{isUploading ? (
+										<Loader2 className="animate-spin" />
+									) : (
+										<MoreHorizontal />
+									)}
+								</button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="start">
+								<DropdownMenuItem
+									disabled={isUploadDisabled}
+									onSelect={(event) => {
+										event.preventDefault();
+										handlePickUpload();
+									}}
+								>
+									<Upload />
+									{phase === "image"
+										? copy.sceneGenerationCard.uploadImage
+										: copy.sceneGenerationCard.uploadVideo}
+								</DropdownMenuItem>
+								<DropdownMenuItem
+									disabled={!currentAssetUrl}
+									onSelect={(event) => {
+										event.preventDefault();
+										handleDownload();
+									}}
+								>
+									<Download />
+									{phase === "image"
+										? copy.sceneGenerationCard.downloadImage
+										: copy.sceneGenerationCard.downloadVideo}
+								</DropdownMenuItem>
+							</DropdownMenuContent>
+						</DropdownMenu>
+					</div>
 				</div>
 			}
 		>

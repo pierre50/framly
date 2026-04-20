@@ -1,29 +1,29 @@
 import { randomUUID } from "node:crypto";
 import type {
+	CreateProjectBody,
 	CreateProjectPublicationBody,
 	CreateStoryboardProjectBody,
-	CreateProjectBody,
 	DecomposedScene,
 	DecomposeProjectBody,
 	FinalVideoVersion,
 	GenerateStoryboardBody,
+	Project,
+	ProjectAiCall,
 	ProjectCharacterProfile,
 	ProjectContinuityBible,
-	ProjectAiCall,
-	ProjectPublication,
-	PublicationPlatform,
-	StoryboardSceneBrief,
-	UpdateProjectPublicationBody,
-	UpdateStoryboardProjectBody,
-	UpdateProjectArchiveBody,
-	UpdateProjectLastVisitedStepBody,
-	UpdateProjectMetaBody,
-	Project,
-	VideoAudioMode,
-	VideoCharacter,
 	ProjectDirtyStep,
 	ProjectLanguage,
 	ProjectListItem,
+	ProjectPublication,
+	PublicationPlatform,
+	StoryboardSceneBrief,
+	UpdateProjectArchiveBody,
+	UpdateProjectLastVisitedStepBody,
+	UpdateProjectMetaBody,
+	UpdateProjectPublicationBody,
+	UpdateStoryboardProjectBody,
+	VideoAudioMode,
+	VideoCharacter,
 	VideoScene,
 	VideoTemplate,
 	VideoTone,
@@ -38,6 +38,11 @@ import {
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import { ApiRouteError } from "@/utils/apiErrors";
+import { generateProjectBible } from "../../ai/project/bible/projectBible";
+import {
+	normalizeCharacterProfile,
+	normalizeContinuityBible,
+} from "../../ai/project/bible/projectBibleNormalization";
 import type {
 	TextGenerationLogEntry,
 	TextGenerationProvider,
@@ -46,8 +51,12 @@ import {
 	decomposePrompt,
 	generateStoryboardPrompt,
 } from "../../ai/project/decomposePrompt";
-import { generateProjectBible } from "../../ai/project/bible/projectBible";
 import type { ImageGenerationProvider } from "../../ai/project/generateImage";
+import {
+	finalizeScenePromptPackages,
+	resolveImagePrompt,
+	resolveVideoPrompt,
+} from "../../ai/project/prompts/scenePrompts";
 import { mapToCamel } from "../../utils/mapping";
 import {
 	cancelOpenProjectJobs,
@@ -69,22 +78,13 @@ import {
 	mapProjectRecord as mapProjectRecordValue,
 	normalizeStoryboardScenes as normalizeStoryboardScenesValue,
 } from "./project.mapper";
-import { recoverOrphanedGeneration as recoverOrphanedGenerationValue } from "./projectGenerationRecovery";
 import {
 	attachProjectAiCallsToProject,
 	createProjectAiCall,
 	listProjectAiCalls,
 } from "./projectAiCallStore";
+import { recoverOrphanedGeneration as recoverOrphanedGenerationValue } from "./projectGenerationRecovery";
 import { normalizeScenes } from "./sceneNormalization";
-import {
-	finalizeScenePromptPackages,
-	resolveImagePrompt,
-	resolveVideoPrompt,
-} from "../../ai/project/prompts/scenePrompts";
-import {
-	normalizeCharacterProfile,
-	normalizeContinuityBible,
-} from "../../ai/project/bible/projectBibleNormalization";
 
 export class ProjectService {
 	constructor(private fastify: FastifyInstance) {}
@@ -93,6 +93,45 @@ export class ProjectService {
 		visualStyle: VideoVisualStyle | null | undefined,
 	): VideoVisualStyle {
 		return normalizeVideoVisualStyle(visualStyle);
+	}
+
+	private getUploadExtension(contentType: string, fileName?: string): string {
+		const byMimeType: Record<string, string> = {
+			"image/jpeg": "jpg",
+			"image/png": "png",
+			"image/webp": "webp",
+			"video/mp4": "mp4",
+			"video/quicktime": "mov",
+			"video/webm": "webm",
+		};
+		const mimeExtension = byMimeType[contentType];
+		if (mimeExtension) return mimeExtension;
+
+		const nameExtension = fileName?.split(".").pop()?.trim().toLowerCase();
+		return nameExtension && /^[a-z0-9]+$/.test(nameExtension)
+			? nameExtension
+			: "bin";
+	}
+
+	private async uploadSceneAsset(
+		storagePath: string,
+		buffer: Buffer,
+		contentType: string,
+	): Promise<string> {
+		const { error } = await this.fastify.supabase.storage
+			.from("videos")
+			.upload(storagePath, buffer, {
+				contentType,
+				upsert: true,
+			});
+
+		if (error) throw new Error(error.message);
+
+		const { data } = this.fastify.supabase.storage
+			.from("videos")
+			.getPublicUrl(storagePath);
+
+		return `${data.publicUrl}?v=${Date.now()}`;
 	}
 
 	private async logTextGeneration(
@@ -355,8 +394,8 @@ export class ProjectService {
 				cast = Array.isArray(projectData.cast_bible)
 					? projectData.cast_bible
 							.map((profile) => this.normalizeCharacterProfile(profile))
-							.filter(
-								(profile): profile is ProjectCharacterProfile => Boolean(profile),
+							.filter((profile): profile is ProjectCharacterProfile =>
+								Boolean(profile),
 							)
 					: [];
 				continuity = this.normalizeContinuityBible(
@@ -364,7 +403,8 @@ export class ProjectService {
 				);
 				if (!sceneBriefs?.length) {
 					sceneBriefs = this.normalizeStoryboardScenes(
-						(projectData.storyboard_scenes as StoryboardSceneBrief[] | null) ?? [],
+						(projectData.storyboard_scenes as StoryboardSceneBrief[] | null) ??
+							[],
 					);
 				}
 			}
@@ -373,11 +413,11 @@ export class ProjectService {
 			const bible = await generateProjectBible({
 				prompt: payload.prompt,
 				storyboardScenes: this.normalizeStoryboardScenes(sceneBriefs),
-					language: payload.language as ProjectLanguage,
-					template: payload.template as VideoTemplate,
-					tone: payload.tone as VideoTone,
-					visualStyle,
-					character,
+				language: payload.language as ProjectLanguage,
+				template: payload.template as VideoTemplate,
+				tone: payload.tone as VideoTone,
+				visualStyle,
+				character,
 				provider: (this.fastify.config.TEXT_PROVIDER ||
 					this.fastify.config.DECOMPOSE_PROVIDER ||
 					"openai") as TextGenerationProvider,
@@ -407,9 +447,9 @@ export class ProjectService {
 			template: payload.template as VideoTemplate,
 			sceneCount: payload.sceneCount,
 			targetDurationSeconds: payload.targetDurationSeconds,
-				sceneBriefs,
-				language: payload.language as ProjectLanguage,
-				character,
+			sceneBriefs,
+			language: payload.language as ProjectLanguage,
+			character,
 			tone: payload.tone as VideoTone,
 			visualStyle,
 			audioMode: (payload.audioMode ?? "narration") as VideoAudioMode,
@@ -440,9 +480,7 @@ export class ProjectService {
 		return { scenes: result.scenes, traceGroupId };
 	}
 
-	async generateStoryboard(
-		payload: GenerateStoryboardBody,
-	): Promise<{
+	async generateStoryboard(payload: GenerateStoryboardBody): Promise<{
 		scenes: StoryboardSceneBrief[];
 		traceGroupId: string;
 		videoTitle: string | null;
@@ -453,10 +491,10 @@ export class ProjectService {
 		const result = await generateStoryboardPrompt({
 			prompt: payload.prompt,
 			template: payload.template as VideoTemplate,
-				sceneCount: payload.sceneCount,
-				targetDurationSeconds: payload.targetDurationSeconds,
-				language: payload.language as ProjectLanguage,
-				character,
+			sceneCount: payload.sceneCount,
+			targetDurationSeconds: payload.targetDurationSeconds,
+			language: payload.language as ProjectLanguage,
+			character,
 			tone: payload.tone as VideoTone,
 			visualStyle,
 			audioMode: (payload.audioMode ?? "narration") as VideoAudioMode,
@@ -506,11 +544,11 @@ export class ProjectService {
 		const bible = await generateProjectBible({
 			prompt: payload.prompt,
 			storyboardScenes: normalizedStoryboardScenes,
-				language: payload.language as ProjectLanguage,
-				template: payload.template as VideoTemplate,
-				tone: payload.tone as VideoTone,
-				visualStyle,
-				character,
+			language: payload.language as ProjectLanguage,
+			template: payload.template as VideoTemplate,
+			tone: payload.tone as VideoTone,
+			visualStyle,
+			character,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
 				this.fastify.config.DECOMPOSE_PROVIDER ||
 				"openai") as TextGenerationProvider,
@@ -536,11 +574,11 @@ export class ProjectService {
 		const { data, error } = await this.fastify.supabase
 			.from("projects")
 			.insert({
-					user_id: userId,
-					title: payload.videoTitle || this.buildProjectTitle(payload.prompt),
-					prompt: payload.prompt,
-					template: payload.template,
-					character,
+				user_id: userId,
+				title: payload.videoTitle || this.buildProjectTitle(payload.prompt),
+				prompt: payload.prompt,
+				template: payload.template,
+				character,
 				language: payload.language,
 				last_visited_step: 1,
 				scene_count: storyboardScenes.length,
@@ -726,7 +764,9 @@ export class ProjectService {
 		const cast = Array.isArray(video.cast_bible)
 			? video.cast_bible
 					.map((profile) => this.normalizeCharacterProfile(profile))
-					.filter((profile): profile is ProjectCharacterProfile => Boolean(profile))
+					.filter((profile): profile is ProjectCharacterProfile =>
+						Boolean(profile),
+					)
 			: [];
 		const continuity = this.normalizeContinuityBible(video.continuity_bible);
 		const previousScenesById = new Map(
@@ -743,9 +783,9 @@ export class ProjectService {
 		const draftResolvedScenes = scenes.map((s) => ({
 			...s,
 			sceneSignals: s.sceneSignals ?? null,
-				imagePrompt: resolveImagePrompt(s, {
-					template: video.template,
-					character: "none",
+			imagePrompt: resolveImagePrompt(s, {
+				template: video.template,
+				character: "none",
 				cast,
 				continuity,
 				sceneCharacterIds: s.characterIds,
@@ -762,9 +802,9 @@ export class ProjectService {
 		}));
 		const finalizedPromptPackages = finalizeScenePromptPackages(
 			draftResolvedScenes,
-				{
-					template: video.template,
-					character: "none",
+			{
+				template: video.template,
+				character: "none",
 				cast,
 				continuity,
 				visualStyle: video.visual_style,
@@ -796,6 +836,8 @@ export class ProjectService {
 					audioDurationSeconds: s.audioDurationSeconds ?? null,
 					narrationFitStatus: s.narrationFitStatus ?? null,
 					narrationFitAttempts: s.narrationFitAttempts ?? null,
+					imageSource: null,
+					videoSource: null,
 					promptQualityScore:
 						finalizedPromptPackages[index]?.promptQualityScore ?? null,
 					promptQualityWarnings:
@@ -909,11 +951,11 @@ export class ProjectService {
 		const bible = await generateProjectBible({
 			prompt: payload.prompt,
 			storyboardScenes: initialStoryboardScenes,
-				language: payload.language as ProjectLanguage,
-				template: payload.template as VideoTemplate,
-				tone: payload.tone as VideoTone,
-				visualStyle,
-				character,
+			language: payload.language as ProjectLanguage,
+			template: payload.template as VideoTemplate,
+			tone: payload.tone as VideoTone,
+			visualStyle,
+			character,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
 				this.fastify.config.DECOMPOSE_PROVIDER ||
 				"openai") as TextGenerationProvider,
@@ -938,9 +980,9 @@ export class ProjectService {
 		const draftResolvedScenes = payload.scenes.map((s) => ({
 			...s,
 			sceneSignals: s.sceneSignals ?? null,
-				imagePrompt: resolveImagePrompt(s, {
-					template: payload.template,
-					character,
+			imagePrompt: resolveImagePrompt(s, {
+				template: payload.template,
+				character,
 				cast: bible.cast,
 				continuity: bible.continuity,
 				sceneCharacterIds: s.characterIds,
@@ -957,9 +999,9 @@ export class ProjectService {
 		}));
 		const finalizedPromptPackages = finalizeScenePromptPackages(
 			draftResolvedScenes,
-				{
-					template: payload.template,
-					character,
+			{
+				template: payload.template,
+				character,
 				cast: bible.cast,
 				continuity: bible.continuity,
 				visualStyle,
@@ -989,6 +1031,8 @@ export class ProjectService {
 			audioDurationSeconds: s.audioDurationSeconds ?? null,
 			narrationFitStatus: s.narrationFitStatus ?? null,
 			narrationFitAttempts: s.narrationFitAttempts ?? null,
+			imageSource: null,
+			videoSource: null,
 			audioStale: false,
 			imageStale: false,
 			videoStale: false,
@@ -999,11 +1043,11 @@ export class ProjectService {
 		const { data, error } = await this.fastify.supabase
 			.from("projects")
 			.insert({
-					user_id: userId,
-					title: this.buildProjectTitle(payload.prompt),
-					prompt: payload.prompt,
-					template: payload.template,
-					character,
+				user_id: userId,
+				title: this.buildProjectTitle(payload.prompt),
+				prompt: payload.prompt,
+				template: payload.template,
+				character,
 				language: payload.language,
 				last_visited_step: 1,
 				scene_count: payload.scenes.length,
@@ -1060,15 +1104,15 @@ export class ProjectService {
 			});
 		}
 
-			return {
-				...project,
-				hasDraftChanges: false,
-				dirtyFromStep: null,
-				finalVideoVersions: [],
-				publications: [],
-				scenes,
-			};
-		}
+		return {
+			...project,
+			hasDraftChanges: false,
+			dirtyFromStep: null,
+			finalVideoVersions: [],
+			publications: [],
+			scenes,
+		};
+	}
 
 	async rebuild(
 		id: string,
@@ -1089,11 +1133,11 @@ export class ProjectService {
 		const bible = await generateProjectBible({
 			prompt: payload.prompt,
 			storyboardScenes: initialStoryboardScenes,
-				language: payload.language as ProjectLanguage,
-				template: payload.template as VideoTemplate,
-				tone: payload.tone as VideoTone,
-				visualStyle,
-				character,
+			language: payload.language as ProjectLanguage,
+			template: payload.template as VideoTemplate,
+			tone: payload.tone as VideoTone,
+			visualStyle,
+			character,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
 				this.fastify.config.DECOMPOSE_PROVIDER ||
 				"openai") as TextGenerationProvider,
@@ -1115,9 +1159,9 @@ export class ProjectService {
 
 		const scenes: VideoScene[] = payload.scenes.map((scene) => ({
 			...scene,
-				imagePrompt: resolveImagePrompt(scene, {
-					template: payload.template,
-					character,
+			imagePrompt: resolveImagePrompt(scene, {
+				template: payload.template,
+				character,
 				cast: bible.cast,
 				continuity: bible.continuity,
 				sceneCharacterIds: scene.characterIds,
@@ -1137,6 +1181,8 @@ export class ProjectService {
 			audioDurationSeconds: scene.audioDurationSeconds ?? null,
 			narrationFitStatus: scene.narrationFitStatus ?? null,
 			narrationFitAttempts: scene.narrationFitAttempts ?? null,
+			imageSource: null,
+			videoSource: null,
 			audioStale: false,
 			imageStale: false,
 			videoStale: false,
@@ -1147,10 +1193,10 @@ export class ProjectService {
 		const { error } = await this.fastify.supabase
 			.from("projects")
 			.update({
-					prompt: payload.prompt,
-					template: payload.template,
-					language: payload.language,
-					character,
+				prompt: payload.prompt,
+				template: payload.template,
+				language: payload.language,
+				character,
 				last_visited_step: 1,
 				scene_count: payload.scenes.length,
 				target_duration_seconds: payload.targetDurationSeconds ?? null,
@@ -1621,7 +1667,9 @@ export class ProjectService {
 		const cast = Array.isArray(videoData.cast_bible)
 			? videoData.cast_bible
 					.map((profile) => this.normalizeCharacterProfile(profile))
-					.filter((profile): profile is ProjectCharacterProfile => Boolean(profile))
+					.filter((profile): profile is ProjectCharacterProfile =>
+						Boolean(profile),
+					)
 			: [];
 		const continuity = this.normalizeContinuityBible(
 			videoData.continuity_bible,
@@ -1635,8 +1683,8 @@ export class ProjectService {
 				...scene,
 				imagePrompt: imagePrompt ?? scene.imagePrompt,
 			},
-				{
-					character: "none",
+			{
+				character: "none",
 				cast,
 				continuity,
 				sceneCharacterIds: scene.characterIds,
@@ -1649,6 +1697,7 @@ export class ProjectService {
 		scenes[sceneIndex] = {
 			...scene,
 			imagePrompt: nextImagePrompt,
+			imageSource: "generated",
 			imageStale: false,
 			videoStale: true,
 			status: "generating_image",
@@ -1688,7 +1737,9 @@ export class ProjectService {
 	): Promise<void> {
 		const { data: videoData } = await this.fastify.supabase
 			.from("projects")
-			.select("scenes, user_id, prompt, visual_style, status, dirty_from_step, cast_bible, continuity_bible")
+			.select(
+				"scenes, user_id, prompt, visual_style, status, dirty_from_step, cast_bible, continuity_bible",
+			)
 			.eq("id", id)
 			.eq("user_id", userId)
 			.single();
@@ -1704,7 +1755,9 @@ export class ProjectService {
 		const cast = Array.isArray(videoData.cast_bible)
 			? videoData.cast_bible
 					.map((profile) => this.normalizeCharacterProfile(profile))
-					.filter((profile): profile is ProjectCharacterProfile => Boolean(profile))
+					.filter((profile): profile is ProjectCharacterProfile =>
+						Boolean(profile),
+					)
 			: [];
 		const continuity = this.normalizeContinuityBible(
 			videoData.continuity_bible,
@@ -1733,6 +1786,7 @@ export class ProjectService {
 		scenes[sceneIndex] = {
 			...scene,
 			videoPrompt: nextVideoPrompt,
+			videoSource: "generated",
 			videoStale: false,
 			status: "generating_video",
 			errorMessage: null,
@@ -1760,6 +1814,134 @@ export class ProjectService {
 			phase: "videos",
 			sceneIds: [scene.id],
 		});
+	}
+
+	async uploadSceneImage(
+		id: string,
+		userId: string,
+		sceneIndex: number,
+		buffer: Buffer,
+		contentType: string,
+		fileName?: string,
+	): Promise<void> {
+		const { data: project } = await this.fastify.supabase
+			.from("projects")
+			.select("scenes, status, dirty_from_step")
+			.eq("id", id)
+			.eq("user_id", userId)
+			.single();
+
+		if (!project) {
+			throw new ApiRouteError(API_ERROR_CODES.videoNotFound, 404);
+		}
+		if (!this.isVideoEditable(project.status)) {
+			throw new ApiRouteError(API_ERROR_CODES.invalidStatus, 409);
+		}
+
+		const scenes = normalizeScenes(project.scenes);
+		const scene = scenes[sceneIndex];
+		if (!scene) {
+			throw new ApiRouteError(API_ERROR_CODES.sceneNotFound, 404);
+		}
+
+		const extension = this.getUploadExtension(contentType, fileName);
+		const storagePath = `projects/${userId}/${id}/scenes/${scene.id}/image.${extension}`;
+		const imageUrl = await this.uploadSceneAsset(
+			storagePath,
+			buffer,
+			contentType,
+		);
+
+		scenes[sceneIndex] = {
+			...scene,
+			imageUrl,
+			imageSource: "uploaded",
+			imageStale: false,
+			videoStale: Boolean(scene.videoUrl) || Boolean(scene.videoStale),
+			status: "done",
+			errorMessage: null,
+		};
+
+		const { error } = await this.fastify.supabase
+			.from("projects")
+			.update({
+				scenes,
+				error_message: null,
+				has_draft_changes: true,
+				dirty_from_step: this.mergeDirtyStep(
+					(project.dirty_from_step ?? null) as ProjectDirtyStep | null,
+					3,
+				),
+			})
+			.eq("id", id)
+			.eq("user_id", userId);
+
+		if (error) throw new Error(error.message);
+	}
+
+	async uploadSceneVideo(
+		id: string,
+		userId: string,
+		sceneIndex: number,
+		buffer: Buffer,
+		contentType: string,
+		fileName?: string,
+	): Promise<void> {
+		const { data: project } = await this.fastify.supabase
+			.from("projects")
+			.select("scenes, status, dirty_from_step")
+			.eq("id", id)
+			.eq("user_id", userId)
+			.single();
+
+		if (!project) {
+			throw new ApiRouteError(API_ERROR_CODES.videoNotFound, 404);
+		}
+		if (!this.isVideoEditable(project.status)) {
+			throw new ApiRouteError(API_ERROR_CODES.invalidStatus, 409);
+		}
+
+		const scenes = normalizeScenes(project.scenes);
+		const scene = scenes[sceneIndex];
+		if (!scene) {
+			throw new ApiRouteError(API_ERROR_CODES.sceneNotFound, 404);
+		}
+		if (!scene.imageUrl || scene.imageStale) {
+			throw new ApiRouteError(API_ERROR_CODES.imageRequiredForVideo, 409);
+		}
+
+		const extension = this.getUploadExtension(contentType, fileName);
+		const storagePath = `projects/${userId}/${id}/scenes/${scene.id}/video.${extension}`;
+		const videoUrl = await this.uploadSceneAsset(
+			storagePath,
+			buffer,
+			contentType,
+		);
+
+		scenes[sceneIndex] = {
+			...scene,
+			videoUrl,
+			videoSource: "uploaded",
+			videoStale: false,
+			status: "done",
+			errorMessage: null,
+		};
+
+		const { error } = await this.fastify.supabase
+			.from("projects")
+			.update({
+				scenes,
+				error_message: null,
+				has_draft_changes: true,
+				dirty_from_step: this.mergeDirtyStep(
+					(project.dirty_from_step ?? null) as ProjectDirtyStep | null,
+					4,
+				),
+			})
+			.eq("id", id)
+			.eq("user_id", userId);
+
+		if (error) throw new Error(error.message);
 	}
 
 	async retryAssembly(id: string, userId: string): Promise<void> {

@@ -2,6 +2,7 @@ import {
 	normalizeVideoVisualStyle,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
+	type ProjectLanguage,
 	type VideoTemplate,
 	type VideoVisualStyle,
 } from "@framly/shared";
@@ -13,6 +14,58 @@ import {
 import { normalizeMediaPrompt, tryParseJson } from "./helpers";
 import type { SceneBlueprint } from "./quality";
 import { VISUAL_STYLE_IMAGE_GRAMMAR } from "./styleGrammar";
+
+// ─── Camera direction maps ─────────────────────────────────────────────────────
+
+const VIDEO_CAMERA_BY_TRANSITION: Partial<Record<string, string>> = {
+	approach:
+		"slow push forward toward the establishing element, camera closing in with intention",
+	enter:
+		"forward-moving shot crossing into the space, camera passes the threshold",
+	observe:
+		"steady observational hold with subtle rack focus or gentle zoom revealing the key detail",
+	discover: "over-the-shoulder wide shot, subjects facing the discovered scene",
+	escalate: "tightening push in, frame compresses toward the point of tension",
+	reveal: "slow lateral or pull-back reveal",
+	payoff: "backs to camera, hold steady on the final beat",
+};
+
+const IMAGE_CAMERA_BY_TRANSITION: Partial<Record<string, string>> = {
+	approach:
+		"frontal composition closing in, angle compressing toward the focal element",
+	enter:
+		"threshold composition, camera positioned just inside the space at the crossing point",
+	observe:
+		"neutral observational angle, slight depth of field separating subject from background",
+	discover:
+		"rear view, over-the-shoulder composition, subjects facing the discovered scene",
+	escalate:
+		"low angle or compressed telephoto, tension rising through spatial tightening",
+	reveal:
+		"partial occlusion or frame-edge crop with key element entering the shot",
+	payoff: "rear view, backs to camera",
+};
+
+const STYLE_CAMERA_VOCABULARY: Partial<Record<string, string>> = {
+	disposable_film:
+		"loose handheld energy — slight shake, natural reframe, authentic candid movement",
+	dreamcore:
+		"extremely slow drift — barely perceptible parallax, the world floats",
+	analog_horror:
+		"static holds and micro-glitch movements — surveillance stillness, dread through inaction",
+	documentary:
+		"grounded observational — tripod or gentle handheld, follow the action without adding drama",
+	pov: "first-person direct — the camera IS the viewer, no detachment, immediate and visceral",
+	liminal:
+		"slow uneasy glide — fluorescent stillness, no rush, spatial disorientation emphasized",
+	weirdcore:
+		"unstable framing — symbolic background motion, the world feels wrong but internally coherent",
+	ps2: "simple readable drift through foggy 3D space — nostalgic emptiness, uncanny level geometry",
+	editorial:
+		"controlled intentional reveal around the subject — premium pacing, sculpt the frame like a fashion film",
+	archive_vhs:
+		"recovered-tape energy — slight broadcast imperfection, documentary authenticity, real archived feel",
+};
 
 // ─── Context builders ─────────────────────────────────────────────────────────
 
@@ -46,22 +99,56 @@ function buildContinuityDescription(
 	return lines.join("\n");
 }
 
+function buildShotSizeHint(intent: string, duration: 3 | 5 | 7 | 10): string {
+	switch (intent) {
+		case "hook":
+			return duration === 3
+				? "tight — single striking element, legible in under 3 seconds"
+				: duration === 5
+					? "medium or tight — immediately readable on mobile"
+					: "medium wide — hook the space and the subject together";
+		case "setup":
+			return "medium establishing — show environment and subject in spatial relation";
+		case "development":
+			return duration === 10
+				? "medium wide — space to breathe, let the environment support the beat"
+				: "medium shot";
+		case "escalation":
+			return "medium tight — spatial compression, pressure increasing toward the center";
+		case "reveal":
+			return "medium to wide — give the reveal visual space to land";
+		case "climax":
+			return "tight or medium tight — maximum intensity, compressed frame";
+		case "payoff":
+			return "wide — full tableau, complete context visible, figures small against the world";
+		default:
+			return "medium shot";
+	}
+}
+
 function buildSceneInput(
 	scene: SceneBlueprint,
 	prev: SceneBlueprint | undefined,
 	next: SceneBlueprint | undefined,
 ): string {
 	const lines: string[] = [
-		`Scene ${scene.order} (${scene.duration}s, transition: ${scene.transitionType ?? "observe"}):`,
+		`Scene ${scene.order} (${scene.duration}s, intent: ${scene.intent}, transition: ${scene.transitionType ?? "observe"}):`,
 	];
+	if (scene.storyboardBrief) lines.push(`Story beat: ${scene.storyboardBrief}`);
 	if (scene.narration) lines.push(`Narration: "${scene.narration}"`);
 	if (scene.visualSubject) lines.push(`Subject: ${scene.visualSubject}`);
 	if (scene.discoveryPoint) lines.push(`Discovery: ${scene.discoveryPoint}`);
 	if (scene.motionBeat) lines.push(`Motion beat: ${scene.motionBeat}`);
 	if (scene.locationAnchor) lines.push(`Location: ${scene.locationAnchor}`);
-	if (scene.startingFrame) lines.push(`Starting frame: ${scene.startingFrame}`);
-	if (scene.turningPoint) lines.push(`Turning point: ${scene.turningPoint}`);
-	if (scene.endingFrame) lines.push(`Ending frame: ${scene.endingFrame}`);
+	if (scene.ambience) lines.push(`Lighting/mood: ${scene.ambience}`);
+	lines.push(
+		`Recommended shot size: ${buildShotSizeHint(scene.intent, scene.duration)}`,
+	);
+	if (scene.startingFrame)
+		lines.push(`Spatial anchor (opening composition): ${scene.startingFrame}`);
+	if (scene.turningPoint) lines.push(`Motion pivot: ${scene.turningPoint}`);
+	if (scene.endingFrame)
+		lines.push(`Emotional register (tone to land on): ${scene.endingFrame}`);
 	const signals = scene.sceneSignals
 		? Object.entries(scene.sceneSignals)
 				.filter(([, v]) => v)
@@ -72,14 +159,26 @@ function buildSceneInput(
 	if (scene.shotIntent) lines.push(`Shot intent: ${scene.shotIntent}`);
 	if (scene.cameraFeel) lines.push(`Camera feel: ${scene.cameraFeel}`);
 	if (scene.dramaticFocus) lines.push(`Dramatic focus: ${scene.dramaticFocus}`);
+	const transitionKey = scene.transitionType?.toLowerCase() ?? "";
+	const imageCamera = IMAGE_CAMERA_BY_TRANSITION[transitionKey];
+	const videoCamera = VIDEO_CAMERA_BY_TRANSITION[transitionKey];
+	if (imageCamera) lines.push(`Image camera: ${imageCamera}`);
+	if (videoCamera) lines.push(`Video camera: ${videoCamera}`);
+	if (scene.forbidden?.length)
+		lines.push(`Forbidden: ${scene.forbidden.join(", ")}`);
 	if (prev) {
 		const handoff: string[] = [];
-		if (prev.endingFrame) handoff.push(`ending frame: ${prev.endingFrame}`);
+		if (prev.endingFrame) handoff.push(`register: ${prev.endingFrame}`);
 		if (prev.locationAnchor) handoff.push(`location: ${prev.locationAnchor}`);
-		if (handoff.length) lines.push(`Visual handoff from scene ${prev.order} — ${handoff.join(", ")}`);
+		if (handoff.length)
+			lines.push(
+				`Visual handoff from scene ${prev.order} — ${handoff.join(", ")}`,
+			);
 	}
 	if (next?.locationAnchor) {
-		lines.push(`Leads into scene ${next.order} — location: ${next.locationAnchor}`);
+		lines.push(
+			`Leads into scene ${next.order} — location: ${next.locationAnchor}`,
+		);
 	}
 	lines.push(
 		scene.characterIds.length
@@ -103,8 +202,10 @@ export interface SceneMediaPromptsOptions {
 	sceneBlueprints: SceneBlueprint[];
 	visualStyle: VideoVisualStyle;
 	template: VideoTemplate;
+	language: ProjectLanguage;
 	cast: ProjectCharacterProfile[];
 	continuity: ProjectContinuityBible | null;
+	consistencyBible?: string | null;
 	provider: TextGenerationProvider;
 	openaiApiKey?: string;
 	falApiKey?: string;
@@ -124,44 +225,51 @@ export async function generateSceneMediaPrompts(
 		] ??
 		VISUAL_STYLE_IMAGE_GRAMMAR.none ??
 		"Photorealistic cinematic film still. Dramatic natural lighting.";
+	const styleCameraVocabulary =
+		STYLE_CAMERA_VOCABULARY[normalizedStyle] ?? null;
 
 	const castDescription = buildCastDescription(opts.cast);
 	const continuityDescription = buildContinuityDescription(opts.continuity);
 
 	const systemPrompt = `You are a cinematic image and video prompt writer for an AI short-form video generator.
 
-VISUAL REGISTER — Every imagePrompt must open with this grammar and maintain it throughout:
-${styleGrammar}
+LANGUAGE: imagePrompt and videoPrompt must ALWAYS be written in English — mandatory regardless of the narration language. Never use French or any non-English words in prompts. When referencing characters, translate non-English labels to English (e.g. "Père" → "Father", "Mère" → "Mother", "Grand frère" → "older brother", "Petite sœur" → "little sister", "Grand-mère" → "grandmother").
 
-CAST — Character appearances are fixed. Reference characters by name only; do not redescribe their look.
+VISUAL REGISTER — This grammar establishes the visual baseline for all scenes. Do NOT copy or repeat it verbatim — it is already applied. Add specific scene content on top.
+${styleGrammar}
+${styleCameraVocabulary ? `\nCAMERA VOCABULARY FOR THIS STYLE — Apply this movement grammar to every videoPrompt:\n${styleCameraVocabulary}\n` : ""}
+CAST — Character appearances are fixed. Use English name equivalents in all prompts. Do not redescribe their look.
 ${castDescription}
-${continuityDescription ? `\nCONTINUITY\n${continuityDescription}\n` : ""}
+${continuityDescription ? `\nCONTINUITY\n${continuityDescription}\n` : ""}${opts.consistencyBible ? `\nVISUAL CONSISTENCY BIBLE — Shared palette, lighting, and texture that all scenes must honour:\n${opts.consistencyBible}\n` : ""}
+COLOR AND LIGHTING ARC — Use the "Lighting/mood" field per scene to set color temperature, grading, and atmospheric register. Adjacent scenes must share consistent visual tone unless a scene signals an explicit shift.
+
 imagePrompt rules:
-- Max 100 words per scene
-- Structure: [visual register], [main subject + action], [environment + light], [atmosphere]
-- Use "Starting frame" as the opening composition anchor — the image should show this moment
-- Use "Ending frame" as the emotional register and visual state the imagePrompt locks onto
+- Max 100 words
+- Structure: [specific subject + action or state], [environment + spatial depth], [light quality], [atmospheric tone]
+- "Spatial anchor (opening composition)" is the primary compositional anchor — establish the full environment, subject positions, and scene geometry from this. Stay in this space throughout.
+- "Emotional register" is the tone and atmosphere to land on — not a new composition or close-up to cut to
+- "Image camera" gives the required compositional angle — apply it as the shot's foundation
+- "Recommended shot size" and "Lighting/mood" are mandatory directing constraints — apply them
 - Capture one frozen cinematic frame — no motion, no time passing described
-- Character appearance is defined in CAST above — name them, do not redescribe
-- CATASTROPHE / DESTRUCTION scenes: show atmospheric environment, scale of devastation, or distant silhouettes — never bodies mid-impact or close physical injury
-- Do not add clothing or props not already defined in CAST or the scene context
+- CATASTROPHE / DESTRUCTION scenes: use the recommended shot size (wide or medium) to show the full room or environment — never close in on faces as the primary subject; shocked expressions are secondary detail
+- Do NOT copy field labels ("Spatial anchor:", "Emotional register:", "Lighting/mood:", "Recommended shot size:", "Image camera:") into your output — resolve them into natural prose
 
 videoPrompt rules:
-- 5s scenes: max 6 comma-separated clauses. 7s: max 8 clauses. 10s: max 10 clauses.
+- English only — comma-separated clauses, no periods, no sentences
+- 5s: max 6 clauses. 7s: max 8 clauses. 10s: max 10 clauses.
+- "Video camera" gives the required motion directive — use it as the first or dominant clause
 - Animate only what is visible in imagePrompt — no new objects, characters, or locations
-- Use "Turning point" to define the motion or atmospheric shift that happens inside the clip
-- Move from the imagePrompt state toward the "Ending frame" across the clip's duration
-- One camera move + one visible action or atmospheric beat only
-- No meta-directing phrases ("carry the viewer", "land the hook", "readable development beat", "next readable beat")
-- CATASTROPHE / DESTRUCTION scenes: camera moves and atmosphere only — never describe bodies in motion or physical harm
+- Use "Motion pivot" as the atmospheric or physical shift that happens inside the clip
+- No meta-directing phrases ("carry the viewer", "land the hook", "readable beat", "next beat")
+- CATASTROPHE / DESTRUCTION scenes: objects and architecture in motion are cinematic and acceptable (table overturning, walls collapsing, debris floating) — people in violent physical motion are not
 
 SCENE CONTINUITY:
-- "Visual handoff from scene N" gives the visual state the imagePrompt must connect to
-- The locationAnchor must stay consistent across adjacent scenes unless a new location is explicitly signaled
-- The ending frame of one scene should rhyme with or lead into the starting frame of the next
+- "Visual handoff from scene N" gives the visual state to connect to
+- Location must stay consistent across adjacent scenes unless explicitly signaled otherwise
+- Ending register of one scene should lead into the opening of the next
 
 CHARACTER PRESENCE:
-- Set characterIds: [] for atmospheric shots, wide exteriors, or environmental close-ups
+- characterIds: [] for atmospheric shots, wide exteriors, or environmental close-ups
 - Only include a character ID if that character is visibly present in the imagePrompt frame
 
 Return valid JSON only:
@@ -191,14 +299,33 @@ Return valid JSON only:
 		onLog: opts.onLog,
 	});
 
-	const parsed = tryParseJson<{
+	type MediaPromptsPayload = {
 		scenes?: Array<{
 			order?: number;
 			imagePrompt?: string;
 			videoPrompt?: string;
 			characterIds?: string[];
 		}>;
-	}>(raw);
+	};
+	let parsed = tryParseJson<MediaPromptsPayload>(raw);
+
+	if (!parsed?.scenes?.length) {
+		const retryRaw = await generateJsonText({
+			systemPrompt,
+			userPrompt: `${userPrompt}\n\nReturn strictly valid JSON only. No markdown fences, no commentary, no text before or after the JSON object.`,
+			provider: opts.provider,
+			traceGroupId: opts.traceGroupId,
+			requestKind: "media_prompts",
+			openaiApiKey: opts.openaiApiKey,
+			falApiKey: opts.falApiKey,
+			anthropicApiKey: opts.anthropicApiKey,
+			temperature: 0.2,
+			lowQuality: opts.lowQuality ?? false,
+			onLog: opts.onLog,
+		});
+		parsed = tryParseJson<MediaPromptsPayload>(retryRaw);
+	}
+
 	if (!parsed?.scenes?.length) return null;
 
 	const result = new Map<number, MediaPromptResult>();

@@ -51,7 +51,7 @@ export async function generateAndStoreNarrationAudio(
 	_userId: string,
 	storagePath: string,
 	narration: string,
-	targetDuration: 5 | 7 | 10,
+	targetDuration: 3 | 5 | 7 | 10,
 	context?: {
 		language: ProjectLanguage;
 		tone: VideoTone;

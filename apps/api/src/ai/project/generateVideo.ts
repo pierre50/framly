@@ -1,9 +1,10 @@
-import sharp from "sharp";
 import { fal } from "@fal-ai/client";
+import sharp from "sharp";
 import { isFakeMode } from "./decompose/fakeData";
 
 export const FAL_KLING_MODEL_HQ = "fal-ai/kling-video/v2/master/image-to-video";
-export const FAL_KLING_MODEL_LQ = "fal-ai/kling-video/v1/standard/image-to-video";
+export const FAL_KLING_MODEL_LQ =
+	"fal-ai/kling-video/v1/standard/image-to-video";
 export const OPENAI_VIDEO_MODEL_HQ = "sora-2-pro";
 export const OPENAI_VIDEO_MODEL_LQ = "sora-2";
 const OPENAI_VIDEO_API_URL = "https://api.openai.com/v1/videos";
@@ -15,8 +16,14 @@ const OPENAI_POLL_TIMEOUT_MS = 10 * 60 * 1000;
 const MODERATION_REPLACEMENTS: [RegExp, string][] = [
 	[/\bviolent(ly)?\b/gi, "sudden"],
 	[/\bshockwave[s]?\b/gi, "wave"],
-	[/\b(bodies|body)\s+(thrown|hurled|flying|projected|lifted|airborne)\b/gi, "figures displaced"],
-	[/\b(people|persons?)\s+(thrown|hurled|flying|projected)\b/gi, "figures displaced"],
+	[
+		/\b(bodies|body)\s+(thrown|hurled|flying|projected|lifted|airborne)\b/gi,
+		"figures displaced",
+	],
+	[
+		/\b(people|persons?)\s+(thrown|hurled|flying|projected)\b/gi,
+		"figures displaced",
+	],
 	[/\bhurled\b/gi, "moved"],
 	[/\bobliterate[sd]?\b/gi, "destroyed"],
 	[/\bpulveri[sz]e[sd]?\b/gi, "shattered"],
@@ -77,7 +84,7 @@ export interface GeneratedVideoAsset {
 
 interface GenerateVideoOptions {
 	imageUrl: string;
-	duration: 5 | 7 | 10;
+	duration: 3 | 5 | 7 | 10;
 	fakeData?: string;
 	videoPrompt?: string;
 	provider?: VideoGenerationProvider;
@@ -116,7 +123,7 @@ function sleep(ms: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function mapOpenAIDuration(duration: 5 | 7 | 10): 8 | 12 {
+function mapOpenAIDuration(duration: 3 | 5 | 7 | 10): 8 | 12 {
 	// OpenAI video currently supports 8s and 12s outputs.
 	// We round up to preserve enough motion, then the assembly step keeps only
 	// what is actually needed in the final edit.
@@ -161,7 +168,7 @@ async function createOpenAIVideoJob(
 	apiKey: string,
 	finalPrompt: string,
 	imageUrl: string,
-	duration: 5 | 7 | 10,
+	duration: 3 | 5 | 7 | 10,
 	lowQuality: boolean,
 ): Promise<string> {
 	const inputReference = await prepareOpenAIReferenceImage(imageUrl);
@@ -184,7 +191,9 @@ async function createOpenAIVideoJob(
 		})(),
 	});
 
-	const data = (await response.json().catch(() => null)) as OpenAIVideoJob | null;
+	const data = (await response
+		.json()
+		.catch(() => null)) as OpenAIVideoJob | null;
 	if (!response.ok) {
 		const message =
 			data?.error?.message ??
@@ -211,7 +220,9 @@ async function pollOpenAIVideoJob(
 				Authorization: `Bearer ${apiKey}`,
 			},
 		});
-		const data = (await response.json().catch(() => null)) as OpenAIVideoJob | null;
+		const data = (await response
+			.json()
+			.catch(() => null)) as OpenAIVideoJob | null;
 
 		if (!response.ok) {
 			const message =
@@ -265,13 +276,14 @@ async function falSubscribe(
 	});
 	const output = result.data as KlingOutput;
 	const videoUrl = output?.video?.url;
-	if (!videoUrl) throw new Error(`No video URL returned by FAL for image: ${imageUrl}`);
+	if (!videoUrl)
+		throw new Error(`No video URL returned by FAL for image: ${imageUrl}`);
 	return { provider: "fal", url: videoUrl };
 }
 
 async function generateFalVideo(
 	imageUrl: string,
-	duration: 5 | 7 | 10,
+	duration: 3 | 5 | 7 | 10,
 	videoPrompt?: string,
 	lowQuality = false,
 ): Promise<GeneratedVideoAsset> {
@@ -285,13 +297,18 @@ async function generateFalVideo(
 		return await falSubscribe(model, imageUrl, finalPrompt, klingDuration);
 	} catch (err) {
 		if (!isModerationError(err)) throw err;
-		return falSubscribe(model, imageUrl, sanitizePromptForModeration(finalPrompt), klingDuration);
+		return falSubscribe(
+			model,
+			imageUrl,
+			sanitizePromptForModeration(finalPrompt),
+			klingDuration,
+		);
 	}
 }
 
 async function generateOpenAIVideo(
 	imageUrl: string,
-	duration: 5 | 7 | 10,
+	duration: 3 | 5 | 7 | 10,
 	videoPrompt: string | undefined,
 	apiKey: string,
 	lowQuality = false,
@@ -299,7 +316,13 @@ async function generateOpenAIVideo(
 	const finalPrompt = videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT;
 
 	async function run(prompt: string): Promise<GeneratedVideoAsset> {
-		const jobId = await createOpenAIVideoJob(apiKey, prompt, imageUrl, duration, lowQuality);
+		const jobId = await createOpenAIVideoJob(
+			apiKey,
+			prompt,
+			imageUrl,
+			duration,
+			lowQuality,
+		);
 		await pollOpenAIVideoJob(apiKey, jobId);
 		return downloadOpenAIVideo(apiKey, jobId);
 	}

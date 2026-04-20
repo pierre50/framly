@@ -15,7 +15,7 @@ export interface PromptContinuityPack {
 
 export interface PlannedScene {
 	order: number;
-	duration: 5 | 7 | 10;
+	duration: 3 | 5 | 7 | 10;
 	goal: string;
 	intent: string;
 	energy: string;

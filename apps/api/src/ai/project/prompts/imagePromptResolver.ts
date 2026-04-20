@@ -15,7 +15,7 @@ import {
 	isSceneIndoors,
 	resolvePromptSceneContext,
 } from "./promptContext";
-import { enrichImagePromptCameraDirection } from "./scenePromptCamera";
+
 import {
 	appendPromptSegmentIfMissing,
 	cleanFragment,
@@ -640,14 +640,11 @@ export function resolveImagePrompt(
 		const nextPrompt = enforceNoCharacter
 			? sanitizeNoCharacterPrompt(fallbackPrompt)
 			: fallbackPrompt;
-		return enrichImagePromptCameraDirection(nextPrompt, scene);
+		return nextPrompt;
 	}
 
 	if (enforceNoCharacter && containsHumanReference(cleanedPrompt)) {
-		return enrichImagePromptCameraDirection(
-			buildNoCharacterImagePrompt(scene, options),
-			scene,
-		);
+		return buildNoCharacterImagePrompt(scene, options);
 	}
 
 	if (
@@ -666,7 +663,7 @@ export function resolveImagePrompt(
 			const nextPrompt = enforceNoCharacter
 				? sanitizeNoCharacterPrompt(enrichedPrompt)
 				: enrichedPrompt;
-			return enrichImagePromptCameraDirection(nextPrompt, scene);
+			return nextPrompt;
 		}
 
 		const style = resolveStyleString(optionsWithSceneContext);
@@ -710,7 +707,7 @@ export function resolveImagePrompt(
 		const nextPrompt = enforceNoCharacter
 			? sanitizeNoCharacterPrompt(detailedPrompt)
 			: detailedPrompt;
-		return enrichImagePromptCameraDirection(nextPrompt, scene);
+		return nextPrompt;
 	}
 
 	const enrichedPrompt = enrichImagePrompt(
@@ -720,7 +717,7 @@ export function resolveImagePrompt(
 	const nextPrompt = enforceNoCharacter
 		? sanitizeNoCharacterPrompt(enrichedPrompt)
 		: enrichedPrompt;
-	return enrichImagePromptCameraDirection(nextPrompt, scene);
+	return nextPrompt;
 }
 
 export function buildImagePromptFromScene(
@@ -751,21 +748,18 @@ export function buildImagePromptFromScene(
 	]);
 
 	if (enforceNoCharacter) {
-		return enrichImagePromptCameraDirection(
-			buildNoCharacterImagePrompt(
-				{
-					narration: joinUniquePromptSegments([
-						scene.narration,
-						scene.goal,
-						scene.intent,
-						scene.energy,
-						scene.ambience,
-					]),
-					imagePrompt: subject,
-				},
-				options,
-			),
-			scene,
+		return buildNoCharacterImagePrompt(
+			{
+				narration: joinUniquePromptSegments([
+					scene.narration,
+					scene.goal,
+					scene.intent,
+					scene.energy,
+					scene.ambience,
+				]),
+				imagePrompt: subject,
+			},
+			options,
 		);
 	}
 
@@ -827,11 +821,8 @@ export function buildImagePromptFromScene(
 		},
 	);
 
-	return enrichImagePromptCameraDirection(
-		enrichImagePrompt(prompt, {
-			...options,
-			scene,
-		}),
+	return enrichImagePrompt(prompt, {
+		...options,
 		scene,
-	);
+	});
 }

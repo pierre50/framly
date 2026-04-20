@@ -49,14 +49,14 @@ function enrichPromptCameraDirection(
 	const cleanedPrompt = prompt.replace(/[.!?]+\s*$/, "");
 
 	if (transitionHint) {
-		// Check first ~25 chars of the hint to avoid duplicating on re-processing
-		const hintPrefix = transitionHint.toLowerCase().slice(0, 25);
+		// Use first clause of the hint (before any comma) to catch partial overlaps like "rear view" already present
+		const hintPrefix = (transitionHint.split(",")[0] ?? transitionHint).toLowerCase().trim();
 		if (prompt.toLowerCase().includes(hintPrefix)) return prompt;
 		return `${cleanedPrompt}, ${transitionHint}`;
 	}
 
 	if (ENVIRONMENTAL_GAZE_PATTERN.test(prompt)) {
-		const fallbackPrefix = fallbackHint.toLowerCase().slice(0, 25);
+		const fallbackPrefix = (fallbackHint.split(",")[0] ?? fallbackHint).toLowerCase().trim();
 		if (prompt.toLowerCase().includes(fallbackPrefix)) return prompt;
 		return `${cleanedPrompt}, ${fallbackHint}`;
 	}

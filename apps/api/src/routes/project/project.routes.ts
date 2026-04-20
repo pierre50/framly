@@ -1,17 +1,17 @@
 import type {
 	ApiErrorCode,
 	AppLanguage,
-	CreateProjectPublicationBody,
 	CreateProjectBody,
+	CreateProjectPublicationBody,
 	DecomposedScene,
 	DecomposeProjectBody,
 	GenerateStoryboardBody,
-	UpdateProjectPublicationBody,
-	UpdateStoryboardProjectBody,
 	UpdateProjectArchiveBody,
 	UpdateProjectFavoriteBody,
 	UpdateProjectLastVisitedStepBody,
 	UpdateProjectMetaBody,
+	UpdateProjectPublicationBody,
+	UpdateStoryboardProjectBody,
 } from "@framly/shared";
 import {
 	API_ERROR_CODES,
@@ -22,7 +22,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { guardProjectAuthenticated } from "@/routes/guards/project.guards";
 import { ProjectService } from "@/services/project/project.service";
-import { isApiRouteError } from "@/utils/apiErrors";
+import { ApiRouteError, isApiRouteError } from "@/utils/apiErrors";
 import { getErrorMessage } from "@/utils/utils";
 
 const projectIdParamSchema = z.object({
@@ -38,6 +38,12 @@ const sceneIndexParamsSchema = z.object({
 	id: z.string().uuid("Identifiant de projet invalide"),
 	index: z.coerce.number().int().min(0, "Index de scene invalide"),
 });
+const imageUploadMimeSchema = z.enum(["image/jpeg", "image/png", "image/webp"]);
+const videoUploadMimeSchema = z.enum([
+	"video/mp4",
+	"video/quicktime",
+	"video/webm",
+]);
 
 const sceneDurationSchema = z.union([
 	z.literal(5),
@@ -127,8 +133,10 @@ const characterProfileIdSchema = z
 	.max(80, "Identifiant personnage invalide")
 	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/i, "Identifiant personnage invalide");
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SCENE_ID_RE = /^scene-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-\d{1,2}$/i;
+const UUID_RE =
+	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SCENE_ID_RE =
+	/^scene-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-\d{1,2}$/i;
 const sceneIdSchema = z
 	.string()
 	.refine(
@@ -144,10 +152,7 @@ const sceneSchema = z.object({
 		.uuid("Identifiant storyboard invalide")
 		.nullable()
 		.optional(),
-	characterIds: z
-		.array(characterProfileIdSchema)
-		.max(8)
-		.optional(),
+	characterIds: z.array(characterProfileIdSchema).max(8).optional(),
 	narration: z.string().trim().max(5000),
 	sceneKeyword: z.string().trim().max(500).nullable().optional(),
 	visualSubject: z.string().trim().max(500).nullable().optional(),
@@ -186,6 +191,8 @@ const sceneSchema = z.object({
 		.nullable()
 		.optional(),
 	narrationFitAttempts: z.number().int().min(0).max(10).nullable().optional(),
+	imageSource: z.enum(["generated", "uploaded"]).nullable().optional(),
+	videoSource: z.enum(["generated", "uploaded"]).nullable().optional(),
 	audioStale: z.boolean().optional(),
 	imageStale: z.boolean().optional(),
 	videoStale: z.boolean().optional(),
@@ -265,10 +272,7 @@ const decomposeBodySchema = z
 					order: z.number().int().min(1).max(7),
 					duration: sceneDurationSchema,
 					brief: z.string().trim().min(1).max(1500),
-					characterIds: z
-						.array(characterProfileIdSchema)
-						.max(8)
-						.optional(),
+					characterIds: z.array(characterProfileIdSchema).max(8).optional(),
 				}),
 			)
 			.min(1)
@@ -294,10 +298,7 @@ const storyboardSceneBriefSchema = z.object({
 		.trim()
 		.min(1, "La description de scene est requise")
 		.max(1500),
-	characterIds: z
-		.array(characterProfileIdSchema)
-		.max(8)
-		.optional(),
+	characterIds: z.array(characterProfileIdSchema).max(8).optional(),
 	userBeat: z.string().trim().min(1).max(500).optional(),
 	visualBeat: z.string().trim().min(1).max(500).optional(),
 	reveal: z.string().trim().min(1).max(500).optional(),
@@ -417,20 +418,14 @@ const updateProjectPublicationBodySchema = createProjectPublicationBodySchema
 const generateImagesBodySchema = z
 	.object({
 		imageProvider: imageProviderSchema.optional(),
-		sceneIds: z
-			.array(sceneIdSchema)
-			.max(7)
-			.optional(),
+		sceneIds: z.array(sceneIdSchema).max(7).optional(),
 	})
 	.optional()
 	.default({});
 
 const generateAudioBodySchema = z
 	.object({
-		sceneIds: z
-			.array(sceneIdSchema)
-			.max(7)
-			.optional(),
+		sceneIds: z.array(sceneIdSchema).max(7).optional(),
 	})
 	.optional()
 	.default({});
@@ -446,10 +441,7 @@ const regenerateVideoBodySchema = z.object({
 
 const generateVideosBodySchema = z
 	.object({
-		sceneIds: z
-			.array(sceneIdSchema)
-			.max(7)
-			.optional(),
+		sceneIds: z.array(sceneIdSchema).max(7).optional(),
 	})
 	.optional()
 	.default({});
@@ -484,6 +476,9 @@ const LEGACY_VIDEO_ERROR_CODES: Record<string, ApiErrorCode> = {
 		API_ERROR_CODES.duplicatePublication,
 	"Ambiance introuvable": API_ERROR_CODES.ambienceNotFound,
 	"Profil introuvable": API_ERROR_CODES.profileNotFound,
+	"Aucun fichier n'a été envoyé.": API_ERROR_CODES.uploadMissingFile,
+	"Le type de fichier envoyé n'est pas pris en charge.":
+		API_ERROR_CODES.uploadInvalidFileType,
 	"Your request was blocked by our moderation system.":
 		API_ERROR_CODES.sensitivePrompt,
 };
@@ -653,8 +648,7 @@ export async function projectRoutes(fastify: FastifyInstance) {
 
 			try {
 				const { userId } = guardProjectAuthenticated(request, reply);
-				const project =
-					await projectService.generateAndCreateStoryboardDraft(
+				const project = await projectService.generateAndCreateStoryboardDraft(
 					userId,
 					body,
 				);
@@ -882,6 +876,72 @@ export async function projectRoutes(fastify: FastifyInstance) {
 				userId,
 				params.index,
 				body.videoPrompt,
+			);
+			return { data: { ok: true } };
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
+
+	fastify.post<{
+		Params: { id: string; index: string };
+	}>("/:id/scenes/:index/upload-image", async (request, reply) => {
+		const params = parseOrReply(reply, sceneIndexParamsSchema, request.params);
+		if (!params) return;
+
+		try {
+			const { userId } = guardProjectAuthenticated(request, reply);
+			const file = await request.file();
+			if (!file) {
+				throw new ApiRouteError(API_ERROR_CODES.uploadMissingFile, 400);
+			}
+
+			const mimeType = imageUploadMimeSchema.safeParse(file.mimetype);
+			if (!mimeType.success) {
+				throw new ApiRouteError(API_ERROR_CODES.uploadInvalidFileType, 400);
+			}
+
+			const buffer = await file.toBuffer();
+			await projectService.uploadSceneImage(
+				params.id,
+				userId,
+				params.index,
+				buffer,
+				file.mimetype,
+				file.filename,
+			);
+			return { data: { ok: true } };
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
+
+	fastify.post<{
+		Params: { id: string; index: string };
+	}>("/:id/scenes/:index/upload-video", async (request, reply) => {
+		const params = parseOrReply(reply, sceneIndexParamsSchema, request.params);
+		if (!params) return;
+
+		try {
+			const { userId } = guardProjectAuthenticated(request, reply);
+			const file = await request.file();
+			if (!file) {
+				throw new ApiRouteError(API_ERROR_CODES.uploadMissingFile, 400);
+			}
+
+			const mimeType = videoUploadMimeSchema.safeParse(file.mimetype);
+			if (!mimeType.success) {
+				throw new ApiRouteError(API_ERROR_CODES.uploadInvalidFileType, 400);
+			}
+
+			const buffer = await file.toBuffer();
+			await projectService.uploadSceneVideo(
+				params.id,
+				userId,
+				params.index,
+				buffer,
+				file.mimetype,
+				file.filename,
 			);
 			return { data: { ok: true } };
 		} catch (error: unknown) {

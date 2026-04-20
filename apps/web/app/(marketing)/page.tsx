@@ -8,7 +8,7 @@ import { MarketingTrustBar } from "@/components/marketing/MarketingTrustBar";
 export const metadata = {
 	title: "Framly | Transformez un prompt en vidéo courte",
 	description:
-		"Le studio IA pour créateurs et influenceurs: transformez une idée en reels, shorts et vidéos verticales prêtes à publier.",
+		"Le studio vidéo pour créateurs et influenceurs: transformez une idée en reels, shorts et vidéos verticales prêtes à publier.",
 	keywords: [
 		"generateur video ia",
 		"video courte ia",
@@ -25,11 +25,17 @@ export const metadata = {
 	openGraph: {
 		title: "Framly | Transformez un prompt en vidéo courte",
 		description:
-			"Un studio IA pensé pour la creator economy: hooks, scènes, voix, clips et rendu final dans un workflow vertical prêt à publier.",
+			"Un studio pensé pour la creator economy: hooks, scènes, voix, clips et rendu final dans un workflow vertical prêt à publier.",
 		url: "https://www.framly.fr",
 		siteName: "Framly",
 		locale: "fr_FR",
 		type: "website",
+	},
+	twitter: {
+		card: "summary_large_image",
+		title: "Framly | Transformez un prompt en vidéo courte",
+		description:
+			"Le studio vidéo pour créateurs: reels, shorts et workflow vertical prêt à publier.",
 	},
 };
 

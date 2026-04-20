@@ -2,9 +2,9 @@
 
 import { useLanguage } from "@/context/LanguageContext";
 import { MarketingPricing } from "./MarketingPricing";
-import { MarketingSection } from "./MarketingSection";
-import { MarketingSectionHeader } from "./MarketingSectionHeader";
 import { MarketingFrame } from "./MarketingFrame";
+import { MarketingPublicPageShell } from "./MarketingPublicPageShell";
+import { MarketingSectionHeader } from "./MarketingSectionHeader";
 import { MarketingTypography } from "./MarketingTypography";
 
 export function MarketingPricingPageContent() {
@@ -12,25 +12,23 @@ export function MarketingPricingPageContent() {
 	const pageCopy = copy.marketing.pricing.page;
 
 	return (
-		<MarketingSection variant="hero" id="pricing">
-			<div className="mx-auto max-w-6xl">
-				<MarketingSectionHeader
-					align="center"
-					className="mb-20"
-					title={
-						<>
-							{pageCopy.titleStart} <br className="md:hidden" />
-							<span className="text-primary">{pageCopy.titleHighlight}</span>
-						</>
-					}
-					description={pageCopy.description}
-				/>
+		<MarketingPublicPageShell
+			eyebrow={copy.marketing.pricing.recommended}
+			title={
+				<>
+					{pageCopy.titleStart} <br className="md:hidden" />
+					<span className="text-primary">{pageCopy.titleHighlight}</span>
+				</>
+			}
+			description={pageCopy.description}
+			containerSize="7xl"
+			className="pb-12 md:pb-16"
+		>
+			<div className="mx-auto max-w-4xl">
+				<MarketingPricing />
+			</div>
 
-				<div className="mx-auto mb-32 max-w-4xl">
-					<MarketingPricing />
-				</div>
-
-				<div className="mx-auto max-w-5xl pb-20">
+			<div className="mx-auto max-w-5xl">
 					<MarketingSectionHeader
 						align="center"
 						className="mb-12"
@@ -42,8 +40,8 @@ export function MarketingPricingPageContent() {
 						{pageCopy.faq.map((item, index) => (
 							<MarketingFrame
 								key={item.question}
-								variant={index === 1 ? "panel" : "default"}
-								className="marketing-reveal"
+								variant={index === 1 ? "panel" : "ghost"}
+								className="marketing-reveal p-6"
 							>
 								<div className="space-y-3">
 									<MarketingTypography variant="cardTitle" className="text-lg">
@@ -58,27 +56,26 @@ export function MarketingPricingPageContent() {
 									</MarketingTypography>
 								</div>
 							</MarketingFrame>
-						))}
-					</div>
-				</div>
-
-				<div className="mt-8 space-y-2 pb-8 text-center">
-					<MarketingTypography
-						variant="body"
-						color="muted"
-						className="text-sm italic"
-					>
-						{pageCopy.disclaimerFree}
-					</MarketingTypography>
-					<MarketingTypography
-						variant="body"
-						color="muted"
-						className="text-sm italic"
-					>
-						{pageCopy.disclaimerStripe}
-					</MarketingTypography>
-				</div>
+							))}
+						</div>
 			</div>
-		</MarketingSection>
+
+			<div className="space-y-2 text-center">
+				<MarketingTypography
+					variant="body"
+					color="muted"
+					className="text-sm italic"
+				>
+					{pageCopy.disclaimerFree}
+				</MarketingTypography>
+				<MarketingTypography
+					variant="body"
+					color="muted"
+					className="text-sm italic"
+				>
+					{pageCopy.disclaimerStripe}
+				</MarketingTypography>
+			</div>
+		</MarketingPublicPageShell>
 	);
 }

@@ -760,7 +760,7 @@ export interface AssembleScene {
 	audioUrl: string | null;
 	order: number;
 	narration: string;
-	duration: 5 | 7 | 10;
+	duration: 3 | 5 | 7 | 10;
 	audioDurationSeconds?: number | null;
 }
 

@@ -53,15 +53,15 @@ export function Footer({
 	return (
 		<footer
 			className={cn(
-				"border-t border-border bg-panel/70 py-16 text-foreground backdrop-blur-sm",
+				"border-t border-border bg-panel/70 py-14 text-foreground backdrop-blur-sm md:py-16",
 				className,
 			)}
 		>
 			<div className="max-w-6xl mx-auto px-6">
 				{/* Grille principale */}
-				<div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+				<div className="grid grid-cols-1 gap-10 mb-10 md:grid-cols-[1.4fr_0.8fr_0.8fr] md:gap-8 lg:gap-12 md:mb-12">
 					{/* Logo & Description */}
-					<div className="col-span-1 md:col-span-2 space-y-1">
+					<div className="col-span-1 space-y-2">
 						<Brand />
 						<Typography variant="sm" color="muted" className="max-w-xs">
 							{variant === "marketing"
@@ -89,7 +89,7 @@ export function Footer({
 								<Typography
 									variant="sm"
 									color="muted"
-									className="transition-colors hover:text-foreground"
+									className="transition-colors duration-200 hover:text-foreground"
 								>
 									{link.label}
 								</Typography>
@@ -114,7 +114,7 @@ export function Footer({
 								<Typography
 									variant="sm"
 									color="muted"
-									className="transition-colors hover:text-foreground"
+									className="transition-colors duration-200 hover:text-foreground"
 								>
 									{link.label}
 								</Typography>

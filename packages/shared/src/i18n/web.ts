@@ -685,7 +685,7 @@ const frCopy = {
 			titleStart: "Des vidéos qui ressemblent à de vraies",
 			titleHighlight: "sorties de créateurs.",
 			description:
-				"Framly aide les créateurs, influenceurs et équipes social media à transformer une idée en reel, short ou TikTok avec une direction visuelle crédible, une structure lisible et un rendu prêt à publier.",
+				"Framly aide les créateurs, influenceurs et équipes social media à transformer une idée en reel, short ou TikTok avec une direction visuelle nette, une structure lisible et un rendu prêt à publier.",
 			trailer: {
 				badge: "Hero trailer",
 				eyebrow: "Séquence",
@@ -713,9 +713,9 @@ const frCopy = {
 		},
 		creatorProof: {
 			eyebrow: "Pensé pour la creator economy",
-			title: "Un studio qui comprend les codes reels, shorts et social video.",
+			title: "Un studio qui comprend vraiment les codes du short-form.",
 			description:
-				"Le sujet n'est pas juste la génération. Le sujet, c'est de tenir une cadence, tester des angles et sortir un rendu qui fasse moins template et plus vrai contenu de marque ou de créateur.",
+				"Le sujet n'est pas juste de générer. Le sujet, c'est de tenir une cadence, tester des angles et sortir un rendu qui fasse moins template et plus vraie sortie de créateur.",
 			audiences: [
 				{
 					label: "Use case 01",
@@ -801,7 +801,7 @@ const frCopy = {
 			titleStart: "Passez d'une intuition a un",
 			titleHighlight: "vrai rythme de publication.",
 			description:
-				"Le but n'est pas juste de générer une vidéo. Le but est de vous donner un studio qui aide à tester plus d'idées, garder une cadence et sortir des rendus qui ont les codes des plateformes.",
+				"Le but n'est pas juste de générer une vidéo. Le but est de vous donner un studio pour tester plus d'idées, garder une cadence et sortir des rendus qui tiennent la route.",
 			stats: [
 				{ value: "1 vidéo test", label: "Pour démarrer" },
 				{ value: "Workflow complet", label: "Du brief au MP4" },
@@ -848,7 +848,7 @@ const frCopy = {
 			eyebrow: "Pourquoi les créateurs y gagnent",
 			title: "Plus d'angles à tester, moins d'étapes à bricoler.",
 			description:
-				"Chaque bloc doit aider à produire avec plus de clarté: trouver le bon angle, garder une direction visuelle et sortir un rendu qui ne sente pas la page IA assemblée trop vite.",
+				"Chaque bloc sert le même but: trouver le bon angle, garder une direction visuelle claire et sortir plus vite quelque chose de publiable.",
 			cards: [
 				{
 					title: "Un système pour multiplier les angles",
@@ -900,7 +900,7 @@ const frCopy = {
 			eyebrow: "Formats créateurs",
 			title: "Des formats pensés pour ce que les créateurs publient vraiment.",
 			description:
-				"Au lieu d'un discours produit générique, la page montre les types de contenus que Framly peut aider à produire: narration courte, lancement produit, explication mobile-first et séries visuelles.",
+				"Au lieu d'un discours produit générique, la page montre ce que Framly peut vraiment nourrir: narration courte, lancement produit, explication mobile-first et séries visuelles.",
 			items: [
 				{
 					tag: "Narration",
@@ -932,7 +932,7 @@ const frCopy = {
 			spotlightMetric: "Pensé créateurs",
 			spotlightTitle: "Une page qui montre enfin des cas d'usage clairs.",
 			spotlightDescription:
-				"Le but n'est pas de lister des buzzwords. Le but est de montrer à quoi sert Framly pour quelqu'un qui doit publier souvent, tester des angles et garder un niveau visuel crédible.",
+				"Le but n'est pas de lister des buzzwords. Le but est de montrer à quoi sert Framly quand il faut publier souvent, tester des angles et garder un niveau visuel crédible.",
 			spotlightPills: [
 				"Tester plusieurs concepts plus vite",
 				"Décliner un sujet en série",
@@ -943,7 +943,7 @@ const frCopy = {
 			eyebrow: "Studio de production",
 			title: "Le studio tient la mécanique. Vous gardez le goût et l'intention.",
 			description:
-				"Le vrai sujet n'est pas seulement de générer. C'est de passer d'un angle à un rendu sans perdre le fil, tout en gardant du contrôle là où le regard compte vraiment.",
+				"Le vrai sujet n'est pas seulement de générer. C'est de passer d'un angle à un rendu sans perdre le fil, tout en gardant la main là où le regard compte vraiment.",
 			summary: [
 				"Brief, storyboard, script, images, vidéos, finale",
 				"Chaque étape reste lisible et pilotable",
@@ -967,7 +967,7 @@ const frCopy = {
 						"Storyboard, script et prompts sont visibles avant la génération finale. Vous ajustez les moments qui doivent vraiment porter la vidéo.",
 					panelTitle: "Point clé",
 					panelDescription:
-						"Framly évite le tunnel noir: on voit ce qui va être produit, on corrige, puis on lance.",
+						"Framly évite l'effet boîte noire: on voit ce qui va être produit, on corrige, puis on lance.",
 					items: ["Storyboard", "Script", "Prompts"],
 				},
 				{
@@ -2506,9 +2506,9 @@ const enOverrides = {
 		},
 		creatorProof: {
 			eyebrow: "Built for the creator economy",
-			title: "A studio aligned with reels, shorts and social video behavior.",
+			title: "A studio that actually speaks short-form culture.",
 			description:
-				"Framly does not only talk about AI generation. It talks about publishing cadence, angle variation, vertical formats and content output without friction.",
+				"Framly is not just about AI generation. It is about cadence, angle variation, vertical formats and outputs that feel publishable.",
 			audiences: [
 				{
 					label: "Use case 01",
@@ -2584,7 +2584,7 @@ const enOverrides = {
 			titleStart: "Go from a raw intuition to a real",
 			titleHighlight: "publishing rhythm.",
 			description:
-				"The goal is not only to generate one video. The goal is to give you a studio that helps test more ideas, keep a cadence and ship outputs that match platform culture.",
+				"The goal is not only to generate one video. The goal is to give you a studio that helps test more ideas, keep a cadence and ship outputs that feel native to the platforms.",
 			stats: [
 				{ value: "1 test video", label: "To start" },
 				{ value: "Full workflow", label: "From brief to MP4" },
@@ -2630,7 +2630,7 @@ const enOverrides = {
 			eyebrow: "Why creators gain from it",
 			title: "More cadence, more variations, less friction.",
 			description:
-				"Every Framly block is designed for creator reality: testing hooks, expanding a concept, keeping visual direction and publishing without stitching a workflow together by hand.",
+				"Every Framly block serves the same goal: test hooks faster, keep visual direction and publish without stitching a workflow together by hand.",
 			cards: [
 				{
 					title: "A system to multiply angles",
@@ -2682,7 +2682,7 @@ const enOverrides = {
 			eyebrow: "Creator formats",
 			title: "Formats that feel like creator culture, not generic SaaS demos.",
 			description:
-				"Instead of flat product talk, the landing shows what Framly can feed: storytelling, product edits, explainers, aesthetic loops and fast-variation series.",
+				"Instead of flat product talk, the landing shows what Framly can actually feed: storytelling, product edits, explainers, aesthetic loops and fast-variation series.",
 			items: [
 				{
 					tag: "Storytelling",
@@ -2725,7 +2725,7 @@ const enOverrides = {
 			eyebrow: "Creative operating flow",
 			title: "The studio handles the mechanics. You keep the intent.",
 			description:
-				"The real point is not only to generate. It is to move from an angle to an output without losing the thread, while keeping control where it matters.",
+				"The real point is not only to generate. It is to move from an angle to an output without losing the thread, while keeping control where it matters most.",
 			summary: [
 				"Brief, storyboard, script, images, videos, final",
 				"Each step stays visible and steerable",
@@ -2749,7 +2749,7 @@ const enOverrides = {
 						"Storyboard, script and prompts are visible before final generation. You tune the moments that truly need to carry the video.",
 					panelTitle: "Key point",
 					panelDescription:
-						"Framly avoids the black box: you see what will be produced, you adjust, then you launch.",
+						"Framly avoids the black-box feel: you see what will be produced, you adjust, then you launch.",
 					items: ["Storyboard", "Script", "Prompts"],
 				},
 				{

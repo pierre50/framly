@@ -3,10 +3,10 @@
 import {
 	getNarrationDurationValidation,
 	getVideoUiCopy,
-	type StoryboardSceneBrief,
-	VIDEO_GENERATION_CANCEL_REQUESTED,
 	type ProjectDirtyStep,
 	type ProjectLastVisitedStep,
+	type StoryboardSceneBrief,
+	VIDEO_GENERATION_CANCEL_REQUESTED,
 } from "@framly/shared";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -15,15 +15,6 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useProjectPolling } from "@/hooks/useProjectPolling";
 import { apiClient } from "@/lib/api-client";
 import type { ProjectSetupValues } from "../ProjectSetupForm";
-import {
-	areStringArraysEqual,
-	areScenesEqual,
-	areStoryboardScenesEqual,
-	getStoryboardScenesSignature,
-	mergePendingScenesWithVideo,
-	mergePromptDrafts,
-	normalizeStoryboardBrief,
-} from "./wizardSceneDraft.utils";
 import {
 	buildSceneDraftPayload,
 	getDraftStepLabel,
@@ -35,6 +26,15 @@ import {
 	toDecomposedScene,
 	type VideoStep,
 } from "./videoWizard.utils";
+import {
+	areScenesEqual,
+	areStoryboardScenesEqual,
+	areStringArraysEqual,
+	getStoryboardScenesSignature,
+	mergePendingScenesWithVideo,
+	mergePromptDrafts,
+	normalizeStoryboardBrief,
+} from "./wizardSceneDraft.utils";
 
 export function useProjectWizardController(projectId: string) {
 	const { language } = useLanguage();
@@ -42,7 +42,8 @@ export function useProjectWizardController(projectId: string) {
 	const pendingSnapshotsRef = useRef<
 		Map<number, { imageUrl: string | null; videoUrl: string | null }>
 	>(new Map());
-	const { project, error, triggerPoll, triggerPollAfterSubmit, refresh } = useProjectPolling(projectId);
+	const { project, error, triggerPoll, triggerPollAfterSubmit, refresh } =
+		useProjectPolling(projectId);
 	const video = project;
 	const currentProjectId = projectId;
 	const { decomposeScenes, isDecomposing } = useDecomposeScenes();
@@ -91,13 +92,15 @@ export function useProjectWizardController(projectId: string) {
 	const imageBatchCancelRequestedRef = useRef(false);
 	const videoBatchCancelRequestedRef = useRef(false);
 	const hydratedStepVideoIdRef = useRef<string | null>(null);
-	const persistedLastVisitedStepRef = useRef<ProjectLastVisitedStep | null>(null);
+	const persistedLastVisitedStepRef = useRef<ProjectLastVisitedStep | null>(
+		null,
+	);
 	const skipNextStepPersistRef = useRef(false);
 	const shouldAutoOpenFinalStepRef = useRef(false);
 	const promptInitKeyRef = useRef<string | null>(null);
-	const storyboardAutosaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-		null,
-	);
+	const storyboardAutosaveTimeoutRef = useRef<ReturnType<
+		typeof setTimeout
+	> | null>(null);
 	const storyboardSaveInFlightRef = useRef(false);
 	const storyboardQueuedSaveRef = useRef<StoryboardSceneBrief[] | null>(null);
 	const storyboardLastSavedSignatureRef = useRef<string>("");
@@ -327,8 +330,7 @@ export function useProjectWizardController(projectId: string) {
 		const scene = video.scenes[preview.sceneIndex];
 		if (!scene) return;
 
-		const nextUrl =
-			preview.type === "image" ? scene.imageUrl : scene.videoUrl;
+		const nextUrl = preview.type === "image" ? scene.imageUrl : scene.videoUrl;
 		if (!nextUrl || nextUrl === preview.url) return;
 
 		setPreview((current) =>
@@ -357,7 +359,9 @@ export function useProjectWizardController(projectId: string) {
 		await refresh();
 	}
 
-	async function flushStoryboardAutosave(storyboardScenes: StoryboardSceneBrief[]) {
+	async function flushStoryboardAutosave(
+		storyboardScenes: StoryboardSceneBrief[],
+	) {
 		const normalizedScenes = storyboardScenes.map((scene, index) => ({
 			...scene,
 			order: index + 1,
@@ -448,10 +452,7 @@ export function useProjectWizardController(projectId: string) {
 		);
 	}
 
-	function movePendingStoryboardScene(
-		index: number,
-		direction: "up" | "down",
-	) {
+	function movePendingStoryboardScene(index: number, direction: "up" | "down") {
 		setPendingStoryboardScenes((previousScenes) => {
 			const current = [...(previousScenes ?? [])];
 			const targetIndex = direction === "up" ? index - 1 : index + 1;
@@ -733,7 +734,9 @@ export function useProjectWizardController(projectId: string) {
 		if (missingScenes.length === 0) return;
 
 		setIsGeneratingMissingImages(true);
-		setOptimisticImageGeneratingIndexes(new Set(missingScenes.map(({ index }) => index)));
+		setOptimisticImageGeneratingIndexes(
+			new Set(missingScenes.map(({ index }) => index)),
+		);
 		imageBatchCancelRequestedRef.current = false;
 
 		try {
@@ -777,7 +780,9 @@ export function useProjectWizardController(projectId: string) {
 		if (missingScenes.length === 0) return;
 
 		setIsGeneratingMissingVideos(true);
-		setOptimisticVideoGeneratingIndexes(new Set(missingScenes.map(({ index }) => index)));
+		setOptimisticVideoGeneratingIndexes(
+			new Set(missingScenes.map(({ index }) => index)),
+		);
 		videoBatchCancelRequestedRef.current = false;
 
 		try {
@@ -875,7 +880,10 @@ export function useProjectWizardController(projectId: string) {
 	async function handleCancelQueuedGeneration() {
 		setIsCancellingGeneration(true);
 		try {
-			await apiClient.post(`/projects/${currentProjectId}/cancel-generation`, {});
+			await apiClient.post(
+				`/projects/${currentProjectId}/cancel-generation`,
+				{},
+			);
 			toast.success(copy.page.toasts.cancelGenerationSuccess);
 			triggerPoll();
 		} catch {
@@ -1087,11 +1095,13 @@ export function useProjectWizardController(projectId: string) {
 		? video.scenes.every((scene) => scene.status === "error")
 		: false;
 	const erroredImagesCount = video
-		? video.scenes.filter((scene) => scene.status === "error" && !scene.imageUrl)
-				.length
+		? video.scenes.filter(
+				(scene) => scene.status === "error" && !scene.imageUrl,
+			).length
 		: 0;
-	const allImageScenesErrored =
-		video?.scenes.length ? erroredImagesCount === video.scenes.length : false;
+	const allImageScenesErrored = video?.scenes.length
+		? erroredImagesCount === video.scenes.length
+		: false;
 	const missingPendingAudioCount = editableScenes.filter(
 		(scene) => !scene.audioUrl || scene.audioStale,
 	).length;
@@ -1125,10 +1135,12 @@ export function useProjectWizardController(projectId: string) {
 			).length
 		: 0;
 	const staleImagesCount = video
-		? video.scenes.filter((scene) => scene.imageStale).length
+		? video.scenes.filter((scene) => scene.imageStale && !!scene.imageUrl)
+				.length
 		: 0;
 	const staleVideosCount = video
-		? video.scenes.filter((scene) => scene.videoStale).length
+		? video.scenes.filter((scene) => scene.videoStale && !!scene.videoUrl)
+				.length
 		: 0;
 	const isVideosStepReady =
 		missingVideosCount === 0 && !hasLocalDraftChangesUpTo(3);
@@ -1366,6 +1378,7 @@ export function useProjectWizardController(projectId: string) {
 		removePendingStoryboardScene,
 		movePendingStoryboardScene,
 		openPreview,
+		refresh,
 		saveSceneDraft,
 		saveStoryboardDraft,
 		handleImagePromptChange,

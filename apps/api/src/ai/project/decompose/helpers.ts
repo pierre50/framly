@@ -45,7 +45,7 @@ interface ParsedCreativeScene {
 
 export function enforceNarrationCharacterLimit(params: {
 	narration: string;
-	duration: 5 | 7 | 10;
+	duration: 3 | 5 | 7 | 10;
 	language: ProjectLanguage;
 }): string {
 	const maxCharacters = getNarrationCharacterLimit(
@@ -104,7 +104,7 @@ export function enforceNarrationCharacterLimit(params: {
 }
 
 export function getNarrationCharacterTargetRange(
-	duration: 5 | 7 | 10,
+	duration: 3 | 5 | 7 | 10,
 	language: ProjectLanguage,
 ): { min: number; ideal: number; max: number } {
 	const max = getNarrationCharacterLimit(duration, language);
@@ -118,7 +118,7 @@ export function getNarrationCharacterTargetRange(
 
 export function isNarrationTooThin(params: {
 	narration?: string | null;
-	duration: 5 | 7 | 10;
+	duration: 3 | 5 | 7 | 10;
 	language: ProjectLanguage;
 }): boolean {
 	const normalized =
@@ -255,7 +255,7 @@ export function normalizeDirectorScenePlan(
 	value: ParsedCreativeDirection | null | undefined,
 	fallbackScenes: Array<{
 		order: number;
-		duration: 5 | 7 | 10;
+		duration: 3 | 5 | 7 | 10;
 		goal: string;
 		intent: string;
 		energy: string;
@@ -263,7 +263,7 @@ export function normalizeDirectorScenePlan(
 	}>,
 ): Array<{
 	order: number;
-	duration: 5 | 7 | 10;
+	duration: 3 | 5 | 7 | 10;
 	goal: string;
 	intent: string;
 	energy: string;
@@ -277,7 +277,7 @@ export function normalizeDirectorScenePlan(
 	return fallbackScenes.map((fallback, index) => {
 		const scene = value?.scenes?.[index];
 		const duration =
-			scene?.duration === 5 || scene?.duration === 7 || scene?.duration === 10
+			scene?.duration === 3 || scene?.duration === 5 || scene?.duration === 7 || scene?.duration === 10
 				? scene.duration
 				: fallback.duration;
 
@@ -345,7 +345,7 @@ ${list(direction.doNotAdd)}`;
 }
 
 export function buildOutputSettingsInstruction(params: {
-	plannedScenes: Array<{ order: number; duration: 5 | 7 | 10 }>;
+	plannedScenes: Array<{ order: number; duration: 3 | 5 | 7 | 10 }>;
 	targetDurationSeconds?: TargetDurationOption;
 	audioMode: VideoAudioMode;
 	subtitleEnabled: boolean;

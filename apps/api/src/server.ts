@@ -96,7 +96,15 @@ const start = async (): Promise<void> => {
 				files: MAX_FILES,
 			},
 			onFile: async (fieldData: MultipartFile) => {
-				const allowedMimes = ["image/jpeg", "image/png", "application/pdf"];
+				const allowedMimes = [
+					"image/jpeg",
+					"image/png",
+					"image/webp",
+					"application/pdf",
+					"video/mp4",
+					"video/quicktime",
+					"video/webm",
+				];
 				if (!allowedMimes.includes(fieldData.mimetype)) {
 					throw new Error("Type de fichier non autorisé");
 				}

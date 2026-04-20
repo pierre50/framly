@@ -108,6 +108,13 @@ export type VideoUiCopy = {
 		videoPromptLabel: string;
 		imagePromptPlaceholder: string;
 		videoPromptPlaceholder: string;
+		moreActions: string;
+		uploadImage: string;
+		uploadVideo: string;
+		uploadImageHint: string;
+		uploadVideoHint: string;
+		uploadImageError: string;
+		uploadVideoError: string;
 		narrationLabel: string;
 		downloadImage: string;
 		downloadVideo: string;
@@ -126,7 +133,7 @@ export type VideoUiCopy = {
 		cancel: string;
 		generatedVoiceHint: string;
 		downloadAudio: string;
-		narrationLimitHint: (maxCharacters: number, duration: 5 | 7 | 10) => string;
+		narrationLimitHint: (maxCharacters: number, duration: 3 | 5 | 7 | 10) => string;
 		narrationCharactersRemaining: (
 			remainingCharacters: number,
 			maxCharacters: number,
@@ -440,6 +447,13 @@ const fr: VideoUiCopy = {
 		videoPromptLabel: "Prompt video",
 		imagePromptPlaceholder: "Décris l'image à générer...",
 		videoPromptPlaceholder: "Décris l'animation à générer...",
+		moreActions: "Plus d'actions",
+		uploadImage: "Importer une image",
+		uploadVideo: "Importer une vidéo",
+		uploadImageHint: "JPEG, PNG ou WebP. Le fichier sera stocké dans Supabase.",
+		uploadVideoHint: "MP4, MOV ou WebM. Le fichier sera stocké dans Supabase.",
+		uploadImageError: "Impossible d'importer cette image.",
+		uploadVideoError: "Impossible d'importer cette vidéo.",
 		narrationLabel: "Narration",
 		downloadImage: "Télécharger l'image",
 		downloadVideo: "Télécharger la vidéo",
@@ -1317,6 +1331,13 @@ const en: VideoUiCopy = {
 		videoPromptLabel: "Project prompt",
 		imagePromptPlaceholder: "Describe the image to generate...",
 		videoPromptPlaceholder: "Describe the animation to generate...",
+		moreActions: "More actions",
+		uploadImage: "Upload image",
+		uploadVideo: "Upload video",
+		uploadImageHint: "JPEG, PNG, or WebP. The file will be stored in Supabase.",
+		uploadVideoHint: "MP4, MOV, or WebM. The file will be stored in Supabase.",
+		uploadImageError: "Unable to upload this image.",
+		uploadVideoError: "Unable to upload this video.",
 		narrationLabel: "Narration",
 		downloadImage: "Download image",
 		downloadVideo: "Download video",

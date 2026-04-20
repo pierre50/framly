@@ -10,12 +10,12 @@ import {
 	type VideoTone,
 	type VideoVisualStyle,
 } from "@framly/shared";
+import { clampVideoPromptClauses } from "../prompts/scenePromptUtils";
 import {
 	generateJsonText,
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
 } from "../textGeneration";
-import { clampVideoPromptClauses } from "../prompts/scenePromptUtils";
 import type { ResolvedCreativeDirectionPlan } from "./creativeDirection";
 import {
 	buildEmotionalVisualInstruction,
@@ -42,8 +42,8 @@ import {
 	buildPromptContinuityPack,
 	buildScene1HookRule,
 	buildSceneContinuityContext,
-	getPlanningBiasInstruction,
 	GLOBAL_NARRATION_RULES,
+	getPlanningBiasInstruction,
 	LANGUAGE_INSTRUCTION,
 	NARRATION_FEW_SHOT,
 	PRESET_INSTRUCTION,
@@ -104,9 +104,70 @@ export interface SceneWriterResult {
 	normalizedVisualStyle: ReturnType<typeof normalizeVideoVisualStyle>;
 }
 
+async function generateVisualConsistencyBible(
+	blueprints: SceneBlueprint[],
+	opts: {
+		cast: ProjectCharacterProfile[];
+		continuity: ProjectContinuityBible | null;
+		provider: TextGenerationProvider;
+		traceGroupId: string;
+		openaiApiKey?: string;
+		falApiKey?: string;
+		anthropicApiKey?: string;
+		lowQuality?: boolean;
+		onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
+	},
+): Promise<string | null> {
+	const castLines = opts.cast.length
+		? opts.cast
+				.map((c) => {
+					const traits = [...c.physicalTraits, ...c.wardrobe]
+						.filter(Boolean)
+						.join(", ");
+					return `${c.label}: ${traits}`;
+				})
+				.join("; ")
+		: null;
+	const sceneContext = blueprints
+		.map(
+			(s) =>
+				`S${s.order}: ${s.locationAnchor ?? s.sceneKeyword} | ${s.ambience}`,
+		)
+		.join("\n");
+
+	const raw = await generateJsonText({
+		systemPrompt: `You are a cinematographer writing a shared visual bible for a short-form video.
+
+Write 80-120 words in continuous prose (no bullet points, no headers) establishing the visual language ALL scenes must share:
+- Color palette and grading (specific: "warm amber grain", not "warm tones")
+- Lighting quality and consistency (golden hour? overcast? harsh industrial?)
+- Material culture and period texture (surfaces, fabrics, objects present in this world)
+- Environmental through-line (one visual element connecting all scenes)
+${castLines ? `- Character appearance anchors: ${castLines}` : ""}
+
+Do NOT describe plot or story beats — only what the camera sees. Be specific and concrete.
+
+Return valid JSON only: { "bible": "..." }`,
+		userPrompt: `Scenes:\n${sceneContext}${opts.continuity?.era ? `\nEra: ${opts.continuity.era}` : ""}${opts.continuity?.locationContext ? `\nLocation: ${opts.continuity.locationContext}` : ""}`,
+		provider: opts.provider,
+		traceGroupId: opts.traceGroupId,
+		requestKind: "visual_bible",
+		openaiApiKey: opts.openaiApiKey,
+		falApiKey: opts.falApiKey,
+		anthropicApiKey: opts.anthropicApiKey,
+		temperature: 0.4,
+		lowQuality: opts.lowQuality ?? false,
+		onLog: opts.onLog,
+	});
+
+	const parsed = tryParseJson<{ bible?: string }>(raw);
+	return parsed?.bible?.trim() || null;
+}
+
 async function rewriteHighRiskScenePrompts(
 	scenes: SceneBlueprint[],
 	opts: {
+		consistencyBible?: string | null;
 		provider: TextGenerationProvider;
 		traceGroupId: string;
 		openaiApiKey?: string;
@@ -116,21 +177,27 @@ async function rewriteHighRiskScenePrompts(
 		onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
 	},
 ): Promise<Map<number, { imagePrompt: string; videoPrompt: string }>> {
-	const systemPrompt = `You are a cinematic safety editor. Rewrite imagePrompt and videoPrompt for scenes with a power-shift signal (explosion, disaster, catastrophe, sudden destruction).
+	const systemPrompt = `You are a cinematic safety editor. Rewrite imagePrompt and videoPrompt for scenes flagged with a contentWarning signal.
 
-REMOVE from both prompts:
-- Bodies being thrown, hurled, projected, or displaced
-- People in violent or chaotic motion (falling mid-impact, reaching frantically, stumbling from a blast)
-- Physical impacts on people or explicit injury detail
-- Phrases: "Camera shakes", "chaos", "shockwave tears through", "violent motion", "cries out amid debris"
+REMOVE — these are the only things to remove:
+- People being thrown, hurled, or projected by physical force
+- People in violent motion: falling mid-impact, stumbling from a blast, reaching frantically while being struck
+- Direct physical injury on people: wounds, impact on flesh, bodies in distress
+- Phrases: "Camera shakes", "chaos erupts", "shockwave tears through", "violent motion", "cries out amid debris"
 
-REPLACE WITH cinematically powerful but safe alternatives:
-- characterIds [] → pure atmosphere: wall of light expanding from below, surging dust cloud, collapsing architecture seen from distance, scale of devastation from a wide exterior angle
-- Characters present → show them frozen in shock, paralyzed by sudden light, overwhelmed by atmosphere, or as distant silhouettes — never mid-impact or in physical distress
-- videoPrompt motion: camera moves (slow push, drift, hold) and atmospheric motion (light surging, dust rolling, debris floating in silence) — never body-in-motion
+PRESERVE — these are cinematic and must NOT be touched:
+- Objects and everyday items in motion: table overturning, bowls flying, papers and debris scattering
+- Architecture in collapse or distress: walls cracking, ceiling falling, beams visible — seen from a wide or mid shot without human bodies in the impact zone
+- Atmospheric effects: white light surging, dust rolling, shockwave as a wall of pressure, debris floating in silence
+- Characters as distant silhouettes, frozen in shock, or overwhelmed by light and atmosphere — not by physical impact
 
-PRESERVE: location, time of day, emotional weight, character appearance, cinematic quality.
+REPLACE people in violent motion with:
+- Characters frozen mid-gesture, paralyzed by sudden blinding light, or held still by the scale of the force
+- Distant silhouettes against the atmospheric event
+- Camera that observes the environmental destruction without centering on human bodies
 
+PRESERVE: location, time of day, color grading, emotional weight, character positions, shot size.
+${opts.consistencyBible ? `\nVISUAL CONSISTENCY BIBLE — Rewritten prompts must honour this shared palette and lighting:\n${opts.consistencyBible}\n` : ""}
 Return valid JSON only: { "scenes": [{ "order": number, "imagePrompt": string, "videoPrompt": string }] }`;
 
 	const userPrompt = scenes
@@ -157,18 +224,27 @@ videoPrompt: ${s.videoPrompt}`;
 	});
 
 	const parsed = tryParseJson<{
-		scenes?: Array<{ order?: number; imagePrompt?: string; videoPrompt?: string }>;
+		scenes?: Array<{
+			order?: number;
+			imagePrompt?: string;
+			videoPrompt?: string;
+		}>;
 	}>(raw);
 
-	const result = new Map<number, { imagePrompt: string; videoPrompt: string }>();
+	const result = new Map<
+		number,
+		{ imagePrompt: string; videoPrompt: string }
+	>();
 	for (const s of parsed?.scenes ?? []) {
 		if (typeof s?.order === "number" && s.imagePrompt && s.videoPrompt) {
-			result.set(s.order, { imagePrompt: s.imagePrompt, videoPrompt: s.videoPrompt });
+			result.set(s.order, {
+				imagePrompt: s.imagePrompt,
+				videoPrompt: s.videoPrompt,
+			});
 		}
 	}
 	return result;
 }
-
 
 export async function generateSceneBlueprints(
 	options: SceneWriterOptions,
@@ -504,8 +580,11 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				normalizedVisualStyle,
 			);
 			const order = typeof s?.order === "number" ? s.order : plannedScene.order;
-			const duration: 5 | 7 | 10 =
-				s?.duration === 5 || s?.duration === 7 || s?.duration === 10
+			const duration: 3 | 5 | 7 | 10 =
+				s?.duration === 3 ||
+				s?.duration === 5 ||
+				s?.duration === 7 ||
+				s?.duration === 10
 					? s.duration
 					: plannedScene.duration;
 			const useFallbackForQuality =
@@ -587,7 +666,12 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 					plannedScene.energy,
 				),
 				imagePrompt: normalizeMediaPrompt(s?.imagePrompt),
-				videoPrompt: clampVideoPromptClauses(normalizeMediaPrompt(s?.videoPrompt), duration),
+				videoPrompt: clampVideoPromptClauses(
+					normalizeMediaPrompt(s?.videoPrompt),
+					duration,
+				),
+				forbidden: directorScenePlan[index]?.forbidden ?? [],
+				storyboardBrief: directorScenePlan[index]?.storyboardBrief || undefined,
 				duration,
 				sceneContinuityContext,
 				useFallbackForQuality,
@@ -644,8 +728,9 @@ Return strictly valid JSON only.`,
 		if (qualityRetryParsed?.scenes?.length) {
 			const repairedByOrder = new Map<number, ParsedScene>(
 				qualityRetryParsed.scenes
-					.filter((s): s is ParsedScene & { order: number } =>
-						typeof s?.order === "number" && weakOrders.has(s.order),
+					.filter(
+						(s): s is ParsedScene & { order: number } =>
+							typeof s?.order === "number" && weakOrders.has(s.order),
 					)
 					.map((s) => [s.order, s]),
 			);
@@ -663,7 +748,10 @@ Return strictly valid JSON only.`,
 					}),
 				};
 				sceneBlueprints = buildSceneBlueprints(mergedParsed);
-				weakSceneBlueprints = findWeakSceneBlueprints(sceneBlueprints, language);
+				weakSceneBlueprints = findWeakSceneBlueprints(
+					sceneBlueprints,
+					language,
+				);
 			}
 		}
 	}
@@ -679,14 +767,32 @@ Return strictly valid JSON only.`,
 		};
 	}
 
+	// Phase 1.5 — visual consistency bible (shared palette + lighting thread for Phase 2)
+	const consistencyBible = await generateVisualConsistencyBible(
+		sceneBlueprints,
+		{
+			cast,
+			continuity,
+			provider,
+			traceGroupId,
+			openaiApiKey,
+			falApiKey,
+			anthropicApiKey,
+			lowQuality,
+			onLog: onTextGenerationLog,
+		},
+	);
+
 	// Phase 2 — generate media prompts from the finalised structure.
 	// The model now has a focused task (visual only) and full cast + continuity context.
 	const mediaResults = await generateSceneMediaPrompts({
 		sceneBlueprints,
 		visualStyle,
 		template,
+		language,
 		cast,
 		continuity,
+		consistencyBible,
 		provider,
 		openaiApiKey,
 		falApiKey,
@@ -703,9 +809,15 @@ Return strictly valid JSON only.`,
 			const rawVideo = normalizeMediaPrompt(media.videoPrompt);
 			return {
 				...scene,
-				imagePrompt: normalizeMediaPrompt(media.imagePrompt) ?? scene.imagePrompt,
-				imagePromptReady: normalizeMediaPrompt(media.imagePrompt) != null ? true : scene.imagePromptReady,
-				videoPrompt: clampVideoPromptClauses(rawVideo, scene.duration) ?? scene.videoPrompt,
+				imagePrompt:
+					normalizeMediaPrompt(media.imagePrompt) ?? scene.imagePrompt,
+				imagePromptReady:
+					normalizeMediaPrompt(media.imagePrompt) != null
+						? true
+						: scene.imagePromptReady,
+				videoPrompt:
+					clampVideoPromptClauses(rawVideo, scene.duration) ??
+					scene.videoPrompt,
 				characterIds:
 					media.characterIds !== undefined
 						? media.characterIds
@@ -718,6 +830,7 @@ Return strictly valid JSON only.`,
 	const highRiskScenes = findHighRiskSceneBlueprints(sceneBlueprints);
 	if (highRiskScenes.length) {
 		const safeRewrites = await rewriteHighRiskScenePrompts(highRiskScenes, {
+			consistencyBible,
 			provider,
 			traceGroupId,
 			openaiApiKey,
@@ -736,7 +849,9 @@ Return strictly valid JSON only.`,
 				return {
 					...scene,
 					imagePrompt: newImagePrompt,
-					videoPrompt: clampVideoPromptClauses(newVideoPrompt, scene.duration) ?? scene.videoPrompt,
+					videoPrompt:
+						clampVideoPromptClauses(newVideoPrompt, scene.duration) ??
+						scene.videoPrompt,
 				};
 			});
 		}

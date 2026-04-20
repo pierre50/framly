@@ -41,19 +41,19 @@ export const Navbar = () => {
 		<>
 			<header
 				className={cn(
-					"fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-in-out px-4",
+					"fixed top-0 left-0 right-0 z-50 transition-all duration-400 ease-out px-4",
 					isScrolled || isMenuOpen
 						? "border-b border-border/60 bg-panel/76 backdrop-blur-xl shadow-[0_18px_48px_-24px_rgba(0,0,0,0.55)] py-3"
 						: "bg-transparent py-5",
 				)}
 			>
-				<div className="max-w-7xl mx-auto flex justify-between items-center">
-					<div className="flex items-center gap-8">
+				<div className="max-w-7xl mx-auto flex justify-between items-center gap-4">
+					<div className="flex items-center gap-5 lg:gap-8">
 						<Link href="/">
 							<Brand />
 						</Link>
 
-						<nav className="hidden md:flex gap-8">
+						<nav className="hidden md:flex gap-6 lg:gap-8">
 							{navLinks.map((item) => {
 								const isActive =
 									pathname === item.href ||
@@ -65,7 +65,7 @@ export const Navbar = () => {
 										<Typography
 											variant="p"
 											className={cn(
-												"text-sm font-semibold transition-colors hover:text-primary",
+												"text-sm font-semibold transition-colors duration-200 hover:text-primary",
 												isActive
 													? "text-primary"
 													: isScrolled
@@ -81,7 +81,7 @@ export const Navbar = () => {
 						</nav>
 					</div>
 
-					<div className="flex items-center gap-3">
+					<div className="flex items-center gap-2 sm:gap-3">
 						{/* Desktop */}
 						<div className="hidden md:flex items-center gap-3">
 							<LanguageToggle compact />

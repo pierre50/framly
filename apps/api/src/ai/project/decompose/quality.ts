@@ -56,7 +56,9 @@ export interface SceneBlueprint {
 	imagePrompt: string | null;
 	videoPrompt: string | null;
 	imagePromptReady?: boolean;
-	duration: 5 | 7 | 10;
+	forbidden?: string[];
+	storyboardBrief?: string;
+	duration: 3 | 5 | 7 | 10;
 	sceneContinuityContext: string;
 	useFallbackForQuality: boolean;
 }

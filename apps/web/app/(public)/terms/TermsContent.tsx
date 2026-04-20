@@ -13,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { List } from "@/components/ui/List";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
+import { MarketingPublicPageShell } from "@/components/marketing/MarketingPublicPageShell";
 
 export function TermsContent() {
 	const { copy, language } = useLanguage();
@@ -25,16 +26,14 @@ export function TermsContent() {
 		creditPacks.find((pack) => pack.highlight) ?? creditPacks[0];
 
 	return (
-		<div className="space-y-12">
-			<div className="text-center space-y-4">
-				<Typography variant="h1">{termsCopy.title}</Typography>
-				<Typography variant="p" color="muted">
-					{termsCopy.lastUpdateLabel} {termsCopy.lastUpdate}
-				</Typography>
-			</div>
-
+		<MarketingPublicPageShell
+			title={termsCopy.title}
+			description={`${termsCopy.lastUpdateLabel} ${termsCopy.lastUpdate}`}
+			containerSize="7xl"
+			className="pb-12 md:pb-16"
+		>
 			<div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-				<Card>
+				<Card className="marketing-card-soft border-border/80 bg-transparent">
 					<CardContent>
 						<div className="text-center space-y-2">
 							<Zap className="mx-auto text-primary" size={24} />
@@ -47,7 +46,7 @@ export function TermsContent() {
 						</div>
 					</CardContent>
 				</Card>
-				<Card>
+				<Card className="marketing-card-soft border-border/80 bg-transparent">
 					<CardContent>
 						<div className="text-center space-y-2">
 							<CreditCard className="mx-auto text-primary" size={24} />
@@ -60,7 +59,7 @@ export function TermsContent() {
 						</div>
 					</CardContent>
 				</Card>
-				<Card>
+				<Card className="marketing-card-soft border-border/80 bg-transparent">
 					<CardContent>
 						<div className="text-center space-y-2">
 							<AlertTriangle className="mx-auto text-primary" size={24} />
@@ -208,6 +207,6 @@ export function TermsContent() {
 					<Typography variant="p">{termsCopy.sections.changes.paragraph}</Typography>
 				</section>
 			</div>
-		</div>
+		</MarketingPublicPageShell>
 	);
 }

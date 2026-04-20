@@ -11,6 +11,10 @@ import {
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import {
+	normalizeCharacterProfile,
+	normalizeContinuityBible,
+} from "../../ai/project/bible/projectBibleNormalization";
+import {
 	generateImage,
 	type ImageGenerationProvider,
 	MODEL_TEXT_TO_IMAGE,
@@ -22,11 +26,12 @@ import {
 	generateVideo,
 	getModerationErrorMessage,
 	isModerationError,
-	sanitizePromptForModeration,
 	OPENAI_VIDEO_MODEL_HQ,
 	OPENAI_VIDEO_MODEL_LQ,
+	sanitizePromptForModeration,
 	type VideoGenerationProvider,
 } from "../../ai/project/generateVideo";
+import { resolveImagePrompt } from "../../ai/project/prompts/scenePrompts";
 import {
 	type AssembleScene,
 	assembleAndStore,
@@ -38,13 +43,8 @@ import {
 	inferGenerationPhase,
 	isVideoGenerationCancelRequested,
 } from "../project/generationCancellation";
-import { normalizeScenes } from "../project/sceneNormalization";
-import {
-	normalizeCharacterProfile,
-	normalizeContinuityBible,
-} from "../../ai/project/bible/projectBibleNormalization";
-import { resolveImagePrompt } from "../../ai/project/prompts/scenePrompts";
 import { createProjectAiCall } from "../project/projectAiCallStore";
+import { normalizeScenes } from "../project/sceneNormalization";
 import {
 	finalizeProjectJob,
 	heartbeatProjectJob,
@@ -145,7 +145,10 @@ function resolveImageModel(provider: ImageGenerationProvider) {
 	return provider === "openai" ? OPENAI_IMAGE_MODEL : MODEL_TEXT_TO_IMAGE;
 }
 
-function resolveVideoModel(provider: VideoGenerationProvider, lowQuality: boolean) {
+function resolveVideoModel(
+	provider: VideoGenerationProvider,
+	lowQuality: boolean,
+) {
 	if (provider === "openai") {
 		return lowQuality ? OPENAI_VIDEO_MODEL_LQ : OPENAI_VIDEO_MODEL_HQ;
 	}
@@ -248,7 +251,8 @@ async function syncImagePhaseStatus(
 	const allImagesReady =
 		scenes.length > 0 &&
 		scenes.every(
-			(scene) => (!!scene.imageUrl && !scene.imageStale) || scene.status === "error",
+			(scene) =>
+				(!!scene.imageUrl && !scene.imageStale) || scene.status === "error",
 		);
 	const allScenesErrored =
 		scenes.length > 0 && scenes.every((scene) => scene.status === "error");
@@ -287,14 +291,13 @@ async function syncAudioPhaseStatus(
 	const allAudioReady =
 		scenes.length > 0 &&
 		scenes.every(
-			(scene) => (scene.audioUrl && !scene.audioStale) || scene.status === "error",
+			(scene) =>
+				(scene.audioUrl && !scene.audioStale) || scene.status === "error",
 		);
 	const nonErroredScenes = scenes.filter((scene) => scene.status !== "error");
 	const allVideosReadyForAssembly =
 		nonErroredScenes.length > 0 &&
-		nonErroredScenes.every(
-			(scene) => !!scene.videoUrl && !scene.audioStale,
-		);
+		nonErroredScenes.every((scene) => !!scene.videoUrl && !scene.audioStale);
 	const shouldAdvanceDraftToAssembly =
 		Boolean(videoMeta?.has_draft_changes) &&
 		(videoMeta?.dirty_from_step ?? null) !== null &&
@@ -325,14 +328,17 @@ async function syncVideoPhaseStatus(
 		.select("has_draft_changes, dirty_from_step")
 		.eq("id", videoId)
 		.single();
-	const imageScenes = scenes.filter((scene) => scene.imageUrl && !scene.imageStale);
+	const imageScenes = scenes.filter(
+		(scene) => scene.imageUrl && !scene.imageStale,
+	);
 	const hasReadyVideos = imageScenes.some(
 		(scene) => scene.status === "done" && !!scene.videoUrl && !scene.videoStale,
 	);
 	const allVideosReady =
 		imageScenes.length > 0 &&
 		imageScenes.every(
-			(scene) => scene.status === "done" && !!scene.videoUrl && !scene.videoStale,
+			(scene) =>
+				scene.status === "done" && !!scene.videoUrl && !scene.videoStale,
 		);
 	const allScenesErrored =
 		imageScenes.length > 0 &&
@@ -428,7 +434,11 @@ async function runAudioPhase(
 			if (scene.audioUrl && !scene.audioStale) return;
 
 			await enqueue(async () => {
-				scenes[i] = { ...scene, status: "generating_audio", errorMessage: null };
+				scenes[i] = {
+					...scene,
+					status: "generating_audio",
+					errorMessage: null,
+				};
 				await updateSceneInDb(fastify, videoId, scenes);
 			});
 
@@ -462,7 +472,8 @@ async function runAudioPhase(
 					scenes[i] = {
 						...scene,
 						status: "error",
-						errorMessage: err instanceof Error ? err.message : "Audio generation failed",
+						errorMessage:
+							err instanceof Error ? err.message : "Audio generation failed",
 					};
 					await updateSceneInDb(fastify, videoId, scenes);
 				});
@@ -508,7 +519,9 @@ async function runImagePhase(
 	const cast = Array.isArray(videoData.cast_bible)
 		? videoData.cast_bible
 				.map((profile) => normalizeCharacterProfile(profile))
-				.filter((profile): profile is ProjectCharacterProfile => Boolean(profile))
+				.filter((profile): profile is ProjectCharacterProfile =>
+					Boolean(profile),
+				)
 		: [];
 	const continuity = normalizeContinuityBible(videoData.continuity_bible);
 	if (character !== "none") {
@@ -541,13 +554,18 @@ async function runImagePhase(
 				visualStyle,
 				sourcePrompt: videoData.prompt ?? null,
 			});
-			const hasModerationRisk = scene.promptQualityWarnings?.includes("moderation_risk");
+			const hasModerationRisk =
+				scene.promptQualityWarnings?.includes("moderation_risk");
 			const resolvedImagePrompt = hasModerationRisk
 				? sanitizePromptForModeration(rawImagePrompt)
 				: rawImagePrompt;
 
 			await enqueue(async () => {
-				scenes[i] = { ...scene, status: "generating_image", errorMessage: null };
+				scenes[i] = {
+					...scene,
+					status: "generating_image",
+					errorMessage: null,
+				};
 				await updateSceneInDb(fastify, videoId, scenes);
 			});
 
@@ -574,6 +592,7 @@ async function runImagePhase(
 						...scene,
 						imagePrompt: resolvedImagePrompt,
 						imageUrl,
+						imageSource: "generated",
 						imageStale: false,
 						status: "pending",
 						errorMessage: null,
@@ -604,7 +623,8 @@ async function runImagePhase(
 				});
 				fastify.log.info(`🖼  Scene ${scene.id} image ready`);
 			} catch (err) {
-				const message = err instanceof Error ? err.message : "Image generation failed";
+				const message =
+					err instanceof Error ? err.message : "Image generation failed";
 				await logMediaAiCall(fastify, {
 					projectId: videoId,
 					sceneId: scene.id,
@@ -701,6 +721,7 @@ async function runVideoPhase(
 			scenes[i] = {
 				...scene,
 				videoUrl,
+				videoSource: "generated",
 				videoStale: false,
 				status: "done",
 				errorMessage: null,
@@ -748,7 +769,8 @@ async function runVideoPhase(
 		scenes.map(async (scene, i) => {
 			if (targetedSceneIdSet && !targetedSceneIdSet.has(scene.id)) return;
 			if (!scene.imageUrl) return;
-			if (scene.status === "done" && scene.videoUrl && !scene.videoStale) return;
+			if (scene.status === "done" && scene.videoUrl && !scene.videoStale)
+				return;
 
 			const provider = fastify.config.VIDEO_PROVIDER;
 			const lowQuality = fastify.config.LOW_QUALITY === "true";
@@ -756,19 +778,25 @@ async function runVideoPhase(
 			const model = resolveVideoModel(provider, lowQuality);
 
 			await enqueue(async () => {
-				scenes[i] = { ...scene, status: "generating_video", errorMessage: null };
+				scenes[i] = {
+					...scene,
+					status: "generating_video",
+					errorMessage: null,
+				};
 				await updateSceneInDb(fastify, videoId, scenes);
 			});
 
 			try {
-				const hasModerationRisk = scene.promptQualityWarnings?.includes("moderation_risk");
+				const hasModerationRisk =
+					scene.promptQualityWarnings?.includes("moderation_risk");
 				const videoAsset = await generateVideo({
 					imageUrl: scene.imageUrl,
 					duration: scene.duration ?? 7,
 					fakeData: fastify.config.FAKE_DATA,
-					videoPrompt: hasModerationRisk && scene.videoPrompt
-						? sanitizePromptForModeration(scene.videoPrompt)
-						: scene.videoPrompt,
+					videoPrompt:
+						hasModerationRisk && scene.videoPrompt
+							? sanitizePromptForModeration(scene.videoPrompt)
+							: scene.videoPrompt,
 					provider,
 					openaiApiKey: fastify.config.OPENAI_API_KEY,
 					lowQuality,
@@ -786,6 +814,7 @@ async function runVideoPhase(
 					scenes[i] = {
 						...scene,
 						videoUrl,
+						videoSource: "generated",
 						videoStale: false,
 						status: "done",
 						errorMessage: null,
@@ -879,11 +908,11 @@ async function runAssemblePhase(
 	videoId: string,
 	userId: string,
 ) {
-		const { data: videoData } = await fastify.supabase
-			.from("projects")
-			.select(
-				"scenes, ambience_track_id, subtitle_enabled, visual_style, keep_source_audio_when_available, has_draft_changes, dirty_from_step",
-			)
+	const { data: videoData } = await fastify.supabase
+		.from("projects")
+		.select(
+			"scenes, ambience_track_id, subtitle_enabled, visual_style, keep_source_audio_when_available, has_draft_changes, dirty_from_step",
+		)
 		.eq("id", videoId)
 		.single();
 
@@ -893,9 +922,7 @@ async function runAssemblePhase(
 	const doneScenes = scenes
 		.filter(
 			(scene) =>
-				scene.videoUrl &&
-				!scene.audioStale &&
-				scene.status !== "error",
+				scene.videoUrl && !scene.audioStale && scene.status !== "error",
 		)
 		.sort((a, b) => a.order - b.order);
 
@@ -921,14 +948,12 @@ async function runAssemblePhase(
 		videoId,
 		userId,
 		assembleScenes,
-			{
-				ambienceUrl: ambienceTrack?.url ?? null,
-				preserveSourceAudio: Boolean(
-					videoData.keep_source_audio_when_available,
-				),
-				subtitleEnabled: Boolean(videoData.subtitle_enabled),
-				visualStyle: videoData.visual_style ?? "none",
-			},
+		{
+			ambienceUrl: ambienceTrack?.url ?? null,
+			preserveSourceAudio: Boolean(videoData.keep_source_audio_when_available),
+			subtitleEnabled: Boolean(videoData.subtitle_enabled),
+			visualStyle: videoData.visual_style ?? "none",
+		},
 	);
 	await cleanupPreviewAudio(
 		fastify,
@@ -1090,7 +1115,12 @@ export async function setupProjectWorker(fastify: FastifyInstance) {
 
 		if (phase === "audio") {
 			await heartbeatProjectJob(fastify, bullJobId);
-			await runAudioPhase(fastify, projectId, job.data.userId, job.data.sceneIds);
+			await runAudioPhase(
+				fastify,
+				projectId,
+				job.data.userId,
+				job.data.sceneIds,
+			);
 		} else if (phase === "images") {
 			await heartbeatProjectJob(fastify, bullJobId);
 			if (!job.data.sceneIds?.length) {

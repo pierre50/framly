@@ -19,6 +19,8 @@ export const API_ERROR_CODES = {
 	ambienceNotFound: "AMBIENCE_NOT_FOUND",
 	profileNotFound: "PROFILE_NOT_FOUND",
 	decomposeFailed: "DECOMPOSE_FAILED",
+	uploadMissingFile: "UPLOAD_MISSING_FILE",
+	uploadInvalidFileType: "UPLOAD_INVALID_FILE_TYPE",
 } as const;
 
 export type ApiErrorCode =
@@ -48,6 +50,9 @@ const fr: ApiErrorCopy = {
 	PROFILE_NOT_FOUND: "Profil introuvable",
 	DECOMPOSE_FAILED:
 		"Impossible de transformer ce storyboard en scènes assez claires. Essaie de préciser un peu plus les scènes ou relance une génération.",
+	UPLOAD_MISSING_FILE: "Aucun fichier n'a été envoyé.",
+	UPLOAD_INVALID_FILE_TYPE:
+		"Le type de fichier envoyé n'est pas pris en charge.",
 };
 
 const en: ApiErrorCopy = {
@@ -72,6 +77,8 @@ const en: ApiErrorCopy = {
 	PROFILE_NOT_FOUND: "Profile not found",
 	DECOMPOSE_FAILED:
 		"Unable to turn this storyboard into clear enough scenes. Try making the scenes a bit more specific or run the generation again.",
+	UPLOAD_MISSING_FILE: "No file was uploaded.",
+	UPLOAD_INVALID_FILE_TYPE: "This file type is not supported.",
 };
 
 const copies: Record<AppLanguage, ApiErrorCopy> = { fr, en };

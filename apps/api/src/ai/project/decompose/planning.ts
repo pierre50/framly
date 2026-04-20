@@ -215,12 +215,25 @@ export function resolveScenePlan(
 		return resolveTransformScenePlan(visualStyle, targetDurationSeconds, sceneCount);
 	}
 
-	const presetDurations: Record<TargetDurationOption, Array<5 | 7 | 10>> = {
-		15: [5, 5, 5],
-		30: [5, 5, 5, 5, 10],
-		45: [5, 5, 5, 10, 10, 10],
-		60: [5, 5, 10, 10, 10, 10, 10],
-	};
+	const isFastPaced =
+		visualStyle === "absurd" ||
+		visualStyle === "mashup" ||
+		visualStyle === "weirdcore" ||
+		visualStyle === "ps2";
+
+	const presetDurations: Record<TargetDurationOption, Array<3 | 5 | 7 | 10>> = isFastPaced
+		? {
+				15: [3, 5, 7],
+				30: [3, 5, 5, 7, 10],
+				45: [3, 5, 7, 10, 10, 10],
+				60: [3, 7, 10, 10, 10, 10, 10],
+			}
+		: {
+				15: [5, 5, 5],
+				30: [5, 5, 5, 5, 10],
+				45: [5, 5, 5, 10, 10, 10],
+				60: [5, 5, 10, 10, 10, 10, 10],
+			};
 	const narrativeGoalSets: Record<number, string[]> = {
 		1: ["Single decisive beat"],
 		2: ["Hook", "Conclusion"],
@@ -246,7 +259,7 @@ export function resolveScenePlan(
 		Array.from(
 			{ length: fallbackCount },
 			(_, index) =>
-				(index === 0 || index === fallbackCount - 1 ? 5 : 7) as 5 | 7 | 10,
+				(index === 0 ? (isFastPaced ? 3 : 5) : index === fallbackCount - 1 ? 5 : 7) as 3 | 5 | 7 | 10,
 		);
 	const goalsByStyle = usesNarrativeArc(visualStyle)
 		? narrativeGoalSets

@@ -13,10 +13,10 @@ export function MarketingHero() {
 	const hero = copy.marketing.hero;
 
 	return (
-		<MarketingSection variant="hero" containerSize="7xl" className="pb-14 md:pb-20">
+		<MarketingSection variant="hero" containerSize="7xl" className="pb-10 md:pb-16">
 			<div className="relative">
-				<div className="grid gap-10 lg:grid-cols-[1.12fr_0.88fr] lg:items-end">
-					<div className="max-w-5xl space-y-7 text-left">
+				<div className="grid gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:items-end xl:gap-10">
+					<div className="max-w-4xl space-y-6 text-left md:space-y-7">
 						<div className="marketing-chip marketing-reveal marketing-delay-1 inline-flex max-w-max items-center gap-3 rounded-full px-4 py-2 shadow-[0_22px_50px_-34px_rgba(0,0,0,0.78)]">
 							<span className="h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_0_6px_hsl(var(--primary)/0.12)]" />
 							<MarketingTypography variant="overline" color="white" className="text-white/68">
@@ -59,7 +59,7 @@ export function MarketingHero() {
 							</Link>
 						</div>
 
-						<div className="marketing-reveal marketing-delay-4 flex flex-wrap gap-3">
+						<div className="marketing-reveal marketing-delay-4 flex flex-wrap gap-3 pt-1">
 							{hero.microStats.map((item) => (
 								<div
 									key={item.label}

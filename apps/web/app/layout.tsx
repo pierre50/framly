@@ -21,6 +21,19 @@ export const metadata: Metadata = {
 	metadataBase: new URL("https://www.framly.fr"),
 	title: webCopy.app.metadata.title,
 	description: webCopy.app.metadata.description,
+	openGraph: {
+		title: webCopy.app.metadata.title,
+		description: webCopy.app.metadata.description,
+		url: "https://www.framly.fr",
+		siteName: "Framly",
+		locale: "fr_FR",
+		type: "website",
+	},
+	twitter: {
+		card: "summary_large_image",
+		title: webCopy.app.metadata.title,
+		description: webCopy.app.metadata.description,
+	},
 	icons: {
 		icon: "/favicon.svg",
 	},

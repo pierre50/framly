@@ -184,7 +184,7 @@ Return valid JSON only with:
   "scenes": [
     {
       "order": number,
-      "duration": 5 | 7 | 10,
+      "duration": 3 | 5 | 7 | 10,
       "storyboardBrief": string,
       "goal": string,
       "intent": "hook" | "setup" | "development" | "escalation" | "reveal" | "climax" | "payoff",

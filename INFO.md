@@ -10,6 +10,8 @@ Le produit vivant dans le code au `2026-04-18` est deja bien structure:
 - composants marketing progressivement refactorises vers davantage de blocs reutilisables et de donnees de demo centralisees
 - hierarchie typo marketing en cours de mutualisation autour de `MarketingTypography` pour stabiliser les labels, titres de cartes et meta-textes
 - surfaces marketing en cours d'uniformisation autour de quelques classes globales (`marketing-card`, `marketing-card-soft`, `marketing-chip`) afin de reduire les hardcodes couleur et l'effet "trop de cartes"
+- rythme vertical de la landing legerement resserre et wording marketing progressivement nettoye pour sonner moins "outil IA generique"
+- pages publiques secondaires (`pricing`, `contact`, `faq`, `mentions`, `privacy`, `terms`) progressivement realignees avec un shell marketing commun et une base SEO/OG plus propre
 - direction visuelle marketing retravaillee pour casser le rendu "page IA generique" avec plus de contraste entre sections, une palette plus chaude et une hierarchie plus marquee
 - hero marketing remanie autour d'un bloc trailer video avec overlays courts plutot qu'un cluster de cartes textuelles
 - auth + dashboard utilisateur
@@ -74,6 +76,7 @@ Comportement important:
 - les etapes aval sont lancees explicitement par l'utilisateur
 - revenir sur une etape precedente cree un draft et ne supprime pas agressivement les assets existants
 - les images / videos deja generees restent visibles tant qu'elles ne sont pas remplacees, mais peuvent etre marquees obsoletes
+- dans `Images` et `Vidéos`, chaque scene peut aussi recevoir un media importe manuellement; le fichier part dans Supabase Storage puis son URL est enregistree dans la scene
 - le projet memorise la derniere etape consultee pour la reprise
 
 ### Setup actuel
@@ -233,6 +236,7 @@ Comportement cle:
 - les personnages reinjectes sont decrits via leurs indices visuels utiles, pas via leur role narratif
 - certains styles peuvent forcer l'absence humaine
 - l'image recoit aussi une passe de cadrage pour rester coherente avec le clip attendu
+- une image importee manuellement peut remplacer la generation provider; l'URL Supabase est stockee sur `scene.imageUrl` et rend les clips aval obsoletes si besoin
 
 ### 4. Videos
 Chaque image sert de base a un clip video par scene.
@@ -252,6 +256,7 @@ Comportement cle:
 - les prompts video privilegient mouvement, reveal, lisibilite du sujet et point d'atterrissage du plan
 - le backend sanitize aussi certains termes moderes avant envoi provider pour limiter les blocages
 - cote OpenAI, les durees `5/7/10` sont mappees vers `8s/12s`, puis l'assemblage final recoupe a la bonne longueur
+- une video importee manuellement peut remplacer la generation provider; l'URL Supabase est stockee sur `scene.videoUrl`
 
 ### 5. Assemblage final
 Les clips sont telecharges, normalises si besoin, mutes, re-sync avec la narration, puis concatenes.
