@@ -25,6 +25,7 @@ import {
 	formatManualStoryboardInstruction,
 	formatProjectBibleInstruction,
 	getNarrationCharacterTargetRange,
+	normalizeCharacterId,
 	normalizeCompactPromptField,
 	normalizeCreativeDirectionPayload,
 	normalizeMediaPrompt,
@@ -44,6 +45,7 @@ import {
 	buildSceneContinuityContext,
 	GLOBAL_NARRATION_RULES,
 	getPlanningBiasInstruction,
+	INTENT_NARRATION_EXAMPLES,
 	LANGUAGE_INSTRUCTION,
 	NARRATION_FEW_SHOT,
 	PRESET_INSTRUCTION,
@@ -341,8 +343,8 @@ If your narration is over the hard max: cut sentences, not characters. Remove th
 - Narration text will be displayed as on-screen subtitles for the full scene duration.
 - The target character range is a READING TIME requirement, not a suggestion — a subtitle that is too short leaves the viewer staring at an empty screen.
 - Do not write title cards or one-line captions. Each scene needs enough text to fill its screen time.
-- BAD: "Un matin d'été à Hiroshima." — BAD: "Hiroshima, 6 août 1945." — these are title cards, not narration.
-- GOOD: "La mère pose le bol de riz sur la table. Le père ajuste le col du fils. La petite sœur sourit."
+- BAD: "Le début de l'histoire." — BAD: "Paris, 2024." — BAD: "Chapitre 1." — these are title cards, not narration.
+- GOOD: "Elle pose son sac sur la table. Il n'a pas encore remarqué. La pièce est silencieuse."
 - Still make every scene understandable from the image and motion alone.`
 		: `NARRATION DELIVERY:
 - Subtitles are disabled, so narration text is internal planning metadata unless voice-over is enabled.
@@ -450,6 +452,7 @@ ${directorPlanInstructions}
 STEP 2 — NARRATION:
 ${narrationLengthInstruction}
 ${narrationDeliveryInstruction}
+${INTENT_NARRATION_EXAMPLES}
 ${NARRATION_FEW_SHOT}
 
 ${GLOBAL_NARRATION_RULES}
@@ -513,6 +516,7 @@ CHARACTER PRESENCE:
 - Use characterIds: [] for atmospheric shots, wide establishing exteriors, environmental close-ups, or any scene where no specific character needs to be present.
 - Only include a character ID if that character is an active or visible element in the imagePrompt.
 - Available character IDs come from the cast provided in the project bible. If no cast exists, always use [].
+- Character IDs must be ASCII-only: lowercase letters a–z, digits 0–9, hyphens. No accented or special characters. BAD: "tricératops", "vélociraptor-livreur". GOOD: "triceratops", "velociraptor-livreur".
 
 OUTPUT RULES:
 - Return valid JSON only
@@ -613,6 +617,8 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 					? briefCharacterIds
 					: llmCharacterIds !== undefined
 						? (llmCharacterIds ?? [])
+								.map(normalizeCharacterId)
+								.filter(Boolean)
 						: [],
 				narration,
 				sceneKeyword: selectedSceneKeyword ?? plannedScene.goal,
@@ -767,21 +773,24 @@ Return strictly valid JSON only.`,
 		};
 	}
 
-	// Phase 1.5 — visual consistency bible (shared palette + lighting thread for Phase 2)
-	const consistencyBible = await generateVisualConsistencyBible(
-		sceneBlueprints,
-		{
-			cast,
-			continuity,
-			provider,
-			traceGroupId,
-			openaiApiKey,
-			falApiKey,
-			anthropicApiKey,
-			lowQuality,
-			onLog: onTextGenerationLog,
-		},
-	);
+	// Phase 1.5 — visual consistency bible (shared palette + lighting thread for Phase 2).
+	// Skipped for styles where each scene is intentionally a standalone visual beat and a shared
+	// palette would homogenize what must stay disconnected (absurd) or over-constrain the
+	// energy of the mashup collision (mashup).
+	const SKIP_CONSISTENCY_BIBLE = new Set(["absurd", "mashup"]);
+	const consistencyBible = SKIP_CONSISTENCY_BIBLE.has(normalizedVisualStyle)
+		? null
+		: await generateVisualConsistencyBible(sceneBlueprints, {
+				cast,
+				continuity,
+				provider,
+				traceGroupId,
+				openaiApiKey,
+				falApiKey,
+				anthropicApiKey,
+				lowQuality,
+				onLog: onTextGenerationLog,
+			});
 
 	// Phase 2 — generate media prompts from the finalised structure.
 	// The model now has a focused task (visual only) and full cast + continuity context.

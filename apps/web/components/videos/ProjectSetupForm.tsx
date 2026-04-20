@@ -121,6 +121,9 @@ export function ProjectSetupForm({
 	const [showAllAmbienceTracks, setShowAllAmbienceTracks] = useState(false);
 	const [ambienceSearchTerm, setAmbienceSearchTerm] = useState("");
 	const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
+	const [trackDurations, setTrackDurations] = useState<
+		Record<string, number | null>
+	>({});
 	const [hasSelectedType, setHasSelectedType] = useState(
 		!requireVibeSelection ||
 			normalizeVideoVisualStyle(initialValues.visualStyle) !== "none",
@@ -213,6 +216,7 @@ export function ProjectSetupForm({
 		setAmbienceTrackId(initialValues.ambienceTrackId);
 		setShowAllAmbienceTracks(false);
 		setAmbienceSearchTerm("");
+		setTrackDurations({});
 		setHasSelectedType(
 			!requireVibeSelection ||
 				normalizeVideoVisualStyle(initialValues.visualStyle) !== "none",
@@ -398,6 +402,7 @@ export function ProjectSetupForm({
 							suggestedAmbienceTrackIds={suggestedAmbienceTrackIds}
 							filteredAmbienceTracks={filteredAmbienceTracks}
 							collapsedAmbienceTracks={collapsedAmbienceTracks}
+							trackDurations={trackDurations}
 							audioRefs={audioRefs}
 							onToggleLibrary={() => {
 								setShowAllAmbienceTracks((current) => {
@@ -417,6 +422,18 @@ export function ProjectSetupForm({
 									current === trackId ? null : current,
 								)
 							}
+							onTrackMetadataLoaded={(trackId, durationSeconds) => {
+								setTrackDurations((current) => {
+									if (current[trackId] === durationSeconds) {
+										return current;
+									}
+
+									return {
+										...current,
+										[trackId]: durationSeconds,
+									};
+								});
+							}}
 						/>
 
 						<ProjectSetupTemplateSection

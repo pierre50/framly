@@ -1101,6 +1101,27 @@ const fr: VideoUiCopy = {
 			"burning-memory": "Vintage, fragile, nostalgie lourde",
 			"aquatic-ambience": "Sous-marin, calme, espace liquide",
 			"7-weeks-3-days": "Intro lente, émotive, accroche rapide",
+			babydoll: "Pop suave, séduisante, un peu nocturne",
+			"happy-birthday-grimace":
+				"Meme absurde, enfantin, volontairement bizarre",
+			"hall-of-the-mountain-king":
+				"Classique, montée en tension, très théâtral",
+			"just-the-way-you-are": "Doux, romantique, avec une légère nostalgie pop",
+			matadora: "Latino dramatique, nerveux, énergique",
+			"montagem-supersonic": "Phonk ralenti, sombre, puissant",
+			"lucifers-waltz": "Piano et violon sombres, menace élégante",
+			"scheming-weasel": "Comique, malicieux, parfait pour un ton léger",
+			schizophrenia: "Troublant, instable, très psychologique",
+			"spongebob-background":
+				"Cartoon léger, goofy, immédiatement reconnaissable",
+			assumptions: "Cinématique, tendu, moderne, avec une montée nette",
+			"rock-your-body": "Pop dansante, rétro, légère, feel-good",
+			"stranger-things-kids":
+				"Synth nostalgique, aventure ado, tension douce",
+			"tiki-tiki": "Tropical ralenti, bizarre, dansant, un peu meme",
+			"hi-temporex": "Intro moderne, tendue, propre, très trailer/edit",
+			"still-life":
+				"Calme, contemplatif, minimal, légèrement mélancolique",
 		},
 	},
 	videoStepFooter: { back: "Retour" },
@@ -1982,6 +2003,26 @@ const en: VideoUiCopy = {
 			"burning-memory": "Vintage, fragile, heavy nostalgia",
 			"aquatic-ambience": "Underwater, calm, liquid space",
 			"7-weeks-3-days": "Slow intro, emotive, quick hook",
+			babydoll: "Smooth pop, seductive, slightly nocturnal",
+			"happy-birthday-grimace": "Absurd meme energy, childish, intentionally weird",
+			"hall-of-the-mountain-king":
+				"Classical, steadily building tension, theatrical",
+			"just-the-way-you-are": "Soft, romantic, lightly nostalgic pop",
+			matadora: "Dramatic Latin energy, tense and lively",
+			"montagem-supersonic": "Slowed phonk, dark, powerful",
+			"lucifers-waltz": "Dark piano and violin, elegant menace",
+			"scheming-weasel": "Comic, sneaky, perfect for a lighter tone",
+			schizophrenia: "Disturbing, unstable, strongly psychological",
+			"spongebob-background":
+				"Light cartoon feel, goofy, instantly recognizable",
+			assumptions: "Cinematic, tense, modern, with a clean rise",
+			"rock-your-body": "Dance-pop, retro, light, feel-good",
+			"stranger-things-kids":
+				"Nostalgic synth, teen adventure, soft tension",
+			"tiki-tiki": "Slowed tropical groove, odd, danceable, slightly meme",
+			"hi-temporex": "Modern, tense, clean intro with a trailer/edit feel",
+			"still-life":
+				"Calm, contemplative, minimal, slightly melancholic",
 		},
 	},
 	videoStepFooter: { back: "Back" },

@@ -19,6 +19,16 @@ interface AmbienceTrackOption {
 	url: string;
 }
 
+function formatDuration(durationSeconds: number | null | undefined) {
+	if (!durationSeconds || !Number.isFinite(durationSeconds)) return null;
+
+	const roundedDuration = Math.max(0, Math.round(durationSeconds));
+	const minutes = Math.floor(roundedDuration / 60);
+	const seconds = roundedDuration % 60;
+
+	return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
+
 interface ProjectSetupAmbienceSectionProps {
 	copy: VideoUiCopy;
 	ambienceTrackId: string | null;
@@ -29,6 +39,7 @@ interface ProjectSetupAmbienceSectionProps {
 	suggestedAmbienceTrackIds: Set<string>;
 	filteredAmbienceTracks: AmbienceTrackOption[];
 	collapsedAmbienceTracks: AmbienceTrackOption[];
+	trackDurations: Record<string, number | null>;
 	audioRefs: MutableRefObject<Record<string, HTMLAudioElement | null>>;
 	onToggleLibrary: () => void;
 	onSearchTermChange: (value: string) => void;
@@ -36,6 +47,7 @@ interface ProjectSetupAmbienceSectionProps {
 	onSelectTrack: (trackId: string | null) => void;
 	onToggleTrackPreview: (trackId: string) => void | Promise<void>;
 	onTrackEnded: (trackId: string) => void;
+	onTrackMetadataLoaded: (trackId: string, durationSeconds: number | null) => void;
 }
 
 export function ProjectSetupAmbienceSection({
@@ -48,6 +60,7 @@ export function ProjectSetupAmbienceSection({
 	suggestedAmbienceTrackIds,
 	filteredAmbienceTracks,
 	collapsedAmbienceTracks,
+	trackDurations,
 	audioRefs,
 	onToggleLibrary,
 	onSearchTermChange,
@@ -55,6 +68,7 @@ export function ProjectSetupAmbienceSection({
 	onSelectTrack,
 	onToggleTrackPreview,
 	onTrackEnded,
+	onTrackMetadataLoaded,
 }: ProjectSetupAmbienceSectionProps) {
 	const visibleTracks = showAllAmbienceTracks
 		? filteredAmbienceTracks
@@ -126,6 +140,7 @@ export function ProjectSetupAmbienceSection({
 					const isSelected = ambienceTrackId === track.id;
 					const isPlaying = playingTrackId === track.id;
 					const isSuggested = suggestedAmbienceTrackIds.has(track.id);
+					const formattedDuration = formatDuration(trackDurations[track.id]);
 
 					return (
 						<div
@@ -144,8 +159,14 @@ export function ProjectSetupAmbienceSection({
 									audioRefs.current[track.id] = node;
 								}}
 								src={track.url}
-								preload="none"
+								preload="metadata"
 								onEnded={() => onTrackEnded(track.id)}
+								onLoadedMetadata={(event) =>
+									onTrackMetadataLoaded(
+										track.id,
+										event.currentTarget.duration || null,
+									)
+								}
 							/>
 							<div className="flex w-full items-start justify-between gap-3 p-4">
 								<div className="flex flex-col gap-1">
@@ -154,6 +175,11 @@ export function ProjectSetupAmbienceSection({
 										{isSuggested ? (
 											<Badge variant="successGlass" size="xs">
 												{copy.videoSetup.suggested}
+											</Badge>
+										) : null}
+										{formattedDuration ? (
+											<Badge variant="outline" size="xs" shape="pill">
+												{formattedDuration}
 											</Badge>
 										) : null}
 									</div>

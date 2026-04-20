@@ -34,6 +34,23 @@ type AudioModeOption = {
 	id: VideoAudioMode;
 };
 
+type NormalizedVideoVisualStyle = Exclude<
+	VideoVisualStyle,
+	LegacyVideoVisualStyle
+>;
+
+type AmbienceTrack = {
+	id: string;
+	label: string;
+	description: string;
+	tags: readonly string[];
+	url: string;
+	preferredCategories?: readonly VideoCategory[];
+	preferredVisualStyles?: readonly NormalizedVideoVisualStyle[];
+	preferredTemplates?: readonly VideoTemplate[];
+	preferredTones?: readonly VideoTone[];
+};
+
 export const CHARACTER_OPTIONS: readonly CharacterOption[] = [
 	{ id: "none" },
 	{ id: "everyman" },
@@ -230,13 +247,16 @@ export const AUDIO_MODE_OPTIONS: readonly AudioModeOption[] = [
 	{ id: "none" },
 ];
 
-export const AMBIENCE_TRACKS = [
+export const AMBIENCE_TRACKS: readonly AmbienceTrack[] = [
 	{
 		id: "limanal-voicemod",
 		label: "Liminal",
 		description: "Ambiance etrange, lente, presque vide",
 		tags: ["liminal", "dreamcore", "backrooms", "empty", "slow"],
 		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/limanal-made-with-Voicemod.mp3",
+		preferredCategories: ["atmospheric"],
+		preferredVisualStyles: ["liminal", "dreamcore"],
+		preferredTones: ["serious"],
 	},
 	{
 		id: "bleach-slowed",
@@ -244,6 +264,9 @@ export const AMBIENCE_TRACKS = [
 		description: "Triste, etire, melancolique",
 		tags: ["sad", "nostalgic", "melancholic", "slow", "emotive"],
 		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/bleach-slowed-reverb-made-with-Voicemod.mp3",
+		preferredCategories: ["embodied", "atmospheric"],
+		preferredVisualStyles: ["mental", "disposable_film"],
+		preferredTones: ["dramatic", "serious"],
 	},
 	{
 		id: "swimming-flawed-mangoes",
@@ -251,6 +274,8 @@ export const AMBIENCE_TRACKS = [
 		description: "Doux, introspectif, nocturne",
 		tags: ["soft", "night", "introspective", "dreamy", "indie"],
 		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/flawed-mangoes-swimming-made-with-Voicemod.mp3",
+		preferredCategories: ["embodied", "atmospheric"],
+		preferredVisualStyles: ["pov", "disposable_film", "dreamcore"],
 	},
 	{
 		id: "where-is-my-mind-slowed",
@@ -258,6 +283,8 @@ export const AMBIENCE_TRACKS = [
 		description: "Planant, nostalgique, un peu flou",
 		tags: ["nostalgic", "dreamy", "floating", "indie", "slow"],
 		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/where-is-my-mind-slowed-made-with-Voicemod.mp3",
+		preferredCategories: ["atmospheric", "embodied"],
+		preferredVisualStyles: ["dreamcore", "weirdcore", "mental"],
 	},
 	{
 		id: "idea-22",
@@ -265,6 +292,9 @@ export const AMBIENCE_TRACKS = [
 		description: "Neutre, minimal, facile a poser en fond",
 		tags: ["neutral", "minimal", "clean", "background"],
 		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/idea-22-made-with-Voicemod.mp3",
+		preferredCategories: ["knowledge", "transformation"],
+		preferredVisualStyles: ["science", "documentary", "construction"],
+		preferredTones: ["serious"],
 	},
 	{
 		id: "dramamine-flawed-mangoes",
@@ -272,6 +302,8 @@ export const AMBIENCE_TRACKS = [
 		description: "Indie lent, flottant, sensible",
 		tags: ["indie", "dreamy", "soft", "sensitive", "night"],
 		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/flawed-mangoes-dramamine-made-with-Voicemod.mp3",
+		preferredCategories: ["embodied", "atmospheric"],
+		preferredVisualStyles: ["dreamcore", "disposable_film", "pov"],
 	},
 	{
 		id: "dont-stop-slowed",
@@ -279,6 +311,9 @@ export const AMBIENCE_TRACKS = [
 		description: "Rythme doux, un peu retro, plus vivant",
 		tags: ["retro", "uplifting", "moving", "y2k", "tempo"],
 		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/don%27t-stop-slowed-made-with-Voicemod.mp3",
+		preferredCategories: ["transformation", "speculative"],
+		preferredVisualStyles: ["ps2", "mashup", "makeover"],
+		preferredTones: ["humor", "serious"],
 	},
 	{
 		id: "backrooms-lovely-bastards",
@@ -286,6 +321,8 @@ export const AMBIENCE_TRACKS = [
 		description: "Bizarre, memecore, internet-core",
 		tags: ["backrooms", "weirdcore", "meme", "internet", "uncanny"],
 		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/backrooms-music-__-lovely-bastards-x-meet-the-frownies-made-with-Voicemod.mp3",
+		preferredCategories: ["atmospheric", "speculative"],
+		preferredVisualStyles: ["weirdcore", "liminal", "ps2"],
 	},
 	{
 		id: "warm-nights-xori",
@@ -293,6 +330,8 @@ export const AMBIENCE_TRACKS = [
 		description: "Lofi chaud, detendu, soir d'ete",
 		tags: ["lofi", "warm", "summer", "cozy", "night"],
 		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/xori---warm-nights-made-with-Voicemod.mp3",
+		preferredCategories: ["embodied", "atmospheric"],
+		preferredVisualStyles: ["disposable_film", "pov", "editorial"],
 	},
 	{
 		id: "temporex-numbers",
@@ -300,6 +339,9 @@ export const AMBIENCE_TRACKS = [
 		description: "Intro loop propre, tension douce",
 		tags: ["tension", "clean", "intro", "cinematic", "build"],
 		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/temporex-numbers-(instrumental-perfect-intro-loop)-made-with-Voicemod.mp3",
+		preferredCategories: ["knowledge", "transformation"],
+		preferredVisualStyles: ["documentary", "construction", "editorial"],
+		preferredTemplates: ["cinema"],
 	},
 	{
 		id: "burning-memory",
@@ -307,6 +349,9 @@ export const AMBIENCE_TRACKS = [
 		description: "Vintage, fragile, nostalgie lourde",
 		tags: ["vintage", "memory", "haunting", "nostalgic", "sad"],
 		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/its-just-a-burning-memory-made-with-Voicemod.mp3",
+		preferredCategories: ["atmospheric", "embodied"],
+		preferredVisualStyles: ["archive_vhs", "disposable_film", "mental"],
+		preferredTones: ["dramatic", "serious"],
 	},
 	{
 		id: "aquatic-ambience",
@@ -314,6 +359,8 @@ export const AMBIENCE_TRACKS = [
 		description: "Sous-marin, calme, espace liquide",
 		tags: ["water", "pool", "aquatic", "calm", "ambient"],
 		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/aquatic-ambience-made-with-Voicemod.mp3",
+		preferredCategories: ["atmospheric"],
+		preferredVisualStyles: ["dreamcore", "liminal"],
 	},
 	{
 		id: "7-weeks-3-days",
@@ -321,6 +368,172 @@ export const AMBIENCE_TRACKS = [
 		description: "Intro lente, emotive, accroche rapide",
 		tags: ["emotive", "hook", "nostalgic", "indie", "dreamy"],
 		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/7-weeks-%26-3-days-intro-loop-luigi-version-(slowed)-made-with-Voicemod.mp3",
+		preferredCategories: ["embodied", "speculative"],
+		preferredVisualStyles: ["pov", "what_if", "dreamcore"],
+	},
+	{
+		id: "babydoll",
+		label: "Babydoll",
+		description: "Alt-pop sombre, suave, un peu nocturne",
+		tags: ["alt-pop", "pop", "seductive", "moody", "night"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/babydoll-made-with-Voicemod.mp3",
+		preferredCategories: ["embodied", "atmospheric"],
+		preferredVisualStyles: ["editorial", "mental", "disposable_film"],
+		preferredTones: ["dramatic", "serious"],
+	},
+	{
+		id: "happy-birthday-grimace",
+		label: "Happy Birthday Grimace",
+		description: "Meme absurde, enfantin, volontairement bizarre",
+		tags: ["meme", "absurd", "playful", "internet", "comedy"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/happy-birthday-grimace-made-with-Voicemod.mp3",
+		preferredCategories: ["speculative", "atmospheric"],
+		preferredVisualStyles: ["absurd", "weirdcore", "ps2"],
+		preferredTones: ["humor"],
+	},
+	{
+		id: "hall-of-the-mountain-king",
+		label: "Hall of the Mountain King",
+		description: "Classique, montee en tension, tres theatral",
+		tags: ["classical", "tension", "dramatic", "cinematic", "build"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/in-the-hall-of-the-mountain-king-(classical)-made-with-Voicemod.mp3",
+		preferredCategories: ["knowledge", "transformation"],
+		preferredVisualStyles: ["historical", "documentary", "construction"],
+		preferredTemplates: ["cinema", "educatif"],
+		preferredTones: ["dramatic", "serious"],
+	},
+	{
+		id: "just-the-way-you-are",
+		label: "Just the Way You Are",
+		description: "Doux, romantique, legere nostalgie pop",
+		tags: ["romantic", "soft", "pop", "rnb", "warm"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/just-the-way-you-are-made-with-Voicemod.mp3",
+		preferredCategories: ["embodied", "transformation"],
+		preferredVisualStyles: ["pov", "makeover", "editorial"],
+		preferredTones: ["serious", "dramatic"],
+	},
+	{
+		id: "matadora",
+		label: "Matadora",
+		description: "Latino dramatique, nerveux, energique",
+		tags: ["latin", "dramatic", "energetic", "rhythmic", "cinematic"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/matadora-made-with-Voicemod.mp3",
+		preferredCategories: ["transformation", "speculative"],
+		preferredVisualStyles: ["makeover", "mashup", "editorial"],
+		preferredTemplates: ["cinema"],
+		preferredTones: ["dramatic"],
+	},
+	{
+		id: "montagem-supersonic",
+		label: "Montagem Supersonic",
+		description: "Phonk ralenti, sombre, puissant, tres edit",
+		tags: ["phonk", "dark", "bass", "driving", "edit"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/montagem-supersonic-(slowed)-made-with-Voicemod.mp3",
+		preferredCategories: ["transformation", "speculative"],
+		preferredVisualStyles: ["ps2", "mashup", "before_after"],
+		preferredTones: ["dramatic", "humor"],
+	},
+	{
+		id: "lucifers-waltz",
+		label: "Lucifer's Waltz",
+		description: "Piano et violon sombres, menace elegante",
+		tags: ["dark", "evil", "haunting", "violin", "horror"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/scary-dark-and-evil-piano-and-violin-music-lucifers-waltz-made-with-Voicemod.mp3",
+		preferredCategories: ["atmospheric", "embodied"],
+		preferredVisualStyles: ["analog_horror", "archive_vhs", "mental"],
+		preferredTones: ["dramatic"],
+	},
+	{
+		id: "scheming-weasel",
+		label: "Scheming Weasel",
+		description: "Comique, malicieux, parfait pour un ton leger",
+		tags: ["comedy", "playful", "mischief", "light", "sneaky"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/scheming-weasel-faster-(kevin-macleod)-vanoss-gaming-background-made-with-Voicemod.mp3",
+		preferredCategories: ["speculative", "transformation"],
+		preferredVisualStyles: ["absurd", "mashup", "makeover"],
+		preferredTones: ["humor"],
+	},
+	{
+		id: "schizophrenia",
+		label: "Schizophrenia",
+		description: "Phonk trouble, instable, psychologique",
+		tags: ["phonk", "psychological", "dark", "uncanny", "tension"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/schizophrenia-made-with-Voicemod.mp3",
+		preferredCategories: ["embodied", "atmospheric"],
+		preferredVisualStyles: ["mental", "analog_horror", "weirdcore"],
+		preferredTones: ["dramatic"],
+	},
+	{
+		id: "spongebob-background",
+		label: "SpongeBob Background",
+		description: "Cartoon leger, goofy, immediatement reconnaissable",
+		tags: ["cartoon", "goofy", "playful", "ukulele", "bright"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/spongebob-background-music-made-with-Voicemod.mp3",
+		preferredCategories: ["speculative", "transformation"],
+		preferredVisualStyles: ["absurd", "ps2", "mashup"],
+		preferredTones: ["humor"],
+	},
+	{
+		id: "assumptions",
+		label: "Assumptions",
+		description: "Cinematique, tendu, moderne, montee nette",
+		tags: ["cinematic", "tension", "modern", "build", "dramatic"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/assumptions-made-with-Voicemod.mp3",
+		preferredCategories: ["knowledge", "transformation"],
+		preferredVisualStyles: ["documentary", "editorial", "construction"],
+		preferredTemplates: ["cinema"],
+		preferredTones: ["dramatic", "serious"],
+	},
+	{
+		id: "rock-your-body",
+		label: "Rock Your Body",
+		description: "Pop dansante, retro, legere, feel-good",
+		tags: ["pop", "dance", "retro", "feel-good", "moving"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/rock-your-body-made-with-Voicemod.mp3",
+		preferredCategories: ["transformation", "embodied"],
+		preferredVisualStyles: ["makeover", "editorial", "pov"],
+		preferredTones: ["humor", "serious"],
+	},
+	{
+		id: "stranger-things-kids",
+		label: "Stranger Things Kids",
+		description: "Synth nostalgique, aventure adolescente, tension douce",
+		tags: ["synth", "nostalgic", "adventure", "tension", "retro"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/stranger-things-kids-made-with-Voicemod.mp3",
+		preferredCategories: ["atmospheric", "speculative"],
+		preferredVisualStyles: ["analog_horror", "archive_vhs", "ps2"],
+		preferredTones: ["dramatic", "serious"],
+	},
+	{
+		id: "tiki-tiki",
+		label: "Tiki Tiki",
+		description: "Tropical ralenti, bizarre, dansant, un peu meme",
+		tags: ["tropical", "slowed", "playful", "meme", "odd"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/tiki-tiki-(slowed)-made-with-Voicemod.mp3",
+		preferredCategories: ["speculative", "atmospheric"],
+		preferredVisualStyles: ["absurd", "weirdcore", "mashup"],
+		preferredTones: ["humor", "serious"],
+	},
+	{
+		id: "hi-temporex",
+		label: "Hi Temporex",
+		description: "Intro moderne, tendue, propre, tres trailer/edit",
+		tags: ["tension", "modern", "intro", "edit", "cinematic"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/hi-temporex-made-with-Voicemod.mp3",
+		preferredCategories: ["knowledge", "transformation"],
+		preferredVisualStyles: ["documentary", "editorial", "before_after"],
+		preferredTemplates: ["cinema"],
+		preferredTones: ["dramatic", "serious"],
+	},
+	{
+		id: "still-life",
+		label: "Still Life",
+		description: "Calme, contemplatif, minimal, legerement melancolique",
+		tags: ["calm", "minimal", "ambient", "contemplative", "melancholic"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/still-life-made-with-Voicemod.mp3",
+		preferredCategories: ["atmospheric", "embodied"],
+		preferredVisualStyles: ["editorial", "dreamcore", "mental"],
+		preferredTones: ["serious", "dramatic"],
 	},
 ] as const;
 
@@ -486,9 +699,11 @@ export function getSuggestedAmbienceTrackIds(params: {
 	tone?: VideoTone | null;
 }) {
 	const normalizedStyle = normalizeVideoVisualStyle(params.visualStyle);
+	const category = getVisualStyleCategory(normalizedStyle);
 	const context = normalizeAmbienceText(
 		[
 			params.prompt ?? "",
+			category ?? "",
 			normalizedStyle,
 			params.template ?? "",
 			params.tone ?? "",
@@ -537,6 +752,58 @@ export function getSuggestedAmbienceTrackIds(params: {
 	if (normalizedStyle === "dreamcore") {
 		preferredTags.add("dreamy");
 		preferredTags.add("soft");
+	}
+
+	if (["romance", "romantique", "love", "amour", "date", "crush"].some((keyword) =>
+		context.includes(keyword),
+	)) {
+		preferredTags.add("romantic");
+		preferredTags.add("soft");
+		preferredTags.add("warm");
+		preferredTags.add("pop");
+	}
+
+	if (
+		["meme", "funny", "drole", "absurd", "cartoon", "goofy"].some(
+			(keyword) => context.includes(keyword),
+		)
+	) {
+		preferredTags.add("meme");
+		preferredTags.add("comedy");
+		preferredTags.add("playful");
+		preferredTags.add("cartoon");
+	}
+
+	if (
+		["horror", "creepy", "scary", "dark", "evil", "dread", "anx"].some(
+			(keyword) => context.includes(keyword),
+		)
+	) {
+		preferredTags.add("horror");
+		preferredTags.add("haunting");
+		preferredTags.add("dark");
+		preferredTags.add("tension");
+	}
+
+	if (
+		["phonk", "drift", "edit", "speed", "bass", "car"].some((keyword) =>
+			context.includes(keyword),
+		)
+	) {
+		preferredTags.add("phonk");
+		preferredTags.add("bass");
+		preferredTags.add("driving");
+		preferredTags.add("edit");
+	}
+
+	if (
+		["classique", "classical", "orchestra", "orchestral", "theatre", "period"].some(
+			(keyword) => context.includes(keyword),
+		)
+	) {
+		preferredTags.add("classical");
+		preferredTags.add("dramatic");
+		preferredTags.add("build");
 	}
 
 	if (["historical", "science", "documentary"].includes(normalizedStyle)) {
@@ -603,6 +870,36 @@ export function getSuggestedAmbienceTrackIds(params: {
 		preferredTags.add("tension");
 	}
 
+	if (category === "knowledge") {
+		preferredTags.add("clean");
+		preferredTags.add("background");
+		preferredTags.add("classical");
+	}
+
+	if (category === "transformation") {
+		preferredTags.add("build");
+		preferredTags.add("energetic");
+		preferredTags.add("driving");
+	}
+
+	if (category === "speculative") {
+		preferredTags.add("meme");
+		preferredTags.add("playful");
+		preferredTags.add("hook");
+	}
+
+	if (category === "embodied") {
+		preferredTags.add("emotive");
+		preferredTags.add("introspective");
+		preferredTags.add("psychological");
+	}
+
+	if (category === "atmospheric") {
+		preferredTags.add("ambient");
+		preferredTags.add("dreamy");
+		preferredTags.add("haunting");
+	}
+
 	if (params.tone === "dramatic") {
 		preferredTags.add("tension");
 		preferredTags.add("emotive");
@@ -616,10 +913,26 @@ export function getSuggestedAmbienceTrackIds(params: {
 	if (!preferredTags.size) return [];
 
 	return AMBIENCE_TRACKS.map((track) => {
-		const score = track.tags.reduce(
+		let score = track.tags.reduce(
 			(total, tag) => total + (preferredTags.has(tag) ? 1 : 0),
 			0,
 		);
+
+		if (category && track.preferredCategories?.includes(category)) {
+			score += 2;
+		}
+
+		if (track.preferredVisualStyles?.includes(normalizedStyle)) {
+			score += 3;
+		}
+
+		if (params.template && track.preferredTemplates?.includes(params.template)) {
+			score += 1;
+		}
+
+		if (params.tone && track.preferredTones?.includes(params.tone)) {
+			score += 1;
+		}
 
 		return { id: track.id, score };
 	})

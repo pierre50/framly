@@ -151,6 +151,16 @@ export function normalizeCompactPromptField(
 	return cleaned.split(/\s+/).slice(0, 18).join(" ");
 }
 
+export function normalizeCharacterId(id: string): string {
+	return id
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.toLowerCase()
+		.replace(/[^a-z0-9-]/g, "-")
+		.replace(/-+/g, "-")
+		.replace(/^-|-$/g, "");
+}
+
 export function normalizeMediaPrompt(text?: string | null): string | null {
 	const cleaned = text?.trim().replace(/\s+/g, " ");
 	return cleaned ? cleaned.slice(0, 5000) : null;

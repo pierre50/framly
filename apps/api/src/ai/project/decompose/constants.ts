@@ -64,8 +64,8 @@ GLOBAL NARRATION RULES (CRITICAL):
   → not random absurdity without substance
 
 - Do NOT write narration as a colon-separated enumeration ("A : B, C, D") — that reads as a list ticker, not narration
-  BAD: "L'onde de choc pulvérise la maison : la table se renverse, les cloisons sont arrachées"
-  GOOD: "L'onde de choc pulvérise la maison. La table vole, les cloisons s'effondrent."
+  BAD: "La réunion commence : le patron entre, tous se lèvent, le silence s'installe"
+  GOOD: "La réunion commence. Le patron entre. Tous se lèvent."
   If multiple things happen simultaneously, connect them with conjunctions or write them as a single flowing sentence.
 
 - NEVER use Roman numerals (I, II, III, IV, V, VI…) in the narration
@@ -76,10 +76,10 @@ GLOBAL NARRATION RULES (CRITICAL):
 
 
 BAD:
-"Rome devient faible"
+"L'entreprise périclite"
 
 GOOD:
-"Les frontières s'étendent sur des milliers de kilomètres. L'armée ne suffit plus. Les invasions passent."
+"La trésorerie est épuisée en 8 mois. Le fondateur rachète ses parts. Quarante employés sont licenciés le même jour."
 `;
 
 export const SCENE_CONTINUITY_RULES = `
@@ -673,3 +673,23 @@ Structure: CHIFFRE CONCRET → RÉACTION
 Structure: CONSTAT BRUTAL
 "Il a conquis l'Europe. Il ne survivra pas au périph."
 `;
+
+export const INTENT_NARRATION_EXAMPLES = `NARRATION BY SCENE INTENT — these scene types are consistently under-written; treat the examples as a minimum floor:
+
+intent=payoff (final scene — wide emotional shot, resolution):
+- BAD: "Le personnage regarde le paysage." ← title card, does not fill screen time
+- BAD: "La fin." ← meaningless placeholder
+- GOOD: "Sur la place déserte, il reste seul. Ce qui était là n'existe plus. Le vent porte quelque chose d'absent. Il ne se retourne pas."
+→ Name what remains, what is missing, what has shifted — do not summarise, narrate the emotional weight through concrete detail.
+
+intent=setup or intent=development with no named characters (atmospheric exterior — city, landscape, establishing shot):
+- BAD: "Dans les rues de la ville." ← title card, not narration
+- BAD: "Le lieu avant le changement." ← a label, not screen time
+- GOOD: "La rue s'anime lentement. Un marché s'ouvre, des vendeurs disposent leurs étals, des enfants courent entre les passants. La ville respire, ordinaire et lumineuse."
+→ Describe motion, sound, light, texture — what the viewer registers in real time, not a label for the scene.
+
+intent=reveal (aftermath, discovery, survivors emerging after a shift):
+- BAD: "Le personnage avance dans l'espace vide." ← caption
+- GOOD: "Il avance lentement dans le couloir silencieux. Les portes sont ouvertes. Les chaises, renversées. Il appelle. Sa voix ne revient pas."
+→ Narrate what has changed, what the character does, what the viewer must register as irreversible.`;
+

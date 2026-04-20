@@ -14,6 +14,7 @@ import type {
 	UpdateStoryboardProjectBody,
 } from "@framly/shared";
 import {
+	AMBIENCE_TRACKS,
 	API_ERROR_CODES,
 	containsSensitivePromptContent,
 	getApiErrorMessage,
@@ -110,28 +111,31 @@ const visualStyleSchema = z.enum([
 ]);
 
 const audioModeSchema = z.enum(["narration", "none"]);
-const ambienceTrackIdSchema = z.enum([
-	"limanal-voicemod",
-	"bleach-slowed",
-	"swimming-flawed-mangoes",
-	"where-is-my-mind-slowed",
-	"idea-22",
-	"dramamine-flawed-mangoes",
-	"dont-stop-slowed",
-	"backrooms-lovely-bastards",
-	"warm-nights-xori",
-	"temporex-numbers",
-	"burning-memory",
-	"aquatic-ambience",
-	"7-weeks-3-days",
-]);
+const ambienceTrackIds = AMBIENCE_TRACKS.map((track) => track.id) as [
+	string,
+	...string[],
+];
+const ambienceTrackIdSchema = z.enum(ambienceTrackIds);
 const imageProviderSchema = z.enum(["fal", "openai"]);
 const characterProfileIdSchema = z
 	.string()
 	.trim()
-	.min(1, "Identifiant personnage invalide")
-	.max(80, "Identifiant personnage invalide")
-	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/i, "Identifiant personnage invalide");
+	.transform((id) =>
+		id
+			.normalize("NFD")
+			.replace(/[\u0300-\u036f]/g, "")
+			.toLowerCase()
+			.replace(/[^a-z0-9-]/g, "-")
+			.replace(/-+/g, "-")
+			.replace(/^-|-$/g, ""),
+	)
+	.pipe(
+		z
+			.string()
+			.min(1, "Identifiant personnage invalide")
+			.max(80, "Identifiant personnage invalide")
+			.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/i, "Identifiant personnage invalide"),
+	);
 
 const UUID_RE =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

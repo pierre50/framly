@@ -47,15 +47,41 @@ const IMAGE_CAMERA_BY_TRANSITION: Partial<Record<string, string>> = {
 };
 
 const STYLE_CAMERA_VOCABULARY: Partial<Record<string, string>> = {
-	disposable_film:
-		"loose handheld energy — slight shake, natural reframe, authentic candid movement",
-	dreamcore:
-		"extremely slow drift — barely perceptible parallax, the world floats",
-	analog_horror:
-		"static holds and micro-glitch movements — surveillance stillness, dread through inaction",
+	// ── Grounded / observational ──────────────────────────────────────────────
+	historical:
+		"slow witnessed pan or measured hold — camera observes without dramatizing, static depth-rich compositions, period environment and material culture fill the frame",
+	science:
+		"deliberate push in toward the mechanism or subject — rack focus reveals process detail, controlled clinical movement, nothing decorative",
 	documentary:
 		"grounded observational — tripod or gentle handheld, follow the action without adding drama",
+	construction:
+		"grounded wide hold then purposeful push in toward the material — camera moves with the work, not around it, industrial and direct",
+
+	// ── Transformation / reveal ───────────────────────────────────────────────
+	before_after:
+		"fixed anchor frame held through the transition — minimal camera movement so the state contrast reads clearly",
+	restoration:
+		"slow intimate push in on the object — gentle rack focus between worn surface and repaired detail, close and unhurried",
+	makeover:
+		"controlled lateral reveal moving toward the after state — clean deliberate movement, confident hold that lets the transformation land",
+
+	// ── Speculative / conceptual ──────────────────────────────────────────────
+	what_if:
+		"slow exploratory drift through the impossible space — wide lateral, the camera moves as if discovering what shouldn't exist",
+	mashup:
+		"energetic lateral passes capturing the collision — fast enough to feel the clash, slow enough to read both registers",
+	absurd:
+		"flat static observational hold — the absurdity plays out inside the frame, the camera does not react, no dramatic push or tilt",
+
+	// ── Body / mind ───────────────────────────────────────────────────────────
+	body: "slow deliberate push in on physical detail — handheld intimacy, close to texture and muscle, visceral and direct",
+	mental:
+		"slow unmotivated drift through subjective space — gravity feels optional, gentle disorientation without vertigo",
 	pov: "first-person direct — the camera IS the viewer, no detachment, immediate and visceral",
+
+	// ── Aesthetic / atmospheric ───────────────────────────────────────────────
+	dreamcore:
+		"extremely slow drift — barely perceptible parallax, the world floats",
 	liminal:
 		"slow uneasy glide — fluorescent stillness, no rush, spatial disorientation emphasized",
 	weirdcore:
@@ -63,6 +89,10 @@ const STYLE_CAMERA_VOCABULARY: Partial<Record<string, string>> = {
 	ps2: "simple readable drift through foggy 3D space — nostalgic emptiness, uncanny level geometry",
 	editorial:
 		"controlled intentional reveal around the subject — premium pacing, sculpt the frame like a fashion film",
+	disposable_film:
+		"loose handheld energy — slight shake, natural reframe, authentic candid movement",
+	analog_horror:
+		"static holds and micro-glitch movements — surveillance stillness, dread through inaction",
 	archive_vhs:
 		"recovered-tape energy — slight broadcast imperfection, documentary authenticity, real archived feel",
 };
@@ -240,7 +270,7 @@ ${styleGrammar}
 ${styleCameraVocabulary ? `\nCAMERA VOCABULARY FOR THIS STYLE — Apply this movement grammar to every videoPrompt:\n${styleCameraVocabulary}\n` : ""}
 CAST — Character appearances are fixed. Use English name equivalents in all prompts. Do not redescribe their look.
 ${castDescription}
-${continuityDescription ? `\nCONTINUITY\n${continuityDescription}\n` : ""}${opts.consistencyBible ? `\nVISUAL CONSISTENCY BIBLE — Shared palette, lighting, and texture that all scenes must honour:\n${opts.consistencyBible}\n` : ""}
+${continuityDescription ? `\nCONTINUITY\n${continuityDescription}\n` : ""}${opts.consistencyBible ? `\nVISUAL CONSISTENCY BIBLE — This palette, lighting, and texture is already applied as a shared baseline. Do NOT copy or append it into your imagePrompt — it is already there. Add scene-specific content on top.\n${opts.consistencyBible}\n` : ""}
 COLOR AND LIGHTING ARC — Use the "Lighting/mood" field per scene to set color temperature, grading, and atmospheric register. Adjacent scenes must share consistent visual tone unless a scene signals an explicit shift.
 
 imagePrompt rules:
@@ -249,19 +279,23 @@ imagePrompt rules:
 - "Spatial anchor (opening composition)" is the primary compositional anchor — establish the full environment, subject positions, and scene geometry from this. Stay in this space throughout.
 - "Emotional register" is the tone and atmosphere to land on — not a new composition or close-up to cut to
 - "Image camera" gives the required compositional angle — apply it as the shot's foundation
-- "Recommended shot size" and "Lighting/mood" are mandatory directing constraints — apply them
+- "Recommended shot size" and "Lighting/mood" are mandatory directing constraints — apply them. Resolve "Recommended shot size" into a visual description — do NOT output the label or value literally ("medium wide shot", "tight shot", etc.); instead describe what it means spatially (e.g. "figures small against the rubble, the full room visible").
 - Capture one frozen cinematic frame — no motion, no time passing described
 - CATASTROPHE / DESTRUCTION scenes: use the recommended shot size (wide or medium) to show the full room or environment — never close in on faces as the primary subject; shocked expressions are secondary detail
 - Do NOT copy field labels ("Spatial anchor:", "Emotional register:", "Lighting/mood:", "Recommended shot size:", "Image camera:") into your output — resolve them into natural prose
+- Do NOT write editorial or interpretive statements ("the absence is palpable", "paralyzed by", "overwhelmed by the weight of"). Only describe what is visually present in the frame.
 
 videoPrompt rules:
-- English only — comma-separated clauses, no periods, no sentences
-- 5s: max 6 clauses. 7s: max 8 clauses. 10s: max 10 clauses.
+- English only — strictly comma-separated clauses, no capital letters mid-stream, no periods, no complete sentences
+- Every clause must describe a specific visible action, motion, or physical change — no abstract states ("environment is chaotic", "atmosphere is heavy", "silence reigns")
+- 5s: aim for 5–6 clauses. 7s: aim for 6–8 clauses. 10s: aim for 8–10 clauses.
 - "Video camera" gives the required motion directive — use it as the first or dominant clause
 - Animate only what is visible in imagePrompt — no new objects, characters, or locations
 - Use "Motion pivot" as the atmospheric or physical shift that happens inside the clip
 - No meta-directing phrases ("carry the viewer", "land the hook", "readable beat", "next beat")
-- CATASTROPHE / DESTRUCTION scenes: objects and architecture in motion are cinematic and acceptable (table overturning, walls collapsing, debris floating) — people in violent physical motion are not
+- CATASTROPHE / DESTRUCTION scenes: animate the environment first — collapsing architecture, flying objects, dust, smoke, fire. For characters, use partial physical anchors in the environment (a hand gripping a beam, a figure moving through debris, boots on broken tiles) — not summary descriptions ("figures frozen", "silhouettes suspended", "family seen as distant shapes")
+- BAD videoPrompt: "camera pushes in, The family appears frozen in shock, debris floats mid-air, The environment is chaotic and disoriented" ← capitals + abstract character summaries
+- GOOD videoPrompt: "camera pushes in tightly, walls buckle inward, ceramic bowls tumble and shatter, dust billows through shattered beams, a hand reaches through the smoke, ash settles across the floor"
 
 SCENE CONTINUITY:
 - "Visual handoff from scene N" gives the visual state to connect to

@@ -3,7 +3,7 @@
 ## TL;DR
 Framly est aujourd'hui un studio SaaS de generation de videos courtes par IA.
 
-Le produit vivant dans le code au `2026-04-18` est deja bien structure:
+Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - onboarding public et marketing alignes sur la video
 - hero marketing recentre sur un trailer video principal, sans seconde vitrine redondante juste en dessous
 - homepage marketing refondue dans une direction plus creator-first, editoriale et verticale
@@ -85,7 +85,8 @@ Le setup guide deja fortement la creation:
 - reveal progressif des reglages
 - prompt jusqu'a `5000` caracteres
 - garde locale sur certains contenus sensibles frequemment bloques par les providers
-- suggestions et bibliotheque d'ambience musicale
+- suggestions et bibliotheque d'ambience musicale enrichie, avec une selection plus large de moods meme, pop, classique, horror, cartoon, synth nostalgique et dance
+- suggestions d'ambience desormais plus sensibles a la categorie / au type de video, au ton et au template, avec duree visible sur les previews du setup
 - duree recommandee calculee a partir du type choisi et de la densite du prompt
 
 ### Monetisation actuelle

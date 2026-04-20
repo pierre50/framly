@@ -163,11 +163,12 @@ Rules:
 - Each scene brief must preserve one concrete beat from the user's prompt when possible.
 - Each scene brief should read like a filmable beat, not a vague summary.
 - When the user's prompt contains people, relationships, blocking, or emotion, mention who is there, what visibly happens, and what changes in that moment.
-- Prefer "father and son step outside and see Vesuvius erupt behind fleeing neighbors" over "they discover the eruption".
-- Prefer "the grandmother cannot keep up, the family must say goodbye in the burning street" over "emotional farewell".
+- Prefer "she opens the letter, reads three words, then folds it back without a sound" over "she receives unexpected news".
+- Prefer "they walk through the empty apartment one last time, running fingers along the bare walls" over "emotional farewell".
 - If the user clearly mentions vulnerable people, family separation, abandonment, fear, or loss, preserve those human stakes as written. Do not reduce a people-focused brief to only empty streets or props.
 - The final scene must land the user's real payoff, not a generic category payoff.
 - For scenes involving explosions, destruction, combat, disasters, collapses, or physical violence: always include "no physical harm depiction" and "no bodies in motion" in that scene's forbidden array.
+- For large-scale physical events (explosions, collapses, floods, fires visible from outside): include at least one scene showing the event from an exterior wide angle — the scale of the event itself, not only its effect on characters. This exterior shot can be short (3–5s) and placed just before or during the moment of impact.
 - Keep everything concise and useful for the next prompter call.
 
 Return valid JSON only with:
