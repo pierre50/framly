@@ -57,7 +57,8 @@ const frCopy = {
 				restoreError: "Impossible de restaurer le projet",
 			},
 			user: {
-				providerError: "useUser doit etre utilise a l'interieur de UserProvider",
+				providerError:
+					"useUser doit etre utilise a l'interieur de UserProvider",
 			},
 			language: {
 				providerError:
@@ -146,8 +147,7 @@ const frCopy = {
 			},
 		},
 		signUpForm: {
-			passwordRulesError:
-				"Le mot de passe ne respecte pas tous les criteres",
+			passwordRulesError: "Le mot de passe ne respecte pas tous les criteres",
 			invalidForm: "Veuillez remplir correctement tous les champs.",
 			signupError: "Erreur lors de l'inscription",
 			email: "Email",
@@ -174,8 +174,7 @@ const frCopy = {
 			finalizing: "Finalisation en cours...",
 		},
 		resetPassword: {
-			passwordRulesError:
-				"Le mot de passe ne respecte pas tous les criteres",
+			passwordRulesError: "Le mot de passe ne respecte pas tous les criteres",
 			errorPrefix: "Erreur :",
 			invalidLinkEmail:
 				"Lien invalide. Assurez-vous d'avoir clique sur le lien recu par email.",
@@ -299,8 +298,7 @@ const frCopy = {
 						"Pars d'un prompt et genere une nouvelle structure de scenes.",
 					newVideoAction: "Nouveau projet",
 					watchProcessingTitle: "Surveiller les traitements",
-					noGenerationInProgress:
-						"Aucune generation en cours pour le moment.",
+					noGenerationInProgress: "Aucune generation en cours pour le moment.",
 					handleErrorsTitle: "Traiter les erreurs",
 					noErrors: "Aucune erreur detectee sur tes derniers projets.",
 				},
@@ -324,8 +322,7 @@ const frCopy = {
 				title: "Aucun projet",
 				description: "Générez votre premier projet depuis le dashboard.",
 			},
-			count: (count: number) =>
-				`${count} projet${count > 1 ? "s" : ""}`,
+			count: (count: number) => `${count} projet${count > 1 ? "s" : ""}`,
 			noResults: {
 				title: "Aucun résultat",
 				description: (term: string) =>
@@ -373,6 +370,10 @@ const frCopy = {
 				requestKinds: {
 					initial: "Appel initial",
 					jsonRetry: "Retry JSON",
+					qualityRetry: "Retry qualité",
+					safetyRewrite: "Réécriture sécurité",
+					mediaPrompts: "Prompts média",
+					visualBible: "Bible visuelle",
 				},
 				cards: {
 					step: "Étape",
@@ -503,7 +504,8 @@ const frCopy = {
 				subscription: {
 					pro: {
 						title: "Pro",
-						subtitle: "Accompagnement, support prioritaire et facturation dediee",
+						subtitle:
+							"Accompagnement, support prioritaire et facturation dediee",
 						unit: "/mois",
 						features: [
 							"Support prioritaire",
@@ -533,8 +535,7 @@ const frCopy = {
 			},
 			packs: {
 				title: "Acheter des credits",
-				description:
-					"Choisissez un pack adapte a votre rythme de production.",
+				description: "Choisissez un pack adapte a votre rythme de production.",
 				metaSuffix: "credits • recharge",
 				highlight: "Populaire",
 				buttonLabel: "Acheter {price}€",
@@ -587,8 +588,7 @@ const frCopy = {
 			},
 			portal: {
 				title: "Facturation & Portail",
-				description:
-					"Retrouvez vos factures et gerez votre moyen de paiement.",
+				description: "Retrouvez vos factures et gerez votre moyen de paiement.",
 				button: "Gerer sur Stripe",
 			},
 		},
@@ -619,8 +619,7 @@ const frCopy = {
 				currentPassword: "Mot de passe actuel",
 				newPassword: "Nouveau mot de passe",
 				confirmPassword: "Confirmation",
-				passwordRulesError:
-					"Le mot de passe ne respecte pas tous les criteres",
+				passwordRulesError: "Le mot de passe ne respecte pas tous les criteres",
 				passwordMismatch: "Les mots de passe ne correspondent pas",
 				newPasswordPlaceholder: "Au moins 8 caracteres",
 				confirmPasswordPlaceholder: "Retapez votre nouveau mot de passe",
@@ -633,7 +632,8 @@ const frCopy = {
 	support: {
 		layout: {
 			title: "Support & Assistance",
-			subtitle: "Une question sur le produit ou votre compte ? Envoyez-nous un message.",
+			subtitle:
+				"Une question sur le produit ou votre compte ? Envoyez-nous un message.",
 		},
 		page: {
 			emailTitle: "Email",
@@ -693,15 +693,18 @@ const frCopy = {
 				slides: [
 					{
 						title: "Des hooks qui arrêtent le scroll.",
-						description: "Une ouverture courte, lisible et pensée pour capter l'attention dès la première seconde.",
+						description:
+							"Une ouverture courte, lisible et pensée pour capter l'attention dès la première seconde.",
 					},
 					{
 						title: "Des sorties pensées pour Reels, Shorts et TikTok.",
-						description: "Le rendu garde les codes des plateformes, sans tomber dans le mockup générique d'outil IA.",
+						description:
+							"Le rendu garde les codes des plateformes, sans tomber dans le mockup générique d'outil IA.",
 					},
 					{
 						title: "Une idée devient une vraie cadence de contenu.",
-						description: "Le but n'est pas juste une vidéo. Le but est d'avoir une base qui aide à publier plus souvent.",
+						description:
+							"Le but n'est pas juste une vidéo. Le but est d'avoir une base qui aide à publier plus souvent.",
 					},
 				],
 			},
@@ -720,17 +723,20 @@ const frCopy = {
 				{
 					label: "Use case 01",
 					title: "Influenceurs et personal brands",
-					description: "Pour transformer une idée, un angle ou une anecdote en vidéo courte prête à capter l'attention.",
+					description:
+						"Pour transformer une idée, un angle ou une anecdote en vidéo courte prête à capter l'attention.",
 				},
 				{
 					label: "Use case 02",
 					title: "Créateurs faceless et storytelling",
-					description: "Pour publier plus souvent sans monter chaque variation à la main.",
+					description:
+						"Pour publier plus souvent sans monter chaque variation à la main.",
 				},
 				{
 					label: "Use case 03",
 					title: "Studios social media",
-					description: "Pour sortir plus vite des séries, des tests de hooks et des concepts vertical-first.",
+					description:
+						"Pour sortir plus vite des séries, des tests de hooks et des concepts vertical-first.",
 				},
 			],
 			signals: [
@@ -794,7 +800,8 @@ const frCopy = {
 			},
 			devis: {
 				title: "Analyser des devis",
-				description: "Verifiez vos devis PDF : prix, SIRET, assurances, oublis.",
+				description:
+					"Verifiez vos devis PDF : prix, SIRET, assurances, oublis.",
 			},
 		},
 		cta: {
@@ -911,19 +918,22 @@ const frCopy = {
 				{
 					tag: "Produit",
 					title: "Lancements et révélations produit",
-					description: "Pour des créateurs, marques ou studios qui veulent publier des sorties plus premium.",
+					description:
+						"Pour des créateurs, marques ou studios qui veulent publier des sorties plus premium.",
 					metric: "Prêt à convertir",
 				},
 				{
 					tag: "Explication",
 					title: "Formats éducatifs sans face cam",
-					description: "Pour condenser une idée en narration courte et séquencée.",
+					description:
+						"Pour condenser une idée en narration courte et séquencée.",
 					metric: "Rétention",
 				},
 				{
 					tag: "Univers visuel",
 					title: "Reels d'ambiance et séries visuelles",
-					description: "Pour les comptes qui misent davantage sur la direction artistique et l'atmosphère.",
+					description:
+						"Pour les comptes qui misent davantage sur la direction artistique et l'atmosphère.",
 					metric: "Identité visuelle",
 				},
 			],
@@ -941,7 +951,8 @@ const frCopy = {
 		},
 		workflowStudio: {
 			eyebrow: "Studio de production",
-			title: "Le studio tient la mécanique. Vous gardez le goût et l'intention.",
+			title:
+				"Le studio tient la mécanique. Vous gardez le goût et l'intention.",
 			description:
 				"Le vrai sujet n'est pas seulement de générer. C'est de passer d'un angle à un rendu sans perdre le fil, tout en gardant la main là où le regard compte vraiment.",
 			summary: [
@@ -1100,7 +1111,8 @@ const frCopy = {
 						},
 						{
 							id: "need-skills",
-							question: "Faut-il savoir monter une video pour utiliser Framly ?",
+							question:
+								"Faut-il savoir monter une video pour utiliser Framly ?",
 							answer:
 								"Non. Framly est justement concu pour prendre en charge la structure, la voix, les visuels et l'assemblage. Vous gardez la main sur le brief et la validation des scenes, sans devoir repartir de zero dans un logiciel de montage.",
 						},
@@ -1118,7 +1130,8 @@ const frCopy = {
 						},
 						{
 							id: "edit-scenes",
-							question: "Puis-je relire ou ajuster les scenes avant la production ?",
+							question:
+								"Puis-je relire ou ajuster les scenes avant la production ?",
 							answer:
 								"Oui. Framly est pense pour laisser une etape de revue avant la generation complete. Vous pouvez verifier la structure, les intentions de scenes et les textes avant de lancer toute la chaine multimedia.",
 						},
@@ -1130,7 +1143,8 @@ const frCopy = {
 						},
 						{
 							id: "final-render",
-							question: "Framly produit-il la video finale ou seulement des assets ?",
+							question:
+								"Framly produit-il la video finale ou seulement des assets ?",
 							answer:
 								"Framly va jusqu'au rendu final. Le studio ne s'arrete pas aux scripts ou aux images: il enchaine audio, images, clips et assemblage pour livrer une video courte exploitable.",
 						},
@@ -1148,7 +1162,8 @@ const frCopy = {
 						},
 						{
 							id: "character",
-							question: "Puis-je partir d'un personnage ou d'un univers precis ?",
+							question:
+								"Puis-je partir d'un personnage ou d'un univers precis ?",
 							answer:
 								"Oui, le brief peut inclure un personnage, une ambiance ou un angle narratif. Plus votre prompt est clair sur le ton, le sujet et le rendu attendu, plus la structure initiale sera exploitable.",
 						},
@@ -1192,7 +1207,8 @@ const frCopy = {
 					questions: [
 						{
 							id: "project-privacy",
-							question: "Mes prompts et mes generations sont-ils confidentiels ?",
+							question:
+								"Mes prompts et mes generations sont-ils confidentiels ?",
 							answer:
 								"Oui. Les generations sont utilisees pour produire vos videos dans votre espace et ne sont pas exposees publiquement par defaut. Si vous avez une exigence particuliere de confidentialite, vous pouvez nous ecrire directement.",
 						},
@@ -1202,7 +1218,8 @@ const frCopy = {
 						},
 						{
 							id: "billing-help",
-							question: "Je rencontre un souci d'abonnement ou de paiement, que faire ?",
+							question:
+								"Je rencontre un souci d'abonnement ou de paiement, que faire ?",
 							answer:
 								"Le plus simple est de passer par la page contact ou par le support pour toute question sur l'acces Stripe, votre offre ou vos generations. L'equipe peut vous reorienter rapidement selon le type de probleme.",
 						},
@@ -1410,8 +1427,14 @@ const frCopy = {
 			lastUpdate: "13 mars 2026",
 			title: "Mentions légales",
 			pillars: {
-				editor: { title: "Editeur", description: "Pierre Nicolas, particulier." },
-				hosting: { title: "Hebergement", description: "Vercel Inc (Frontend)." },
+				editor: {
+					title: "Editeur",
+					description: "Pierre Nicolas, particulier.",
+				},
+				hosting: {
+					title: "Hebergement",
+					description: "Vercel Inc (Frontend).",
+				},
 				contact: { title: "Contact" },
 			},
 			providers: [
@@ -1639,7 +1662,8 @@ const enOverrides = {
 		validation: {
 			password: {
 				minLength: "Minimum 8 characters required",
-				regex: "At least 1 uppercase letter, 1 lowercase letter, and 1 number required",
+				regex:
+					"At least 1 uppercase letter, 1 lowercase letter, and 1 number required",
 			},
 			email: {
 				invalid: "Invalid email",
@@ -1669,7 +1693,8 @@ const enOverrides = {
 		verifyEmail: {
 			title: "Check your email",
 			descriptionPrefix: "A confirmation link has been sent to",
-			accountActivated: "Your account will be activated as soon as you click the link.",
+			accountActivated:
+				"Your account will be activated as soon as you click the link.",
 			backToLogin: "Back to login",
 		},
 		session: {
@@ -1689,8 +1714,7 @@ const enOverrides = {
 			updateErrorToast:
 				"Error while updating the password. The link may have expired.",
 			successTitle: "Password updated!",
-			successDescription:
-				"Your new password is ready. Redirecting to login...",
+			successDescription: "Your new password is ready. Redirecting to login...",
 			invalidLinkTitle: "Invalid link",
 			backToLogin: "Back to login",
 			title: "New password",
@@ -1728,7 +1752,8 @@ const enOverrides = {
 			noErrorTitle: "No errors",
 			noErrorDescription: "All your projects were generated successfully.",
 			errorCountSuffix: "with errors",
-			errorDescription: "These projects failed. You can delete or restart them.",
+			errorDescription:
+				"These projects failed. You can delete or restart them.",
 		},
 		navUser: {
 			defaultUser: "User",
@@ -1825,12 +1850,10 @@ const enOverrides = {
 				title: "No projects",
 				description: "Generate your first project from the dashboard.",
 			},
-			count: (count: number) =>
-				`${count} project${count > 1 ? "s" : ""}`,
+			count: (count: number) => `${count} project${count > 1 ? "s" : ""}`,
 			noResults: {
 				title: "No results",
-				description: (term: string) =>
-					`No project matches "${term}".`,
+				description: (term: string) => `No project matches "${term}".`,
 			},
 			noFavorites: {
 				title: "No favorites",
@@ -1841,8 +1864,7 @@ const enOverrides = {
 			},
 			noArchived: {
 				title: "No archived projects",
-				description:
-					"Archive old tests or drafts and they will show up here.",
+				description: "Archive old tests or drafts and they will show up here.",
 			},
 		},
 		detail: {
@@ -1874,6 +1896,10 @@ const enOverrides = {
 				requestKinds: {
 					initial: "Initial call",
 					jsonRetry: "JSON retry",
+					qualityRetry: "Quality retry",
+					safetyRewrite: "Safety rewrite",
+					mediaPrompts: "Media prompts",
+					visualBible: "Visual bible",
 				},
 				cards: {
 					step: "Step",
@@ -2044,11 +2070,13 @@ const enOverrides = {
 					},
 					"creator-50": {
 						title: "Creator",
-						description: "Roughly 10 videos, the best balance for regular production.",
+						description:
+							"Roughly 10 videos, the best balance for regular production.",
 					},
 					"studio-120": {
 						title: "Studio",
-						description: "Roughly 24 videos for larger batches or team production.",
+						description:
+							"Roughly 24 videos for larger batches or team production.",
 					},
 				},
 			},
@@ -2126,7 +2154,8 @@ const enOverrides = {
 	support: {
 		layout: {
 			title: "Support & Help",
-			subtitle: "A question about the product or your account? Send us a message.",
+			subtitle:
+				"A question about the product or your account? Send us a message.",
 		},
 		page: {
 			emailTitle: "Email",
@@ -2145,8 +2174,14 @@ const enOverrides = {
 			lastUpdate: "March 13, 2026",
 			title: "Terms of Service",
 			pillars: {
-				service: { title: "Service", description: "Informational AI analysis." },
-				payment: { title: "Payment", description: "Securely processed by Stripe." },
+				service: {
+					title: "Service",
+					description: "Informational AI analysis.",
+				},
+				payment: {
+					title: "Payment",
+					description: "Securely processed by Stripe.",
+				},
 				liability: {
 					title: "Liability",
 					description: "The user remains solely responsible.",
@@ -2303,8 +2338,7 @@ const enOverrides = {
 						"Remember certain product preferences.",
 						"Measure overall site usage through limited analytics tools.",
 					],
-					outro:
-						"No advertising cookies are used to profile users.",
+					outro: "No advertising cookies are used to profile users.",
 				},
 				rights: {
 					title: "7. Your rights (GDPR)",
@@ -2339,7 +2373,10 @@ const enOverrides = {
 			lastUpdate: "March 13, 2026",
 			title: "Legal Notice",
 			pillars: {
-				editor: { title: "Publisher", description: "Pierre Nicolas, individual owner." },
+				editor: {
+					title: "Publisher",
+					description: "Pierre Nicolas, individual owner.",
+				},
 				hosting: { title: "Hosting", description: "Vercel Inc (Frontend)." },
 				contact: { title: "Contact" },
 			},
@@ -2486,15 +2523,18 @@ const enOverrides = {
 				slides: [
 					{
 						title: "Hooks that stop the scroll.",
-						description: "A short, readable opener built to catch attention from the very first second.",
+						description:
+							"A short, readable opener built to catch attention from the very first second.",
 					},
 					{
 						title: "Outputs made for Reels, Shorts and TikTok.",
-						description: "The result keeps platform codes without falling into the generic AI tool mockup look.",
+						description:
+							"The result keeps platform codes without falling into the generic AI tool mockup look.",
 					},
 					{
 						title: "One idea becomes a real content rhythm.",
-						description: "The goal is not only one video. The goal is a base that helps you publish more often.",
+						description:
+							"The goal is not only one video. The goal is a base that helps you publish more often.",
 					},
 				],
 			},
@@ -2513,17 +2553,20 @@ const enOverrides = {
 				{
 					label: "Use case 01",
 					title: "Influencers & personal brands",
-					description: "Turn an idea, angle or anecdote into a short video ready to catch attention.",
+					description:
+						"Turn an idea, angle or anecdote into a short video ready to catch attention.",
 				},
 				{
 					label: "Use case 02",
 					title: "Faceless creators & storytellers",
-					description: "Publish more often without editing every variation by hand.",
+					description:
+						"Publish more often without editing every variation by hand.",
 				},
 				{
 					label: "Use case 03",
 					title: "Social media studios",
-					description: "Ship series, hook tests and vertical-first concepts faster.",
+					description:
+						"Ship series, hook tests and vertical-first concepts faster.",
 				},
 			],
 			signals: [
@@ -2542,9 +2585,18 @@ const enOverrides = {
 			description:
 				"Choose a style, a main character and a language, then let Framly produce scenes, audio, images, clips and assembly.",
 			cards: [
-				{ title: "Educational", description: "For history, science and explainer formats." },
-				{ title: "Cinema", description: "For more dramatic and immersive stories." },
-				{ title: "Anime", description: "For pop-culture and gaming universes." },
+				{
+					title: "Educational",
+					description: "For history, science and explainer formats.",
+				},
+				{
+					title: "Cinema",
+					description: "For more dramatic and immersive stories.",
+				},
+				{
+					title: "Anime",
+					description: "For pop-culture and gaming universes.",
+				},
 			],
 			primaryCta: "Create my first video",
 			secondaryCta: "See pricing",
@@ -2577,7 +2629,8 @@ const enOverrides = {
 			},
 			devis: {
 				title: "Analyze quotes",
-				description: "Check your PDF quotes: pricing, SIRET, insurance, missing items.",
+				description:
+					"Check your PDF quotes: pricing, SIRET, insurance, missing items.",
 			},
 		},
 		cta: {
@@ -2693,13 +2746,15 @@ const enOverrides = {
 				{
 					tag: "Product",
 					title: "Launch edits & product reveals",
-					description: "For creators, brands or studios that want more premium drops.",
+					description:
+						"For creators, brands or studios that want more premium drops.",
 					metric: "Conversion ready",
 				},
 				{
 					tag: "Explainers",
 					title: "Faceless educational formats",
-					description: "For condensing an idea into short, sequenced narration.",
+					description:
+						"For condensing an idea into short, sequenced narration.",
 					metric: "Retention",
 				},
 				{

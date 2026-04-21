@@ -10,20 +10,18 @@ import type { SpeechCreateParams } from "openai/resources/audio/speech";
 
 export type AudioGenerationProvider = "fal" | "openai" | "kokoro" | "piper";
 
-const FAL_TTS_MODEL = "fal-ai/minimax/speech-2.8-hd";
-const KOKORO_BASE_URL = "http://localhost:8880/v1";
-const KOKORO_MODEL = "kokoro";
-const PIPER_BASE_URL = "http://localhost:8881/v1";
-const PIPER_MODEL = "piper";
-const PIPER_POST_PROCESS_FILTER =
-	[
-		"highpass=f=80",
-		"equalizer=f=180:width_type=h:width=140:g=1.8",
-		"equalizer=f=3200:width_type=h:width=1800:g=-2.2",
-		"equalizer=f=10000:width_type=h:width=4500:g=1.2",
-		"alimiter=limit=0.95",
-	]
-		.join(",");
+export const FAL_TTS_MODEL = "fal-ai/minimax/speech-2.8-hd";
+export const KOKORO_BASE_URL = "http://localhost:8880/v1";
+export const KOKORO_MODEL = "kokoro";
+export const PIPER_BASE_URL = "http://localhost:8881/v1";
+export const PIPER_MODEL = "piper";
+const PIPER_POST_PROCESS_FILTER = [
+	"highpass=f=80",
+	"equalizer=f=180:width_type=h:width=140:g=1.8",
+	"equalizer=f=3200:width_type=h:width=1800:g=-2.2",
+	"equalizer=f=10000:width_type=h:width=4500:g=1.2",
+	"alimiter=limit=0.95",
+].join(",");
 
 interface FalAudioFile {
 	url?: string;
@@ -272,7 +270,9 @@ async function generatePiperNarrationAudio(
 	}
 }
 
-async function postProcessPiperNarrationAudio(wavBuffer: Buffer): Promise<Buffer> {
+async function postProcessPiperNarrationAudio(
+	wavBuffer: Buffer,
+): Promise<Buffer> {
 	const ffmpegPath = ffmpegStatic || "ffmpeg";
 	const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "framly-piper-"));
 	const inputPath = path.join(tempDir, "input.wav");

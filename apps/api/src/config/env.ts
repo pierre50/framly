@@ -40,7 +40,6 @@ export const envSchema = {
 		COOKIE_SECRET: { type: "string" },
 		TRUST_PROXY: { type: "string", default: "loopback, linklocal, uniquelocal" },
 		FAKE_DATA: { type: "string", default: "false" },
-		LOW_QUALITY: { type: "string", default: "false" },
 		ANTHROPIC_API_KEY: { type: "string", default: "" },
 		TEXT_PROVIDER: {
 			type: "string",

@@ -36,6 +36,30 @@ function hasJsonContent(value: Record<string, unknown> | null) {
 	return Boolean(value && Object.keys(value).length > 0);
 }
 
+function getRequestKindLabel(
+	copy: ReturnType<typeof useLanguage>["copy"],
+	requestKind: ProjectAiCall["requestKind"],
+) {
+	if (!requestKind) return null;
+	const labels = copy.videos.detail.ai.requestKinds;
+	switch (requestKind) {
+		case "initial":
+			return labels.initial;
+		case "json_retry":
+			return labels.jsonRetry;
+		case "quality_retry":
+			return labels.qualityRetry;
+		case "safety_rewrite":
+			return labels.safetyRewrite;
+		case "media_prompts":
+			return labels.mediaPrompts;
+		case "visual_bible":
+			return labels.visualBible;
+		default:
+			return requestKind;
+	}
+}
+
 export function ProjectAiCallsPanel({
 	projectId,
 	calls,
@@ -90,9 +114,7 @@ export function ProjectAiCallsPanel({
 								</Badge>
 								{call.requestKind ? (
 									<Badge variant="outline" className="rounded-full">
-										{call.requestKind === "initial"
-											? copy.videos.detail.ai.requestKinds.initial
-											: copy.videos.detail.ai.requestKinds.jsonRetry}
+										{getRequestKindLabel(copy, call.requestKind)}
 									</Badge>
 								) : null}
 							</div>

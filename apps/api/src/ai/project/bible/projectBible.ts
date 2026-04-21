@@ -10,6 +10,7 @@ import type {
 } from "@framly/shared";
 import {
 	generateJsonText,
+	type TextGenerationLogEntry,
 	type TextGenerationProvider,
 } from "../textGeneration";
 import { tryParseJson } from "../decompose/helpers";
@@ -50,6 +51,7 @@ export async function generateProjectBible(params: {
 	anthropicApiKey?: string;
 	lowQuality?: boolean;
 	traceGroupId: string;
+	onTextGenerationLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
 }): Promise<ProjectBibleResult> {
 	const fallback = buildFallbackBible({
 		storyboardScenes: params.storyboardScenes,
@@ -66,12 +68,13 @@ export async function generateProjectBible(params: {
 			userPrompt,
 			provider: params.provider,
 			traceGroupId: params.traceGroupId,
-			requestKind: "initial",
+			requestKind: "visual_bible",
 			openaiApiKey: params.openaiApiKey,
 			falApiKey: params.falApiKey,
 			anthropicApiKey: params.anthropicApiKey,
 			temperature: 0.2,
 			lowQuality: params.lowQuality,
+			onLog: params.onTextGenerationLog,
 		});
 		const parsed = tryParseJson<ParsedGlobalBibleResponse>(raw);
 		if (!parsed) {
@@ -81,7 +84,9 @@ export async function generateProjectBible(params: {
 		const usedIds = new Set<string>();
 		const cast = (parsed.cast ?? [])
 			.map((character) => normalizeCharacterProfile(character, usedIds))
-			.filter((character): character is ProjectCharacterProfile => Boolean(character))
+			.filter((character): character is ProjectCharacterProfile =>
+				Boolean(character),
+			)
 			.slice(0, 8);
 		const normalizedContinuity = buildNormalizedContinuity(
 			parsed.continuity,
@@ -110,12 +115,13 @@ export async function generateProjectBible(params: {
 			userPrompt: sceneUserPrompt,
 			provider: params.provider,
 			traceGroupId: params.traceGroupId,
-			requestKind: "json_retry",
+			requestKind: "visual_bible",
 			openaiApiKey: params.openaiApiKey,
 			falApiKey: params.falApiKey,
 			anthropicApiKey: params.anthropicApiKey,
 			temperature: 0.2,
 			lowQuality: params.lowQuality,
+			onLog: params.onTextGenerationLog,
 		});
 		const parsedSceneResponse =
 			tryParseJson<ParsedSceneDirectiveResponse>(rawSceneDirectives);
@@ -142,26 +148,32 @@ export async function generateProjectBible(params: {
 					}),
 				}),
 			)
-			.filter((directive): directive is ProjectSceneDirective => Boolean(directive));
+			.filter((directive): directive is ProjectSceneDirective =>
+				Boolean(directive),
+			);
 		const remappedSceneDirectives = remapSceneDirectives({
 			directives: parsedSceneDirectives,
 			storyboardScenes: params.storyboardScenes,
 		});
-		const effectiveSceneDirectives = remappedSceneDirectives.flatMap((directive) => {
-			const scene =
-				params.storyboardScenes.find(
-					(item) =>
-						item.id === normalizeText(directive.storyboardSceneId) ||
-						item.order === directive.sceneOrder,
-				) ?? params.storyboardScenes[directive.sceneOrder - 1];
-			if (!scene) return [];
-			return [finalizeSceneDirective({
-				directive,
-				scene,
-				cast: effectiveCast,
-				continuity: normalizedContinuity,
-			})];
-		});
+		const effectiveSceneDirectives = remappedSceneDirectives.flatMap(
+			(directive) => {
+				const scene =
+					params.storyboardScenes.find(
+						(item) =>
+							item.id === normalizeText(directive.storyboardSceneId) ||
+							item.order === directive.sceneOrder,
+					) ?? params.storyboardScenes[directive.sceneOrder - 1];
+				if (!scene) return [];
+				return [
+					finalizeSceneDirective({
+						directive,
+						scene,
+						cast: effectiveCast,
+						continuity: normalizedContinuity,
+					}),
+				];
+			},
+		);
 		const effectiveScenes = params.storyboardScenes.map((scene, index) => {
 			const directive = findSceneDirective({
 				directives: effectiveSceneDirectives,
@@ -172,10 +184,9 @@ export async function generateProjectBible(params: {
 				scene,
 				cast: effectiveCast,
 			});
-			const prioritized =
-				directive?.focusCharacterIds?.length
-					? directive.focusCharacterIds
-					: inferredFromText;
+			const prioritized = directive?.focusCharacterIds?.length
+				? directive.focusCharacterIds
+				: inferredFromText;
 			const inferred = applySceneCharacterExclusions({
 				characterIds:
 					prioritized.length > 0
@@ -216,7 +227,7 @@ export async function generateProjectBible(params: {
 						sceneDirectives:
 							effectiveSceneDirectives.length > 0
 								? effectiveSceneDirectives
-								: fallback.continuity?.sceneDirectives ?? [],
+								: (fallback.continuity?.sceneDirectives ?? []),
 						sceneContracts,
 					}
 				: fallback.continuity,

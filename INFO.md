@@ -20,6 +20,7 @@ Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - generation optionnelle de narration
 - generation d'images puis de clips video
 - assemblage final en MP4 avec sous-titres et ambience optionnels
+- le telechargement de la video finale reprend le titre du projet comme nom de fichier quand il est disponible
 - edition retroactive des etapes avec invalidation differee des assets impactes
 - historique des rendus finaux par projet
 - archivage / restauration de projets
@@ -52,6 +53,7 @@ Flow principal:
 - sous-titres: actifs par defaut, stockes en base, incrustes a l'assemblage si actives
 - langue: `fr` et `en`
 - ambience musicale optionnelle
+- qualite de generation: `lowQuality` active par defaut et stockee sur le projet
 - conservation optionnelle du son source des clips quand `audioMode = none`
 
 Points structurants:
@@ -185,7 +187,7 @@ Architecture actuelle:
 
 Observabilite:
 - `textGeneration.ts` centralise les providers texte (`openai`, `fal`, `anthropic`)
-- les appels decompose peuvent etre journalises dans `project_ai_calls` avec `trace_group_id`, provider, modele, prompts, latence, tokens quand disponibles, payload reponse et erreur
+- `project_ai_calls` journalise maintenant les appels texte de decomposition / bible projet / prompts media, ainsi que les generations audio, image et video avec `trace_group_id`, scene, provider, modele, prompts, latence, tokens quand disponibles, payload reponse et erreur
 
 Memoire projet:
 - `bible/projectBible.ts` genere une `project bible` en deux temps: `cast + continuity + locations`, puis `sceneDirectives`
@@ -216,6 +218,7 @@ Champs et flags importants:
 TTS:
 - la generation provider-side est centralisee dans `apps/api/src/ai/project/generateNarrationAudio.ts`
 - provider selectionnable via `AUDIO_PROVIDER` (`openai`, `fal`, `kokoro`, `piper`)
+- les appels narration sont aussi persistés dans `project_ai_calls` avec le step `generate_audio`
 - `piper` est le provider local principal de dev; l'API recupere le `wav` brut puis applique un post-traitement leger avant stockage MP3
 
 ### 3. Images
@@ -254,6 +257,7 @@ Providers video:
 - OpenAI `sora-2-pro` / `sora-2` en alternative
 
 Comportement cle:
+- le choix low quality / high quality est persiste par projet et pilote les providers texte, audio, image et video
 - les prompts video privilegient mouvement, reveal, lisibilite du sujet et point d'atterrissage du plan
 - le backend sanitize aussi certains termes moderes avant envoi provider pour limiter les blocages
 - cote OpenAI, les durees `5/7/10` sont mappees vers `8s/12s`, puis l'assemblage final recoupe a la bonne longueur
@@ -267,8 +271,10 @@ Le service:
 - peut ajouter une piste d'ambiance de fond
 - peut conserver le son source des clips selon le mode audio choisi
 - peut incruster les sous-titres directement dans la video finale
+- utilise un wrapping de sous-titres plus permissif pour eviter la coupe artificielle des mots longs et reduire les retours a la ligne trop agressifs
 - concatene le tout en MP4
 - stocke le rendu final dans Supabase Storage
+- l'etape `Finale` permet aussi de relancer manuellement l'assemblage pour regenerer le rendu final sans relancer les medias amont
 
 Implementation:
 - `apps/api/src/services/project/assemble.service.ts`
@@ -363,7 +369,7 @@ Le repo est beaucoup plus propre qu'avant, mais il reste du legacy.
 
 ### 3. Quelques zones produit restent en transition
 - l'abonnement existe encore, mais n'est plus le parcours principal
-- la qualite UX des sous-titres et des captions doit encore etre evaluee en bout en bout
+- l'assemblage evite deja certaines coupes de sous-titres trop abruptes autour des virgules et des mots faibles FR/EN, mais la qualite UX des captions reste a affiner en bout en bout
 - certaines zones settings / legal / metadata suivent encore avec un peu de retard par rapport au recentrage video
 
 ---

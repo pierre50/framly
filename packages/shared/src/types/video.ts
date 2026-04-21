@@ -40,6 +40,7 @@ export type PublicationPlatform = "tiktok" | "youtube_short" | "youtube";
 export type PublicationSyncStatus = "pending" | "synced" | "error";
 export type ProjectAiCallStep =
 	| "decompose"
+	| "generate_audio"
 	| "generate_image"
 	| "generate_video";
 export type ProjectAiCallRequestKind =
@@ -298,6 +299,7 @@ export interface Project {
 	audioMode: VideoAudioMode;
 	keepSourceAudioWhenAvailable: boolean;
 	subtitleEnabled: boolean;
+	lowQuality: boolean;
 	ambienceTrackId: string | null;
 	sceneCount: SceneCountOption;
 	targetDurationSeconds?: TargetDurationOption;
@@ -347,6 +349,7 @@ export interface DecomposeProjectBody {
 	audioMode?: VideoAudioMode;
 	keepSourceAudioWhenAvailable?: boolean;
 	subtitleEnabled?: boolean;
+	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
 }
 
@@ -362,6 +365,7 @@ export interface GenerateStoryboardBody {
 	audioMode?: VideoAudioMode;
 	keepSourceAudioWhenAvailable?: boolean;
 	subtitleEnabled?: boolean;
+	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
 }
 
@@ -377,6 +381,7 @@ export interface CreateProjectBody {
 	keepSourceAudioWhenAvailable?: boolean;
 	targetDurationSeconds?: TargetDurationOption;
 	subtitleEnabled?: boolean;
+	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
 	decomposeTraceGroupId?: string;
 }
@@ -392,6 +397,7 @@ export interface CreateStoryboardProjectBody {
 	keepSourceAudioWhenAvailable?: boolean;
 	targetDurationSeconds?: TargetDurationOption;
 	subtitleEnabled?: boolean;
+	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
 	decomposeTraceGroupId?: string;
 	storyboardScenes: StoryboardSceneBrief[];

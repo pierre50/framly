@@ -29,6 +29,7 @@ export default function NewProjectPage() {
 		audioMode: "narration",
 		keepSourceAudioWhenAvailable: false,
 		subtitleEnabled: true,
+		lowQuality: true,
 		ambienceTrackId: null,
 	};
 

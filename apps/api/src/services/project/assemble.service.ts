@@ -40,7 +40,7 @@ const DEFAULT_PROFILE: AssemblyProfile = {
 	subtitleMarginV: 170,
 	subtitleMarginH: 48,
 	subtitleFontSize: 52,
-	subtitleMaxCharsPerLine: 14,
+	subtitleMaxCharsPerLine: 22,
 	subtitleOutline: 3.0,
 	subtitleShadow: 0,
 	subtitleBold: true,
@@ -81,6 +81,7 @@ function getAssemblyProfile(visualStyle?: VideoVisualStyle): AssemblyProfile {
 				...DEFAULT_PROFILE,
 				sceneFadeSeconds: 0.04,
 				subtitleFontSize: 44,
+				subtitleMaxCharsPerLine: 24,
 				subtitleBorderStyle: 1,
 				subtitleOutline: 3.5,
 				ambienceVolumeWithNarration: 0.1,
@@ -138,16 +139,7 @@ function wrapSubtitleText(text: string, maxCharsPerLine: number): string {
 		.replace(/\s+/g, " ")
 		.trim()
 		.split(" ")
-		.filter(Boolean)
-		.flatMap((word) => {
-			if (word.length <= maxCharsPerLine) return [word];
-
-			const chunks: string[] = [];
-			for (let index = 0; index < word.length; index += maxCharsPerLine) {
-				chunks.push(word.slice(index, index + maxCharsPerLine));
-			}
-			return chunks;
-		});
+		.filter(Boolean);
 
 	if (words.length === 0) return "";
 
@@ -177,6 +169,108 @@ interface SubtitleBeat {
 	weight: number;
 }
 
+const SUBTITLE_WEAK_BOUNDARY_WORDS = new Set([
+	// French
+	"a",
+	"à",
+	"afin",
+	"ainsi",
+	"alors",
+	"après",
+	"au",
+	"aucun",
+	"aucune",
+	"aux",
+	"avec",
+	"car",
+	"ce",
+	"ces",
+	"cet",
+	"cette",
+	"comme",
+	"dans",
+	"de",
+	"des",
+	"du",
+	"elle",
+	"elles",
+	"en",
+	"entre",
+	"et",
+	"eux",
+	"il",
+	"ils",
+	"je",
+	"la",
+	"le",
+	"les",
+	"leur",
+	"leurs",
+	"lui",
+	"ma",
+	"mais",
+	"mes",
+	"mon",
+	"ne",
+	"ni",
+	"nos",
+	"notre",
+	"on",
+	"ou",
+	"où",
+	"par",
+	"pas",
+	"pour",
+	"qu",
+	"que",
+	"qui",
+	"sa",
+	"se",
+	"ses",
+	"son",
+	"sous",
+	"sur",
+	"ta",
+	"te",
+	"tes",
+	"toi",
+	"ton",
+	"tu",
+	"un",
+	"une",
+	"vers",
+	"vos",
+	"votre",
+	"y",
+	// English
+	"a",
+	"an",
+	"and",
+	"as",
+	"at",
+	"by",
+	"for",
+	"from",
+	"in",
+	"into",
+	"its",
+	"of",
+	"on",
+	"or",
+	"our",
+	"out",
+	"the",
+	"their",
+	"this",
+	"those",
+	"through",
+	"to",
+	"toward",
+	"under",
+	"until",
+	"with",
+]);
+
 function stripOuterPunctuation(word: string): string {
 	return word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
 }
@@ -191,28 +285,29 @@ function endsWithSoftPause(word: string): boolean {
 
 function isLightConnectorWord(word: string): boolean {
 	const normalized = stripOuterPunctuation(word).toLowerCase();
-	return [
-		"a",
-		"à",
-		"au",
-		"aux",
-		"and",
-		"de",
-		"des",
-		"du",
-		"en",
-		"et",
-		"in",
-		"la",
-		"le",
-		"les",
-		"of",
-		"ou",
-		"the",
-		"to",
-		"un",
-		"une",
-	].includes(normalized);
+	return SUBTITLE_WEAK_BOUNDARY_WORDS.has(normalized);
+}
+
+function countSubtitleWords(text: string): number {
+	return text.replace(/\n/g, " ").split(" ").filter(Boolean).length;
+}
+
+function endsWithWeakBoundary(words: string[]): boolean {
+	const lastWord = words.at(-1);
+	return lastWord ? isLightConnectorWord(lastWord) : false;
+}
+
+function startsWithWeakBoundary(words: string[]): boolean {
+	const firstWord = words[0];
+	return firstWord ? isLightConnectorWord(firstWord) : false;
+}
+
+function isTooShortToStandAlone(words: string[]): boolean {
+	if (words.length <= 1) return true;
+	if (words.length === 2) {
+		return words.some((word) => isLightConnectorWord(word));
+	}
+	return false;
 }
 
 function estimateWordWeight(word: string): number {
@@ -255,7 +350,7 @@ function splitNarrationIntoSubtitleBeats(
 		currentWeight = 0;
 	};
 
-	for (const word of words) {
+	for (const [wordIndex, word] of words.entries()) {
 		const candidateWords = [...currentWords, word];
 		const candidateText = candidateWords.join(" ");
 		const wrappedCandidate = wrapSubtitleText(
@@ -270,8 +365,12 @@ function splitNarrationIntoSubtitleBeats(
 			(currentWords.length >= 2 &&
 				(candidateLineCount > 2 ||
 					candidateText.length > profile.subtitleMaxCharsPerLine * 1.55));
+		const wouldCreateWeakTrailingBeat =
+			currentWords.length > 0 &&
+			(endsWithWeakBoundary(currentWords) ||
+				isTooShortToStandAlone(currentWords));
 
-		if (shouldBreakBeforeWord) {
+		if (shouldBreakBeforeWord && !wouldCreateWeakTrailingBeat) {
 			flush();
 		}
 
@@ -283,8 +382,11 @@ function splitNarrationIntoSubtitleBeats(
 			(currentWords.length >= 3 &&
 				(endsWithHardPause(word) ||
 					(endsWithSoftPause(word) && !isLightConnectorWord(word))));
+		const wouldCreateWeakLeadingBeat =
+			wordIndex < words.length - 1 &&
+			startsWithWeakBoundary(words.slice(wordIndex + 1));
 
-		if (shouldBreakAfterWord) {
+		if (shouldBreakAfterWord && !wouldCreateWeakLeadingBeat) {
 			flush();
 		}
 	}
@@ -296,15 +398,13 @@ function splitNarrationIntoSubtitleBeats(
 	const merged: SubtitleBeat[] = [];
 
 	for (const beat of beats) {
-		const beatWordCount = beat.text
-			.replace(/\n/g, " ")
-			.split(" ")
-			.filter(Boolean).length;
+		const beatWordCount = countSubtitleWords(beat.text);
 		const previous = merged.at(-1);
 		if (
 			previous &&
-			beatWordCount === 1 &&
-			previous.text.replace(/\n/g, " ").split(" ").filter(Boolean).length <= 3
+			(beatWordCount === 1 ||
+				startsWithWeakBoundary(beat.text.replace(/\n/g, " ").split(" "))) &&
+			countSubtitleWords(previous.text) <= 4
 		) {
 			previous.text = wrapSubtitleText(
 				`${previous.text.replace(/\n/g, " ")} ${beat.text.replace(/\n/g, " ")}`,

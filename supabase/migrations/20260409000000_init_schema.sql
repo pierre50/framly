@@ -82,6 +82,7 @@ CREATE TABLE public.projects (
   last_visited_step integer NOT NULL DEFAULT 1
     CHECK (last_visited_step >= 1 AND last_visited_step <= 5),
   subtitle_enabled boolean NOT NULL DEFAULT false,
+  low_quality boolean NOT NULL DEFAULT true,
   visual_style text NOT NULL DEFAULT 'none'::text
     CHECK (visual_style = ANY (ARRAY[
       'none'::text,

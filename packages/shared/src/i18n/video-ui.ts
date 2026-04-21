@@ -220,6 +220,12 @@ export type VideoUiCopy = {
 		subtitlesEnabledDescription: string;
 		subtitlesDisabled: string;
 		subtitlesDisabledDescription: string;
+		qualityLabel: string;
+		qualityHelp: string;
+		qualityLow: string;
+		qualityLowDescription: string;
+		qualityHigh: string;
+		qualityHighDescription: string;
 		targetDurationLabel: string;
 		targetDurationHelp: string;
 		recommendedDurationBadge: string;
@@ -313,6 +319,7 @@ export type VideoUiCopy = {
 		shareTitle: string;
 		shareDescription: string;
 		download: string;
+		regenerateVideo: string;
 		assemblyFailed: string;
 		assemblyFailedDescription: string;
 		assembling: string;
@@ -574,6 +581,14 @@ const fr: VideoUiCopy = {
 			"Prépare des sous-titres synchronisés dans le pipeline.",
 		subtitlesDisabled: "Désactivés",
 		subtitlesDisabledDescription: "Génère la vidéo sans couche de sous-titres.",
+		qualityLabel: "Qualité de génération",
+		qualityHelp: "Low quality est le mode par défaut pour itérer vite.",
+		qualityLow: "Low quality",
+		qualityLowDescription:
+			"Moins coûteux et plus rapide pour tester une idée ou un storyboard.",
+		qualityHigh: "High quality",
+		qualityHighDescription:
+			"Modèles plus qualitatifs pour un rendu final plus soigné.",
 		targetDurationLabel: "Durée cible",
 		targetDurationHelp: "· pense TikTok/Reels : 15 à 60 secondes",
 		recommendedDurationBadge: "Recommandé",
@@ -1216,6 +1231,7 @@ const fr: VideoUiCopy = {
 		shareTitle: "Vidéo Framly prête à partager",
 		shareDescription: "Partage cette video sur TikTok, Reels ou Shorts.",
 		download: "Télécharger",
+		regenerateVideo: "Régénérer la vidéo",
 		assemblyFailed: "Assemblage échoué",
 		assemblyFailedDescription:
 			"Les scènes sont générées mais la vidéo finale n'a pas pu être assemblée.",
@@ -1481,6 +1497,14 @@ const en: VideoUiCopy = {
 		subtitlesDisabled: "Disabled",
 		subtitlesDisabledDescription:
 			"Generate the video without a subtitle layer.",
+		qualityLabel: "Generation quality",
+		qualityHelp: "Low quality is the default mode for fast iteration.",
+		qualityLow: "Low quality",
+		qualityLowDescription:
+			"Lower cost and faster for testing an idea or storyboard.",
+		qualityHigh: "High quality",
+		qualityHighDescription:
+			"Richer models for a more polished final render.",
 		targetDurationLabel: "Target duration",
 		targetDurationHelp: "· think TikTok/Reels: 15 to 60 seconds",
 		recommendedDurationBadge: "Recommended",
@@ -2114,6 +2138,7 @@ const en: VideoUiCopy = {
 		shareTitle: "Framly video ready to share",
 		shareDescription: "Share this video to TikTok, Reels, or Shorts.",
 		download: "Download",
+		regenerateVideo: "Regenerate video",
 		assemblyFailed: "Assembly failed",
 		assemblyFailedDescription:
 			"The scenes were generated but the final video could not be assembled.",

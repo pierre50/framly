@@ -94,6 +94,7 @@ export function ProjectWizardContent() {
 							keepSourceAudioWhenAvailable:
 								project.keepSourceAudioWhenAvailable ?? false,
 							subtitleEnabled: project.subtitleEnabled ?? true,
+							lowQuality: project.lowQuality ?? true,
 							ambienceTrackId: project.ambienceTrackId ?? null,
 						}}
 						title={wizard.copy.page.editBriefTitle}
@@ -303,6 +304,7 @@ export function ProjectWizardContent() {
 					isRetryingAssembly={wizard.isRetryingAssembly}
 					onBack={wizard.handleBack}
 					onNewVideo={() => router.push("/projects/new")}
+					onRegenerateVideo={wizard.handleAssemble}
 					onStartAssembly={wizard.handleAssemble}
 					onRetryAssembly={wizard.handleRetryAssembly}
 				/>

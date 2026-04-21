@@ -33,6 +33,7 @@ import { ProjectSetupCategorySection } from "@/components/videos/setup/ProjectSe
 import { ProjectSetupDurationSection } from "@/components/videos/setup/ProjectSetupDurationSection";
 import { ProjectSetupFooter } from "@/components/videos/setup/ProjectSetupFooter";
 import { ProjectSetupPromptSection } from "@/components/videos/setup/ProjectSetupPromptSection";
+import { ProjectSetupQualitySection } from "@/components/videos/setup/ProjectSetupQualitySection";
 import { ProjectSetupTemplateSection } from "@/components/videos/setup/ProjectSetupTemplateSection";
 import { ProjectSetupTypeSection } from "@/components/videos/setup/ProjectSetupTypeSection";
 import { Stepper } from "@/components/videos/Stepper";
@@ -56,6 +57,7 @@ export interface ProjectSetupValues {
 	audioMode: VideoAudioMode;
 	keepSourceAudioWhenAvailable: boolean;
 	subtitleEnabled: boolean;
+	lowQuality: boolean;
 	ambienceTrackId: string | null;
 }
 
@@ -115,6 +117,7 @@ export function ProjectSetupForm({
 	const [subtitleEnabled, setSubtitleEnabled] = useState(
 		initialValues.subtitleEnabled,
 	);
+	const [lowQuality, setLowQuality] = useState(initialValues.lowQuality);
 	const [ambienceTrackId, setAmbienceTrackId] = useState<string | null>(
 		initialValues.ambienceTrackId,
 	);
@@ -213,6 +216,7 @@ export function ProjectSetupForm({
 		setAudioMode(initialValues.audioMode);
 		setKeepSourceAudioWhenAvailable(initialValues.keepSourceAudioWhenAvailable);
 		setSubtitleEnabled(initialValues.subtitleEnabled);
+		setLowQuality(initialValues.lowQuality);
 		setAmbienceTrackId(initialValues.ambienceTrackId);
 		setShowAllAmbienceTracks(false);
 		setAmbienceSearchTerm("");
@@ -231,6 +235,7 @@ export function ProjectSetupForm({
 		initialValues.audioMode,
 		initialValues.keepSourceAudioWhenAvailable,
 		initialValues.subtitleEnabled,
+		initialValues.lowQuality,
 		initialValues.ambienceTrackId,
 		requireVibeSelection,
 	]);
@@ -474,6 +479,13 @@ export function ProjectSetupForm({
 								setTargetDurationSeconds(durationRecommendation.duration)
 							}
 						/>
+
+						<ProjectSetupQualitySection
+							copy={copy}
+							lowQuality={lowQuality}
+							isReadOnly={isReadOnly}
+							onLowQualityChange={setLowQuality}
+						/>
 					</div>
 			) : null}
 
@@ -502,6 +514,7 @@ export function ProjectSetupForm({
 						audioMode,
 						keepSourceAudioWhenAvailable,
 						subtitleEnabled,
+						lowQuality,
 						ambienceTrackId,
 					});
 				}}

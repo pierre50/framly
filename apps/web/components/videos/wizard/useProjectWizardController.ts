@@ -581,6 +581,7 @@ export function useProjectWizardController(projectId: string) {
 			audioMode: values.audioMode,
 			keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
 			subtitleEnabled: values.subtitleEnabled,
+			lowQuality: values.lowQuality,
 			ambienceTrackId: values.ambienceTrackId,
 		});
 		if (!result) return;
@@ -598,6 +599,7 @@ export function useProjectWizardController(projectId: string) {
 			audioMode: values.audioMode,
 			keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
 			subtitleEnabled: values.subtitleEnabled,
+			lowQuality: values.lowQuality,
 			ambienceTrackId: values.ambienceTrackId,
 			decomposeTraceGroupId: traceGroupId,
 		});
@@ -659,6 +661,7 @@ export function useProjectWizardController(projectId: string) {
 			audioMode: video.audioMode,
 			keepSourceAudioWhenAvailable: video.keepSourceAudioWhenAvailable,
 			subtitleEnabled: video.subtitleEnabled,
+			lowQuality: video.lowQuality ?? true,
 			ambienceTrackId: video.ambienceTrackId,
 		});
 		if (!result) return;

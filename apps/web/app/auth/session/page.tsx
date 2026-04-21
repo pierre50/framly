@@ -126,7 +126,10 @@ export default function AuthSessionPage() {
 
 	return (
 		<div className="flex h-screen w-full flex-col items-center justify-center gap-4 bg-background">
-			<Loader2 className="h-8 w-8 animate-spin text-primary" />
+			<Loader2
+				className="h-8 w-8 animate-spin text-primary"
+				suppressHydrationWarning
+			/>
 			<Typography variant="p">{copy.auth.session.finalizing}</Typography>
 		</div>
 	);

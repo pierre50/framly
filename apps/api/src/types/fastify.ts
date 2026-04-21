@@ -25,7 +25,6 @@ interface EnvConfig {
 	COOKIE_SECRET: string;
 	TRUST_PROXY: string;
 	FAKE_DATA: string;
-	LOW_QUALITY: string;
 	ANTHROPIC_API_KEY: string;
 	TEXT_PROVIDER: "fal" | "openai" | "anthropic";
 	DECOMPOSE_PROVIDER: "fal" | "openai" | "anthropic";

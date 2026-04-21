@@ -155,6 +155,10 @@ function resolveVideoModel(
 	return lowQuality ? FAL_KLING_MODEL_LQ : FAL_KLING_MODEL_HQ;
 }
 
+function resolveProjectLowQuality(lowQuality: boolean | null | undefined) {
+	return lowQuality ?? true;
+}
+
 async function logMediaAiCall(
 	fastify: FastifyInstance,
 	input: {
@@ -405,7 +409,9 @@ async function runAudioPhase(
 ) {
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
-		.select("scenes, prompt, template, tone, language, status, audio_mode")
+		.select(
+			"scenes, prompt, template, tone, language, status, audio_mode, low_quality",
+		)
 		.eq("id", videoId)
 		.single();
 
@@ -419,6 +425,7 @@ async function runAudioPhase(
 
 	const scenes = normalizeScenes(videoData.scenes);
 	const targetedSceneIds = sceneIds?.length ? new Set(sceneIds) : null;
+	const lowQuality = resolveProjectLowQuality(videoData.low_quality);
 	await setProjectStatus(fastify, videoId, "generating_audio");
 
 	if (await isCancellationRequested(fastify, videoId)) {
@@ -449,7 +456,13 @@ async function runAudioPhase(
 					`${userId}/${videoId}/audio/${scene.id}.mp3`,
 					scene.narration,
 					scene.duration ?? 7,
-					{ language: videoData.language, tone: videoData.tone },
+					{
+						language: videoData.language,
+						tone: videoData.tone,
+						lowQuality,
+						projectId: videoId,
+						sceneId: scene.id,
+					},
 				);
 				await enqueue(async () => {
 					scenes[i] = {
@@ -500,7 +513,7 @@ async function runImagePhase(
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
 		.select(
-			"scenes, character, user_id, prompt, template, visual_style, cast_bible, continuity_bible",
+			"scenes, character, user_id, prompt, template, visual_style, cast_bible, continuity_bible, low_quality",
 		)
 		.eq("id", videoId)
 		.single();
@@ -509,6 +522,7 @@ async function runImagePhase(
 
 	const scenes = normalizeScenes(videoData.scenes);
 	const targetedSceneIds = sceneIds?.length ? new Set(sceneIds) : null;
+	const lowQuality = resolveProjectLowQuality(videoData.low_quality);
 	await setProjectStatus(fastify, videoId, "generating_images");
 
 	const character: VideoCharacter = "none";
@@ -542,7 +556,6 @@ async function runImagePhase(
 			if (!targetedSceneIds && scene.imageUrl && !scene.imageStale) return;
 
 			const provider = imageProvider ?? fastify.config.IMAGE_PROVIDER;
-			const lowQuality = fastify.config.LOW_QUALITY === "true";
 			const startedAt = new Date();
 			const model = resolveImageModel(provider);
 			const rawImagePrompt = resolveImagePrompt(scene, {
@@ -669,7 +682,7 @@ async function runVideoPhase(
 ) {
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
-		.select("scenes, user_id, language")
+		.select("scenes, user_id, language, low_quality")
 		.eq("id", videoId)
 		.single();
 
@@ -677,6 +690,7 @@ async function runVideoPhase(
 
 	const scenes = normalizeScenes(videoData.scenes);
 	const targetedSceneIdSet = sceneIds?.length ? new Set(sceneIds) : null;
+	const lowQuality = resolveProjectLowQuality(videoData.low_quality);
 
 	if (fastify.config.FAKE_DATA === "true") {
 		await setProjectStatus(fastify, videoId, "generating_videos");
@@ -697,7 +711,6 @@ async function runVideoPhase(
 			await updateSceneInDb(fastify, videoId, scenes);
 
 			const provider = fastify.config.VIDEO_PROVIDER;
-			const lowQuality = fastify.config.LOW_QUALITY === "true";
 			const startedAt = new Date();
 			const model = resolveVideoModel(provider, lowQuality);
 			const videoAsset = await generateVideo({
@@ -773,7 +786,6 @@ async function runVideoPhase(
 				return;
 
 			const provider = fastify.config.VIDEO_PROVIDER;
-			const lowQuality = fastify.config.LOW_QUALITY === "true";
 			const startedAt = new Date();
 			const model = resolveVideoModel(provider, lowQuality);
 

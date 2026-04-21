@@ -95,6 +95,10 @@ export class ProjectService {
 		return normalizeVideoVisualStyle(visualStyle);
 	}
 
+	private resolveLowQuality(lowQuality: boolean | null | undefined): boolean {
+		return lowQuality ?? true;
+	}
+
 	private getUploadExtension(contentType: string, fileName?: string): string {
 		const byMimeType: Record<string, string> = {
 			"image/jpeg": "jpg",
@@ -138,29 +142,36 @@ export class ProjectService {
 		projectId: string | undefined,
 		entry: TextGenerationLogEntry,
 	): Promise<void> {
-		await createProjectAiCall(this.fastify, {
-			projectId,
-			traceGroupId: entry.traceGroupId,
-			step: entry.step,
-			requestKind: entry.requestKind,
-			provider: entry.provider,
-			model: entry.model,
-			status: entry.status,
-			inputTokens: entry.inputTokens,
-			outputTokens: entry.outputTokens,
-			totalTokens: entry.totalTokens,
-			latencyMs: entry.latencyMs,
-			startedAt: entry.startedAt,
-			finishedAt: entry.finishedAt,
-			systemPrompt: entry.systemPrompt,
-			userPrompt: entry.userPrompt,
-			finalPrompt: entry.finalPrompt,
-			requestPayload: entry.requestPayload,
-			responsePayload: entry.responsePayload,
-			responseText: entry.responseText,
-			errorMessage: entry.errorMessage,
-			metadata: entry.metadata,
-		});
+		try {
+			await createProjectAiCall(this.fastify, {
+				projectId,
+				traceGroupId: entry.traceGroupId,
+				step: entry.step,
+				requestKind: entry.requestKind,
+				provider: entry.provider,
+				model: entry.model,
+				status: entry.status,
+				inputTokens: entry.inputTokens,
+				outputTokens: entry.outputTokens,
+				totalTokens: entry.totalTokens,
+				latencyMs: entry.latencyMs,
+				startedAt: entry.startedAt,
+				finishedAt: entry.finishedAt,
+				systemPrompt: entry.systemPrompt,
+				userPrompt: entry.userPrompt,
+				finalPrompt: entry.finalPrompt,
+				requestPayload: entry.requestPayload,
+				responsePayload: entry.responsePayload,
+				responseText: entry.responseText,
+				errorMessage: entry.errorMessage,
+				metadata: entry.metadata,
+			});
+		} catch (error) {
+			this.fastify.log.warn(
+				{ error, entry },
+				"Unable to persist AI text call log",
+			);
+		}
 	}
 
 	private async recoverOrphanedGeneration(project: Project): Promise<boolean> {
@@ -382,15 +393,17 @@ export class ProjectService {
 		let sceneBriefs = payload.sceneBriefs;
 		let cast: ProjectCharacterProfile[] = [];
 		let continuity: ProjectContinuityBible | null = null;
+		let projectLowQuality: boolean | null = null;
 		if (payload.projectId) {
 			await this.assertOwnedProject(payload.projectId, userId);
 			const { data: projectData } = await this.fastify.supabase
 				.from("projects")
-				.select("cast_bible, continuity_bible, storyboard_scenes")
+				.select("cast_bible, continuity_bible, storyboard_scenes, low_quality")
 				.eq("id", payload.projectId)
 				.eq("user_id", userId)
 				.single();
 			if (projectData) {
+				projectLowQuality = projectData.low_quality ?? null;
 				cast = Array.isArray(projectData.cast_bible)
 					? projectData.cast_bible
 							.map((profile) => this.normalizeCharacterProfile(profile))
@@ -409,6 +422,9 @@ export class ProjectService {
 				}
 			}
 		}
+		const lowQuality = this.resolveLowQuality(
+			payload.lowQuality ?? projectLowQuality,
+		);
 		if (sceneBriefs?.length) {
 			const bible = await generateProjectBible({
 				prompt: payload.prompt,
@@ -424,8 +440,10 @@ export class ProjectService {
 				openaiApiKey: this.fastify.config.OPENAI_API_KEY,
 				falApiKey: this.fastify.config.FAL_KEY,
 				anthropicApiKey: this.fastify.config.ANTHROPIC_API_KEY,
-				lowQuality: this.fastify.config.LOW_QUALITY === "true",
+				lowQuality,
 				traceGroupId,
+				onTextGenerationLog: (entry) =>
+					this.logTextGeneration(payload.projectId, entry),
 			});
 			sceneBriefs = bible.storyboardScenes;
 			cast = bible.cast;
@@ -465,7 +483,7 @@ export class ProjectService {
 			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
 			falApiKey: this.fastify.config.FAL_KEY,
 			fakeData: this.fastify.config.FAKE_DATA,
-			lowQuality: this.fastify.config.LOW_QUALITY === "true",
+			lowQuality,
 			traceGroupId,
 			onTextGenerationLog: (entry) =>
 				this.logTextGeneration(payload.projectId, entry),
@@ -488,6 +506,7 @@ export class ProjectService {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
 		const character: VideoCharacter = "none";
 		const traceGroupId = randomUUID();
+		const lowQuality = this.resolveLowQuality(payload.lowQuality);
 		const result = await generateStoryboardPrompt({
 			prompt: payload.prompt,
 			template: payload.template as VideoTemplate,
@@ -507,7 +526,7 @@ export class ProjectService {
 				"openai") as TextGenerationProvider,
 			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
 			falApiKey: this.fastify.config.FAL_KEY,
-			lowQuality: this.fastify.config.LOW_QUALITY === "true",
+			lowQuality,
 			traceGroupId,
 			onTextGenerationLog: (entry) => this.logTextGeneration(undefined, entry),
 		});
@@ -538,6 +557,7 @@ export class ProjectService {
 	): Promise<Project> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
 		const character: VideoCharacter = "none";
+		const lowQuality = this.resolveLowQuality(payload.lowQuality);
 		const normalizedStoryboardScenes = this.normalizeStoryboardScenes(
 			payload.storyboardScenes,
 		);
@@ -554,8 +574,9 @@ export class ProjectService {
 				"openai") as TextGenerationProvider,
 			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
 			falApiKey: this.fastify.config.FAL_KEY,
-			lowQuality: this.fastify.config.LOW_QUALITY === "true",
+			lowQuality,
 			traceGroupId: payload.decomposeTraceGroupId ?? randomUUID(),
+			onTextGenerationLog: (entry) => this.logTextGeneration(undefined, entry),
 		});
 		const storyboardScenes = bible.storyboardScenes;
 		const { data: profile, error: profileError } = await this.fastify.supabase
@@ -588,6 +609,7 @@ export class ProjectService {
 				keep_source_audio_when_available:
 					payload.keepSourceAudioWhenAvailable ?? false,
 				subtitle_enabled: payload.subtitleEnabled ?? true,
+				low_quality: lowQuality,
 				ambience_track_id: this.resolveAmbienceTrackId(payload.ambienceTrackId),
 				tone: payload.tone,
 				status: "storyboard_ready",
@@ -707,7 +729,7 @@ export class ProjectService {
 	> {
 		const { data: videoData } = await this.fastify.supabase
 			.from("projects")
-			.select("tone, language")
+			.select("tone, language, low_quality")
 			.eq("id", videoId)
 			.eq("user_id", userId)
 			.single();
@@ -727,6 +749,9 @@ export class ProjectService {
 					{
 						language: videoData.language,
 						tone: videoData.tone,
+						lowQuality: this.resolveLowQuality(videoData.low_quality),
+						projectId: videoId,
+						sceneId: scene.id,
 					},
 				);
 				return { id: scene.id, ...audio };
@@ -939,6 +964,7 @@ export class ProjectService {
 	async create(userId: string, payload: CreateProjectBody): Promise<Project> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
 		const character: VideoCharacter = "none";
+		const lowQuality = this.resolveLowQuality(payload.lowQuality);
 		const initialStoryboardScenes = this.normalizeStoryboardScenes(
 			payload.scenes.map((scene, index) => ({
 				id: scene.storyboardSceneId ?? scene.id,
@@ -961,8 +987,9 @@ export class ProjectService {
 				"openai") as TextGenerationProvider,
 			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
 			falApiKey: this.fastify.config.FAL_KEY,
-			lowQuality: this.fastify.config.LOW_QUALITY === "true",
+			lowQuality,
 			traceGroupId: payload.decomposeTraceGroupId ?? randomUUID(),
+			onTextGenerationLog: (entry) => this.logTextGeneration(undefined, entry),
 		});
 		const { data: profile, error: profileError } = await this.fastify.supabase
 			.from("profiles")
@@ -1057,6 +1084,7 @@ export class ProjectService {
 				keep_source_audio_when_available:
 					payload.keepSourceAudioWhenAvailable ?? false,
 				subtitle_enabled: payload.subtitleEnabled ?? true,
+				low_quality: lowQuality,
 				ambience_track_id: this.resolveAmbienceTrackId(payload.ambienceTrackId),
 				tone: payload.tone,
 				status: "pending",
@@ -1121,6 +1149,7 @@ export class ProjectService {
 	): Promise<void> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
 		const character: VideoCharacter = "none";
+		const lowQuality = this.resolveLowQuality(payload.lowQuality);
 		const initialStoryboardScenes = this.normalizeStoryboardScenes(
 			payload.scenes.map((scene, index) => ({
 				id: scene.storyboardSceneId ?? scene.id,
@@ -1143,8 +1172,9 @@ export class ProjectService {
 				"openai") as TextGenerationProvider,
 			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
 			falApiKey: this.fastify.config.FAL_KEY,
-			lowQuality: this.fastify.config.LOW_QUALITY === "true",
+			lowQuality,
 			traceGroupId: payload.decomposeTraceGroupId ?? randomUUID(),
+			onTextGenerationLog: (entry) => this.logTextGeneration(id, entry),
 		});
 		const { data: video } = await this.fastify.supabase
 			.from("projects")
@@ -1205,6 +1235,7 @@ export class ProjectService {
 				keep_source_audio_when_available:
 					payload.keepSourceAudioWhenAvailable ?? false,
 				subtitle_enabled: payload.subtitleEnabled ?? true,
+				low_quality: lowQuality,
 				ambience_track_id: this.resolveAmbienceTrackId(payload.ambienceTrackId),
 				tone: payload.tone,
 				scenes,

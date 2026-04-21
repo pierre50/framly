@@ -17,6 +17,22 @@ import { useLanguage } from "@/context/LanguageContext";
 import { StepErrorBox } from "./StepErrorBox";
 import { ProjectStepFooter } from "./ProjectStepFooter";
 
+function sanitizeFileNamePart(value: string): string {
+	return value
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.replace(/[^a-zA-Z0-9]+/g, "-")
+		.replace(/^-+|-+$/g, "")
+		.toLowerCase();
+}
+
+function getProjectDownloadName(project: Project): string {
+	const sourceName = project.title?.trim() || project.prompt.trim() || "framly-video";
+	const sanitizedName = sanitizeFileNamePart(sourceName);
+
+	return `${sanitizedName || "framly-video"}.mp4`;
+}
+
 interface FinalVideoStepProps {
 	project: Project;
 	isAssembling: boolean;
@@ -24,6 +40,7 @@ interface FinalVideoStepProps {
 	isRetryingAssembly: boolean;
 	onBack: () => void;
 	onNewVideo: () => void;
+	onRegenerateVideo: () => void;
 	onStartAssembly: () => void;
 	onRetryAssembly: () => void;
 }
@@ -35,12 +52,14 @@ export function FinalVideoStep({
 	isRetryingAssembly,
 	onBack,
 	onNewVideo,
+	onRegenerateVideo,
 	onStartAssembly,
 	onRetryAssembly,
 }: FinalVideoStepProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
 	const [isSharing, setIsSharing] = useState(false);
+	const [isDownloading, setIsDownloading] = useState(false);
 	const [shareState, setShareState] = useState<"idle" | "copied" | "error">(
 		"idle",
 	);
@@ -63,6 +82,7 @@ export function FinalVideoStep({
 		isAssemblyReady || (hasOutdatedFinalVideo && project.status !== "error");
 	const finalVideoUrl = project.finalVideoUrl ?? undefined;
 	const isPreparingAssembly = canStartAssembly && !isAssembling;
+	const finalVideoDownloadName = getProjectDownloadName(project);
 
 	useEffect(() => {
 		if (hasReadyFinalVideo || project.status === "error") {
@@ -163,6 +183,38 @@ export function FinalVideoStep({
 		}
 	};
 
+	const handleDownload = async () => {
+		if (
+			!finalVideoUrl ||
+			typeof document === "undefined" ||
+			typeof window === "undefined" ||
+			isDownloading
+		) {
+			return;
+		}
+
+		setIsDownloading(true);
+
+		try {
+			const response = await fetch(finalVideoUrl);
+			if (!response.ok) {
+				throw new Error(`Failed to download final video: ${response.status}`);
+			}
+
+			const blob = await response.blob();
+			const objectUrl = window.URL.createObjectURL(blob);
+			const link = document.createElement("a");
+			link.href = objectUrl;
+			link.download = finalVideoDownloadName;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			window.URL.revokeObjectURL(objectUrl);
+		} finally {
+			setIsDownloading(false);
+		}
+	};
+
 	return (
 		<>
 			{isAssembling || canStartAssembly ? (
@@ -216,11 +268,30 @@ export function FinalVideoStep({
 							</Typography>
 						</div>
 						<div className="flex flex-col gap-2">
-							<a href={finalVideoUrl} download target="_blank" rel="noreferrer">
-								<Button leftIcon={Download} className="w-full">
-									{copy.finalVideoStep.download}
-								</Button>
-							</a>
+							<Button
+								leftIcon={isDownloading ? Loader2 : Download}
+								className="w-full"
+								onClick={handleDownload}
+								disabled={isDownloading}
+							>
+								{copy.finalVideoStep.download}
+							</Button>
+							<Button
+								variant="secondary"
+								leftIcon={isAssembling ? undefined : RefreshCw}
+								onClick={onRegenerateVideo}
+								disabled={isAssembling}
+								className="w-full"
+							>
+								{isAssembling ? (
+									<>
+										<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+										{copy.finalVideoStep.assembling}
+									</>
+								) : (
+									copy.finalVideoStep.regenerateVideo
+								)}
+							</Button>
 							<Button
 								variant="secondary"
 								leftIcon={shareState === "copied" ? Check : Share2}

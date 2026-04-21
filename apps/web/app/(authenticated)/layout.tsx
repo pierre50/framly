@@ -147,7 +147,10 @@ export default function AuthenticatedLayout({
 	if (!profile && loading) {
 		return (
 			<div className="flex h-screen w-full flex-col items-center justify-center bg-background">
-				<Loader2 className="h-10 w-10 animate-spin text-primary" />
+				<Loader2
+					className="h-10 w-10 animate-spin text-primary"
+					suppressHydrationWarning
+				/>
 				<Typography color="muted" variant="p" className="mt-4">
 					{copy.authenticatedLayout.preparingSpace}
 				</Typography>
