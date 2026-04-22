@@ -1,5 +1,6 @@
 import {
 	normalizeVideoVisualStyle,
+	type SceneDurationOption,
 	type SceneSignalMap,
 	VIDEO_TEMPLATE_STYLES,
 	VIDEO_VISUAL_STYLE_STYLES,
@@ -899,11 +900,11 @@ export function splitIntoClauses(text: string): string[] {
 		.filter(Boolean);
 }
 
-export const VIDEO_PROMPT_MAX_CLAUSES: Record<3 | 5 | 7 | 10, number> = { 3: 3, 5: 6, 7: 8, 10: 10 };
+export const VIDEO_PROMPT_MAX_CLAUSES: Record<SceneDurationOption, number> = { 3: 3, 5: 6, 7: 8, 10: 10 };
 
 export function clampVideoPromptClauses(
 	videoPrompt: string | null | undefined,
-	duration: 3 | 5 | 7 | 10,
+	duration: SceneDurationOption,
 ): string | null {
 	if (!videoPrompt) return null;
 	// Normalize sentence separators to commas so the clamp applies regardless of model output format
@@ -967,7 +968,7 @@ export function appendPromptSegmentIfMissing(
 
 export function isNarrationThin(
 	narration: string | null | undefined,
-	duration: 3 | 5 | 7 | 10,
+	duration: SceneDurationOption,
 ): boolean {
 	const cleaned = cleanPrompt(narration);
 	if (!cleaned) return true;

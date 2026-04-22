@@ -29,12 +29,13 @@ interface EnvConfig {
 	TEXT_PROVIDER: "fal" | "openai" | "anthropic";
 	DECOMPOSE_PROVIDER: "fal" | "openai" | "anthropic";
 	IMAGE_PROVIDER: "fal" | "openai";
-	VIDEO_PROVIDER: "fal" | "openai";
+	VIDEO_PROVIDER: "fal" | "openai" | "grok";
 	AUDIO_PROVIDER: "fal" | "openai" | "kokoro" | "piper";
 	PEXELS_API_KEY: string;
 	GOOGLE_CLIENT_ID: string;
 	GOOGLE_CLIENT_SECRET: string;
 	FAL_KEY: string;
+	REPLICATE_KEY: string;
 }
 
 /**

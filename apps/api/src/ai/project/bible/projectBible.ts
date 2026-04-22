@@ -13,6 +13,7 @@ import {
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
 } from "../textGeneration";
+import { isFakeMode } from "../decompose/fakeData";
 import { tryParseJson } from "../decompose/helpers";
 import {
 	applySceneCharacterExclusions,
@@ -49,6 +50,7 @@ export async function generateProjectBible(params: {
 	openaiApiKey?: string;
 	falApiKey?: string;
 	anthropicApiKey?: string;
+	fakeData?: string;
 	lowQuality?: boolean;
 	traceGroupId: string;
 	onTextGenerationLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
@@ -57,6 +59,9 @@ export async function generateProjectBible(params: {
 		storyboardScenes: params.storyboardScenes,
 	});
 	if (params.storyboardScenes.length === 0) {
+		return fallback;
+	}
+	if (isFakeMode(params.fakeData)) {
 		return fallback;
 	}
 

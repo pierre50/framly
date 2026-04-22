@@ -2,11 +2,14 @@ import { randomUUID } from "node:crypto";
 import { fal } from "@fal-ai/client";
 import {
 	getAmbienceTrackById,
+	type ProjectLanguage,
+	type ProjectOutputLanguage,
 	type ProjectCharacterProfile,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
 	type VideoCharacter,
 	type VideoScene,
 	type VideoTemplate,
+	type VideoTone,
 	type VideoVisualStyle,
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
@@ -28,6 +31,7 @@ import {
 	isModerationError,
 	OPENAI_VIDEO_MODEL_HQ,
 	OPENAI_VIDEO_MODEL_LQ,
+	REPLICATE_GROK_VIDEO_MODEL,
 	sanitizePromptForModeration,
 	type VideoGenerationProvider,
 } from "../../ai/project/generateVideo";
@@ -43,6 +47,7 @@ import {
 	inferGenerationPhase,
 	isVideoGenerationCancelRequested,
 } from "../project/generationCancellation";
+import { translateNarrationScenes } from "../project/narrationTranslation.service";
 import { createProjectAiCall } from "../project/projectAiCallStore";
 import { normalizeScenes } from "../project/sceneNormalization";
 import {
@@ -75,6 +80,7 @@ async function createFinalVideoVersion(
 	fastify: FastifyInstance,
 	videoId: string,
 	videoUrl: string,
+	language: ProjectOutputLanguage,
 ) {
 	const { data: latest, error: fetchError } = await fastify.supabase
 		.from("videos")
@@ -90,6 +96,7 @@ async function createFinalVideoVersion(
 		project_id: videoId,
 		video_url: videoUrl,
 		version_number: (latest?.version_number ?? 0) + 1,
+		language,
 	});
 
 	if (error) throw error;
@@ -152,11 +159,28 @@ function resolveVideoModel(
 	if (provider === "openai") {
 		return lowQuality ? OPENAI_VIDEO_MODEL_LQ : OPENAI_VIDEO_MODEL_HQ;
 	}
+	if (provider === "grok") {
+		return REPLICATE_GROK_VIDEO_MODEL;
+	}
 	return lowQuality ? FAL_KLING_MODEL_LQ : FAL_KLING_MODEL_HQ;
 }
 
 function resolveProjectLowQuality(lowQuality: boolean | null | undefined) {
 	return lowQuality ?? true;
+}
+
+function normalizeOutputLanguages(
+	value: unknown,
+	sourceLanguage: ProjectLanguage,
+): ProjectOutputLanguage[] {
+	const languages = (Array.isArray(value) ? value : [sourceLanguage]).filter(
+		(language): language is ProjectOutputLanguage =>
+			language === "fr" || language === "en",
+	);
+	if (languages.length === 0) {
+		return [sourceLanguage];
+	}
+	return Array.from(new Set(languages));
 }
 
 async function logMediaAiCall(
@@ -720,6 +744,7 @@ async function runVideoPhase(
 				videoPrompt: scene.videoPrompt,
 				provider,
 				openaiApiKey: fastify.config.OPENAI_API_KEY,
+				replicateApiKey: fastify.config.REPLICATE_KEY,
 				lowQuality,
 			});
 			const videoUrl = videoAsset.buffer
@@ -811,6 +836,7 @@ async function runVideoPhase(
 							: scene.videoPrompt,
 					provider,
 					openaiApiKey: fastify.config.OPENAI_API_KEY,
+					replicateApiKey: fastify.config.REPLICATE_KEY,
 					lowQuality,
 				});
 				const videoUrl = videoAsset.buffer
@@ -923,7 +949,7 @@ async function runAssemblePhase(
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
 		.select(
-			"scenes, ambience_track_id, subtitle_enabled, visual_style, keep_source_audio_when_available, has_draft_changes, dirty_from_step",
+			"scenes, language, output_languages, tone, audio_mode, low_quality, ambience_track_id, subtitle_enabled, visual_style, keep_source_audio_when_available, has_draft_changes, dirty_from_step",
 		)
 		.eq("id", videoId)
 		.single();
@@ -946,39 +972,109 @@ async function runAssemblePhase(
 		error_message: null,
 	});
 
-	const assembleScenes: AssembleScene[] = doneScenes.map((scene) => ({
+	const sourceLanguage = (videoData.language ?? "fr") as ProjectLanguage;
+	const outputLanguages = normalizeOutputLanguages(
+		videoData.output_languages,
+		sourceLanguage,
+	);
+	const audioMode = videoData.audio_mode ?? "narration";
+	const hasNarration = audioMode !== "none";
+	const sourceAssembleScenes: AssembleScene[] = doneScenes.map((scene) => ({
 		videoUrl: scene.videoUrl as string,
-		audioUrl: scene.audioUrl ?? null,
+		audioUrl: hasNarration ? (scene.audioUrl ?? null) : null,
 		order: scene.order,
 		narration: scene.narration,
 		duration: scene.duration,
 		audioDurationSeconds: scene.audioDurationSeconds ?? null,
 	}));
 	const ambienceTrack = getAmbienceTrackById(videoData.ambience_track_id);
-	const finalVideoUrl = await assembleAndStore(
-		fastify,
-		videoId,
-		userId,
-		assembleScenes,
-		{
-			ambienceUrl: ambienceTrack?.url ?? null,
-			preserveSourceAudio: Boolean(videoData.keep_source_audio_when_available),
-			subtitleEnabled: Boolean(videoData.subtitle_enabled),
-			visualStyle: videoData.visual_style ?? "none",
-		},
-	);
+	let canonicalFinalVideoUrl: string | null = null;
+	for (const outputLanguage of outputLanguages) {
+		let localizedScenes = sourceAssembleScenes;
+		if (outputLanguage !== sourceLanguage) {
+			const translatedScenes = await translateNarrationScenes(fastify, {
+				projectId: videoId,
+				sourceLanguage,
+				targetLanguage: outputLanguage,
+				tone: (videoData.tone ?? "serious") as VideoTone,
+				scenes: doneScenes.map((scene) => ({
+					id: scene.id,
+					order: scene.order,
+					duration: scene.duration,
+					narration: scene.narration,
+				})),
+			});
+			const translatedById = new Map(
+				translatedScenes.map((scene) => [scene.id, scene.narration]),
+			);
+			const localizedAudioById = new Map<string, string | null>();
+			if (hasNarration) {
+				await Promise.all(
+					doneScenes.map(async (scene) => {
+						const narration = translatedById.get(scene.id) ?? scene.narration;
+						const audio = await generateAndStoreNarrationAudio(
+							fastify,
+							userId,
+							`${userId}/${videoId}/audio/${outputLanguage}/${scene.id}.mp3`,
+							narration,
+							scene.duration,
+							{
+								language: outputLanguage,
+								tone: (videoData.tone ?? "serious") as VideoTone,
+								lowQuality: resolveProjectLowQuality(videoData.low_quality),
+								projectId: videoId,
+								sceneId: scene.id,
+							},
+						);
+						localizedAudioById.set(scene.id, audio.audioUrl);
+					}),
+				);
+			}
+			localizedScenes = doneScenes.map((scene) => ({
+				videoUrl: scene.videoUrl as string,
+				audioUrl: hasNarration ? (localizedAudioById.get(scene.id) ?? null) : null,
+				order: scene.order,
+				narration: translatedById.get(scene.id) ?? scene.narration,
+				duration: scene.duration,
+				audioDurationSeconds: null,
+			}));
+		}
+
+		const finalVideoUrl = await assembleAndStore(
+			fastify,
+			videoId,
+			userId,
+			localizedScenes,
+			{
+				ambienceUrl: ambienceTrack?.url ?? null,
+				preserveSourceAudio:
+					Boolean(videoData.keep_source_audio_when_available) && !hasNarration,
+				subtitleEnabled: Boolean(videoData.subtitle_enabled),
+				visualStyle: videoData.visual_style ?? "none",
+				outputKey: `final-${outputLanguage}`,
+			},
+		);
+		await createFinalVideoVersion(
+			fastify,
+			videoId,
+			finalVideoUrl,
+			outputLanguage,
+		);
+		if (!canonicalFinalVideoUrl || outputLanguage === sourceLanguage) {
+			canonicalFinalVideoUrl = finalVideoUrl;
+		}
+	}
 	await cleanupPreviewAudio(
 		fastify,
 		userId,
 		doneScenes.map((scene) => scene.id),
 	);
-	await createFinalVideoVersion(fastify, videoId, finalVideoUrl);
 
 	await fastify.supabase
 		.from("projects")
 		.update({
 			status: "done",
-			final_video_url: finalVideoUrl,
+			final_video_url: canonicalFinalVideoUrl,
 			has_draft_changes: false,
 			dirty_from_step: null,
 			error_message: null,

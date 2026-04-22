@@ -22,14 +22,15 @@ export default function NewProjectPage() {
 			(searchParams.get("template") as ProjectSetupValues["template"]) ??
 			"cinema",
 		targetDurationSeconds: 30 as TargetDurationOption,
-		language: "fr",
+		language,
+		outputLanguages: [language],
 		character: "none" as VideoCharacter,
 		visualStyle: "none",
 		tone: getDefaultToneForVisualStyle("none"),
 		audioMode: "narration",
 		keepSourceAudioWhenAvailable: false,
 		subtitleEnabled: true,
-		lowQuality: true,
+		lowQuality: false,
 		ambienceTrackId: null,
 	};
 

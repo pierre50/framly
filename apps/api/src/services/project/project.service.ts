@@ -14,8 +14,10 @@ import type {
 	ProjectDirtyStep,
 	ProjectLanguage,
 	ProjectListItem,
+	ProjectOutputLanguage,
 	ProjectPublication,
 	PublicationPlatform,
+	SceneDurationOption,
 	StoryboardSceneBrief,
 	UpdateProjectArchiveBody,
 	UpdateProjectLastVisitedStepBody,
@@ -76,6 +78,7 @@ import {
 	buildProjectTitle as buildProjectTitleValue,
 	extractPublicationExternalId as extractPublicationExternalIdValue,
 	mapProjectRecord as mapProjectRecordValue,
+	normalizeOutputLanguages,
 	normalizeStoryboardScenes as normalizeStoryboardScenesValue,
 } from "./project.mapper";
 import {
@@ -96,7 +99,7 @@ export class ProjectService {
 	}
 
 	private resolveLowQuality(lowQuality: boolean | null | undefined): boolean {
-		return lowQuality ?? true;
+		return lowQuality ?? false;
 	}
 
 	private getUploadExtension(contentType: string, fileName?: string): string {
@@ -205,6 +208,13 @@ export class ProjectService {
 		return mapProjectRecordValue(data);
 	}
 
+	private resolveOutputLanguages(
+		value: ProjectOutputLanguage[] | null | undefined,
+		sourceLanguage: ProjectLanguage,
+	): ProjectOutputLanguage[] {
+		return normalizeOutputLanguages(value, sourceLanguage);
+	}
+
 	private normalizeStoryboardScenes(
 		storyboardScenes: StoryboardSceneBrief[],
 	): StoryboardSceneBrief[] {
@@ -298,7 +308,7 @@ export class ProjectService {
 	): Promise<FinalVideoVersion[]> {
 		const { data, error } = await this.fastify.supabase
 			.from("videos")
-			.select("id, project_id, video_url, version_number, created_at")
+			.select("id, project_id, video_url, version_number, language, created_at")
 			.eq("project_id", videoId)
 			.order("version_number", { ascending: false });
 
@@ -440,6 +450,7 @@ export class ProjectService {
 				openaiApiKey: this.fastify.config.OPENAI_API_KEY,
 				falApiKey: this.fastify.config.FAL_KEY,
 				anthropicApiKey: this.fastify.config.ANTHROPIC_API_KEY,
+				fakeData: this.fastify.config.FAKE_DATA,
 				lowQuality,
 				traceGroupId,
 				onTextGenerationLog: (entry) =>
@@ -526,6 +537,7 @@ export class ProjectService {
 				"openai") as TextGenerationProvider,
 			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
 			falApiKey: this.fastify.config.FAL_KEY,
+			fakeData: this.fastify.config.FAKE_DATA,
 			lowQuality,
 			traceGroupId,
 			onTextGenerationLog: (entry) => this.logTextGeneration(undefined, entry),
@@ -574,6 +586,7 @@ export class ProjectService {
 				"openai") as TextGenerationProvider,
 			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
 			falApiKey: this.fastify.config.FAL_KEY,
+			fakeData: this.fastify.config.FAKE_DATA,
 			lowQuality,
 			traceGroupId: payload.decomposeTraceGroupId ?? randomUUID(),
 			onTextGenerationLog: (entry) => this.logTextGeneration(undefined, entry),
@@ -601,6 +614,10 @@ export class ProjectService {
 				template: payload.template,
 				character,
 				language: payload.language,
+				output_languages: this.resolveOutputLanguages(
+					payload.outputLanguages,
+					payload.language,
+				),
 				last_visited_step: 1,
 				scene_count: storyboardScenes.length,
 				target_duration_seconds: payload.targetDurationSeconds ?? null,
@@ -715,7 +732,7 @@ export class ProjectService {
 
 	async previewAudio(
 		userId: string,
-		scenes: { id: string; narration: string; duration: 5 | 7 | 10 }[],
+		scenes: { id: string; narration: string; duration: SceneDurationOption }[],
 		videoId: string,
 	): Promise<
 		{
@@ -987,6 +1004,7 @@ export class ProjectService {
 				"openai") as TextGenerationProvider,
 			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
 			falApiKey: this.fastify.config.FAL_KEY,
+			fakeData: this.fastify.config.FAKE_DATA,
 			lowQuality,
 			traceGroupId: payload.decomposeTraceGroupId ?? randomUUID(),
 			onTextGenerationLog: (entry) => this.logTextGeneration(undefined, entry),
@@ -1076,6 +1094,10 @@ export class ProjectService {
 				template: payload.template,
 				character,
 				language: payload.language,
+				output_languages: this.resolveOutputLanguages(
+					payload.outputLanguages,
+					payload.language,
+				),
 				last_visited_step: 1,
 				scene_count: payload.scenes.length,
 				target_duration_seconds: payload.targetDurationSeconds ?? null,
@@ -1172,6 +1194,7 @@ export class ProjectService {
 				"openai") as TextGenerationProvider,
 			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
 			falApiKey: this.fastify.config.FAL_KEY,
+			fakeData: this.fastify.config.FAKE_DATA,
 			lowQuality,
 			traceGroupId: payload.decomposeTraceGroupId ?? randomUUID(),
 			onTextGenerationLog: (entry) => this.logTextGeneration(id, entry),
@@ -1226,6 +1249,10 @@ export class ProjectService {
 				prompt: payload.prompt,
 				template: payload.template,
 				language: payload.language,
+				output_languages: this.resolveOutputLanguages(
+					payload.outputLanguages,
+					payload.language,
+				),
 				character,
 				last_visited_step: 1,
 				scene_count: payload.scenes.length,

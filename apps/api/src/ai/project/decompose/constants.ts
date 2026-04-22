@@ -475,19 +475,22 @@ const NARRATION_STYLE_RULES: Record<CanonicalVisualStyle, string> = {
 - Commit to the alternate premise — no hedging ("perhaps", "one could imagine")
 - Every scene must show a concrete consequence of the changed premise
 - Don't describe the concept — show what would happen as a result
-- Escalate consequences from scene to scene, don't restart the premise`,
+- Escalate consequences from scene to scene, don't restart the premise
+- Follow the speculative narrative sequence when present: set up the world rule, then an unexpected normal action, then the explanation/escalation, then the twist, then the lingering aftertaste`,
 
 	mashup: `MASHUP NARRATION RULES:
 - Both worlds must stay readable in every scene — don't let one dominate and drop the other
 - Each scene must pay off the collision with a concrete beat, not just describe the juxtaposition
 - Escalate the absurdity of the combination, not the world-building
-- Keep the collision coherent enough to read on mobile in one pass`,
+- Keep the collision coherent enough to read on mobile in one pass
+- Follow the speculative narrative sequence when present: set up the collision, then an unexpected normal action, then explanation/escalation, then the twist, then the lingering aftertaste`,
 
 	absurd: `ABSURD NARRATION RULES:
 - Stay committed to the one ridiculous premise — don't multiply absurd elements
 - Each scene must escalate or reveal a new consequence of the original premise
 - Humor comes from specificity and commitment, not random chaos
-- Build: premise → consequence → escalation → payoff`,
+- Build: premise → unexpected normal action → escalation → punchline/twist → aftertaste
+- The final aftertaste should feel like an open loop or ironic final thought, not a generic call to action`,
 
 	body: `BODY NARRATION RULES:
 - Write in second person ("tu ressens") or present-tense first person
@@ -692,4 +695,3 @@ intent=reveal (aftermath, discovery, survivors emerging after a shift):
 - BAD: "Le personnage avance dans l'espace vide." ← caption
 - GOOD: "Il avance lentement dans le couloir silencieux. Les portes sont ouvertes. Les chaises, renversées. Il appelle. Sa voix ne revient pas."
 → Narrate what has changed, what the character does, what the viewer must register as irreversible.`;
-

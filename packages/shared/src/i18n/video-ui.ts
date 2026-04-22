@@ -1,4 +1,5 @@
 import type {
+	SceneDurationOption,
 	SceneStatus,
 	TargetDurationOption,
 	VideoAudioMode,
@@ -133,7 +134,7 @@ export type VideoUiCopy = {
 		cancel: string;
 		generatedVoiceHint: string;
 		downloadAudio: string;
-		narrationLimitHint: (maxCharacters: number, duration: 3 | 5 | 7 | 10) => string;
+		narrationLimitHint: (maxCharacters: number, duration: SceneDurationOption) => string;
 		narrationCharactersRemaining: (
 			remainingCharacters: number,
 			maxCharacters: number,
@@ -214,6 +215,8 @@ export type VideoUiCopy = {
 		narrationSectionBadge: string;
 		narrationSectionDescription: string;
 		voiceLanguageLabel: string;
+		outputLanguagesLabel: string;
+		sourceLanguageHint: (language: string) => string;
 		subtitlesLabel: string;
 		subtitlesSaved: string;
 		subtitlesEnabled: string;
@@ -574,6 +577,8 @@ const fr: VideoUiCopy = {
 		narrationSectionDescription:
 			"Ces champs apparaissent uniquement quand la narration est active.",
 		voiceLanguageLabel: "Langue de la narration et des sous-titres",
+		outputLanguagesLabel: "Langues des vidéos finales",
+		sourceLanguageHint: (language) => `Narration source : ${language}`,
 		subtitlesLabel: "Sous-titres",
 		subtitlesSaved: "Option sauvegardée sur la vidéo",
 		subtitlesEnabled: "Activés",
@@ -1489,6 +1494,8 @@ const en: VideoUiCopy = {
 		narrationSectionDescription:
 			"These fields only appear when narration is enabled.",
 		voiceLanguageLabel: "Narration and subtitle language",
+		outputLanguagesLabel: "Final video languages",
+		sourceLanguageHint: (language) => `Source narration: ${language}`,
 		subtitlesLabel: "Subtitles",
 		subtitlesSaved: "Option saved on the video",
 		subtitlesEnabled: "Enabled",

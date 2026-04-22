@@ -1,6 +1,6 @@
 "use client";
 
-import type { StoryboardSceneBrief } from "@framly/shared";
+import { normalizeNarrativeRole, type StoryboardSceneBrief } from "@framly/shared";
 import { toDecomposedScene } from "./videoWizard.utils";
 
 export function areStringArraysEqual(left: string[], right: string[]) {
@@ -78,6 +78,7 @@ export function normalizeStoryboardScene(scene: StoryboardSceneBrief, index: num
 		duration: scene.duration,
 		brief: normalizeStoryboardBrief(scene.brief),
 		characterIds: scene.characterIds?.filter(Boolean) ?? [],
+		narrativeRole: normalizeNarrativeRole(scene.narrativeRole) || null,
 		userBeat: scene.userBeat?.trim().replace(/\s+/g, " ") ?? null,
 		visualBeat: scene.visualBeat?.trim().replace(/\s+/g, " ") ?? null,
 		reveal: scene.reveal?.trim().replace(/\s+/g, " ") ?? null,
@@ -118,6 +119,7 @@ export function areStoryboardScenesEqual(
 					normalizedScene.characterIds,
 					normalizedOther.characterIds,
 				) &&
+				normalizedScene.narrativeRole === normalizedOther.narrativeRole &&
 				normalizedScene.userBeat === normalizedOther.userBeat &&
 				normalizedScene.visualBeat === normalizedOther.visualBeat &&
 				normalizedScene.reveal === normalizedOther.reveal &&

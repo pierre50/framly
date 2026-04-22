@@ -1,14 +1,17 @@
 import type {
 	SceneCountOption,
+	SceneDurationOption,
 	TargetDurationOption,
 	VideoCharacter,
 	VideoTone,
 } from "@framly/shared";
+import { normalizeNarrativeRole } from "@framly/shared";
 import type {
 	CanonicalVisualStyle,
 	PlannedScene,
 	PromptContinuityPack,
 } from "./index";
+import { getNarrativeRoleSet } from "./narrativeRoles";
 
 export function buildCharacterInstruction(
 	_prompt: string,
@@ -44,12 +47,16 @@ function inferSceneIntent(
 	totalScenes: number,
 ): string {
 	const g = goal.toLowerCase();
+	if (g.includes("set up") || g.includes("setup")) return "setup";
+	if (g.includes("unexpected") || g.includes("hook")) return "hook";
+	if (g.includes("cta") || g.includes("aftertaste")) return "payoff";
 	if (order === 1) return "hook";
 	if (order === totalScenes) return "payoff";
-	if (g.includes("climax")) return "climax";
+	if (g.includes("climax") || g.includes("twist") || g.includes("punchline")) return "climax";
 	if (g.includes("conclusion") || g.includes("reveal")) return "payoff";
-	if (g.includes("setup") || g.includes("before") || g.includes("damaged") || g.includes("original")) return "setup";
+	if (g.includes("before") || g.includes("damaged") || g.includes("original")) return "setup";
 	if (g.includes("cause")) return "explanation";
+	if (g.includes("explanation")) return "explanation";
 	if (g.includes("escalation")) return "escalation";
 	if (g.includes("distortion")) return "distortion";
 	if (g.includes("release")) return "release";
@@ -123,53 +130,11 @@ function inferSceneAmbience(
 	}
 }
 
-const TRANSFORM_PRESET_DURATIONS: Record<TargetDurationOption, Array<5 | 7 | 10>> = {
+const TRANSFORM_PRESET_DURATIONS: Record<TargetDurationOption, SceneDurationOption[]> = {
 	15: [5, 5, 5],
 	30: [5, 5, 10, 10],
 	45: [5, 10, 10, 10, 10],
 	60: [10, 10, 10, 10, 10, 10],
-};
-
-const TRANSFORM_GOAL_SETS: Record<
-	"construction" | "before_after" | "restoration" | "makeover",
-	Record<number, string[]>
-> = {
-	construction: {
-		1: ["Finished build reveal"],
-		2: ["Site before build", "Finished reveal"],
-		3: ["Site before build", "Construction in progress", "Finished reveal"],
-		4: ["Site before build", "Groundwork", "Build progress", "Finished reveal"],
-		5: ["Site before build", "Groundwork", "Structure", "Finishing work", "Finished reveal"],
-		6: ["Site before build", "Site prep", "Foundation", "Structure", "Finishing work", "Finished reveal"],
-		7: ["Site before build", "Site prep", "Foundation", "Structure", "Fitting", "Finishing work", "Finished reveal"],
-	},
-	before_after: {
-		1: ["Final transformed state"],
-		2: ["Before state", "After contrast"],
-		3: ["Before state", "Transformation in progress", "After contrast"],
-		4: ["Before state", "First transformation beat", "Second transformation beat", "After contrast"],
-		5: ["Before state", "First beat", "Second beat", "Third beat", "After contrast"],
-		6: ["Before state", "First beat", "Second beat", "Third beat", "Fourth beat", "After contrast"],
-		7: ["Before state", "First beat", "Second beat", "Third beat", "Fourth beat", "Fifth beat", "After contrast"],
-	},
-	restoration: {
-		1: ["Restored reveal"],
-		2: ["Damaged starting state", "Restored reveal"],
-		3: ["Damaged starting state", "Repair in progress", "Restored reveal"],
-		4: ["Damaged starting state", "Detailed repair work", "Finishing and polish", "Restored reveal"],
-		5: ["Damaged starting state", "Cleaning and prep", "Core repair", "Finishing and polish", "Restored reveal"],
-		6: ["Damaged starting state", "Assessment and cleaning", "Core repair 1", "Core repair 2", "Finishing and polish", "Restored reveal"],
-		7: ["Damaged starting state", "Assessment", "Cleaning and prep", "Core repair 1", "Core repair 2", "Finishing and polish", "Restored reveal"],
-	},
-	makeover: {
-		1: ["Polished final reveal"],
-		2: ["Original state", "Polished final reveal"],
-		3: ["Original state", "Makeover in progress", "Polished final reveal"],
-		4: ["Original state", "First upgrade", "Styling and polish", "Polished final reveal"],
-		5: ["Original state", "First upgrade", "Second upgrade", "Styling and polish", "Polished final reveal"],
-		6: ["Original state", "First upgrade", "Second upgrade", "Third upgrade", "Styling and polish", "Polished final reveal"],
-		7: ["Original state", "First upgrade", "Second upgrade", "Third upgrade", "Fourth upgrade", "Styling and polish", "Polished final reveal"],
-	},
 };
 
 function resolveTransformScenePlan(
@@ -181,10 +146,9 @@ function resolveTransformScenePlan(
 		(targetDurationSeconds ? TRANSFORM_PRESET_DURATIONS[targetDurationSeconds] : null) ??
 		Array.from(
 			{ length: sceneCount ?? 4 },
-			(_, i) => (i === 0 ? 5 : 7) as 5 | 7 | 10,
+			(_, i) => (i === 0 ? 5 : 7) as SceneDurationOption,
 		);
-	const goalSet = TRANSFORM_GOAL_SETS[visualStyle];
-	const goals = goalSet[durations.length] ?? goalSet[4] ?? [];
+	const goals = getNarrativeRoleSet(visualStyle, durations.length);
 	return durations.map((duration, index) => {
 		const order = index + 1;
 		const goal = goals[index] ?? `Phase ${order}`;
@@ -192,6 +156,7 @@ function resolveTransformScenePlan(
 		return {
 			order,
 			duration,
+			narrativeRole: normalizeNarrativeRole(goal),
 			goal,
 			intent,
 			energy: inferSceneEnergy(visualStyle, goal, order, durations.length),
@@ -221,7 +186,7 @@ export function resolveScenePlan(
 		visualStyle === "weirdcore" ||
 		visualStyle === "ps2";
 
-	const presetDurations: Record<TargetDurationOption, Array<3 | 5 | 7 | 10>> = isFastPaced
+	const presetDurations: Record<TargetDurationOption, SceneDurationOption[]> = isFastPaced
 		? {
 				15: [3, 5, 7],
 				30: [3, 5, 5, 7, 10],
@@ -234,37 +199,15 @@ export function resolveScenePlan(
 				45: [5, 5, 5, 10, 10, 10],
 				60: [5, 5, 10, 10, 10, 10, 10],
 			};
-	const narrativeGoalSets: Record<number, string[]> = {
-		1: ["Single decisive beat"],
-		2: ["Hook", "Conclusion"],
-		3: ["Hook", "Cause", "Conclusion"],
-		4: ["Hook", "Setup", "Escalation", "Conclusion"],
-		5: ["Hook", "Setup", "Escalation", "Climax", "Conclusion"],
-		6: ["Hook", "Setup", "Escalation 1", "Escalation 2", "Climax", "Conclusion"],
-		7: ["Hook", "Setup", "Escalation 1", "Escalation 2", "Escalation 3", "Climax", "Conclusion"],
-	};
-	const atmosphericGoalSets: Record<number, string[]> = {
-		1: ["Single striking atmosphere"],
-		2: ["Entrance", "Afterglow"],
-		3: ["Threshold", "Drift", "Release"],
-		4: ["Entrance", "Exploration", "Distortion", "Release"],
-		5: ["Entrance", "Exploration", "Deepening", "Distortion", "Release"],
-		6: ["Entrance", "Exploration", "Deepening 1", "Deepening 2", "Distortion", "Release"],
-		7: ["Entrance", "Exploration", "Deepening 1", "Deepening 2", "Deepening 3", "Distortion", "Release"],
-	};
-
 	const fallbackCount = sceneCount ?? 4;
 	const durations =
 		(targetDurationSeconds ? presetDurations[targetDurationSeconds] : null) ??
 		Array.from(
 			{ length: fallbackCount },
 			(_, index) =>
-				(index === 0 ? (isFastPaced ? 3 : 5) : index === fallbackCount - 1 ? 5 : 7) as 3 | 5 | 7 | 10,
+				(index === 0 ? (isFastPaced ? 3 : 5) : index === fallbackCount - 1 ? 5 : 7) as SceneDurationOption,
 		);
-	const goalsByStyle = usesNarrativeArc(visualStyle)
-		? narrativeGoalSets
-		: atmosphericGoalSets;
-	const goals = goalsByStyle[durations.length] ?? goalsByStyle[4] ?? [];
+	const goals = getNarrativeRoleSet(visualStyle, durations.length);
 
 	return durations.map((duration, index) => {
 		const order = index + 1;
@@ -273,6 +216,7 @@ export function resolveScenePlan(
 		return {
 			order,
 			duration,
+			narrativeRole: normalizeNarrativeRole(goal),
 			goal,
 			intent,
 			energy: inferSceneEnergy(visualStyle, goal, order, durations.length),
@@ -300,11 +244,11 @@ export function getPlanningBiasInstruction(
 		case "makeover":
 			return "For makeover topics, show the original ordinary state first, then the upgrade or styling steps that match the actual subject, then the polished final reveal.";
 		case "what_if":
-			return "For what-if topics, open immediately on the changed premise, then escalate the visible consequences.";
+			return "For what-if topics, use a speculative short-form sequence: set up the alternate world's stakes, then show one unexpected normal action, explain or escalate the world logic, land a twist or punchline, then leave an aftertaste/question rather than a generic ending.";
 		case "mashup":
-			return "For mashups, make the impossible crossover obvious immediately, then escalate the collision cleanly.";
+			return "For mashups, use a speculative short-form sequence: set up the collision's stakes, then show one unexpected normal action from that collision, explain or escalate the logic, land a twist or punchline, then leave an aftertaste/question rather than a generic ending.";
 		case "absurd":
-			return "For absurd topics, use setup -> escalation -> punchline rather than explanatory beats.";
+			return "For absurd topics, use a speculative short-form sequence: setup with stakes -> unexpected action hook -> escalation -> punchline/twist -> aftertaste. Keep the joke logical, not random.";
 		case "body":
 			return "For body-feeling topics, move through concrete physical symptoms and visible bodily consequences.";
 		case "mental":

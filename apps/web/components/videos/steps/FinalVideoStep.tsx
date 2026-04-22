@@ -26,11 +26,66 @@ function sanitizeFileNamePart(value: string): string {
 		.toLowerCase();
 }
 
-function getProjectDownloadName(project: Project): string {
+function getProjectDownloadName(project: Project, language?: "fr" | "en"): string {
 	const sourceName = project.title?.trim() || project.prompt.trim() || "framly-video";
 	const sanitizedName = sanitizeFileNamePart(sourceName);
+	const languageSuffix = language ? `-${language}` : "";
 
-	return `${sanitizedName || "framly-video"}.mp4`;
+	return `${sanitizedName || "framly-video"}${languageSuffix}.mp4`;
+}
+
+function getLanguageFlag(language: "fr" | "en"): string {
+	return language === "fr" ? "🇫🇷" : "🇺🇸";
+}
+
+function getReadyFinalVideos(project: Project): {
+	language: "fr" | "en";
+	url: string;
+	versionNumber: number | null;
+	createdAt: string | null;
+}[] {
+	const latestByLanguage = new Map<
+		"fr" | "en",
+		{
+			language: "fr" | "en";
+			url: string;
+			versionNumber: number | null;
+			createdAt: string | null;
+		}
+	>();
+
+	for (const version of project.finalVideoVersions) {
+		if (latestByLanguage.has(version.language)) continue;
+		latestByLanguage.set(version.language, {
+			language: version.language,
+			url: version.videoUrl,
+			versionNumber: version.versionNumber,
+			createdAt: version.createdAt,
+		});
+	}
+
+	if (latestByLanguage.size === 0 && project.finalVideoUrl) {
+		latestByLanguage.set(project.language, {
+			language: project.language,
+			url: project.finalVideoUrl,
+			versionNumber: null,
+			createdAt: null,
+		});
+	}
+
+	const order = project.outputLanguages?.length
+		? project.outputLanguages
+		: [project.language];
+
+	return [
+		...order.flatMap((language) => {
+			const video = latestByLanguage.get(language);
+			return video ? [video] : [];
+		}),
+		...[...latestByLanguage.values()].filter(
+			(video) => !order.includes(video.language),
+		),
+	];
 }
 
 interface FinalVideoStepProps {
@@ -59,7 +114,7 @@ export function FinalVideoStep({
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
 	const [isSharing, setIsSharing] = useState(false);
-	const [isDownloading, setIsDownloading] = useState(false);
+	const [downloadingUrl, setDownloadingUrl] = useState<string | null>(null);
 	const [shareState, setShareState] = useState<"idle" | "copied" | "error">(
 		"idle",
 	);
@@ -80,9 +135,8 @@ export function FinalVideoStep({
 		Boolean(project.finalVideoUrl) && !hasReadyFinalVideo;
 	const canStartAssembly =
 		isAssemblyReady || (hasOutdatedFinalVideo && project.status !== "error");
-	const finalVideoUrl = project.finalVideoUrl ?? undefined;
 	const isPreparingAssembly = canStartAssembly && !isAssembling;
-	const finalVideoDownloadName = getProjectDownloadName(project);
+	const readyFinalVideos = getReadyFinalVideos(project);
 
 	useEffect(() => {
 		if (hasReadyFinalVideo || project.status === "error") {
@@ -183,20 +237,19 @@ export function FinalVideoStep({
 		}
 	};
 
-	const handleDownload = async () => {
+	const handleDownload = async (url: string, videoLanguage: "fr" | "en") => {
 		if (
-			!finalVideoUrl ||
 			typeof document === "undefined" ||
 			typeof window === "undefined" ||
-			isDownloading
+			downloadingUrl
 		) {
 			return;
 		}
 
-		setIsDownloading(true);
+		setDownloadingUrl(url);
 
 		try {
-			const response = await fetch(finalVideoUrl);
+			const response = await fetch(url);
 			if (!response.ok) {
 				throw new Error(`Failed to download final video: ${response.status}`);
 			}
@@ -205,13 +258,13 @@ export function FinalVideoStep({
 			const objectUrl = window.URL.createObjectURL(blob);
 			const link = document.createElement("a");
 			link.href = objectUrl;
-			link.download = finalVideoDownloadName;
+			link.download = getProjectDownloadName(project, videoLanguage);
 			document.body.appendChild(link);
 			link.click();
 			link.remove();
 			window.URL.revokeObjectURL(objectUrl);
 		} finally {
-			setIsDownloading(false);
+			setDownloadingUrl(null);
 		}
 	};
 
@@ -240,16 +293,56 @@ export function FinalVideoStep({
 					</Typography>
 				</div>
 			) : hasReadyFinalVideo ? (
-				<div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-6">
-					<video
-						src={finalVideoUrl}
-						controls
-						loop
-						className="h-135 w-76 object-cover rounded-2xl border shadow-sm mx-auto md:mx-0 shrink-0"
-					>
-						<track kind="captions" />
-					</video>
-					<div className="flex flex-col gap-4 md:flex-1">
+				<div className="flex flex-col gap-5">
+					<div className="grid gap-4 md:grid-cols-2">
+						{readyFinalVideos.map((video) => {
+							const isDownloading = downloadingUrl === video.url;
+							return (
+								<div
+									key={`${video.language}-${video.url}`}
+									className="flex flex-col gap-3 rounded-2xl border bg-background/80 p-3 shadow-sm"
+								>
+									<div className="flex items-center justify-between gap-3 px-1">
+										<div className="flex items-center gap-2">
+											<span className="text-lg" aria-hidden>
+												{getLanguageFlag(video.language)}
+											</span>
+											<Typography variant="sm" bold>
+												{video.language === "fr"
+													? copy.videoSetup.languageOptions.fr
+													: copy.videoSetup.languageOptions.en}
+											</Typography>
+										</div>
+										{video.versionNumber ? (
+											<Typography variant="xs" color="muted">
+												{copy.finalVideoStep.versionLabel(
+													video.versionNumber,
+												)}
+											</Typography>
+										) : null}
+									</div>
+									<video
+										src={video.url}
+										controls
+										loop
+										className="mx-auto h-135 w-76 max-w-full shrink-0 rounded-xl border object-cover shadow-sm"
+									>
+										<track kind="captions" />
+									</video>
+									<Button
+										leftIcon={isDownloading ? Loader2 : Download}
+										className="w-full"
+										onClick={() => handleDownload(video.url, video.language)}
+										disabled={Boolean(downloadingUrl)}
+									>
+										{copy.finalVideoStep.download}
+									</Button>
+								</div>
+							);
+						})}
+					</div>
+
+					<div className="flex flex-col gap-4 rounded-2xl border bg-muted/20 p-4">
 						<div>
 							<Typography variant="h3">
 								{copy.finalVideoStep.readyTitle}
@@ -258,24 +351,7 @@ export function FinalVideoStep({
 								{copy.finalVideoStep.readySubtitle}
 							</Typography>
 						</div>
-						<div className="rounded-xl border bg-muted/30 p-3">
-							<Typography
-								variant="sm"
-								color="muted"
-								className="line-clamp-4 leading-relaxed"
-							>
-								{project.prompt}
-							</Typography>
-						</div>
-						<div className="flex flex-col gap-2">
-							<Button
-								leftIcon={isDownloading ? Loader2 : Download}
-								className="w-full"
-								onClick={handleDownload}
-								disabled={isDownloading}
-							>
-								{copy.finalVideoStep.download}
-							</Button>
+						<div className="grid gap-2 sm:grid-cols-3">
 							<Button
 								variant="secondary"
 								leftIcon={isAssembling ? undefined : RefreshCw}

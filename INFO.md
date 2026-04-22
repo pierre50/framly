@@ -19,7 +19,7 @@ Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - flow guide `Brief -> Storyboard -> Script -> Images -> Videos -> Finale`
 - generation optionnelle de narration
 - generation d'images puis de clips video
-- assemblage final en MP4 avec sous-titres et ambience optionnels
+- assemblage final en MP4 avec sous-titres et ambience optionnels, avec exports finaux multi-langues FR/EN quand demandes
 - le telechargement de la video finale reprend le titre du projet comme nom de fichier quand il est disponible
 - edition retroactive des etapes avec invalidation differee des assets impactes
 - historique des rendus finaux par projet
@@ -51,9 +51,11 @@ Flow principal:
   `none`, `historical`, `science`, `documentary`, `construction`, `before_after`, `restoration`, `makeover`, `what_if`, `mashup`, `absurd`, `body`, `mental`, `pov`, `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
 - mode audio: `narration` ou `none`
 - sous-titres: actifs par defaut, stockes en base, incrustes a l'assemblage si actives
-- langue: `fr` et `en`
+- langue source: derivee de la langue d'interface au moment de creation (`fr` ou `en`)
+- langues de sortie: selection FR/EN au setup, stockee dans `outputLanguages`, avec au moins une langue
 - ambience musicale optionnelle
 - qualite de generation: `lowQuality` active par defaut et stockee sur le projet
+- en `lowQuality`, le texte source reste volontairement sur le modele de decomposition principal par defaut; le mode economique doit surtout baisser le cout image/video/audio, pas degrader la narration
 - conservation optionnelle du son source des clips quand `audioMode = none`
 
 Points structurants:
@@ -154,6 +156,8 @@ Entrees utiles:
 ### Shared
 - `packages/shared`
 - types video, constantes UI, pricing, storage keys
+- les options metier de scenes/durees (`SCENE_DURATION_OPTIONS`, `SCENE_COUNT_OPTIONS`, `TARGET_DURATION_OPTIONS`) sont centralisees cote shared pour eviter les divergences front/back
+- la normalisation des roles narratifs (`normalizeNarrativeRole`) est centralisee cote shared pour garder le meme format entre storyboard front, API et decompose
 - debut d'une couche i18n partagee pour les erreurs API
 
 Fichiers centraux:
@@ -170,7 +174,7 @@ Le pipeline IA projet a ete fortement refactorise et vit maintenant clairement s
 
 Flux reel:
 1. le setup demande d'abord un storyboard
-2. `decomposePrompt.ts` peut lancer une passe `creative direction` qui construit un plan borne de scenes (`goal`, `intent`, `energy`, `ambience`, durees `5/7/10`)
+2. `decomposePrompt.ts` peut lancer une passe `creative direction` qui construit un plan borne de scenes (`goal`, `intent`, `energy`, `ambience`, `narrativeRole`, durees `3/5/7/10`)
 3. si un storyboard manuel existe, il devient la source de verite
 4. `decompose/sceneWriter.ts` ecrit ensuite les scenes finales avec narration, champs compacts de pilotage (`visualSubject`, `discoveryPoint`, `motionBeat`, `locationAnchor`, `transitionType`, `sceneSignals`) et prompts media
 5. `decompose/sceneAssembler.ts` normalise les `DecomposedScene`
@@ -179,15 +183,18 @@ Flux reel:
 Architecture actuelle:
 - `decomposePrompt.ts`: orchestrateur fin
 - `decompose/creativeDirection.ts`: planification creative et proposition storyboard
+- `decompose/narrativeRoles.ts`: roles narratifs par famille de `visualStyle`, pour garder un rythme de short coherent sans enfermer tous les types dans la meme structure
 - `decompose/sceneWriter.ts`: ecriture JSON des scenes et retries
 - `decompose/sceneAssembler.ts`: assemblage final des scenes
 - `decompose/signalFields.ts`: champs `sceneSignals` attendus selon le `visualStyle`
 - `decompose/quality.ts`: evaluation de la solidite des scenes
-- `decompose/fakeData.ts`: faux data de dev
+- `decompose/fakeData.ts`: faux data de dev; en `FAKE_DATA=true`, le storyboard, la decomposition, la bible projet, les traductions de narration, les images et les videos evitent les providers IA externes autant que possible pour permettre un test end-to-end local
 
 Observabilite:
 - `textGeneration.ts` centralise les providers texte (`openai`, `fal`, `anthropic`)
 - `project_ai_calls` journalise maintenant les appels texte de decomposition / bible projet / prompts media, ainsi que les generations audio, image et video avec `trace_group_id`, scene, provider, modele, prompts, latence, tokens quand disponibles, payload reponse et erreur
+- l'onglet projet `IA` affiche aussi un cout USD approximatif par generation, en utilisant `cost_usd` si renseigne puis une estimation selon provider, modele, tokens, taille image, duree video ou longueur audio
+- `project_ai_calls.scene_id` est stocke en texte, car les scenes finales peuvent utiliser des ids applicatifs du type `scene-<traceGroupId>-<index>` et pas uniquement des UUID
 
 Memoire projet:
 - `bible/projectBible.ts` genere une `project bible` en deux temps: `cast + continuity + locations`, puis `sceneDirectives`
@@ -196,6 +203,10 @@ Memoire projet:
 
 Comportement cle:
 - la decompose est maintenant pilotee par un plan verrouille plutot que par un seul gros prompt
+- chaque famille de `visualStyle` dispose maintenant d'une progression narrative courte adaptee (`knowledge`, `documentary`, `transformation`, `speculative`, `embodied`, `atmospheric`, etc.) au lieu d'une timeline unique pour tous les shorts
+- les types courts conceptuels (`what_if`, `mashup`, `absurd`) gardent une sequence narrative speculative explicite: setup/stakes -> unexpected hook -> explanation/escalation -> twist/punchline -> CTA/aftertaste, avec compat `creatorArcRole` dans `sceneSignals`
+- le storyboard porte aussi un `narrativeRole` optionnel, transmis au scene writer puis reinjecte dans `sceneSignals.narrativeRole` et `sceneSignals.creatorArcRole` pour compat, afin d'eviter que la narration aplatisse une scene en simple description visuelle
+- la qualite de decomposition verifie aussi que les narrations remplissent leur fonction rhetorique; une simple legende visuelle type "la guide pointe son laser" doit etre retry quand elle ne joue pas son `narrativeRole`
 - les prompts image/video ecrits par l'IA sont preferes quand ils sont exploitables; le backend agit surtout comme filet de securite
 - en cas d'echec decompose, l'API remonte un `DECOMPOSE_FAILED` propre plutot qu'un message provider brut
 
@@ -255,12 +266,14 @@ Providers video:
 - FAL Kling `v2/master/image-to-video` en HQ
 - FAL Kling `v1/standard/image-to-video` en low quality
 - OpenAI `sora-2-pro` / `sora-2` en alternative
+- Replicate xAI `xai/grok-imagine-video` via `VIDEO_PROVIDER=grok`, avec `REPLICATE_KEY`; le backend recupere l'URL de sortie puis stocke le MP4 dans Supabase pour ne pas dependre d'une URL provider ephemere
 
 Comportement cle:
-- le choix low quality / high quality est persiste par projet et pilote les providers texte, audio, image et video
+- le choix low quality / high quality est persiste par projet et pilote surtout audio, image et video; par defaut le texte source conserve le modele principal pour proteger storyboard, narration et prompts
 - les prompts video privilegient mouvement, reveal, lisibilite du sujet et point d'atterrissage du plan
 - le backend sanitize aussi certains termes moderes avant envoi provider pour limiter les blocages
 - cote OpenAI, les durees `5/7/10` sont mappees vers `8s/12s`, puis l'assemblage final recoupe a la bonne longueur
+- cote Grok/Replicate, les scenes gardent leur duree cible `1-15s`, sortent en `9:16`, `480p` en low quality et `720p` en high quality
 - une video importee manuellement peut remplacer la generation provider; l'URL Supabase est stockee sur `scene.videoUrl`
 
 ### 5. Assemblage final
@@ -271,6 +284,8 @@ Le service:
 - peut ajouter une piste d'ambiance de fond
 - peut conserver le son source des clips selon le mode audio choisi
 - peut incruster les sous-titres directement dans la video finale
+- peut produire plusieurs videos finales a partir des memes clips selon `outputLanguages`
+- pour une langue de sortie differente de la langue source du projet, traduit/adapte les narrations a l'assemblage puis genere les voix localisees avec le provider audio courant, Piper inclus
 - utilise un wrapping de sous-titres plus permissif pour eviter la coupe artificielle des mots longs et reduire les retours a la ligne trop agressifs
 - concatene le tout en MP4
 - stocke le rendu final dans Supabase Storage
@@ -346,6 +361,8 @@ Il:
 - `tone`
 - `visualStyle`
 - `audioMode`
+- `language` comme langue source du script/narration
+- `outputLanguages` comme liste des langues de videos finales a assembler
 - `subtitleEnabled`
 - `ambienceTrackId`
 

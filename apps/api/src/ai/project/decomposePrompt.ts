@@ -25,6 +25,7 @@ import {
 	finalizeDecomposedScenes,
 	mapFakeScenesToDecomposedScenes,
 } from "./decompose/sceneAssembler";
+import { resolveScenePlan } from "./decompose";
 import { generateSceneBlueprints } from "./decompose/sceneWriter";
 import type {
 	TextGenerationLogEntry,
@@ -72,6 +73,38 @@ export async function generateStoryboardPrompt(
 	traceGroupId: string;
 	videoTitle: string | null;
 }> {
+	if (isFakeMode(params.fakeData)) {
+		const normalizedVisualStyle = normalizeVideoVisualStyle(params.visualStyle);
+		const plannedScenes = resolveScenePlan(
+			params.prompt,
+			normalizedVisualStyle,
+			params.targetDurationSeconds,
+			params.sceneCount,
+		);
+		const style = buildFallbackVisualStyleLabel(
+			params.template,
+			params.visualStyle,
+		);
+		return {
+			traceGroupId: params.traceGroupId ?? randomUUID(),
+			videoTitle: `Fake - ${params.prompt.slice(0, 48).trim() || "Projet"}`,
+			scenes: buildFakeDecomposition({
+				prompt: params.prompt,
+				style,
+				plannedScenes,
+				visualStyle: normalizedVisualStyle,
+			}).map((scene, index) => ({
+				id: randomUUID(),
+				order: scene.order,
+				duration: scene.duration,
+				brief: scene.narration,
+				narrativeRole: plannedScenes[index]?.narrativeRole,
+				userBeat: scene.narration,
+				visualBeat: scene.imagePrompt,
+				reveal: scene.videoPrompt,
+			})),
+		};
+	}
 	const plan = await resolveCreativeDirectionPlan(params);
 	return {
 		traceGroupId: plan.traceGroupId,
@@ -105,6 +138,38 @@ export async function decomposePrompt({
 	traceGroupId = randomUUID(),
 	onTextGenerationLog,
 }: DecomposePromptOptions): Promise<DecomposeResult> {
+	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
+	if (isFakeMode(fakeData)) {
+		const plannedScenes = sceneBriefs?.length
+			? sceneBriefs.map((scene) => ({
+					order: scene.order,
+					duration: scene.duration,
+					goal: scene.brief,
+					intent: scene.order === sceneBriefs.length ? "payoff" : "build",
+					energy: "medium",
+					ambience: "clear",
+				}))
+			: resolveScenePlan(
+					prompt,
+					normalizedVisualStyle,
+					targetDurationSeconds,
+					sceneCount,
+				);
+		const fakeScenes = buildFakeDecomposition({
+			prompt,
+			style: buildFallbackVisualStyleLabel(template, visualStyle),
+			plannedScenes,
+			visualStyle: normalizedVisualStyle,
+		});
+		return {
+			scenes: mapFakeScenesToDecomposedScenes({
+				fakeScenes,
+				plannedScenes,
+				language,
+			}),
+		};
+	}
+
 	const creativePlan = sceneBriefs?.length
 		? null
 		: await resolveCreativeDirectionPlan({
@@ -124,6 +189,7 @@ export async function decomposePrompt({
 				openaiApiKey,
 				falApiKey,
 				anthropicApiKey,
+				fakeData,
 				lowQuality,
 				traceGroupId,
 				onTextGenerationLog,
@@ -132,23 +198,6 @@ export async function decomposePrompt({
 	const fallbackStyle =
 		creativePlan?.style ?? buildFallbackVisualStyleLabel(template, visualStyle);
 	const plannedScenes = creativePlan?.plannedScenes ?? [];
-	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
-
-	if (isFakeMode(fakeData)) {
-		const fakeScenes = buildFakeDecomposition({
-			prompt,
-			style: fallbackStyle,
-			plannedScenes,
-			visualStyle: normalizedVisualStyle,
-		});
-		return {
-			scenes: mapFakeScenesToDecomposedScenes({
-				fakeScenes,
-				plannedScenes,
-				language,
-			}),
-		};
-	}
 
 	const sceneWriting = await generateSceneBlueprints({
 		prompt,

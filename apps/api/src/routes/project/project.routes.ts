@@ -16,8 +16,12 @@ import type {
 import {
 	AMBIENCE_TRACKS,
 	API_ERROR_CODES,
+	SCENE_COUNT_OPTIONS,
+	SCENE_DURATION_OPTIONS,
+	TARGET_DURATION_OPTIONS,
 	containsSensitivePromptContent,
 	getApiErrorMessage,
+	type SceneDurationOption,
 } from "@framly/shared";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
@@ -46,30 +50,37 @@ const videoUploadMimeSchema = z.enum([
 	"video/webm",
 ]);
 
-const sceneDurationSchema = z.union([
-	z.literal(5),
-	z.literal(7),
-	z.literal(10),
-]);
+const sceneDurationSchema = z.custom<SceneDurationOption>(
+	(value) =>
+		typeof value === "number" &&
+		SCENE_DURATION_OPTIONS.includes(value as SceneDurationOption),
+	"Durée de scène invalide",
+);
 const VIDEO_PROMPT_MIN_LENGTH = 25;
 const VIDEO_PROMPT_MAX_LENGTH = 5000;
-const sceneCountSchema = z.union([
-	z.literal(1),
-	z.literal(2),
-	z.literal(3),
-	z.literal(4),
-	z.literal(5),
-	z.literal(6),
-	z.literal(7),
-]);
-const targetDurationSchema = z.union([
-	z.literal(15),
-	z.literal(30),
-	z.literal(45),
-	z.literal(60),
-]);
+const sceneCountSchema = z.custom<(typeof SCENE_COUNT_OPTIONS)[number]>(
+	(value) =>
+		typeof value === "number" &&
+		SCENE_COUNT_OPTIONS.includes(
+			value as (typeof SCENE_COUNT_OPTIONS)[number],
+		),
+	"Nombre de scènes invalide",
+);
+const targetDurationSchema = z.custom<(typeof TARGET_DURATION_OPTIONS)[number]>(
+	(value) =>
+		typeof value === "number" &&
+		TARGET_DURATION_OPTIONS.includes(
+			value as (typeof TARGET_DURATION_OPTIONS)[number],
+		),
+	"Durée cible invalide",
+);
 const templateSchema = z.enum(["educatif", "cinema", "anime"]);
 const languageSchema = z.enum(["fr", "en"]);
+const outputLanguagesSchema = z
+	.array(languageSchema)
+	.min(1)
+	.max(2)
+	.transform((languages) => Array.from(new Set(languages)));
 const characterSchema = z.enum([
 	"none",
 	"everyman",
@@ -277,12 +288,25 @@ const decomposeBodySchema = z
 					duration: sceneDurationSchema,
 					brief: z.string().trim().min(1).max(1500),
 					characterIds: z.array(characterProfileIdSchema).max(8).optional(),
+					narrativeRole: z.string().trim().min(1).max(80).optional(),
+					userBeat: z.string().trim().min(1).max(500).optional(),
+					visualBeat: z.string().trim().min(1).max(500).optional(),
+					reveal: z.string().trim().min(1).max(500).optional(),
+					mustPreserve: z
+						.array(z.string().trim().min(1).max(200))
+						.max(8)
+						.optional(),
+					forbidden: z
+						.array(z.string().trim().min(1).max(200))
+						.max(8)
+						.optional(),
 				}),
 			)
 			.min(1)
 			.max(7)
 			.optional(),
 		language: languageSchema,
+		outputLanguages: outputLanguagesSchema.optional(),
 		character: characterSchema,
 		tone: toneSchema,
 		visualStyle: visualStyleSchema.optional(),
@@ -303,6 +327,7 @@ const storyboardSceneBriefSchema = z.object({
 		.min(1, "La description de scene est requise")
 		.max(1500),
 	characterIds: z.array(characterProfileIdSchema).max(8).optional(),
+	narrativeRole: z.string().trim().min(1).max(80).optional(),
 	userBeat: z.string().trim().min(1).max(500).optional(),
 	visualBeat: z.string().trim().min(1).max(500).optional(),
 	reveal: z.string().trim().min(1).max(500).optional(),
@@ -322,6 +347,7 @@ const createProjectBodySchema = z
 			.max(VIDEO_PROMPT_MAX_LENGTH),
 		template: templateSchema,
 		language: languageSchema,
+		outputLanguages: outputLanguagesSchema.optional(),
 		character: characterSchema,
 		scenes: z.array(sceneSchema).min(1, "Les scenes sont requises").max(7),
 		tone: toneSchema,
@@ -349,6 +375,7 @@ const generateStoryboardBodySchema = z
 		sceneCount: sceneCountSchema.optional(),
 		targetDurationSeconds: targetDurationSchema.optional(),
 		language: languageSchema,
+		outputLanguages: outputLanguagesSchema.optional(),
 		character: characterSchema,
 		tone: toneSchema,
 		visualStyle: visualStyleSchema.optional(),
@@ -595,7 +622,7 @@ export async function projectRoutes(fastify: FastifyInstance) {
 
 	fastify.post<{
 		Params: { id: string };
-		Body: { scenes: { duration: 5 | 7 | 10; id: string; narration: string }[] };
+		Body: { scenes: { duration: SceneDurationOption; id: string; narration: string }[] };
 	}>("/:id/preview-audio", async (request, reply) => {
 		const params = parseOrReply(reply, projectIdParamSchema, request.params);
 		if (!params) return;

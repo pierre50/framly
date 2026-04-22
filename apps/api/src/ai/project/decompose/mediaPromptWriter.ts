@@ -3,6 +3,7 @@ import {
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
 	type ProjectLanguage,
+	type SceneDurationOption,
 	type VideoTemplate,
 	type VideoVisualStyle,
 } from "@framly/shared";
@@ -129,7 +130,7 @@ function buildContinuityDescription(
 	return lines.join("\n");
 }
 
-function buildShotSizeHint(intent: string, duration: 3 | 5 | 7 | 10): string {
+function buildShotSizeHint(intent: string, duration: SceneDurationOption): string {
 	switch (intent) {
 		case "hook":
 			return duration === 3

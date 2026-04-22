@@ -38,7 +38,8 @@ const FAL_TEXT_MODEL = "anthropic/claude-3.5-sonnet";
 const OPENAI_DECOMPOSE_MODEL =
 	process.env.OPENAI_DECOMPOSE_MODEL?.trim() || "gpt-4.1";
 const OPENAI_DECOMPOSE_MODEL_LOW_QUALITY =
-	process.env.OPENAI_DECOMPOSE_MODEL_LOW_QUALITY?.trim() || "gpt-4.1-mini";
+	process.env.OPENAI_DECOMPOSE_MODEL_LOW_QUALITY?.trim() ||
+	OPENAI_DECOMPOSE_MODEL;
 const ANTHROPIC_MODEL = "claude-sonnet-4-6";
 const ANTHROPIC_MODEL_LOW_QUALITY = "claude-haiku-4-5-20251001";
 

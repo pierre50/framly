@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type {
 	NarrationFitStatus,
 	ProjectLanguage,
+	SceneDurationOption,
 	VideoTone,
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
@@ -76,7 +77,7 @@ async function logAudioAiCall(
 		provider: AudioGenerationProvider;
 		model: string;
 		narration: string;
-		targetDuration: 3 | 5 | 7 | 10;
+		targetDuration: SceneDurationOption;
 		status: "success" | "error";
 		startedAt: Date;
 		errorMessage?: string | null;
@@ -119,7 +120,7 @@ export async function generateAndStoreNarrationAudio(
 	_userId: string,
 	storagePath: string,
 	narration: string,
-	targetDuration: 3 | 5 | 7 | 10,
+	targetDuration: SceneDurationOption,
 	context?: {
 		language: ProjectLanguage;
 		tone: VideoTone;
@@ -134,7 +135,7 @@ export async function generateAndStoreNarrationAudio(
 		isFakeMode(fastify.config.FAKE_DATA) || provider === "piper"
 			? "piper"
 			: provider;
-	const lowQuality = context?.lowQuality ?? true;
+	const lowQuality = context?.lowQuality ?? false;
 	const model = resolveAudioModel(actualProvider, lowQuality);
 	const startedAt = new Date();
 

@@ -1,6 +1,6 @@
 import type { AppLanguage } from "../i18n/web.js";
 import { getWebCopy } from "../i18n/web.js";
-import type { ProjectLanguage } from "../types/video.js";
+import type { ProjectLanguage, SceneDurationOption } from "../types/video.js";
 
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 export const ALLOWED_MIME_TYPES = [
@@ -109,7 +109,7 @@ const NARRATION_CHARACTERS_PER_SECOND: Record<ProjectLanguage, number> = {
 
 export interface NarrationDurationValidationInput {
 	narration: string;
-	duration: 3 | 5 | 7 | 10;
+	duration: SceneDurationOption;
 	language?: ProjectLanguage;
 }
 
@@ -131,7 +131,7 @@ export function countNarrationTimingCharacters(narration: string): number {
 }
 
 export function getNarrationCharacterLimit(
-	duration: 3 | 5 | 7 | 10,
+	duration: SceneDurationOption,
 	language: ProjectLanguage = "fr",
 ): number {
 	return Math.max(

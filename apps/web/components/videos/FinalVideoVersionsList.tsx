@@ -88,6 +88,11 @@ function FinalVideoVersionRow({
 							>
 								{copy.finalVideoStep.latestVersion}
 							</Badge>
+							<Badge variant="secondary" shape="pill" size="xs">
+								{version.language === "fr"
+									? copy.videoSetup.languageOptions.fr
+									: copy.videoSetup.languageOptions.en}
+							</Badge>
 						</div>
 						<Typography variant="xs" color="muted" className="mt-2 block">
 							{new Date(version.createdAt).toLocaleString(

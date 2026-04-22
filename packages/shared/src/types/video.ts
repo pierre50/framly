@@ -1,3 +1,9 @@
+import type {
+	SceneCountOption,
+	SceneDurationOption,
+	TargetDurationOption,
+} from "../constants/videoDurations.js";
+
 export type VideoTemplate = "educatif" | "cinema" | "anime";
 export type VideoTone = "humor" | "serious" | "dramatic";
 export type VideoCategory =
@@ -40,6 +46,7 @@ export type PublicationPlatform = "tiktok" | "youtube_short" | "youtube";
 export type PublicationSyncStatus = "pending" | "synced" | "error";
 export type ProjectAiCallStep =
 	| "decompose"
+	| "translate_narration"
 	| "generate_audio"
 	| "generate_image"
 	| "generate_video";
@@ -74,7 +81,7 @@ export type ProjectStatus =
 	| "done"
 	| "error";
 export type ProjectLanguage = "fr" | "en";
-export type TargetDurationOption = 15 | 30 | 45 | 60;
+export type ProjectOutputLanguage = ProjectLanguage;
 export type ProjectLastVisitedStep = 1 | 2 | 3 | 4 | 5;
 export type ProjectDirtyStep = 1 | 2 | 3 | 4;
 export type SceneStatus =
@@ -186,7 +193,7 @@ export interface DecomposedScene {
 	sceneSignals?: SceneSignalMap | null;
 	imagePrompt: string;
 	videoPrompt: string;
-	duration: 3 | 5 | 7 | 10;
+	duration: SceneDurationOption;
 	promptQualityScore?: number | null;
 	promptQualityWarnings?: string[] | null;
 	promptRepairApplied?: boolean | null;
@@ -207,9 +214,10 @@ export interface DecomposedScene {
 export interface StoryboardSceneBrief {
 	id?: string;
 	order: number;
-	duration: 3 | 5 | 7 | 10;
+	duration: SceneDurationOption;
 	brief: string;
 	characterIds?: string[];
+	narrativeRole?: string;
 	userBeat?: string;
 	visualBeat?: string;
 	reveal?: string;
@@ -230,6 +238,7 @@ export interface FinalVideoVersion {
 	projectId: string;
 	videoUrl: string;
 	versionNumber: number;
+	language: ProjectOutputLanguage;
 	createdAt: string;
 }
 
@@ -293,6 +302,7 @@ export interface Project {
 	status: ProjectStatus;
 	template: VideoTemplate;
 	language: ProjectLanguage;
+	outputLanguages: ProjectOutputLanguage[];
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle: VideoVisualStyle;
@@ -333,7 +343,11 @@ export type ProjectListItem = Pick<
 	| "finalVideoUrl"
 >;
 
-export type SceneCountOption = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type {
+	SceneCountOption,
+	SceneDurationOption,
+	TargetDurationOption,
+};
 
 export interface DecomposeProjectBody {
 	projectId?: string;
@@ -343,6 +357,7 @@ export interface DecomposeProjectBody {
 	targetDurationSeconds?: TargetDurationOption;
 	sceneBriefs?: StoryboardSceneBrief[];
 	language: ProjectLanguage;
+	outputLanguages?: ProjectOutputLanguage[];
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;
@@ -359,6 +374,7 @@ export interface GenerateStoryboardBody {
 	sceneCount?: SceneCountOption;
 	targetDurationSeconds?: TargetDurationOption;
 	language: ProjectLanguage;
+	outputLanguages?: ProjectOutputLanguage[];
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;
@@ -373,6 +389,7 @@ export interface CreateProjectBody {
 	prompt: string;
 	template: VideoTemplate;
 	language: ProjectLanguage;
+	outputLanguages?: ProjectOutputLanguage[];
 	character: VideoCharacter;
 	scenes: DecomposedScene[];
 	tone: VideoTone;
@@ -390,6 +407,7 @@ export interface CreateStoryboardProjectBody {
 	prompt: string;
 	template: VideoTemplate;
 	language: ProjectLanguage;
+	outputLanguages?: ProjectOutputLanguage[];
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;

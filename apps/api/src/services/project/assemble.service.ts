@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { VideoVisualStyle } from "@framly/shared";
+import type { SceneDurationOption, VideoVisualStyle } from "@framly/shared";
 import { normalizeVideoVisualStyle } from "@framly/shared";
 import { execa } from "execa";
 import type { FastifyInstance } from "fastify";
@@ -860,7 +860,7 @@ export interface AssembleScene {
 	audioUrl: string | null;
 	order: number;
 	narration: string;
-	duration: 3 | 5 | 7 | 10;
+	duration: SceneDurationOption;
 	audioDurationSeconds?: number | null;
 }
 
@@ -869,6 +869,7 @@ interface AssembleOptions {
 	preserveSourceAudio?: boolean;
 	subtitleEnabled?: boolean;
 	visualStyle?: VideoVisualStyle;
+	outputKey?: string;
 }
 
 export async function assembleAndStore(
@@ -1054,7 +1055,7 @@ export async function assembleAndStore(
 			}
 		}
 
-		const storagePath = `${userId}/${videoId}/final.mp4`;
+		const storagePath = `${userId}/${videoId}/${options.outputKey ?? "final"}.mp4`;
 
 		const { error: uploadError } = await fastify.supabase.storage
 			.from("videos")

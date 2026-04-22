@@ -1,4 +1,4 @@
-import type { VideoVisualStyle } from "@framly/shared";
+import type { SceneDurationOption, VideoVisualStyle } from "@framly/shared";
 
 export type CanonicalVisualStyle = Exclude<
 	VideoVisualStyle,
@@ -15,7 +15,8 @@ export interface PromptContinuityPack {
 
 export interface PlannedScene {
 	order: number;
-	duration: 3 | 5 | 7 | 10;
+	duration: SceneDurationOption;
+	narrativeRole?: string;
 	goal: string;
 	intent: string;
 	energy: string;
@@ -38,6 +39,7 @@ export {
 } from "./constants";
 export { isFakeMode } from "./fakeData";
 export { parseJson, tryParseJson } from "./helpers";
+export { buildNarrativeRoleInstruction } from "./narrativeRoles";
 export {
 	buildCharacterInstruction,
 	buildPromptContinuityPack,

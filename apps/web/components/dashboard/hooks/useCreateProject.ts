@@ -51,6 +51,7 @@ export const useCreateProject = () => {
 				prompt: payload.prompt,
 				template: payload.template,
 				language: payload.language,
+				outputLanguages: payload.outputLanguages,
 				character: payload.character,
 				tone: payload.tone,
 				visualStyle: payload.visualStyle,

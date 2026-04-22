@@ -1,17 +1,22 @@
 import { fal } from "@fal-ai/client";
+import type { SceneDurationOption } from "@framly/shared";
 import sharp from "sharp";
 import { isFakeMode } from "./decompose/fakeData";
 
 export const FAL_KLING_MODEL_HQ = "fal-ai/kling-video/v2/master/image-to-video";
 export const FAL_KLING_MODEL_LQ =
 	"fal-ai/kling-video/v1/standard/image-to-video";
+export const REPLICATE_GROK_VIDEO_MODEL = "xai/grok-imagine-video";
 export const OPENAI_VIDEO_MODEL_HQ = "sora-2-pro";
 export const OPENAI_VIDEO_MODEL_LQ = "sora-2";
 const OPENAI_VIDEO_API_URL = "https://api.openai.com/v1/videos";
+const REPLICATE_API_URL = "https://api.replicate.com/v1";
 const FALLBACK_FAKE_VIDEO_URL =
 	"https://samplelib.com/lib/preview/mp4/sample-5s.mp4";
 const OPENAI_POLL_INTERVAL_MS = 5_000;
 const OPENAI_POLL_TIMEOUT_MS = 10 * 60 * 1000;
+const REPLICATE_POLL_INTERVAL_MS = 5_000;
+const REPLICATE_POLL_TIMEOUT_MS = 10 * 60 * 1000;
 
 const MODERATION_REPLACEMENTS: [RegExp, string][] = [
 	[/\bviolent(ly)?\b/gi, "sudden"],
@@ -73,7 +78,17 @@ interface OpenAIVideoJob {
 	error?: { message?: string } | null;
 }
 
-export type VideoGenerationProvider = "fal" | "openai";
+interface ReplicatePrediction {
+	id?: string;
+	status?: string;
+	output?: string | string[] | null;
+	error?: string | null;
+	urls?: {
+		get?: string;
+	};
+}
+
+export type VideoGenerationProvider = "fal" | "openai" | "grok";
 
 export interface GeneratedVideoAsset {
 	contentType?: string;
@@ -84,11 +99,12 @@ export interface GeneratedVideoAsset {
 
 interface GenerateVideoOptions {
 	imageUrl: string;
-	duration: 3 | 5 | 7 | 10;
+	duration: SceneDurationOption;
 	fakeData?: string;
 	videoPrompt?: string;
 	provider?: VideoGenerationProvider;
 	openaiApiKey?: string;
+	replicateApiKey?: string;
 	lowQuality?: boolean;
 }
 
@@ -123,7 +139,7 @@ function sleep(ms: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function mapOpenAIDuration(duration: 3 | 5 | 7 | 10): 8 | 12 {
+function mapOpenAIDuration(duration: SceneDurationOption): 8 | 12 {
 	// OpenAI video currently supports 8s and 12s outputs.
 	// We round up to preserve enough motion, then the assembly step keeps only
 	// what is actually needed in the final edit.
@@ -168,7 +184,7 @@ async function createOpenAIVideoJob(
 	apiKey: string,
 	finalPrompt: string,
 	imageUrl: string,
-	duration: 3 | 5 | 7 | 10,
+	duration: SceneDurationOption,
 	lowQuality: boolean,
 ): Promise<string> {
 	const inputReference = await prepareOpenAIReferenceImage(imageUrl);
@@ -265,6 +281,166 @@ async function downloadOpenAIVideo(
 	};
 }
 
+function mapReplicateDuration(duration: SceneDurationOption): number {
+	return Math.min(15, Math.max(1, Math.round(duration)));
+}
+
+function getReplicatePredictionError(prediction: ReplicatePrediction): string | null {
+	if (prediction.error) return prediction.error;
+
+	switch (prediction.status) {
+		case "failed":
+		case "canceled":
+			return `Replicate Grok video generation ${prediction.status}`;
+		default:
+			return null;
+	}
+}
+
+function getReplicateOutputUrl(output: ReplicatePrediction["output"]): string | null {
+	if (typeof output === "string") return output;
+	if (Array.isArray(output)) {
+		return output.find((item) => typeof item === "string") ?? null;
+	}
+	return null;
+}
+
+async function createReplicateGrokPrediction(
+	apiKey: string,
+	finalPrompt: string,
+	imageUrl: string,
+	duration: SceneDurationOption,
+	lowQuality: boolean,
+): Promise<ReplicatePrediction> {
+	const response = await fetch(
+		`${REPLICATE_API_URL}/models/${REPLICATE_GROK_VIDEO_MODEL}/predictions`,
+		{
+			method: "POST",
+			headers: {
+				Authorization: `Token ${apiKey}`,
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({
+				input: {
+					prompt: finalPrompt,
+					image: imageUrl,
+					duration: mapReplicateDuration(duration),
+					aspect_ratio: "9:16",
+					resolution: lowQuality ? "480p" : "720p",
+				},
+			}),
+		},
+	);
+
+	const data = (await response
+		.json()
+		.catch(() => null)) as ReplicatePrediction | null;
+	if (!response.ok) {
+		const message =
+			data?.error ??
+			`Replicate Grok video creation failed with status ${response.status}`;
+		throw new Error(message);
+	}
+
+	if (!data?.id && !data?.urls?.get) {
+		throw new Error("Replicate did not return a prediction id");
+	}
+
+	return data;
+}
+
+async function pollReplicatePrediction(
+	apiKey: string,
+	initialPrediction: ReplicatePrediction,
+): Promise<ReplicatePrediction> {
+	const startedAt = Date.now();
+	let prediction = initialPrediction;
+
+	while (Date.now() - startedAt < REPLICATE_POLL_TIMEOUT_MS) {
+		if (prediction.status === "succeeded") {
+			return prediction;
+		}
+
+		const statusError = getReplicatePredictionError(prediction);
+		if (statusError) {
+			throw new Error(statusError);
+		}
+
+		const predictionUrl =
+			prediction.urls?.get ??
+			(prediction.id
+				? `${REPLICATE_API_URL}/predictions/${prediction.id}`
+				: null);
+		if (!predictionUrl) {
+			throw new Error("Replicate prediction polling URL missing");
+		}
+
+		await sleep(REPLICATE_POLL_INTERVAL_MS);
+
+		const response = await fetch(predictionUrl, {
+			headers: {
+				Authorization: `Token ${apiKey}`,
+			},
+		});
+		const data = (await response
+			.json()
+			.catch(() => null)) as ReplicatePrediction | null;
+
+		if (!response.ok) {
+			const message =
+				data?.error ??
+				`Replicate Grok video polling failed with status ${response.status}`;
+			throw new Error(message);
+		}
+
+		if (!data) {
+			throw new Error("Replicate returned an empty polling response");
+		}
+
+		prediction = data;
+	}
+
+	throw new Error("Replicate Grok video generation timed out");
+}
+
+async function generateReplicateGrokVideo(
+	imageUrl: string,
+	duration: SceneDurationOption,
+	videoPrompt: string | undefined,
+	apiKey: string,
+	lowQuality = false,
+): Promise<GeneratedVideoAsset> {
+	const finalPrompt = videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT;
+
+	async function run(prompt: string): Promise<GeneratedVideoAsset> {
+		const prediction = await createReplicateGrokPrediction(
+			apiKey,
+			prompt,
+			imageUrl,
+			duration,
+			lowQuality,
+		);
+		const completedPrediction = await pollReplicatePrediction(apiKey, prediction);
+		const videoUrl = getReplicateOutputUrl(completedPrediction.output);
+		if (!videoUrl) {
+			throw new Error("No video URL returned by Replicate Grok");
+		}
+
+		return {
+			provider: "grok",
+			contentType: "video/mp4",
+			buffer: await fetchBuffer(videoUrl),
+		};
+	}
+
+	try {
+		return await run(finalPrompt);
+	} catch (err) {
+		if (!isModerationError(err)) throw err;
+		return run(sanitizePromptForModeration(finalPrompt));
+	}
+}
+
 async function falSubscribe(
 	model: string,
 	imageUrl: string,
@@ -283,7 +459,7 @@ async function falSubscribe(
 
 async function generateFalVideo(
 	imageUrl: string,
-	duration: 3 | 5 | 7 | 10,
+	duration: SceneDurationOption,
 	videoPrompt?: string,
 	lowQuality = false,
 ): Promise<GeneratedVideoAsset> {
@@ -308,7 +484,7 @@ async function generateFalVideo(
 
 async function generateOpenAIVideo(
 	imageUrl: string,
-	duration: 3 | 5 | 7 | 10,
+	duration: SceneDurationOption,
 	videoPrompt: string | undefined,
 	apiKey: string,
 	lowQuality = false,
@@ -342,6 +518,7 @@ export async function generateVideo({
 	videoPrompt,
 	provider = "fal",
 	openaiApiKey,
+	replicateApiKey,
 	lowQuality = false,
 }: GenerateVideoOptions): Promise<GeneratedVideoAsset> {
 	if (isFakeMode(fakeData)) {
@@ -371,6 +548,20 @@ export async function generateVideo({
 			duration,
 			videoPrompt,
 			openaiApiKey,
+			lowQuality,
+		);
+	}
+
+	if (provider === "grok") {
+		if (!replicateApiKey) {
+			throw new Error("REPLICATE_KEY manquante pour la génération vidéo Grok");
+		}
+
+		return generateReplicateGrokVideo(
+			imageUrl,
+			duration,
+			videoPrompt,
+			replicateApiKey,
 			lowQuality,
 		);
 	}

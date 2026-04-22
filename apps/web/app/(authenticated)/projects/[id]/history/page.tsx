@@ -22,7 +22,7 @@ export default function ProjectHistoryPage({
 	if (error) {
 		return (
 			<div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-10">
-				<Typography variant="h3">{copy.videos.detail.history.title}</Typography>
+				<Typography variant="h2">{copy.videos.detail.history.title}</Typography>
 				<Typography color="muted">{error}</Typography>
 			</div>
 		);
@@ -31,7 +31,7 @@ export default function ProjectHistoryPage({
 	if (!project) {
 		return (
 			<div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-10">
-				<Typography variant="h3">{copy.videos.detail.history.title}</Typography>
+				<Typography variant="h2">{copy.videos.detail.history.title}</Typography>
 				<Typography color="muted">{copy.videos.list.loading}</Typography>
 			</div>
 		);

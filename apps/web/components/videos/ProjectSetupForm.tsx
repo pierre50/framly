@@ -2,6 +2,7 @@
 
 import type {
 	TargetDurationOption,
+	ProjectOutputLanguage,
 	VideoAudioMode,
 	VideoCategory,
 	VideoCharacter,
@@ -51,6 +52,7 @@ export interface ProjectSetupValues {
 	template: VideoTemplate;
 	targetDurationSeconds: TargetDurationOption;
 	language: Language;
+	outputLanguages: ProjectOutputLanguage[];
 	character: VideoCharacter;
 	tone: VideoTone;
 	visualStyle: VideoVisualStyle;
@@ -101,6 +103,9 @@ export function ProjectSetupForm({
 	const [targetDurationSeconds, setTargetDurationSeconds] =
 		useState<TargetDurationOption>(initialValues.targetDurationSeconds);
 	const [language, setLanguage] = useState<Language>(initialValues.language);
+	const [outputLanguages, setOutputLanguages] = useState<ProjectOutputLanguage[]>(
+		initialValues.outputLanguages,
+	);
 	const [tone, setTone] = useState<VideoTone>(initialValues.tone);
 	const [visualStyle, setVisualStyle] = useState<VideoVisualStyle>(
 		normalizeVideoVisualStyle(initialValues.visualStyle),
@@ -207,6 +212,7 @@ export function ProjectSetupForm({
 		setTemplate(initialValues.template);
 		setTargetDurationSeconds(initialValues.targetDurationSeconds);
 		setLanguage(initialValues.language);
+		setOutputLanguages(initialValues.outputLanguages);
 		setTone(
 			initialValues.tone ??
 				getDefaultToneForVisualStyle(initialValues.visualStyle),
@@ -230,6 +236,7 @@ export function ProjectSetupForm({
 		initialValues.template,
 		initialValues.targetDurationSeconds,
 		initialValues.language,
+		initialValues.outputLanguages,
 		initialValues.tone,
 		initialValues.visualStyle,
 		initialValues.audioMode,
@@ -336,6 +343,19 @@ export function ProjectSetupForm({
 		if (defaults.audioMode) setAudioMode(defaults.audioMode);
 		if (defaults.tone) setTone(defaults.tone);
 		setAmbienceTrackId(nextSuggestedTrackIds[0] ?? null);
+	}
+
+	function toggleOutputLanguage(nextLanguage: ProjectOutputLanguage) {
+		setOutputLanguages((current) => {
+			if (current.includes(nextLanguage)) {
+				const nextLanguages = current.filter(
+					(language) => language !== nextLanguage,
+				);
+				return nextLanguages.length > 0 ? nextLanguages : current;
+			}
+
+			return [...current, nextLanguage];
+		});
 	}
 
 	const shouldShowPostTypeFields = hasSelectedType;
@@ -454,6 +474,7 @@ export function ProjectSetupForm({
 							audioModeOptions={audioModeOptions}
 							audioMode={audioMode}
 							language={language}
+							outputLanguages={outputLanguages}
 							keepSourceAudioWhenAvailable={keepSourceAudioWhenAvailable}
 							subtitleEnabled={subtitleEnabled}
 							isReadOnly={isReadOnly}
@@ -464,7 +485,7 @@ export function ProjectSetupForm({
 								}
 							}}
 							onKeepSourceAudioChange={setKeepSourceAudioWhenAvailable}
-							onLanguageChange={setLanguage}
+							onOutputLanguageToggle={toggleOutputLanguage}
 							onSubtitleChange={setSubtitleEnabled}
 						/>
 
@@ -508,6 +529,7 @@ export function ProjectSetupForm({
 						template,
 						targetDurationSeconds,
 						language,
+						outputLanguages,
 						character: "none",
 						tone,
 						visualStyle,

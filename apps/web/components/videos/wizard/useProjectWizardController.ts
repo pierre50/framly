@@ -575,6 +575,7 @@ export function useProjectWizardController(projectId: string) {
 			template: values.template,
 			targetDurationSeconds: values.targetDurationSeconds,
 			language: values.language,
+			outputLanguages: values.outputLanguages,
 			character: values.character,
 			tone: values.tone,
 			visualStyle: values.visualStyle,
@@ -591,6 +592,7 @@ export function useProjectWizardController(projectId: string) {
 			prompt: values.prompt,
 			template: values.template,
 			language: values.language,
+			outputLanguages: values.outputLanguages,
 			character: values.character,
 			targetDurationSeconds: values.targetDurationSeconds,
 			scenes,
@@ -661,7 +663,7 @@ export function useProjectWizardController(projectId: string) {
 			audioMode: video.audioMode,
 			keepSourceAudioWhenAvailable: video.keepSourceAudioWhenAvailable,
 			subtitleEnabled: video.subtitleEnabled,
-			lowQuality: video.lowQuality ?? true,
+			lowQuality: video.lowQuality ?? false,
 			ambienceTrackId: video.ambienceTrackId,
 		});
 		if (!result) return;
@@ -939,10 +941,12 @@ export function useProjectWizardController(projectId: string) {
 	useEffect(() => {
 		if (!video || pendingSnapshotsRef.current.size === 0) return;
 
+		let completedRegenerations = 0;
 		for (const [index, snapshot] of pendingSnapshotsRef.current) {
 			const scene = video.scenes[index];
 			if (!scene) {
 				pendingSnapshotsRef.current.delete(index);
+				completedRegenerations += 1;
 				continue;
 			}
 			const isDone =
@@ -951,7 +955,13 @@ export function useProjectWizardController(projectId: string) {
 				scene.status === "error";
 			if (isDone) {
 				pendingSnapshotsRef.current.delete(index);
+				completedRegenerations += 1;
 			}
+		}
+		if (completedRegenerations > 0) {
+			setRegeneratingCount((current) =>
+				Math.max(0, current - completedRegenerations),
+			);
 		}
 	}, [video]);
 

@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
-import type {
-	Project,
-	ProjectCharacterProfile,
-	ProjectContinuityBible,
-	PublicationPlatform,
-	StoryboardSceneBrief,
+import {
+	normalizeNarrativeRole,
+	type Project,
+	type ProjectCharacterProfile,
+	type ProjectContinuityBible,
+	type ProjectOutputLanguage,
+	type PublicationPlatform,
+	type StoryboardSceneBrief,
 } from "@framly/shared";
 import { mapToCamel } from "../../utils/mapping";
 import {
@@ -27,6 +29,11 @@ export function buildProjectTitle(input: string | null | undefined) {
 
 export function mapProjectRecord(data: Record<string, unknown>): Project {
 	const mapped = mapToCamel<Record<string, unknown>>(data);
+	const language = mapped.language === "en" ? "en" : "fr";
+	const outputLanguages = normalizeOutputLanguages(
+		mapped.outputLanguages,
+		language,
+	);
 	const cast = Array.isArray(mapped.castBible)
 		? mapped.castBible
 				.map((profile) => normalizeCharacterProfile(profile))
@@ -39,9 +46,25 @@ export function mapProjectRecord(data: Record<string, unknown>): Project {
 	return {
 		...(mapped as unknown as Project),
 		character: "none",
+		outputLanguages,
 		cast,
 		continuity,
 	};
+}
+
+export function normalizeOutputLanguages(
+	value: unknown,
+	sourceLanguage: ProjectOutputLanguage = "fr",
+): ProjectOutputLanguage[] {
+	const rawLanguages = Array.isArray(value) ? value : [sourceLanguage];
+	const languages = rawLanguages.filter(
+		(language): language is ProjectOutputLanguage =>
+			language === "fr" || language === "en",
+	);
+	if (languages.length === 0) {
+		return [sourceLanguage];
+	}
+	return Array.from(new Set(languages));
 }
 
 export function normalizeStoryboardScenes(
@@ -54,6 +77,7 @@ export function normalizeStoryboardScenes(
 			duration: scene.duration,
 			brief: scene.brief.trim().replace(/\s+/g, " "),
 			characterIds: scene.characterIds?.filter(Boolean).slice(0, 8) || undefined,
+			narrativeRole: normalizeNarrativeRole(scene.narrativeRole) || undefined,
 			userBeat: scene.userBeat?.trim().replace(/\s+/g, " ") || undefined,
 			visualBeat: scene.visualBeat?.trim().replace(/\s+/g, " ") || undefined,
 			reveal: scene.reveal?.trim().replace(/\s+/g, " ") || undefined,

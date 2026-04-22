@@ -57,7 +57,7 @@ export const envSchema = {
 		},
 		VIDEO_PROVIDER: {
 			type: "string",
-			enum: ["fal", "openai"],
+			enum: ["fal", "openai", "grok"],
 			default: "fal",
 		},
 		AUDIO_PROVIDER: {
@@ -69,6 +69,7 @@ export const envSchema = {
 		GOOGLE_CLIENT_ID: { type: "string" },
 		GOOGLE_CLIENT_SECRET: { type: "string" },
 		FAL_KEY: { type: "string" },
+		REPLICATE_KEY: { type: "string", default: "" },
 	},
 } as const;
 

@@ -85,6 +85,9 @@ export function ProjectWizardContent() {
 							template: project.template,
 							targetDurationSeconds: inferTargetDurationSeconds(project),
 							language: project.language || "fr",
+							outputLanguages: project.outputLanguages?.length
+								? project.outputLanguages
+								: [project.language || "fr"],
 							character: "none",
 							visualStyle: normalizeVideoVisualStyle(project.visualStyle),
 							tone:
@@ -94,7 +97,7 @@ export function ProjectWizardContent() {
 							keepSourceAudioWhenAvailable:
 								project.keepSourceAudioWhenAvailable ?? false,
 							subtitleEnabled: project.subtitleEnabled ?? true,
-							lowQuality: project.lowQuality ?? true,
+							lowQuality: project.lowQuality ?? false,
 							ambienceTrackId: project.ambienceTrackId ?? null,
 						}}
 						title={wizard.copy.page.editBriefTitle}

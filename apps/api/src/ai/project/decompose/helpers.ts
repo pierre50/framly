@@ -1,10 +1,13 @@
 import {
+	normalizeNarrativeRole,
+	SCENE_DURATION_OPTIONS,
 	type DecomposedScene,
 	getAmbienceTrackById,
 	getNarrationCharacterLimit,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
 	type ProjectLanguage,
+	type SceneDurationOption,
 	type StoryboardSceneBrief,
 	type TargetDurationOption,
 	type VideoAudioMode,
@@ -32,6 +35,7 @@ interface ParsedCreativeDirection {
 interface ParsedCreativeScene {
 	order?: number;
 	duration?: number;
+	narrativeRole?: string;
 	storyboardBrief?: string;
 	goal?: string;
 	intent?: string;
@@ -45,7 +49,7 @@ interface ParsedCreativeScene {
 
 export function enforceNarrationCharacterLimit(params: {
 	narration: string;
-	duration: 3 | 5 | 7 | 10;
+	duration: SceneDurationOption;
 	language: ProjectLanguage;
 }): string {
 	const maxCharacters = getNarrationCharacterLimit(
@@ -104,7 +108,7 @@ export function enforceNarrationCharacterLimit(params: {
 }
 
 export function getNarrationCharacterTargetRange(
-	duration: 3 | 5 | 7 | 10,
+	duration: SceneDurationOption,
 	language: ProjectLanguage,
 ): { min: number; ideal: number; max: number } {
 	const max = getNarrationCharacterLimit(duration, language);
@@ -118,7 +122,7 @@ export function getNarrationCharacterTargetRange(
 
 export function isNarrationTooThin(params: {
 	narration?: string | null;
-	duration: 3 | 5 | 7 | 10;
+	duration: SceneDurationOption;
 	language: ProjectLanguage;
 }): boolean {
 	const normalized =
@@ -265,7 +269,8 @@ export function normalizeDirectorScenePlan(
 	value: ParsedCreativeDirection | null | undefined,
 	fallbackScenes: Array<{
 		order: number;
-		duration: 3 | 5 | 7 | 10;
+		duration: SceneDurationOption;
+		narrativeRole?: string;
 		goal: string;
 		intent: string;
 		energy: string;
@@ -273,7 +278,8 @@ export function normalizeDirectorScenePlan(
 	}>,
 ): Array<{
 	order: number;
-	duration: 3 | 5 | 7 | 10;
+	duration: SceneDurationOption;
+	narrativeRole: string;
 	goal: string;
 	intent: string;
 	energy: string;
@@ -286,14 +292,18 @@ export function normalizeDirectorScenePlan(
 }> {
 	return fallbackScenes.map((fallback, index) => {
 		const scene = value?.scenes?.[index];
-		const duration =
-			scene?.duration === 3 || scene?.duration === 5 || scene?.duration === 7 || scene?.duration === 10
-				? scene.duration
-				: fallback.duration;
+		const duration = SCENE_DURATION_OPTIONS.includes(
+			scene?.duration as SceneDurationOption,
+		)
+			? (scene?.duration as SceneDurationOption)
+			: fallback.duration;
 
 		return {
 			order: typeof scene?.order === "number" ? scene.order : fallback.order,
 			duration,
+			narrativeRole: normalizeNarrativeRole(
+				scene?.narrativeRole ?? fallback.narrativeRole ?? fallback.goal,
+			),
 			goal:
 				normalizeCompactPromptField(scene?.goal, fallback.goal) ??
 				fallback.goal,
@@ -344,7 +354,7 @@ ${
 		? direction.scenes
 				.map(
 					(scene) =>
-						`- Scene ${scene.order} (${scene.duration}s): goal=${scene.goal}; userBeat=${scene.userBeat}; visualBeat=${scene.visualBeat}; reveal=${scene.reveal}; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${(scene.forbidden || []).join("; ") || "None"}`,
+						`- Scene ${scene.order} (${scene.duration}s): narrativeRole=${scene.narrativeRole || "none"}; goal=${scene.goal}; userBeat=${scene.userBeat}; visualBeat=${scene.visualBeat}; reveal=${scene.reveal}; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${(scene.forbidden || []).join("; ") || "None"}`,
 				)
 				.join("\n")
 		: "- None"
@@ -355,7 +365,7 @@ ${list(direction.doNotAdd)}`;
 }
 
 export function buildOutputSettingsInstruction(params: {
-	plannedScenes: Array<{ order: number; duration: 3 | 5 | 7 | 10 }>;
+	plannedScenes: Array<{ order: number; duration: SceneDurationOption }>;
 	targetDurationSeconds?: TargetDurationOption;
 	audioMode: VideoAudioMode;
 	subtitleEnabled: boolean;
@@ -456,7 +466,13 @@ export function resolveManualStoryboardPlan(
 		return {
 			order,
 			duration: scene.duration,
-			goal: scene.brief.slice(0, 500),
+			narrativeRole: scene.narrativeRole
+				?.trim()
+				.replace(/\s+/g, "_")
+				.toLowerCase(),
+			goal: scene.narrativeRole
+				? `${scene.narrativeRole}: ${scene.brief}`.slice(0, 500)
+				: scene.brief.slice(0, 500),
 			intent: isFirst ? "hook" : isLast ? "payoff" : "development",
 			energy: isFirst
 				? "clear opening beat"
@@ -480,6 +496,7 @@ export function formatManualStoryboardInstruction(
 				scene.mustPreserve?.filter(Boolean).join("; ") || "none";
 			const forbidden = scene.forbidden?.filter(Boolean).join("; ") || "none";
 			return `- Scene ${index + 1} (${scene.duration}s): ${scene.brief.trim().replace(/\s+/g, " ")}
+  narrativeRole=${normalizeNarrativeRole(scene.narrativeRole) || "none"}
   userBeat=${scene.userBeat?.trim().replace(/\s+/g, " ") || "none"}
   visualBeat=${scene.visualBeat?.trim().replace(/\s+/g, " ") || "none"}
   reveal=${scene.reveal?.trim().replace(/\s+/g, " ") || "none"}
@@ -496,7 +513,8 @@ Storyboard rules:
 - Do not replace them with a new narrative arc.
 - You may only clarify, compress, and translate each beat into narration, structured visual fields, imagePrompt, and videoPrompt.
 - Preserve the order, duration, emotional focus, characters, objects, and consequences written in each scene brief.
-- Treat userBeat, visualBeat, reveal, and mustPreserve as continuity memory that must survive into the generated prompts unless the user explicitly edited the scene to remove that idea.
+- Treat narrativeRole, userBeat, visualBeat, reveal, and mustPreserve as continuity memory that must survive into the generated prompts unless the user explicitly edited the scene to remove that idea.
+- If narrativeRole is present, narration must perform that role rhetorically; do not reduce it to a plain description of visible action.
 - Never flatten a people-focused scene into generic atmosphere, props, or empty locations when the locked storyboard contains human stakes.`;
 }
 

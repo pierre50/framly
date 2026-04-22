@@ -1,5 +1,10 @@
 import { getVideoUiCopy } from "../i18n/video-ui.js";
 import type { AppLanguage } from "../i18n/web.js";
+import {
+	SCENE_COUNT_OPTIONS,
+	SCENE_DURATION_OPTIONS,
+	TARGET_DURATION_OPTIONS,
+} from "./videoDurations.js";
 import type {
 	LegacyVideoVisualStyle,
 	VideoAudioMode,
@@ -10,9 +15,16 @@ import type {
 	VideoVisualStyle,
 } from "../types/video.js";
 
-export const SCENE_COUNT_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
-export const SCENE_DURATION_OPTIONS = [3, 5, 7, 10] as const;
-export const TARGET_DURATION_OPTIONS = [15, 30, 45, 60] as const;
+export {
+	SCENE_COUNT_OPTIONS,
+	SCENE_DURATION_OPTIONS,
+	TARGET_DURATION_OPTIONS,
+};
+export type {
+	SceneCountOption,
+	SceneDurationOption,
+	TargetDurationOption,
+} from "./videoDurations.js";
 
 type CharacterOption = {
 	id: VideoCharacter;

@@ -25,6 +25,7 @@ import {
 } from "./helpers";
 import {
 	buildCharacterInstruction,
+	buildNarrativeRoleInstruction,
 	buildPromptContinuityPack,
 	buildTitleRules,
 	resolveScenePlan,
@@ -52,6 +53,7 @@ export interface StoryboardPromptOptions {
 	openaiApiKey?: string;
 	falApiKey?: string;
 	anthropicApiKey?: string;
+	fakeData?: string;
 	lowQuality?: boolean;
 	traceGroupId?: string;
 	onTextGenerationLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
@@ -147,11 +149,13 @@ Target scene durations and rough roles:
 ${plannedScenes
 	.map(
 		(scene) =>
-			`- Scene ${scene.order}: ${scene.duration}s, intent=${scene.intent}, baseline role=${scene.goal}`,
+			`- Scene ${scene.order}: ${scene.duration}s, narrativeRole=${scene.narrativeRole}, intent=${scene.intent}, baseline role=${scene.goal}`,
 	)
 	.join("\n")}
 
 ${buildTitleRules(normalizedVisualStyle)}
+
+${buildNarrativeRoleInstruction(normalizedVisualStyle)}
 
 Rules:
 - The user's prompt has priority over all style defaults.
@@ -162,6 +166,8 @@ Rules:
 - Build exactly ${resolvedSceneCount} scene briefs.
 - Each scene brief must preserve one concrete beat from the user's prompt when possible.
 - Each scene brief should read like a filmable beat, not a vague summary.
+- Each scene must carry its baseline role into narrativeRole. Prefer the exact narrativeRole listed above for that scene.
+- The storyboardBrief, userBeat, and reveal must make the narrativeRole obvious enough that a later scriptwriter cannot flatten it into a plain visual caption.
 - When the user's prompt contains people, relationships, blocking, or emotion, mention who is there, what visibly happens, and what changes in that moment.
 - Prefer "she opens the letter, reads three words, then folds it back without a sound" over "she receives unexpected news".
 - Prefer "they walk through the empty apartment one last time, running fingers along the bare walls" over "emotional farewell".
@@ -186,6 +192,7 @@ Return valid JSON only with:
     {
       "order": number,
       "duration": 3 | 5 | 7 | 10,
+      "narrativeRole": string,
       "storyboardBrief": string,
       "goal": string,
       "intent": "hook" | "setup" | "development" | "escalation" | "reveal" | "climax" | "payoff",
@@ -247,6 +254,7 @@ export function mapStoryboardScenesFromPlan(
 		order: scene.order,
 		duration: scene.duration,
 		brief: scene.storyboardBrief,
+		narrativeRole: scene.narrativeRole || undefined,
 		userBeat: scene.userBeat || undefined,
 		visualBeat: scene.visualBeat || undefined,
 		reveal: scene.reveal || undefined,

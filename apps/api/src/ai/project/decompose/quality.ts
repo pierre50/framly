@@ -1,9 +1,22 @@
-import type { DecomposedScene, ProjectLanguage } from "@framly/shared";
+import type {
+	DecomposedScene,
+	ProjectLanguage,
+	SceneDurationOption,
+} from "@framly/shared";
+import { normalizeNarrativeRole } from "@framly/shared";
 import { isNarrationTooThin } from "./helpers";
 import {
 	normalizeSceneKeyword,
 	normalizeSceneNarration,
 } from "./validation";
+
+const SPECULATIVE_ARC_ROLES = new Set([
+	"setup_stakes",
+	"unexpected_hook",
+	"explanation_escalation",
+	"twist_punchline",
+	"cta_aftertaste",
+]);
 
 export interface ParsedScene {
 	order?: number;
@@ -58,7 +71,7 @@ export interface SceneBlueprint {
 	imagePromptReady?: boolean;
 	forbidden?: string[];
 	storyboardBrief?: string;
-	duration: 3 | 5 | 7 | 10;
+	duration: SceneDurationOption;
 	sceneContinuityContext: string;
 	useFallbackForQuality: boolean;
 }
@@ -99,6 +112,256 @@ export function getWeakSceneReasons(params: {
 			"the narration is too short for subtitle display — add at least one concrete visual or tension detail to meet the reading time requirement",
 		);
 	}
+	reasons.push(...getNarrativeRoleNarrationReasons(params.scene));
+	return reasons;
+}
+
+function normalizeForNarrationCheck(value: string | null | undefined): string {
+	return (value ?? "")
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.toLowerCase()
+		.replace(/[’']/g, " ")
+		.replace(/[^a-z0-9\s]/g, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+}
+
+function hasAnyTerm(text: string, terms: string[]): boolean {
+	return terms.some((term) => text.includes(term));
+}
+
+function getNarrativeRole(scene: SceneBlueprint): string | null {
+	const role = scene.sceneSignals?.narrativeRole ?? scene.sceneSignals?.creatorArcRole;
+	if (!role) return null;
+	return normalizeNarrativeRole(String(role));
+}
+
+function narrationLooksLikePlainCaption(scene: SceneBlueprint): boolean {
+	const narration = normalizeForNarrationCheck(scene.narration);
+	if (!narration) return true;
+
+	const wordCount = narration.split(/\s+/).filter(Boolean).length;
+	if (wordCount <= 5) return true;
+
+	const semanticTerms = [
+		// French
+		"mais",
+		"car",
+		"parce",
+		"donc",
+		"pourtant",
+		"alors",
+		"desormais",
+		"personne",
+		"plus",
+		"jamais",
+		"semble",
+		"comprend",
+		"revele",
+		"etrange",
+		"normal",
+		"regle",
+		"systeme",
+		"monde",
+		"cage",
+		"sortir",
+		"prison",
+		"habitat",
+		"exposition",
+		// English
+		"but",
+		"because",
+		"so",
+		"yet",
+		"now",
+		"nobody",
+		"never",
+		"seems",
+		"understands",
+		"reveals",
+		"strange",
+		"normal",
+		"rule",
+		"system",
+		"world",
+		"cage",
+		"exit",
+		"prison",
+		"habitat",
+		"exhibit",
+	];
+
+	if (hasAnyTerm(narration, semanticTerms)) return false;
+
+	const visibleFields = [
+		scene.visualSubject,
+		scene.discoveryPoint,
+		scene.motionBeat,
+		scene.locationAnchor,
+	]
+		.map(normalizeForNarrationCheck)
+		.join(" ");
+	const visibleWords = new Set(
+		visibleFields.split(/\s+/).filter((word) => word.length >= 5),
+	);
+	if (!visibleWords.size) return false;
+
+	const narrationWords = narration
+		.split(/\s+/)
+		.filter((word) => word.length >= 5);
+	const overlap = narrationWords.filter((word) => visibleWords.has(word)).length;
+	return overlap >= Math.max(2, Math.ceil(narrationWords.length * 0.45));
+}
+
+function getNarrativeRoleNarrationReasons(scene: SceneBlueprint): string[] {
+	const role = getNarrativeRole(scene);
+	if (!role) return [];
+
+	const narration = normalizeForNarrationCheck(scene.narration);
+	const reasons: string[] = [];
+
+	if (narrationLooksLikePlainCaption(scene)) {
+		reasons.push(
+			`the narration reads like a visual caption; rewrite it so it performs narrativeRole=${role} with meaning, stakes, contrast, explanation, emotion, or a reframe`,
+		);
+	}
+
+	if (!SPECULATIVE_ARC_ROLES.has(role)) return reasons;
+
+	if (
+		role === "setup_stakes" &&
+		!hasAnyTerm(narration, [
+			"monde",
+			"regle",
+			"maintenant",
+			"desormais",
+			"plus",
+			"jamais",
+			"enjeu",
+			"risque",
+			"controle",
+			"world",
+			"rule",
+			"now",
+			"no longer",
+			"never",
+			"stakes",
+			"control",
+		])
+	) {
+		reasons.push(
+			"setup_stakes narration must state the world rule and why it matters, not just label the place",
+		);
+	}
+
+	if (
+		role === "unexpected_hook" &&
+		!hasAnyTerm(narration, [
+			"mais",
+			"pourtant",
+			"etrange",
+			"normal",
+			"banal",
+			"impossible",
+			"regarde",
+			"observe",
+			"but",
+			"yet",
+			"strange",
+			"normal",
+			"ordinary",
+			"impossible",
+			"watches",
+			"observes",
+		])
+	) {
+		reasons.push(
+			"unexpected_hook narration must make the strange normal action feel watchable and surprising",
+		);
+	}
+
+	if (
+		role === "explanation_escalation" &&
+		!hasAnyTerm(narration, [
+			"explique",
+			"comprend",
+			"car",
+			"parce",
+			"chez",
+			"systeme",
+			"rituel",
+			"comportement",
+			"preuve",
+			"consequence",
+			"explains",
+			"understands",
+			"because",
+			"system",
+			"ritual",
+			"behavior",
+			"proof",
+			"consequence",
+		])
+	) {
+		reasons.push(
+			"explanation_escalation narration must reveal the system, rule, cause, or consequence behind the action",
+		);
+	}
+
+	if (
+		role === "twist_punchline" &&
+		!hasAnyTerm(narration, [
+			"mais",
+			"ne dit pas",
+			"en fait",
+			"revele",
+			"panneau",
+			"prison",
+			"habitat",
+			"twist",
+			"ironie",
+			"but",
+			"does not say",
+			"actually",
+			"reveals",
+			"sign",
+			"prison",
+			"habitat",
+			"irony",
+		])
+	) {
+		reasons.push(
+			"twist_punchline narration must reframe the scene with a contradiction, irony, or concrete reveal",
+		);
+	}
+
+	if (
+		role === "cta_aftertaste" &&
+		!hasAnyTerm(narration, [
+			"plus etrange",
+			"ce n est pas",
+			"personne",
+			"sortir",
+			"reste",
+			"question",
+			"derangeant",
+			"finalement",
+			"the strangest",
+			"is not",
+			"nobody",
+			"exit",
+			"leave",
+			"question",
+			"unsettling",
+			"in the end",
+		])
+	) {
+		reasons.push(
+			"cta_aftertaste narration must leave a lingering final thought, unease, question, or open loop",
+		);
+	}
+
 	return reasons;
 }
 

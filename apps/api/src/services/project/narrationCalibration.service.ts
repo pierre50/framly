@@ -1,13 +1,13 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { NarrationFitStatus } from "@framly/shared";
+import type { NarrationFitStatus, SceneDurationOption } from "@framly/shared";
 import { execa } from "execa";
 import ffmpegStatic from "ffmpeg-static";
 
 export function getNarrationFitStatus(
 	audioDurationSeconds: number,
-	targetDuration: 3 | 5 | 7 | 10,
+	targetDuration: SceneDurationOption,
 ): NarrationFitStatus {
 	// Tolérance augmentée : le TTS varie naturellement de ~1s selon les mots.
 	// Une narration à 8.5s pour une cible de 7s n'est pas un problème réel.

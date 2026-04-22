@@ -1,8 +1,10 @@
 import {
 	normalizeVideoVisualStyle,
+	SCENE_DURATION_OPTIONS,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
 	type ProjectLanguage,
+	type SceneDurationOption,
 	type StoryboardSceneBrief,
 	type VideoAudioMode,
 	type VideoCharacter,
@@ -43,6 +45,7 @@ import {
 	buildPromptContinuityPack,
 	buildScene1HookRule,
 	buildSceneContinuityContext,
+	buildNarrativeRoleInstruction,
 	GLOBAL_NARRATION_RULES,
 	getPlanningBiasInstruction,
 	INTENT_NARRATION_EXAMPLES,
@@ -393,7 +396,7 @@ CAUSE -> MECHANISM -> CONSEQUENCE`
 	const directorPlanInstructions = directorScenePlan
 		.map(
 			(scene) =>
-				`- Scene ${scene.order}: ${scene.goal}; locked user beat=${scene.userBeat || "none"}; visual beat=${scene.visualBeat || scene.goal}; reveal=${scene.reveal || scene.goal}; duration ${scene.duration}s; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${scene.forbidden.join("; ") || "None"}`,
+				`- Scene ${scene.order}: ${scene.goal}; narrativeRole=${scene.narrativeRole || "none"}; locked user beat=${scene.userBeat || "none"}; visual beat=${scene.visualBeat || scene.goal}; reveal=${scene.reveal || scene.goal}; duration ${scene.duration}s; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${scene.forbidden.join("; ") || "None"}`,
 		)
 		.join("\n");
 
@@ -433,6 +436,7 @@ TYPE-SPECIFIC DIRECTION:
 - Continuity focus: ${continuityPack.continuityFocus}
 - Required elements: ${continuityPack.requiredElements.join("; ")}
 - Forbidden elements: ${continuityPack.forbiddenElements.join("; ")}
+${buildNarrativeRoleInstruction(normalizedVisualStyle)}
 
 ---
 
@@ -466,6 +470,7 @@ Additional rules:
 - Each scene adds new information
 - Keep it concrete and understandable
 - Make the first line of scene 1 feel immediately scroll-stopping
+- Do not write narration as a plain visual caption. The narration must add meaning, stakes, irony, explanation, or a reframe that the image alone does not already provide.
 - Prefer direct statements over intro phrases or throat-clearing
 - Avoid generic openings like "Voici", "Imagine", "Dans cette scène", "On voit"
 - If the topic is historical or factual, anchor scenes with named actors, places, dates, institutions, or concrete mechanisms whenever possible
@@ -584,13 +589,11 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				normalizedVisualStyle,
 			);
 			const order = typeof s?.order === "number" ? s.order : plannedScene.order;
-			const duration: 3 | 5 | 7 | 10 =
-				s?.duration === 3 ||
-				s?.duration === 5 ||
-				s?.duration === 7 ||
-				s?.duration === 10
-					? s.duration
-					: plannedScene.duration;
+			const duration: SceneDurationOption = SCENE_DURATION_OPTIONS.includes(
+				s?.duration as SceneDurationOption,
+			)
+				? (s?.duration as SceneDurationOption)
+				: plannedScene.duration;
 			const useFallbackForQuality =
 				violatesTypeQuality(normalizedVisualStyle, s) ||
 				!hasUsableStructuredScene(s);
@@ -642,7 +645,15 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 					s?.transitionType,
 					plannedScene.intent,
 				),
-				sceneSignals: normalizeSceneSignals(s?.sceneSignals),
+				sceneSignals: {
+					...(normalizeSceneSignals(s?.sceneSignals) ?? {}),
+					...(plannedScene.narrativeRole
+						? {
+								narrativeRole: plannedScene.narrativeRole,
+								creatorArcRole: plannedScene.narrativeRole,
+							}
+						: {}),
+				},
 				goal: plannedScene.goal,
 				intent: plannedScene.intent,
 				energy: plannedScene.energy,

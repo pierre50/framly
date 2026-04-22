@@ -144,6 +144,7 @@ export function SceneGenerationCard({
 		if (isActionDisabled) return;
 
 		setIsSubmitting(true);
+		let queuedGeneration = false;
 
 		try {
 			if (phase === "image") {
@@ -162,6 +163,7 @@ export function SceneGenerationCard({
 				);
 			}
 			onRegenerationStart(index);
+			queuedGeneration = true;
 		} catch {
 			toast.error(
 				phase === "image"
@@ -170,7 +172,9 @@ export function SceneGenerationCard({
 			);
 		} finally {
 			setIsSubmitting(false);
-			onRegenerationEnd();
+			if (!queuedGeneration) {
+				onRegenerationEnd();
+			}
 		}
 	}
 

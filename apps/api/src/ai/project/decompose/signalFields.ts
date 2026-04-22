@@ -12,6 +12,11 @@ export interface ExpectedSceneSignalField {
 
 const BASE_SCENE_SIGNAL_FIELDS: ExpectedSceneSignalField[] = [
 	{
+		key: "narrativeRole",
+		instruction:
+			"copy the scene narrativeRole exactly when provided; otherwise use the compact role describing this scene's rhetorical function",
+	},
+	{
 		key: "contentWarning",
 		instruction:
 			"set ONLY if this scene shows physical harm, injury, bodies in distress, or content that could be refused by AI image generation — describe the risk in 2 to 6 words. Omit entirely if no such content.",

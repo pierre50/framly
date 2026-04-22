@@ -74,6 +74,7 @@ export function VideosStep({
 			optimisticGeneratingIndexes.has(index) ||
 			scene.status === "generating_video",
 	).length;
+	const displayedActiveVideoCount = Math.max(activeVideoCount, regeneratingCount);
 	const readyVideoCount = scenes.filter(
 		(scene) => Boolean(scene.videoUrl) && !scene.videoStale,
 	).length;
@@ -87,13 +88,13 @@ export function VideosStep({
 
 	return (
 		<>
-			{isGenerationBusy ? (
+			{isGenerationBusy || regeneratingCount > 0 ? (
 				<ProjectPhaseNotice>
 					<Typography variant="sm" color="muted">
 						{copy.videosStep.progress(
 							readyVideoCount,
 							scenes.length,
-							activeVideoCount,
+							displayedActiveVideoCount,
 						)}
 					</Typography>
 				</ProjectPhaseNotice>
@@ -111,6 +112,8 @@ export function VideosStep({
 						isReadOnly={false}
 						disableGeneration={
 							isCancellingGeneration ||
+							isGenerationBusy ||
+							regeneratingCount > 0 ||
 							optimisticGeneratingIndexes.has(index) ||
 							scene.status === "generating_video"
 						}

@@ -76,6 +76,7 @@ export function ImagesStep({
 			optimisticGeneratingIndexes.has(index) ||
 			scene.status === "generating_image",
 	).length;
+	const displayedActiveImageCount = Math.max(activeImageCount, regeneratingCount);
 	const readyImageCount = scenes.filter(
 		(scene) => Boolean(scene.imageUrl) && !scene.imageStale,
 	).length;
@@ -83,13 +84,13 @@ export function ImagesStep({
 
 	return (
 		<>
-			{isGenerationBusy ? (
+			{isGenerationBusy || regeneratingCount > 0 ? (
 				<ProjectPhaseNotice>
 					<Typography variant="sm" color="muted">
 						{copy.imagesStep.progress(
 							readyImageCount,
 							scenes.length,
-							activeImageCount,
+							displayedActiveImageCount,
 						)}
 					</Typography>
 				</ProjectPhaseNotice>
@@ -107,6 +108,8 @@ export function ImagesStep({
 						isReadOnly={false}
 						disableGeneration={
 							isCancellingGeneration ||
+							isGenerationBusy ||
+							regeneratingCount > 0 ||
 							optimisticGeneratingIndexes.has(index) ||
 							scene.status === "generating_image"
 						}

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ProjectAiCall } from "@framly/shared";
+import { estimateProjectAiCallCostUsd, type ProjectAiCall } from "@framly/shared";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
@@ -30,6 +30,17 @@ function formatTokens(call: ProjectAiCall) {
 	if (call.totalTokens != null) return call.totalTokens.toLocaleString();
 	if (call.inputTokens == null && call.outputTokens == null) return "—";
 	return `${call.inputTokens ?? 0} / ${call.outputTokens ?? 0}`;
+}
+
+function formatCost(call: ProjectAiCall, locale: string) {
+	const estimate = estimateProjectAiCallCostUsd(call);
+	if (!estimate) return "—";
+	return `≈ ${new Intl.NumberFormat(locale, {
+		style: "currency",
+		currency: "USD",
+		minimumFractionDigits: estimate.usd < 0.01 ? 4 : 2,
+		maximumFractionDigits: estimate.usd < 0.01 ? 4 : 2,
+	}).format(estimate.usd)}`;
 }
 
 function hasJsonContent(value: Record<string, unknown> | null) {
@@ -137,6 +148,10 @@ export function ProjectAiCallsPanel({
 								</span>
 								<span>
 									{copy.videos.detail.ai.cards.tokens}: {formatTokens(call)}
+								</span>
+								<span>
+									{copy.videos.detail.ai.cards.cost}:{" "}
+									{formatCost(call, locale)}
 								</span>
 								<span>
 									{copy.videos.detail.ai.cards.latency}:{" "}

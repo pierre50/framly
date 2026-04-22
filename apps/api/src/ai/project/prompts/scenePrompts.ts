@@ -1,4 +1,8 @@
 import {
+	SCENE_DURATION_OPTIONS,
+	type SceneDurationOption,
+} from "@framly/shared";
+import {
 	buildImagePromptFromScene,
 	resolveImagePrompt,
 } from "./imagePromptResolver";
@@ -39,7 +43,11 @@ export function finalizeScenePromptPackages(
 	},
 ): ScenePromptPackage[] {
 	const rawPackages = scenes.map((scene) => {
-		const duration = (scene.duration === 3 || scene.duration === 7 || scene.duration === 10 ? scene.duration : 5) as 3 | 5 | 7 | 10;
+		const duration: SceneDurationOption = SCENE_DURATION_OPTIONS.includes(
+			scene.duration as SceneDurationOption,
+		)
+			? (scene.duration as SceneDurationOption)
+			: 5;
 		return {
 			imagePrompt: scene.imagePrompt
 				? resolveImagePrompt(scene, options)
