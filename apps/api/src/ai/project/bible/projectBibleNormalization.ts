@@ -24,6 +24,17 @@ function normalizeList(field: unknown, max = 8): string[] {
 		: [];
 }
 
+function dedupeNormalizedList(values: string[], max = 8): string[] {
+	return Array.from(
+		new Map(
+			values
+				.map((value) => normalizeText(value))
+				.filter((value): value is string => Boolean(value))
+				.map((value) => [value.toLowerCase(), value]),
+		).values(),
+	).slice(0, max);
+}
+
 function normalizeLocation(item: unknown): ProjectLocationProfile | null {
 	if (!item || typeof item !== "object") return null;
 	const location = item as Record<string, unknown>;
@@ -95,6 +106,8 @@ function normalizeSceneContract(item: unknown): ProjectSceneContract | null {
 		sceneOrder,
 		dramaticRole: normalizeText(contract.dramaticRole),
 		focusCharacterIds: normalizeList(contract.focusCharacterIds),
+		foregroundCharacterIds: normalizeList(contract.foregroundCharacterIds),
+		backgroundCharacterIds: normalizeList(contract.backgroundCharacterIds),
 		focusLocationId: normalizeText(contract.focusLocationId),
 		visibleConflict: normalizeText(contract.visibleConflict),
 		mustReveal: normalizeText(contract.mustReveal),
@@ -115,6 +128,19 @@ export function normalizeCharacterProfile(
 		typeof value.role === "string" ? value.role.trim().replace(/\s+/g, " ") : "";
 	if (!label || !role) return null;
 
+	const physicalTraits = normalizeList(value.physicalTraits);
+	const wardrobe = normalizeList(value.wardrobe);
+	const mustKeep = normalizeList(value.mustKeep);
+	const renderIdentity = dedupeNormalizedList(
+		[
+			...normalizeList(value.renderIdentity),
+			...mustKeep,
+			...wardrobe,
+			...physicalTraits,
+		],
+		4,
+	);
+
 	return {
 		id:
 			typeof value.id === "string" && value.id.trim().length > 0
@@ -130,10 +156,11 @@ export function normalizeCharacterProfile(
 			typeof value.presentation === "string"
 				? value.presentation.trim().replace(/\s+/g, " ")
 				: null,
-		physicalTraits: normalizeList(value.physicalTraits),
-		wardrobe: normalizeList(value.wardrobe),
+		physicalTraits,
+		wardrobe,
+		renderIdentity,
 		relationshipNotes: normalizeList(value.relationshipNotes),
-		mustKeep: normalizeList(value.mustKeep),
+		mustKeep,
 	};
 }
 

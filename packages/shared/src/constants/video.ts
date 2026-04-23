@@ -1,10 +1,5 @@
 import { getVideoUiCopy } from "../i18n/video-ui.js";
 import type { AppLanguage } from "../i18n/web.js";
-import {
-	SCENE_COUNT_OPTIONS,
-	SCENE_DURATION_OPTIONS,
-	TARGET_DURATION_OPTIONS,
-} from "./videoDurations.js";
 import type {
 	LegacyVideoVisualStyle,
 	VideoAudioMode,
@@ -14,12 +9,13 @@ import type {
 	VideoTone,
 	VideoVisualStyle,
 } from "../types/video.js";
-
-export {
+import {
 	SCENE_COUNT_OPTIONS,
 	SCENE_DURATION_OPTIONS,
 	TARGET_DURATION_OPTIONS,
-};
+} from "./videoDurations.js";
+
+export { SCENE_COUNT_OPTIONS, SCENE_DURATION_OPTIONS, TARGET_DURATION_OPTIONS };
 export type {
 	SceneCountOption,
 	SceneDurationOption,
@@ -84,7 +80,7 @@ export const VIDEO_TEMPLATE_STYLES: Record<VideoTemplate, string> = {
 	educatif:
 		"stylized 3D animation, bold readable shapes, expressive character acting, bright controlled color palette, clean materials, high subject clarity",
 	cinema:
-		"strict photorealistic cinematic frame, live-action film still, dramatic natural lighting, grounded textures, strong foreground subject, restrained color grading, realistic depth, no illustration, no drawing, no painting, no cartoon, no anime, no concept art",
+		"strict hyperreal live-action capture, grounded textures, believable smartphone-style color, natural or neutral light, strong readable subject, restrained grading, realistic depth, no illustration, no drawing, no painting, no cartoon, no anime, no concept art",
 	anime:
 		"dynamic anime illustration, crisp linework, cel shading, graphic contrast, expressive poses, clear focal subject, energetic composition",
 };
@@ -128,12 +124,14 @@ export const VIDEO_VISUAL_STYLE_STYLES: Record<VideoVisualStyle, string> = {
 	ps2: "PS2-era game nostalgia, low-poly geometry, foggy digital space, retro 3D textures, uncanny playable emptiness",
 	disposable_film:
 		"disposable camera realism, direct flash, imperfect candid framing, grain, overexposed highlights, lived-in memory",
+	street_interview:
+		"raw vertical daytime smartphone street interview, chest-up medium close-up, slight three-quarter angle, interviewer-held microphone entering from frame edge, ordinary public background, calm natural daylight, attractive natural real person, no cinematic polish",
 	editorial:
 		"editorial fashion image-making, sculpted light, intentional styling, premium composition, magazine-grade polish",
 	readable:
 		"instantly readable short-form composition, clean focal hierarchy, grounded visual logic, mobile-first clarity",
 	cinematic:
-		"atmospheric cinematic mood, richer texture, dramatic depth, elegant composition, premium visual polish",
+		"hyperreal live-action mood, grounded texture, believable camera color, natural depth, premium but captured realism",
 	dream:
 		"dreamlike atmosphere, soft haze, poetic surrealism, floating details, gently unreal visual logic, hypnotic beauty",
 	surreal:
@@ -149,6 +147,7 @@ export const VIDEO_CATEGORY_OPTIONS: readonly CategoryOption[] = [
 	{ id: "speculative" },
 	{ id: "embodied" },
 	{ id: "atmospheric" },
+	{ id: "interview" },
 ];
 
 export const VISUAL_STYLE_OPTIONS: readonly VisualStyleOption[] = [
@@ -173,6 +172,7 @@ export const VISUAL_STYLE_OPTIONS: readonly VisualStyleOption[] = [
 	{ id: "archive_vhs" },
 	{ id: "ps2" },
 	{ id: "disposable_film" },
+	{ id: "street_interview" },
 	{ id: "editorial" },
 ];
 
@@ -238,6 +238,8 @@ export function getVisualStyleDefaults(
 			};
 		case "disposable_film":
 			return { audioMode: "narration", character: "none", tone: "serious" };
+		case "street_interview":
+			return { audioMode: "none", character: "none", tone: "serious" };
 		case "editorial":
 			return { audioMode: "narration", character: "none", tone: "serious" };
 		default:
@@ -394,16 +396,6 @@ export const AMBIENCE_TRACKS: readonly AmbienceTrack[] = [
 		preferredTones: ["dramatic", "serious"],
 	},
 	{
-		id: "happy-birthday-grimace",
-		label: "Happy Birthday Grimace",
-		description: "Meme absurde, enfantin, volontairement bizarre",
-		tags: ["meme", "absurd", "playful", "internet", "comedy"],
-		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/happy-birthday-grimace-made-with-Voicemod.mp3",
-		preferredCategories: ["speculative", "atmospheric"],
-		preferredVisualStyles: ["absurd", "weirdcore", "ps2"],
-		preferredTones: ["humor"],
-	},
-	{
 		id: "hall-of-the-mountain-king",
 		label: "Hall of the Mountain King",
 		description: "Classique, montee en tension, tres theatral",
@@ -547,6 +539,17 @@ export const AMBIENCE_TRACKS: readonly AmbienceTrack[] = [
 		preferredVisualStyles: ["editorial", "dreamcore", "mental"],
 		preferredTones: ["serious", "dramatic"],
 	},
+	{
+		id: "experience-ludovico-einaudi",
+		label: "Experience",
+		description: "Piano cinematic, emotif, montee progressive",
+		tags: ["piano", "classical", "cinematic", "emotive", "build"],
+		url: "https://rmapdzwlgsojlwddomfl.supabase.co/storage/v1/object/public/ambiences/ludovico-einaudi-experience-official-visualizer.mp3",
+		preferredCategories: ["knowledge", "transformation", "embodied"],
+		preferredVisualStyles: ["documentary", "editorial", "pov", "mental"],
+		preferredTemplates: ["cinema"],
+		preferredTones: ["dramatic", "serious"],
+	},
 ] as const;
 
 export function getCharacterOptions(language: AppLanguage) {
@@ -600,6 +603,8 @@ export function getVisualStyleCategory(
 		case "disposable_film":
 		case "editorial":
 			return "atmospheric";
+		case "street_interview":
+			return "interview";
 		case "what_if":
 		case "mashup":
 		case "absurd":
@@ -684,6 +689,7 @@ export function normalizeVideoVisualStyle(
 		case "archive_vhs":
 		case "ps2":
 		case "disposable_film":
+		case "street_interview":
 		case "editorial":
 			return value;
 		default:
@@ -766,9 +772,11 @@ export function getSuggestedAmbienceTrackIds(params: {
 		preferredTags.add("soft");
 	}
 
-	if (["romance", "romantique", "love", "amour", "date", "crush"].some((keyword) =>
-		context.includes(keyword),
-	)) {
+	if (
+		["romance", "romantique", "love", "amour", "date", "crush"].some(
+			(keyword) => context.includes(keyword),
+		)
+	) {
 		preferredTags.add("romantic");
 		preferredTags.add("soft");
 		preferredTags.add("warm");
@@ -776,8 +784,8 @@ export function getSuggestedAmbienceTrackIds(params: {
 	}
 
 	if (
-		["meme", "funny", "drole", "absurd", "cartoon", "goofy"].some(
-			(keyword) => context.includes(keyword),
+		["meme", "funny", "drole", "absurd", "cartoon", "goofy"].some((keyword) =>
+			context.includes(keyword),
 		)
 	) {
 		preferredTags.add("meme");
@@ -809,9 +817,14 @@ export function getSuggestedAmbienceTrackIds(params: {
 	}
 
 	if (
-		["classique", "classical", "orchestra", "orchestral", "theatre", "period"].some(
-			(keyword) => context.includes(keyword),
-		)
+		[
+			"classique",
+			"classical",
+			"orchestra",
+			"orchestral",
+			"theatre",
+			"period",
+		].some((keyword) => context.includes(keyword))
 	) {
 		preferredTags.add("classical");
 		preferredTags.add("dramatic");
@@ -938,7 +951,10 @@ export function getSuggestedAmbienceTrackIds(params: {
 			score += 3;
 		}
 
-		if (params.template && track.preferredTemplates?.includes(params.template)) {
+		if (
+			params.template &&
+			track.preferredTemplates?.includes(params.template)
+		) {
 			score += 1;
 		}
 

@@ -32,6 +32,9 @@ const TEXT_MODEL_PRICES: { pattern: RegExp; price: TokenPrice }[] = [
 		price: { inputUsdPerMillion: 3, outputUsdPerMillion: 15 },
 	},
 ];
+const XAI_GROK_IMAGE_USD_PER_IMAGE = 0.07;
+const XAI_TTS_USD_PER_MILLION_CHARACTERS = 4.2;
+const REPLICATE_GROK_VIDEO_USD_PER_SECOND = 0.05;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -99,6 +102,10 @@ function estimateImageCost(call: ProjectAiCall): number | null {
 		return lowQuality ? 0.016 : 0.063;
 	}
 
+	if (provider === "grok" || model.includes("grok-imagine-image")) {
+		return XAI_GROK_IMAGE_USD_PER_IMAGE;
+	}
+
 	return null;
 }
 
@@ -112,6 +119,10 @@ function estimateVideoCost(call: ProjectAiCall): number | null {
 		if (model.includes("/v2/master")) return requestedDuration * 0.28;
 		if (model.includes("/v1/standard")) return requestedDuration * 0.045;
 		return null;
+	}
+
+	if (provider === "grok" || model.includes("xai/grok-imagine-video")) {
+		return requestedDuration * REPLICATE_GROK_VIDEO_USD_PER_SECOND;
 	}
 
 	if (provider === "openai") {
@@ -145,6 +156,10 @@ function estimateAudioCost(call: ProjectAiCall): number | null {
 	if (provider === "openai") {
 		const pricePerMillionCharacters = model.includes("tts-1-hd") ? 30 : 15;
 		return (characters / 1_000_000) * pricePerMillionCharacters;
+	}
+
+	if (provider === "grok" || model.includes("xai-tts")) {
+		return (characters / 1_000_000) * XAI_TTS_USD_PER_MILLION_CHARACTERS;
 	}
 
 	return null;

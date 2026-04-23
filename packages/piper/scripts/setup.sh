@@ -36,7 +36,9 @@ download_model() {
   fi
 }
 
+download_model "fr_FR-siwis-medium" "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium"
 download_model "fr_FR-tom-medium" "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/tom/medium"
+download_model "en_US-hfc_female-medium" "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/hfc_female/medium"
 download_model "en_US-ryan-medium" "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium"
 
 echo ""

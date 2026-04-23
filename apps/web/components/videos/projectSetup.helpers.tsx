@@ -27,6 +27,7 @@ import {
 	MoonStar,
 	Newspaper,
 	Orbit,
+	Podcast,
 	Radio,
 	Sparkles,
 	Sword,
@@ -59,6 +60,7 @@ export const CATEGORY_ICONS: Record<VideoCategory, React.ElementType> = {
 	speculative: Brain,
 	embodied: HeartPulse,
 	atmospheric: MoonStar,
+	interview: Podcast,
 };
 
 export const VISUAL_STYLE_ICONS: Record<VideoVisualStyle, React.ElementType> = {
@@ -83,6 +85,7 @@ export const VISUAL_STYLE_ICONS: Record<VideoVisualStyle, React.ElementType> = {
 	archive_vhs: Tv,
 	ps2: Gamepad2,
 	disposable_film: Camera,
+	street_interview: Podcast,
 	editorial: Newspaper,
 	readable: Sparkles,
 	cinematic: Clapperboard,
@@ -166,6 +169,11 @@ export function getDurationRecommendation(params: {
 			return {
 				duration: isDenseConcept ? 45 : 30,
 				reason: "atmospheric",
+			};
+		case "street_interview":
+			return {
+				duration: isDenseConcept ? 60 : 45,
+				reason: isDenseConcept ? "dense" : "balanced",
 			};
 		case "historical":
 		case "science":

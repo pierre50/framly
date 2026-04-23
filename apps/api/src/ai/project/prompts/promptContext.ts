@@ -3,6 +3,12 @@ import type {
 	ProjectContinuityBible,
 } from "@framly/shared";
 import {
+	buildCharacterCanonicalFragment,
+	buildCharacterAnchorText,
+	buildCharacterPromptLine,
+	getCharacterPriorityVisualCues,
+} from "./characterPrompting";
+import {
 	includesAnySearchPhrase,
 	normalizeSearchText,
 	type ScenePromptBlueprint,
@@ -124,6 +130,26 @@ export function findSceneDirective(params: {
 	);
 }
 
+export function findSceneContract(params: {
+	continuity?: ProjectContinuityBible | null;
+	scene?: Pick<ScenePromptBlueprint, "order" | "storyboardSceneId">;
+}): ProjectContinuityBible["sceneContracts"][number] | null {
+	if (!params.continuity?.sceneContracts?.length || !params.scene) return null;
+	const byStoryboardId = params.scene.storyboardSceneId
+		? params.continuity.sceneContracts.find(
+				(contract) =>
+					contract.storyboardSceneId === params.scene?.storyboardSceneId,
+			)
+		: null;
+	if (byStoryboardId) return byStoryboardId;
+	if (!params.scene.order) return null;
+	return (
+		params.continuity.sceneContracts.find(
+			(contract) => contract.sceneOrder === params.scene?.order,
+		) ?? null
+	);
+}
+
 export function resolveSceneCharacterIds(params: {
 	cast?: ProjectCharacterProfile[];
 	continuity?: ProjectContinuityBible | null;
@@ -167,6 +193,42 @@ export function resolveSceneCharacterIds(params: {
 		.slice(0, 6);
 }
 
+export function getSceneCastProfiles(params: {
+	cast?: ProjectCharacterProfile[];
+	continuity?: ProjectContinuityBible | null;
+	scene?: Pick<
+		ScenePromptBlueprint,
+		"order" | "storyboardSceneId" | "characterIds"
+	>;
+	sceneCharacterIds?: string[];
+}): ProjectCharacterProfile[] {
+	if (!params.cast?.length) return [];
+	const effectiveIds = resolveSceneCharacterIds(params);
+	const selected = params.cast.filter((character) =>
+		effectiveIds.includes(character.id),
+	);
+	const contract = findSceneContract({
+		continuity: params.continuity,
+		scene: params.scene,
+	});
+	if (!contract) return selected;
+
+	const rank = new Map<string, number>();
+	contract.foregroundCharacterIds.forEach((id, index) => {
+		rank.set(id, index);
+	});
+	contract.backgroundCharacterIds.forEach((id, index) => {
+		rank.set(id, contract.foregroundCharacterIds.length + index + 10);
+	});
+
+	return [...selected].sort((left, right) => {
+		const leftRank = rank.get(left.id) ?? 1000;
+		const rightRank = rank.get(right.id) ?? 1000;
+		if (leftRank !== rightRank) return leftRank - rightRank;
+		return effectiveIds.indexOf(left.id) - effectiveIds.indexOf(right.id);
+	});
+}
+
 export function buildSceneCastContext(params: {
 	cast?: ProjectCharacterProfile[];
 	continuity?: ProjectContinuityBible | null;
@@ -176,31 +238,58 @@ export function buildSceneCastContext(params: {
 	>;
 	sceneCharacterIds?: string[];
 }): string | null {
-	if (!params.cast?.length) return null;
-	const effectiveIds = resolveSceneCharacterIds(params);
-	const selected = params.cast.filter((character) =>
-		effectiveIds.includes(character.id),
-	);
+	const selected = getSceneCastProfiles(params);
 	if (!selected.length) return null;
 
 	return selected
 		.map((character) => {
-			// Format as a compact visual tag list for image models.
-			// - role ("père de famille") is narrative metadata, not a visual cue → removed
-			// - ageApprox drives perceived age in the render → kept in compact form
-			// - traits + wardrobe merged in a flat comma list (no structural labels) for cleaner tokenization
-			// - mustKeep is a planning constraint → excluded
 			const age = formatCharacterAgeApprox(character.ageApprox);
-			const visualParts = [
-				...character.physicalTraits,
-				...character.wardrobe,
-			].join(", ");
-			const header = [character.label, age ? `(${age})` : null]
-				.filter(Boolean)
-				.join(" ");
-			return `${header}: ${visualParts}`;
+			const cues = getCharacterPriorityVisualCues(character);
+			if (age) {
+				return buildCharacterPromptLine({
+					...character,
+					label: `${character.label} (${age})`,
+					ageApprox: null,
+					physicalTraits: cues,
+					wardrobe: [],
+					mustKeep: [],
+				});
+			}
+			return buildCharacterAnchorText({
+				...character,
+				physicalTraits: cues,
+				wardrobe: [],
+				mustKeep: [],
+			});
 		})
-		.join(" | ");
+		.join("; ");
+}
+
+export function buildSceneCharacterIdentityContext(params: {
+	cast?: ProjectCharacterProfile[];
+	continuity?: ProjectContinuityBible | null;
+	scene?: Pick<
+		ScenePromptBlueprint,
+		"order" | "storyboardSceneId" | "characterIds"
+	>;
+	sceneCharacterIds?: string[];
+}): string | null {
+	const selected = getSceneCastProfiles(params);
+	if (!selected.length) return null;
+
+	const contract = findSceneContract({
+		continuity: params.continuity,
+		scene: params.scene,
+	});
+	return selected
+		.map((character) => {
+			const isForeground = contract?.foregroundCharacterIds.includes(
+				character.id,
+			);
+			const maxCues = selected.length === 1 || isForeground ? 2 : 1;
+			return buildCharacterCanonicalFragment(character, { maxCues });
+		})
+		.join("; ");
 }
 
 export function buildContinuityContext(

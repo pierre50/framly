@@ -94,6 +94,7 @@ export function ProjectWizardContent() {
 								project.tone ||
 								getDefaultToneForVisualStyle(project.visualStyle),
 							audioMode: project.audioMode || "narration",
+							voiceGender: project.voiceGender || "male",
 							keepSourceAudioWhenAvailable:
 								project.keepSourceAudioWhenAvailable ?? false,
 							subtitleEnabled: project.subtitleEnabled ?? true,
@@ -113,6 +114,7 @@ export function ProjectWizardContent() {
 						stepperActiveIndex={
 							wizard.isPromptReviewMode ? wizard.currentStepMeta.activeIndex : 0
 						}
+						stepperSteps={wizard.stepperSteps}
 						secondaryAction={
 							showBriefFromStoryboard ? (
 								<Button onClick={() => setShowBriefFromStoryboard(false)}>
@@ -132,6 +134,7 @@ export function ProjectWizardContent() {
 		case 1:
 			body = (
 				<ScenesStep
+					projectId={project.id}
 					scenes={wizard.editableScenes}
 					hasNarration={wizard.hasNarration}
 					subtitleEnabled={project.subtitleEnabled ?? true}
@@ -191,6 +194,7 @@ export function ProjectWizardContent() {
 					isCancellingGeneration={wizard.isCancellingGeneration}
 					isReviewMode={wizard.isReviewMode}
 					regeneratingCount={wizard.regeneratingCount}
+					useSingleImage={wizard.usesSingleImage}
 					onBack={wizard.handleBack}
 					onContinue={async () => {
 						try {
@@ -322,6 +326,7 @@ export function ProjectWizardContent() {
 			!showBriefFromStoryboard ? (
 				<ProjectStepHeader
 					activeIndex={1}
+					steps={wizard.stepperSteps}
 					title={wizard.copy.storyboardStep.title}
 					subtitle={wizard.copy.storyboardStep.subtitle}
 				/>
@@ -332,6 +337,7 @@ export function ProjectWizardContent() {
 							? wizard.currentStepMeta.activeIndex
 							: wizard.localizedStepMeta.activeIndex
 					}
+					steps={wizard.stepperSteps}
 					title={wizard.localizedStepMeta.title}
 					subtitle={wizard.localizedStepMeta.subtitle}
 				/>

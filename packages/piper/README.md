@@ -1,6 +1,6 @@
 # @framly/piper
 
-Serveur TTS local Piper pour le dev — voix FR masculine `fr_FR-tom-medium`.
+Serveur TTS local Piper pour le dev — voix FR/EN masculines et feminines.
 
 ## Premier lancement
 
@@ -12,7 +12,7 @@ pnpm --filter @framly/piper start
 Le setup installe automatiquement :
 - Python 3.10 via `uv`
 - `piper-tts`, `fastapi`, `uvicorn`
-- le modèle `fr_FR-tom-medium` (~63MB depuis HuggingFace)
+- les modeles `fr_FR-siwis-medium`, `fr_FR-tom-medium`, `en_US-hfc_female-medium` et `en_US-ryan-medium`
 
 ## Utilisation quotidienne
 
@@ -50,7 +50,9 @@ Ajouter un service Docker dans Railway basé sur l'image officielle Piper :
 
 ## Voix disponibles
 
+- `fr_FR-siwis-medium` — Français feminin
 - `fr_FR-tom-medium` — Français masculin
+- `en_US-hfc_female-medium` — Anglais feminin
 - `en_US-ryan-medium` — Anglais masculin
 
 Pour ajouter d'autres voix, télécharger le `.onnx` et `.onnx.json` correspondants depuis

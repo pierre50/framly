@@ -16,12 +16,12 @@ import type {
 import {
 	AMBIENCE_TRACKS,
 	API_ERROR_CODES,
-	SCENE_COUNT_OPTIONS,
-	SCENE_DURATION_OPTIONS,
-	TARGET_DURATION_OPTIONS,
 	containsSensitivePromptContent,
 	getApiErrorMessage,
+	SCENE_COUNT_OPTIONS,
+	SCENE_DURATION_OPTIONS,
 	type SceneDurationOption,
+	TARGET_DURATION_OPTIONS,
 } from "@framly/shared";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
@@ -43,6 +43,9 @@ const sceneIndexParamsSchema = z.object({
 	id: z.string().uuid("Identifiant de projet invalide"),
 	index: z.coerce.number().int().min(0, "Index de scene invalide"),
 });
+const sceneDownloadQuerySchema = z.object({
+	asset: z.enum(["image", "video", "audio"]),
+});
 const imageUploadMimeSchema = z.enum(["image/jpeg", "image/png", "image/webp"]);
 const videoUploadMimeSchema = z.enum([
 	"video/mp4",
@@ -61,9 +64,7 @@ const VIDEO_PROMPT_MAX_LENGTH = 5000;
 const sceneCountSchema = z.custom<(typeof SCENE_COUNT_OPTIONS)[number]>(
 	(value) =>
 		typeof value === "number" &&
-		SCENE_COUNT_OPTIONS.includes(
-			value as (typeof SCENE_COUNT_OPTIONS)[number],
-		),
+		SCENE_COUNT_OPTIONS.includes(value as (typeof SCENE_COUNT_OPTIONS)[number]),
 	"Nombre de scènes invalide",
 );
 const targetDurationSchema = z.custom<(typeof TARGET_DURATION_OPTIONS)[number]>(
@@ -114,6 +115,7 @@ const visualStyleSchema = z.enum([
 	"archive_vhs",
 	"ps2",
 	"disposable_film",
+	"street_interview",
 	"editorial",
 	"readable",
 	"cinematic",
@@ -122,12 +124,13 @@ const visualStyleSchema = z.enum([
 ]);
 
 const audioModeSchema = z.enum(["narration", "none"]);
+const voiceGenderSchema = z.enum(["female", "male"]);
 const ambienceTrackIds = AMBIENCE_TRACKS.map((track) => track.id) as [
 	string,
 	...string[],
 ];
 const ambienceTrackIdSchema = z.enum(ambienceTrackIds);
-const imageProviderSchema = z.enum(["fal", "openai"]);
+const imageProviderSchema = z.enum(["fal", "openai", "grok"]);
 const characterProfileIdSchema = z
 	.string()
 	.trim()
@@ -266,6 +269,17 @@ const previewAudioBodySchema = z.object({
 		.max(7, "Trop de scenes"),
 });
 
+const socialHashtagsSchema = z
+	.array(
+		z
+			.string()
+			.trim()
+			.min(1)
+			.max(40)
+			.regex(/^#?[A-Za-z0-9_]+$/),
+	)
+	.max(12);
+
 const decomposeBodySchema = z
 	.object({
 		projectId: z.string().uuid().optional(),
@@ -284,7 +298,7 @@ const decomposeBodySchema = z
 			.array(
 				z.object({
 					id: z.string().uuid().optional(),
-					order: z.number().int().min(1).max(7),
+					order: z.number().int().min(1).max(10),
 					duration: sceneDurationSchema,
 					brief: z.string().trim().min(1).max(1500),
 					characterIds: z.array(characterProfileIdSchema).max(8).optional(),
@@ -303,7 +317,7 @@ const decomposeBodySchema = z
 				}),
 			)
 			.min(1)
-			.max(7)
+			.max(10)
 			.optional(),
 		language: languageSchema,
 		outputLanguages: outputLanguagesSchema.optional(),
@@ -311,6 +325,7 @@ const decomposeBodySchema = z
 		tone: toneSchema,
 		visualStyle: visualStyleSchema.optional(),
 		audioMode: audioModeSchema.optional(),
+		voiceGender: voiceGenderSchema.optional(),
 		keepSourceAudioWhenAvailable: z.boolean().optional(),
 		subtitleEnabled: z.boolean().optional(),
 		ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
@@ -319,7 +334,7 @@ const decomposeBodySchema = z
 
 const storyboardSceneBriefSchema = z.object({
 	id: sceneIdSchema.optional(),
-	order: z.number().int().min(1).max(7),
+	order: z.number().int().min(1).max(10),
 	duration: sceneDurationSchema,
 	brief: z
 		.string()
@@ -349,14 +364,16 @@ const createProjectBodySchema = z
 		language: languageSchema,
 		outputLanguages: outputLanguagesSchema.optional(),
 		character: characterSchema,
-		scenes: z.array(sceneSchema).min(1, "Les scenes sont requises").max(7),
+		scenes: z.array(sceneSchema).min(1, "Les scenes sont requises").max(10),
 		tone: toneSchema,
 		visualStyle: visualStyleSchema.optional(),
 		audioMode: audioModeSchema.optional(),
+		voiceGender: voiceGenderSchema.optional(),
 		keepSourceAudioWhenAvailable: z.boolean().optional(),
 		targetDurationSeconds: targetDurationSchema.optional(),
 		subtitleEnabled: z.boolean().optional(),
 		ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
+		socialHashtags: socialHashtagsSchema.optional(),
 		decomposeTraceGroupId: z.string().uuid().optional(),
 	})
 	.superRefine(requireNarrationWhenEnabled);
@@ -380,6 +397,7 @@ const generateStoryboardBodySchema = z
 		tone: toneSchema,
 		visualStyle: visualStyleSchema.optional(),
 		audioMode: audioModeSchema.optional(),
+		voiceGender: voiceGenderSchema.optional(),
 		keepSourceAudioWhenAvailable: z.boolean().optional(),
 		subtitleEnabled: z.boolean().optional(),
 		ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
@@ -387,11 +405,11 @@ const generateStoryboardBodySchema = z
 	.superRefine(requireSafePrompt);
 
 const updateStoryboardProjectBodySchema = z.object({
-	storyboardScenes: z.array(storyboardSceneBriefSchema).min(1).max(7),
+	storyboardScenes: z.array(storyboardSceneBriefSchema).min(1).max(10),
 });
 
 const updateScenesBodySchema = z.object({
-	scenes: z.array(sceneSchema).min(1, "Les scenes sont requises").max(7),
+	scenes: z.array(sceneSchema).min(1, "Les scenes sont requises").max(10),
 });
 
 const updateLastVisitedStepBodySchema = z.object({
@@ -449,14 +467,14 @@ const updateProjectPublicationBodySchema = createProjectPublicationBodySchema
 const generateImagesBodySchema = z
 	.object({
 		imageProvider: imageProviderSchema.optional(),
-		sceneIds: z.array(sceneIdSchema).max(7).optional(),
+		sceneIds: z.array(sceneIdSchema).max(10).optional(),
 	})
 	.optional()
 	.default({});
 
 const generateAudioBodySchema = z
 	.object({
-		sceneIds: z.array(sceneIdSchema).max(7).optional(),
+		sceneIds: z.array(sceneIdSchema).max(10).optional(),
 	})
 	.optional()
 	.default({});
@@ -472,7 +490,7 @@ const regenerateVideoBodySchema = z.object({
 
 const generateVideosBodySchema = z
 	.object({
-		sceneIds: z.array(sceneIdSchema).max(7).optional(),
+		sceneIds: z.array(sceneIdSchema).max(10).optional(),
 	})
 	.optional()
 	.default({});
@@ -622,7 +640,13 @@ export async function projectRoutes(fastify: FastifyInstance) {
 
 	fastify.post<{
 		Params: { id: string };
-		Body: { scenes: { duration: SceneDurationOption; id: string; narration: string }[] };
+		Body: {
+			scenes: {
+				duration: SceneDurationOption;
+				id: string;
+				narration: string;
+			}[];
+		};
 	}>("/:id/preview-audio", async (request, reply) => {
 		const params = parseOrReply(reply, projectIdParamSchema, request.params);
 		if (!params) return;
@@ -861,7 +885,7 @@ export async function projectRoutes(fastify: FastifyInstance) {
 
 	fastify.post<{
 		Params: { id: string; index: string };
-		Body: { imagePrompt?: string; imageProvider?: "fal" | "openai" };
+		Body: { imagePrompt?: string; imageProvider?: "fal" | "openai" | "grok" };
 	}>("/:id/scenes/:index/regenerate-image", async (request, reply) => {
 		const params = parseOrReply(reply, sceneIndexParamsSchema, request.params);
 		if (!params) return;
@@ -975,6 +999,35 @@ export async function projectRoutes(fastify: FastifyInstance) {
 				file.filename,
 			);
 			return { data: { ok: true } };
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
+
+	fastify.get<{
+		Params: { id: string; index: string };
+		Querystring: { asset: "image" | "video" | "audio" };
+	}>("/:id/scenes/:index/download", async (request, reply) => {
+		const params = parseOrReply(reply, sceneIndexParamsSchema, request.params);
+		if (!params) return;
+		const query = parseOrReply(reply, sceneDownloadQuerySchema, request.query);
+		if (!query) return;
+
+		try {
+			const { userId } = guardProjectAuthenticated(request, reply);
+			const asset = await projectService.downloadSceneAsset(
+				params.id,
+				userId,
+				params.index,
+				query.asset,
+			);
+
+			reply.header("Content-Type", asset.contentType);
+			reply.header(
+				"Content-Disposition",
+				`attachment; filename="${asset.fileName}"`,
+			);
+			return reply.send(asset.buffer);
 		} catch (error: unknown) {
 			return sendRouteError(fastify, reply, error);
 		}

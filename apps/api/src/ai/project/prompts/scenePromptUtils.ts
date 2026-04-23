@@ -93,7 +93,7 @@ export type ScenePromptContext = Pick<
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 export const DEFAULT_IMAGE_STYLE =
-	"vertical 9:16 frame, instantly readable mobile composition, dominant foreground subject, strong contrast, clean background separation";
+	"vertical 9:16 hyperreal capture, instantly readable mobile composition, dominant foreground subject, believable natural or neutral light, grounded texture, clean background separation";
 
 const FALLBACK_CAMERA_ANGLES = [
 	"Low-angle shot",
@@ -225,22 +225,30 @@ export const VIDEO_VISUAL_STYLE_RULES: Partial<
 	historical: {
 		positiveImageHints: [
 			"historically grounded architecture, props, clothing, and material culture tied to the exact era",
+			"one visible historical consequence, public routine, or power shift that makes the moment feel documented rather than mythic",
+		],
+		positiveVideoHints: [
+			"one visible historical consequence, shift in control, or public action becoming legible inside the shot",
 		],
 	},
 	science: {
 		positiveImageHints: [
 			"a clear visible mechanism, concrete bodily or physical cause and effect, and educational readability",
+			"one readable reaction clue proving the mechanism in the same frame",
 		],
 		positiveVideoHints: [
 			"one visible mechanism or reaction becoming obvious during the shot",
+			"clear cause then reaction then outcome, without abstract filler",
 		],
 	},
 	documentary: {
 		positiveImageHints: [
 			"observational realism, believable environment detail, and grounded documentary clarity",
+			"one proof detail, trace of labor, or lived routine making the frame feel truly observed",
 		],
 		positiveVideoHints: [
 			"grounded handheld or documentary motion tied to one visible real-world action",
+			"one process step, proof detail, or human gesture that feels captured on location",
 		],
 		negativeImagePatterns: DOCUMENTARY_CONFLICT_PATTERNS,
 	},
@@ -292,59 +300,71 @@ export const VIDEO_VISUAL_STYLE_RULES: Partial<
 	},
 	what_if: {
 		positiveImageHints: [
-			"a clearly altered reality with one immediate visual divergence from the normal world",
+			"a clearly altered reality with one immediate visual divergence from the normal world, but grounded in believable everyday materials and social behavior",
+			"ordinary infrastructure, routine, or public behavior proving the changed rule without needing explanation",
 		],
 		positiveVideoHints: [
-			"an immediate hook-first reveal of the changed world or its consequence",
+			"an immediate hook-first reveal of the changed world or its consequence with grounded physical logic",
+			"captured-reality movement showing the altered rule affecting normal life in real time",
 		],
 	},
 	mashup: {
 		positiveImageHints: [
-			"one impossible but readable collision of worlds, eras, or symbols",
+			"one impossible but readable collision of worlds, eras, or symbols with specific social, material, or status clues from both sides",
+			"one believable shared environment where both worlds visibly coexist at the same time",
 		],
 		positiveVideoHints: [
-			"one sharp reveal making the crossover readable at a glance",
+			"one sharp reveal making the crossover readable at a glance through grounded behavior or interaction",
+			"physical interaction between both world logics, not just stylized contrast",
 		],
 	},
 	absurd: {
 		positiveImageHints: [
-			"one bold ridiculous visual contradiction that stays easy to understand at a glance",
+			"one bold ridiculous visual contradiction that stays easy to understand at a glance, with ordinary behavior, social texture, and hyperreal everyday detail",
 		],
 		positiveVideoHints: [
-			"one comedic reveal or reaction that escalates the absurd beat cleanly",
+			"one comedic reveal or ordinary absurd action that escalates the beat cleanly without losing realism",
 		],
 	},
 	body: {
 		positiveImageHints: [
 			"visible bodily stress, physical weakness, survival signals, or medical realism made easy to read",
+			"hyperreal skin, breath, posture, strain, or contact detail proving the symptom physically",
 		],
 		positiveVideoHints: [
 			"one direct bodily signal or physical response becoming obvious in the shot",
+			"body-scale movement and timing that make the physical state feel real rather than performed",
 		],
 	},
 	mental: {
 		positiveImageHints: [
 			"subjective perception shifts, emotional unease, isolation, or mental strain made visually coherent",
+			"believable routine detail, blocking, or environment drift that makes the inner state visible without fantasy polish",
 		],
 		positiveVideoHints: [
 			"one subjective perception shift or emotional drift guiding the motion",
+			"subtle repetition, hesitation, gaze error, or spatial unease rather than dramatic acting",
 		],
 	},
 	pov: {
 		positiveImageHints: [
 			"direct experiential framing, immediate sensory detail, and first-person-feeling immersion",
+			"foreground contact, body-scale depth, and believable reach or obstacle distance",
 		],
 		positiveVideoHints: [
 			"an immediate in-the-body reveal with direct sensory motion",
+			"physically credible first-person movement tied to balance, reach, contact, or impact distance",
 		],
 	},
 	dreamcore: {
 		enforceNoHumans: true,
 		positiveImageHints: [
 			"pastel nostalgia, dreamy emptiness, soft blur, emotionally loaded stillness",
+			"remembered-object specificity, faded surfaces, and half-real spatial continuity",
 		],
 		positiveVideoHints: [
 			"a soft drifting move that keeps the scene empty, slow, and emotionally suspended",
+			"tiny ambient movement like curtains, reflections, water, haze, or fluorescent shimmer",
 		],
 		negativeImagePatterns: DREAMCORE_CONFLICT_PATTERNS,
 	},
@@ -352,9 +372,11 @@ export const VIDEO_VISUAL_STYLE_RULES: Partial<
 		enforceNoHumans: true,
 		positiveImageHints: [
 			"transitional architecture, eerie silence, flat artificial light, unsettling normality",
+			"ordinary signage, floor texture, seating, or water detail that should feel safe but does not",
 		],
 		positiveVideoHints: [
 			"a slow architectural glide deepening silence, emptiness, and suspended unease",
+			"held-frame wrongness or tiny spatial inconsistency becoming more noticeable over time",
 		],
 		negativeImagePatterns: LIMINAL_CONFLICT_PATTERNS,
 	},
@@ -362,52 +384,72 @@ export const VIDEO_VISUAL_STYLE_RULES: Partial<
 		enforceNoHumans: true,
 		positiveImageHints: [
 			"strange signage, childlike unease, broken spatial logic, internet-born surrealism",
+			"literal wrongness that reads fast: wrong text, wrong object, wrong room logic, wrong smiling cue",
 		],
 		positiveVideoHints: [
 			"an uncanny reveal exposing one broken rule or sign in a readable way",
+			"simple wrong motion or system break rather than visual overload",
 		],
 	},
 	analog_horror: {
 		enforceNoHumans: true,
 		positiveImageHints: [
 			"degraded analog media texture, surveillance dread, ominous archival atmosphere",
+			"small but undeniable recorded anomaly inside a credible monitored frame",
 		],
 		positiveVideoHints: [
 			"an archival or surveillance move revealing one stronger anomaly or threat clue",
+			"evidence accumulation through signal issues, timing drift, or monitored irregularity",
 		],
 	},
 	archive_vhs: {
 		enforceNoHumans: true,
 		positiveImageHints: [
 			"dated documentary texture, recovered recording feel, VHS or broadcast wear, found-footage credibility",
+			"real broadcast or tape-document logic, not a generic retro filter",
 		],
 		positiveVideoHints: [
 			"a tape-like reveal that feels like real recovered footage, not polished cinema",
+			"period camera behavior, modest zooms, handheld correction, and real recording artifacts",
 		],
 	},
 	ps2: {
 		enforceNoHumans: true,
 		positiveImageHints: [
 			"PS2-era nostalgia, low-poly geometry, foggy digital depth, retro game-space emptiness",
+			"one readable level landmark, route, trigger area, or gameplay clue anchoring the frame",
 		],
 		positiveVideoHints: [
 			"an old-game drift through a readable low-poly space with one memorable landmark",
+			"controller-like movement, engine logic, or level-response motion instead of cinematic camera language",
 		],
 	},
 	disposable_film: {
 		positiveImageHints: [
 			"direct flash feel, candid framing, grain, imperfect memory texture, lived-in realism",
+			"messy crop, room residue, sweat, blur, red-eye energy, and accidental social timing",
 		],
 		positiveVideoHints: [
 			"a loose candid handheld motion that feels captured in the moment",
+			"imperfect memory motion and social timing rather than polished montage rhythm",
+		],
+	},
+	street_interview: {
+		positiveImageHints: [
+			"raw daytime vertical smartphone street interview, chest-up medium close-up, slight three-quarter angle, interviewer-held microphone entering from the lower side or edge of frame, interviewee never holds the microphone, ordinary public background, calm imperfect daylight, charismatic natural woman, composed expressive face, realistic skin texture, no beauty filter, no cinematic grading, no nighttime reenactment",
+		],
+		positiveVideoHints: [
+			"locked handheld daytime street-interview framing, chest-up medium close-up, interviewer-held microphone remains visible, subject stays planted and speaks naturally with subtle mouth movement, no walking, no push-in, no orbit, no cutaway, no text overlays",
 		],
 	},
 	editorial: {
 		positiveImageHints: [
 			"intentional styling, sculpted light, premium composition, fashion-image precision",
+			"material honesty, strong silhouette, and premium realism without glossy AI luxury sheen",
 		],
 		positiveVideoHints: [
 			"a controlled premium reveal around silhouette, texture, or pose",
+			"intentional editorial capture energy rather than perfume-ad cinematic motion",
 		],
 		negativeImagePatterns: EDITORIAL_CONFLICT_PATTERNS,
 	},
@@ -1025,10 +1067,10 @@ export function inferSubjectFocus(
 	switch (getStyleLabel(visualStyle)) {
 		case "documentary":
 			return options?.prohibitHumanPresence
-				? "a real environment with one concrete proof at the center of the frame"
-				: "one real-world subject caught in a precise process beat";
+				? "a real environment with one concrete proof or trace of labor at the center of the frame"
+				: "one real-world subject, gesture, or process beat caught like observed evidence";
 		case "science":
-			return "the visible mechanism or reaction at the center of the explanation";
+			return "the visible mechanism, reaction, or body-state clue at the center of the explanation";
 		case "construction":
 			return "the current chantier stage as the dominant focal point";
 		case "before_after":
@@ -1038,17 +1080,17 @@ export function inferSubjectFocus(
 		case "makeover":
 			return "the upgraded subject at the most readable reveal moment";
 		case "what_if":
-			return "the altered world detail proving the changed premise instantly";
+			return "the altered-world detail proving the changed premise instantly inside a believable everyday reality";
 		case "mashup":
-			return "the impossible crossover element dominating the frame";
+			return "the impossible crossover subject making both worlds readable in the same believable real moment";
 		case "absurd":
-			return "the one ridiculous contradiction that makes the scene readable immediately";
+			return "the impossible subject or contradiction behaving like it belongs in an ordinary social scene";
 		case "body":
-			return "the bodily signal or physical strain that the viewer can read instantly";
+			return "the bodily signal, strain, or physical symptom that the viewer can read instantly in the body";
 		case "mental":
-			return "the visual clue carrying the perception shift or emotional unease";
+			return "the visual clue carrying the perception shift, fixation, or emotional unease";
 		case "pov":
-			return "the direct first-person focal action happening in the immediate foreground";
+			return "the direct first-person focal action happening in the immediate foreground at body scale";
 		case "dreamcore":
 			return "the empty nostalgic space and one emotionally strange object within it";
 		case "liminal":
@@ -1063,10 +1105,12 @@ export function inferSubjectFocus(
 			return "the low-poly landmark making the forgotten level readable";
 		case "disposable_film":
 			return "the candid memory beat caught before it becomes posed";
+		case "street_interview":
+			return "the interviewee chest-up in a daytime raw phone street interview frame with an interviewer-held microphone";
 		case "editorial":
 			return "the styled subject, silhouette, or texture carrying the premium image";
 		case "historical":
-			return "the historical actor, place, or consequence driving the scene";
+			return "the historical actor, place, or public consequence proving the event at a glance";
 		case "none":
 			return options?.prohibitHumanPresence
 				? "the environment or object at the center of the scene in a clean mobile composition"
@@ -1087,9 +1131,9 @@ export function inferActionFocus(
 
 	switch (getStyleLabel(visualStyle)) {
 		case "documentary":
-			return "one real-world gesture, proof, or process step is clearly visible";
+			return "one real-world gesture, proof detail, or process step is clearly visible";
 		case "science":
-			return "a cause, reaction, or mechanism becomes obvious through one readable change";
+			return "a cause, reaction, or mechanism becomes obvious through one readable physical change";
 		case "construction":
 			return "tools, materials, or structure make the next build stage physically obvious";
 		case "before_after":
@@ -1099,17 +1143,17 @@ export function inferActionFocus(
 		case "makeover":
 			return "one styling or reveal gesture makes the upgrade desirable instantly";
 		case "what_if":
-			return "the altered rule of reality is visible without explanation";
+			return "the altered rule of reality becomes visible through one believable consequence or routine";
 		case "mashup":
-			return "two incompatible worlds interact in one impossible but readable beat";
+			return "two incompatible worlds interact in one impossible but socially readable everyday beat";
 		case "absurd":
-			return "one compact absurd action or reaction lands immediately";
+			return "one ordinary social behavior makes the absurd subject feel strangely routine";
 		case "body":
-			return "the physical response is visible through breath, tension, weakness, or pain";
+			return "the physical response is visible through breath, tension, weakness, pain, balance, or grip";
 		case "mental":
-			return "the frame reveals a perception shift, isolation, or emotional drift";
+			return "the frame reveals a perception shift, fixation, hesitation, isolation, or emotional drift";
 		case "pov":
-			return "the viewer feels dropped directly into the action as it happens";
+			return "the viewer feels dropped directly into the action as it happens through body-scale movement and contact";
 		case "dreamcore":
 			return "the scene holds still while one soft unreal detail quietly anchors the image";
 		case "liminal":
@@ -1124,10 +1168,12 @@ export function inferActionFocus(
 			return "the space opens like a playable route toward one memorable landmark";
 		case "disposable_film":
 			return "the moment feels spontaneous, imperfect, and captured before anyone posed";
+		case "street_interview":
+			return "the interviewee stays planted and visibly speaks to the interviewer with tiny natural facial movement";
 		case "editorial":
 			return "light, pose, or fabric produces one clean premium visual beat";
 		case "historical":
-			return "the next concrete historical mechanism or consequence is visible at a glance";
+			return "the next concrete historical action, mechanism, or public consequence is visible at a glance";
 		case "none":
 			return "one clear action or reaction is readable at a glance on mobile with no visual noise";
 		default:
@@ -1144,9 +1190,9 @@ export function inferEnvironmentFocus(
 
 	switch (getStyleLabel(visualStyle)) {
 		case "documentary":
-			return "a believable real environment with usable depth and concrete context";
+			return "a believable real environment with usable depth, concrete context, and evidence of lived routine or labor";
 		case "science":
-			return "a grounded explanatory space that supports the mechanism without clutter";
+			return "a grounded explanatory space that supports the mechanism without clutter and keeps the reaction readable";
 		case "construction":
 			return "a chantier or build environment with clear spatial continuity";
 		case "before_after":
@@ -1156,35 +1202,37 @@ export function inferEnvironmentFocus(
 		case "restoration":
 			return "the damaged material, surface, or object itself as the entire environment";
 		case "what_if":
-			return "a normal-looking world made visibly different by one altered rule";
+			return "a normal-looking world made visibly different by one altered rule and its everyday consequences";
 		case "mashup":
-			return "a shared space where both worlds are visible at once";
+			return "a shared believable space where both worlds are visible at once through real props, status, and routine";
 		case "absurd":
-			return "a readable environment simple enough for the contradiction to land fast";
+			return "a lived-in everyday environment whose realism makes the contradiction hit harder";
 		case "body":
-			return "a grounded human-scale environment intensifying the physical signal";
+			return "a grounded human-scale environment intensifying the physical signal without theatrical staging";
 		case "mental":
-			return "a space reflecting the subjective perception shift without becoming muddy";
+			return "a believable space reflecting the subjective perception shift without becoming muddy or purely symbolic";
 		case "pov":
-			return "an immediate first-person space with strong foreground depth";
+			return "an immediate first-person space with strong foreground depth, contact distance, and believable obstacles";
 		case "dreamcore":
-			return "a nostalgic empty memory-space washed in soft light";
+			return "a nostalgic empty memory-space washed in soft light and held together by one remembered detail";
 		case "liminal":
-			return "an empty transitional space under flat or fluorescent light";
+			return "an empty transitional space under flat or fluorescent light with one harmless detail that feels wrong";
 		case "weirdcore":
-			return "an uncanny but readable internet-born environment";
+			return "an uncanny but readable internet-born environment governed by one literal wrong rule";
 		case "analog_horror":
-			return "a degraded institutional or surveillance environment";
+			return "a degraded institutional or surveillance environment where recorded evidence still feels credible";
 		case "archive_vhs":
-			return "a dated recorded environment with documentary credibility";
+			return "a dated recorded environment with documentary credibility and pre-existing tape logic";
 		case "ps2":
-			return "a foggy low-poly game-space with sparse geometry";
+			return "a foggy low-poly game-space with sparse geometry and one clear level landmark";
 		case "disposable_film":
-			return "a lived-in real moment lit like a candid flash memory";
+			return "a lived-in real moment lit like a candid flash memory with social mess still visible";
+		case "street_interview":
+			return "an ordinary daytime street, sidewalk, campus, or public place seen from a close phone-interview distance";
 		case "editorial":
 			return "a controlled premium environment with sculpted light and clean depth";
 		case "historical":
-			return "the exact period environment anchored with concrete historical clues";
+			return "the exact period environment anchored with concrete historical clues and visible public consequence";
 		case "none":
 			return "a clean uncluttered environment that supports the subject without competing";
 		default:
@@ -1205,14 +1253,14 @@ export function inferDetailHints(
 				"worn surfaces",
 				"tool marks",
 				"material texture",
-				"usable background depth",
+				"proof or labor trace",
 			];
 		case "science":
 			return [
 				"reaction cue",
 				"supporting instrument or body sign",
 				"clean cause-and-effect clue",
-				"precise focal hierarchy",
+				"visible outcome cue",
 			];
 		case "construction":
 			return [
@@ -1247,34 +1295,34 @@ export function inferDetailHints(
 				"altered-world clue",
 				"normal-world reference",
 				"consequence detail",
-				"thumbnail-readable contrast",
+				"believable everyday texture",
 			];
 		case "mashup":
 			return [
 				"world A clue",
 				"world B clue",
 				"shared impossible object",
-				"clean contrast line",
+				"social or status marker",
 			];
 		case "absurd":
 			return [
-				"ridiculous prop",
-				"reaction clue",
-				"clear contradiction",
-				"uncluttered support detail",
+				"ordinary prop or accessory",
+				"attitude or expression clue",
+				"social status marker",
+				"clear everyday texture",
 			];
 		case "body":
 			return [
 				"breath or pulse cue",
 				"muscle tension",
 				"skin or posture signal",
-				"survival detail",
+				"contact or balance detail",
 			];
 		case "mental":
 			return [
-				"isolation cue",
+				"isolation or fixation cue",
 				"subjective distortion",
-				"emotionally loaded object",
+				"routine-disruption detail",
 				"coherent unease",
 			];
 		case "pov":
@@ -1282,47 +1330,54 @@ export function inferDetailHints(
 				"foreground hands or object",
 				"depth cue",
 				"immediate sensory clue",
-				"present-tense motion support",
+				"contact or impact distance",
 			];
 		case "dreamcore":
 			return [
 				"pastel wash",
 				"soft blur",
 				"empty seating or hallway",
-				"emotionally strange object",
+				"remembered object cue",
 			];
 		case "liminal":
 			return [
 				"fluorescent light",
 				"empty signage",
 				"too-clean floor",
-				"suspended silence",
+				"wrong ordinary detail",
 			];
 		case "weirdcore":
 			return [
 				"wrong sign",
 				"odd text",
 				"plastic object",
-				"childlike uncanny cue",
+				"literal wrongness cue",
 			];
 		case "analog_horror":
 			return [
 				"tape noise",
 				"surveillance angle",
 				"institutional cue",
-				"almost-visible anomaly",
+				"evidence anomaly",
 			];
 		case "archive_vhs":
 			return [
 				"timestamp or wear",
 				"broadcast artifact",
 				"archival clue",
-				"recovered-footage texture",
+				"pre-existing tape cue",
 			];
 		case "ps2":
-			return ["low-poly landmark", "fog depth", "retro texture", "empty path"];
+			return ["low-poly landmark", "fog depth", "retro texture", "level-route cue"];
 		case "disposable_film":
-			return ["direct flash", "grain", "imperfect crop", "lived-in residue"];
+			return ["direct flash", "grain", "imperfect crop", "social residue"];
+		case "street_interview":
+			return [
+				"interviewer-held microphone",
+				"real skin texture",
+				"casual stylish clothes",
+				"ordinary daytime street background",
+			];
 		case "editorial":
 			return [
 				"fabric texture",
@@ -1335,7 +1390,7 @@ export function inferDetailHints(
 				"period prop",
 				"architecture clue",
 				"material culture detail",
-				"consequence cue",
+				"public consequence cue",
 			];
 		case "none":
 			return [
@@ -1361,12 +1416,17 @@ export function resolveStyleString(options?: {
 	visualStyle?: VideoVisualStyle;
 	style?: string | null;
 }): string {
+	const normalizedStyle = normalizeVideoVisualStyle(options?.visualStyle);
+	if (normalizedStyle === "street_interview") {
+		return VIDEO_VISUAL_STYLE_STYLES[normalizedStyle];
+	}
+
 	const explicitStyle = cleanPrompt(options?.style);
 	if (explicitStyle) return explicitStyle;
 
 	const parts = [
 		options?.template ? VIDEO_TEMPLATE_STYLES[options.template] : null,
-		VIDEO_VISUAL_STYLE_STYLES[normalizeVideoVisualStyle(options?.visualStyle)],
+		VIDEO_VISUAL_STYLE_STYLES[normalizedStyle],
 	].filter(Boolean);
 
 	return parts.join(", ") || DEFAULT_IMAGE_STYLE;

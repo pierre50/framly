@@ -1,7 +1,7 @@
 "use client";
 
-import { getVideoUiCopy } from "@framly/shared";
 import type { SceneStatus, VideoScene } from "@framly/shared";
+import { getVideoUiCopy } from "@framly/shared";
 import { ImageIcon, Loader2, RefreshCw, Video } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -163,7 +163,9 @@ export function SceneCard({
 
 					{showRegenerateImage && scene.imageUrl && (
 						<SceneDownloadAction
-							href={scene.imageUrl}
+							projectId={projectId}
+							sceneIndex={index}
+							asset="image"
 							fileName={`scene-${index + 1}-image`}
 							label={copy.sceneCard.downloadImage}
 						/>
@@ -181,7 +183,9 @@ export function SceneCard({
 					)}
 					{showRegenerateVideo && scene.videoUrl && (
 						<SceneDownloadAction
-							href={scene.videoUrl}
+							projectId={projectId}
+							sceneIndex={index}
+							asset="video"
 							fileName={`scene-${index + 1}-video`}
 							label={copy.sceneCard.downloadVideo}
 						/>

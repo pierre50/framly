@@ -6,9 +6,11 @@ import {
 } from "@framly/shared";
 import {
 	buildContinuityContext,
+	buildSceneCharacterIdentityContext,
 	buildLocationDirectiveContext,
 	buildSceneCastContext,
 	buildSceneDirectiveContext,
+	getSceneCastProfiles,
 	resolvePromptSceneContext,
 } from "./promptContext";
 
@@ -31,7 +33,7 @@ import {
 // ─── Video-specific constants ─────────────────────────────────────────────────
 
 export const DEFAULT_VIDEO_PROMPTS: Record<VideoVisualStyle, string> = {
-	none: "Clear readable camera move, direct push in or reveal, one strong visual action, preserve clarity and make the beat instantly understandable",
+	none: "Clear grounded camera move, direct reveal or observed action, one strong visual beat, preserve captured realism and instant readability",
 	historical:
 		"Decisive documentary-style camera move, reveal the key historical beat clearly, keep the action grounded and readable",
 	science:
@@ -69,12 +71,14 @@ export const DEFAULT_VIDEO_PROMPTS: Record<VideoVisualStyle, string> = {
 	ps2: "Old-game-style camera drift, simple readable move through foggy 3D space, emphasize nostalgic emptiness and uncanny level design",
 	disposable_film:
 		"Quick candid handheld move, flash-photo energy, raw lived-in motion, preserve imperfections and spontaneous memory feeling",
+	street_interview:
+		"Locked handheld vertical daytime street-interview shot, chest-up medium close-up, slight three-quarter angle, interviewer-held microphone visible near the mouth, interviewee never holds the microphone, subject stays planted and speaks naturally, realistic mouth movement, blinking, breathing, tiny head movement, subtle phone micro-shake only, no nighttime reenactment, no walking, no push-in, no dolly, no orbit, no cutaway, no rear view, no captions, no subtitles, no text overlays",
 	editorial:
 		"Controlled editorial camera move, intentional reveal around the subject, premium pacing, sculpt the frame like a magazine fashion film",
 	readable:
-		"Subtle cinematic camera move around the main subject, gentle push in with slight parallax, one clear readable action or reaction, cloth, hair, particles, or environmental elements moving naturally, preserve the subject identity and composition",
+		"Subtle grounded camera move around the main subject, gentle approach or hold, one clear readable action or reaction, natural environmental motion, preserve the subject identity and captured realism",
 	cinematic:
-		"Elegant cinematic camera move, controlled push in or dolly, atmospheric parallax, one strong emotional beat, natural environmental motion, preserve subject identity and premium composition",
+		"Controlled live-action camera move, measured approach or reveal, one strong emotional beat, natural environmental motion, preserve subject identity and premium realism",
 	dream:
 		"Slow hypnotic camera drift, dreamlike motion, soft parallax, floating particles or fabric, subtle impossible atmosphere, preserve the main subject while the world feels gently unreal",
 	surreal:
@@ -237,6 +241,26 @@ function buildFallbackVideoPrompt(
 		.trim();
 }
 
+function buildVideoIdentityClause(params: {
+	cast?: ProjectCharacterProfile[];
+	continuity?: ProjectContinuityBible | null;
+	scene?: Pick<
+		ScenePromptBlueprint,
+		"order" | "storyboardSceneId" | "characterIds"
+	>;
+	sceneCharacterIds?: string[];
+}): string | null {
+	const characters = getSceneCastProfiles(params);
+	if (characters.length === 0) return null;
+
+	const identityContext = buildSceneCharacterIdentityContext(params);
+	if (!identityContext) return null;
+
+	return characters.length === 1
+		? `keep ${identityContext} clearly recognizable through the motion`
+		: `keep ${identityContext} clearly distinguishable through the motion`;
+}
+
 // ─── Public exports ───────────────────────────────────────────────────────────
 
 export function resolveVideoPrompt(
@@ -285,10 +309,18 @@ export function resolveVideoPrompt(
 		const cinematicBeatPrompt = buildCinematicBeatPrompt(
 			sceneWithContext as ScenePromptBlueprint,
 		);
+		const identityClause = buildVideoIdentityClause({
+			cast: optionsWithSceneContext?.cast,
+			continuity: optionsWithSceneContext?.continuity,
+			scene: sceneContext ?? undefined,
+			sceneCharacterIds: optionsWithSceneContext?.sceneCharacterIds,
+		});
 		const enrichedRawPrompt =
 			rawPrompt.split(/\s+/).length < 18 && cinematicBeatPrompt
-				? dedupeClauses([rawPrompt, cinematicBeatPrompt]).join(", ")
-				: rawPrompt;
+				? dedupeClauses([rawPrompt, cinematicBeatPrompt, identityClause]).join(
+						", ",
+					)
+				: dedupeClauses([rawPrompt, identityClause]).join(", ");
 		return enrichedRawPrompt;
 	}
 
@@ -297,8 +329,15 @@ export function resolveVideoPrompt(
 		sourcePrompt: optionsWithSceneContext?.sourcePrompt,
 		continuity: optionsWithSceneContext?.continuity,
 	});
+	const identityClause = buildVideoIdentityClause({
+		cast: optionsWithSceneContext?.cast,
+		continuity: optionsWithSceneContext?.continuity,
+		scene: sceneContext ?? undefined,
+		sceneCharacterIds: optionsWithSceneContext?.sceneCharacterIds,
+	});
 	const combined = dedupeClauses([
 		fallbackPrompt,
+		identityClause,
 		VIDEO_INTENT_BEAT_HINTS[
 			(sceneWithContext.intent?.toLowerCase() as SceneIntent | undefined) ??
 				"development"
@@ -339,6 +378,12 @@ export function buildVideoPromptFromScene(
 		scene.energy,
 		scene.ambience,
 		scene.narration,
+		buildSceneCharacterIdentityContext({
+			cast: options?.cast,
+			continuity: options?.continuity,
+			scene,
+			sceneCharacterIds: options?.sceneCharacterIds ?? scene.characterIds,
+		}),
 		buildSceneCastContext({
 			cast: options?.cast,
 			continuity: options?.continuity,
@@ -376,10 +421,17 @@ export function buildVideoPromptFromScene(
 		scene.energy && !VIDEO_VISUAL_OVERLOAD_PATTERN.test(scene.energy)
 			? cleanFragment(scene.energy)
 			: null;
+	const identityClause = buildVideoIdentityClause({
+		cast: options?.cast,
+		continuity: options?.continuity,
+		scene,
+		sceneCharacterIds: options?.sceneCharacterIds ?? scene.characterIds,
+	});
 
 	return dedupeClauses([
 		cinematicBeatPrompt,
 		motion,
+		identityClause,
 		actionFocus,
 		subjectFocus !== actionFocus
 			? `keep ${subjectFocus} clearly readable`

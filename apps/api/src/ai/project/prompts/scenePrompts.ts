@@ -1,11 +1,18 @@
 import {
 	SCENE_DURATION_OPTIONS,
+	type ProjectCharacterProfile,
+	type ProjectContinuityBible,
 	type SceneDurationOption,
 } from "@framly/shared";
+import {
+	hasStrongRenderIdentity,
+	promptHasSceneCharacterCoverage,
+} from "./characterPrompting";
 import {
 	buildImagePromptFromScene,
 	resolveImagePrompt,
 } from "./imagePromptResolver";
+import { findSceneContract, getSceneCastProfiles } from "./promptContext";
 import {
 	clampVideoPromptClauses,
 	cleanPrompt,
@@ -94,6 +101,62 @@ export function finalizeScenePromptPackages(
 			warnings.push("moderation_risk");
 		}
 
+		const visibleCharacters = getSceneCastProfiles({
+			cast: options?.cast as ProjectCharacterProfile[] | undefined,
+			continuity: options?.continuity as
+				| ProjectContinuityBible
+				| null
+				| undefined,
+			scene,
+			sceneCharacterIds: scene.characterIds,
+		});
+		const sceneContract = findSceneContract({
+			continuity: options?.continuity as
+				| ProjectContinuityBible
+				| null
+				| undefined,
+			scene,
+		});
+		if (
+			visibleCharacters.length >= 2 &&
+			!promptHasSceneCharacterCoverage({
+				prompt: imagePrompt,
+				characters: visibleCharacters,
+			})
+		) {
+			warnings.push("multi_character_identity_thin");
+		}
+		if (
+			visibleCharacters.length > 0 &&
+			visibleCharacters.some((character) => !hasStrongRenderIdentity(character))
+		) {
+			warnings.push("render_identity_thin");
+		}
+		if (
+			sceneContract?.foregroundCharacterIds.length &&
+			visibleCharacters
+				.filter((character) =>
+					sceneContract.foregroundCharacterIds.includes(character.id),
+				)
+				.some((character) => !hasStrongRenderIdentity(character, 2))
+		) {
+			warnings.push("foreground_identity_thin");
+		}
+		if (
+			visibleCharacters.length >= 2 &&
+			!sceneContract?.foregroundCharacterIds.length
+		) {
+			warnings.push("scene_visual_roles_unclear");
+		}
+		if (
+			visibleCharacters.length >= 2 &&
+			!scene.visualSubject &&
+			!scene.discoveryPoint &&
+			!scene.locationAnchor
+		) {
+			warnings.push("multi_character_staging_thin");
+		}
+
 		if (index === 0 && !scene.discoveryPoint) {
 			warnings.push("weak_hook_discovery");
 		}
@@ -124,6 +187,11 @@ export function finalizeScenePromptPackages(
 			weak_payoff_discovery: 12,
 			missing_motion_beat: 10,
 			moderation_risk: 10,
+			multi_character_identity_thin: 10,
+			render_identity_thin: 10,
+			foreground_identity_thin: 12,
+			scene_visual_roles_unclear: 8,
+			multi_character_staging_thin: 8,
 			video_prompt_overloaded: 8,
 			thin_narration: 5,
 		};

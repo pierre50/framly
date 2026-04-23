@@ -2,13 +2,24 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fal } from "@fal-ai/client";
-import type { ProjectLanguage, VideoTone } from "@framly/shared";
+import type {
+	ProjectLanguage,
+	ProjectVoiceGender,
+	VideoTone,
+} from "@framly/shared";
 import { execa } from "execa";
 import ffmpegStatic from "ffmpeg-static";
 import OpenAI from "openai";
 import type { SpeechCreateParams } from "openai/resources/audio/speech";
+import { XAI_TTS_API_URL } from "./xai";
+export { XAI_TTS_MODEL } from "./xai";
 
-export type AudioGenerationProvider = "fal" | "openai" | "kokoro" | "piper";
+export type AudioGenerationProvider =
+	| "fal"
+	| "openai"
+	| "kokoro"
+	| "piper"
+	| "grok";
 
 export const FAL_TTS_MODEL = "fal-ai/minimax/speech-2.8-hd";
 export const KOKORO_BASE_URL = "http://localhost:8880/v1";
@@ -117,18 +128,44 @@ export async function generateNarrationAudio(
 	tone?: VideoTone,
 	provider: AudioGenerationProvider = "openai",
 	language: ProjectLanguage = "fr",
+	voiceGender: ProjectVoiceGender = "male",
 	lowQuality = false,
 ): Promise<Buffer> {
 	if (provider === "fal") {
-		return generateFalNarrationAudio(narration, apiKey, tone, language);
+		return generateFalNarrationAudio(
+			narration,
+			apiKey,
+			tone,
+			language,
+			voiceGender,
+		);
 	}
 
 	if (provider === "kokoro") {
-		return generateKokoroNarrationAudio(narration, tone, language);
+		return generateKokoroNarrationAudio(
+			narration,
+			tone,
+			language,
+			voiceGender,
+		);
 	}
 
 	if (provider === "piper") {
-		return generatePiperNarrationAudio(narration, tone, language);
+		return generatePiperNarrationAudio(
+			narration,
+			tone,
+			language,
+			voiceGender,
+		);
+	}
+
+	if (provider === "grok") {
+		return generateXAINarrationAudio(
+			narration,
+			apiKey,
+			language,
+			voiceGender,
+		);
 	}
 
 	if (provider !== "openai") {
@@ -137,7 +174,7 @@ export async function generateNarrationAudio(
 
 	const openai = new OpenAI({ apiKey });
 
-	const voice = (tone && TONE_VOICE[tone]) ?? DEFAULT_VOICE;
+	const voice = mapOpenAIVoice(voiceGender, tone);
 	const speed = tone ? TONE_SPEED[tone] : 1.1;
 	const formatted = formatForTTS(narration);
 
@@ -152,11 +189,46 @@ export async function generateNarrationAudio(
 	return Buffer.from(await response.arrayBuffer());
 }
 
+async function generateXAINarrationAudio(
+	narration: string,
+	apiKey: string,
+	language: ProjectLanguage = "fr",
+	voiceGender: ProjectVoiceGender = "male",
+): Promise<Buffer> {
+	if (!apiKey) {
+		throw new Error("XAI_API_KEY manquante pour la génération audio Grok");
+	}
+
+	const response = await fetch(XAI_TTS_API_URL, {
+		method: "POST",
+		headers: {
+			Authorization: `Bearer ${apiKey}`,
+			"Content-Type": "application/json",
+		},
+		body: JSON.stringify({
+			text: `<Fast>${formatForTTS(narration)}</Fast>`,
+			voice_id: mapXAIVoiceId(voiceGender),
+			language,
+		}),
+	});
+
+	if (!response.ok) {
+		const message = await response.text().catch(() => "");
+		throw new Error(
+			message ||
+				`xAI Grok audio generation failed with status ${response.status}`,
+		);
+	}
+
+	return Buffer.from(await response.arrayBuffer());
+}
+
 async function generateFalNarrationAudio(
 	narration: string,
 	apiKey: string,
 	tone?: VideoTone,
 	language: ProjectLanguage = "fr",
+	voiceGender: ProjectVoiceGender = "male",
 ): Promise<Buffer> {
 	fal.config({ credentials: apiKey });
 
@@ -164,8 +236,8 @@ async function generateFalNarrationAudio(
 	const resolvedTone = tone ?? "serious";
 	const profile =
 		language === "fr"
-			? FAL_FRENCH_VOICE_PROFILE[resolvedTone]
-			: FAL_DEFAULT_VOICE_PROFILE[resolvedTone];
+			? mapFalFrenchVoiceProfile(resolvedTone, voiceGender)
+			: mapFalDefaultVoiceProfile(resolvedTone, voiceGender);
 
 	const result = await fal.subscribe(FAL_TTS_MODEL, {
 		input: {
@@ -206,6 +278,7 @@ async function generateKokoroNarrationAudio(
 	narration: string,
 	tone?: VideoTone,
 	language: ProjectLanguage = "fr",
+	voiceGender: ProjectVoiceGender = "male",
 ): Promise<Buffer> {
 	const kokoro = new OpenAI({
 		apiKey: "not-needed",
@@ -214,7 +287,7 @@ async function generateKokoroNarrationAudio(
 
 	const formatted = formatForTTS(narration);
 	const speed = tone ? TONE_SPEED[tone] : 1;
-	const voice = mapKokoroVoice(language, tone);
+	const voice = mapKokoroVoice(language, voiceGender, tone);
 
 	try {
 		const response = await kokoro.audio.speech.create({
@@ -239,6 +312,7 @@ async function generatePiperNarrationAudio(
 	narration: string,
 	_tone?: VideoTone,
 	language: ProjectLanguage = "fr",
+	voiceGender: ProjectVoiceGender = "male",
 ): Promise<Buffer> {
 	const piper = new OpenAI({
 		apiKey: "not-needed",
@@ -246,7 +320,7 @@ async function generatePiperNarrationAudio(
 	});
 
 	const formatted = formatForTTS(narration);
-	const voice = mapPiperVoice(language);
+	const voice = mapPiperVoice(language, voiceGender);
 
 	try {
 		const response = await piper.audio.speech.create({
@@ -308,13 +382,30 @@ async function postProcessPiperNarrationAudio(
 	}
 }
 
-function mapPiperVoice(language: ProjectLanguage): string {
-	switch (language) {
-		case "fr":
-			return "fr_FR-tom-medium";
-		default:
-			return "en_US-ryan-medium";
+function mapOpenAIVoice(
+	voiceGender: ProjectVoiceGender,
+	tone?: VideoTone,
+): SpeechCreateParams["voice"] {
+	if (voiceGender === "male") {
+		return (tone && TONE_VOICE[tone]) ?? DEFAULT_VOICE;
 	}
+
+	return "nova";
+}
+
+function mapPiperVoice(
+	language: ProjectLanguage,
+	voiceGender: ProjectVoiceGender,
+): string {
+	if (language === "fr") {
+		return voiceGender === "male"
+			? "fr_FR-tom-medium"
+			: "fr_FR-siwis-medium";
+	}
+
+	return voiceGender === "male"
+		? "en_US-ryan-medium"
+		: "en_US-hfc_female-medium";
 }
 
 function formatForTTS(narration: string): string {
@@ -356,11 +447,66 @@ function mapFalLanguageBoost(language: ProjectLanguage): FalLanguageBoost {
 	}
 }
 
-function mapKokoroVoice(language: ProjectLanguage, _tone?: VideoTone): string {
-	switch (language) {
-		case "fr":
-			return "ff_siwis";
-		default:
-			return "am_onyx";
+function mapXAIVoiceId(voiceGender: ProjectVoiceGender): string {
+	return voiceGender === "male" ? "rex" : "ara";
+}
+
+function mapFalFrenchVoiceProfile(
+	tone: VideoTone,
+	voiceGender: ProjectVoiceGender,
+): FalVoiceProfile {
+	const base = FAL_FRENCH_VOICE_PROFILE[tone];
+	if (voiceGender === "male") {
+		return {
+			speed: base.speed,
+			voicePitch: base.voicePitch - 2,
+			modifyPitch: base.modifyPitch - 5,
+			modifyTimbre: base.modifyTimbre - 6,
+			modifyIntensity: base.modifyIntensity,
+		};
 	}
+
+	return {
+		speed: base.speed,
+		voicePitch: base.voicePitch + 2,
+		modifyPitch: base.modifyPitch + 4,
+		modifyTimbre: base.modifyTimbre + 6,
+		modifyIntensity: base.modifyIntensity,
+	};
+}
+
+function mapFalDefaultVoiceProfile(
+	tone: VideoTone,
+	voiceGender: ProjectVoiceGender,
+): FalVoiceProfile {
+	const base = FAL_DEFAULT_VOICE_PROFILE[tone];
+	if (voiceGender === "male") {
+		return {
+			speed: base.speed,
+			voicePitch: base.voicePitch - 2,
+			modifyPitch: base.modifyPitch - 4,
+			modifyTimbre: base.modifyTimbre - 5,
+			modifyIntensity: base.modifyIntensity,
+		};
+	}
+
+	return {
+		speed: base.speed,
+		voicePitch: base.voicePitch + 2,
+		modifyPitch: base.modifyPitch + 4,
+		modifyTimbre: base.modifyTimbre + 5,
+		modifyIntensity: base.modifyIntensity,
+	};
+}
+
+function mapKokoroVoice(
+	language: ProjectLanguage,
+	voiceGender: ProjectVoiceGender,
+	_tone?: VideoTone,
+): string {
+	if (language === "fr") {
+		return voiceGender === "male" ? "bm_george" : "ff_siwis";
+	}
+
+	return voiceGender === "male" ? "bm_george" : "bf_emma";
 }

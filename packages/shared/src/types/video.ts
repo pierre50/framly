@@ -11,7 +11,8 @@ export type VideoCategory =
 	| "transformation"
 	| "speculative"
 	| "embodied"
-	| "atmospheric";
+	| "atmospheric"
+	| "interview";
 export type LegacyVideoVisualStyle =
 	| "readable"
 	| "cinematic"
@@ -39,9 +40,11 @@ export type VideoVisualStyle =
 	| "archive_vhs"
 	| "ps2"
 	| "disposable_film"
+	| "street_interview"
 	| "editorial"
 	| LegacyVideoVisualStyle;
 export type VideoAudioMode = "narration" | "none";
+export type ProjectVoiceGender = "female" | "male";
 export type PublicationPlatform = "tiktok" | "youtube_short" | "youtube";
 export type PublicationSyncStatus = "pending" | "synced" | "error";
 export type ProjectAiCallStep =
@@ -111,6 +114,7 @@ export interface ProjectCharacterProfile {
 	presentation: string | null;
 	physicalTraits: string[];
 	wardrobe: string[];
+	renderIdentity: string[];
 	relationshipNotes: string[];
 	mustKeep: string[];
 }
@@ -153,6 +157,8 @@ export interface ProjectSceneContract {
 	sceneOrder: number;
 	dramaticRole: string | null;
 	focusCharacterIds: string[];
+	foregroundCharacterIds: string[];
+	backgroundCharacterIds: string[];
 	focusLocationId: string | null;
 	visibleConflict: string | null;
 	mustReveal: string | null;
@@ -307,6 +313,7 @@ export interface Project {
 	tone: VideoTone;
 	visualStyle: VideoVisualStyle;
 	audioMode: VideoAudioMode;
+	voiceGender: ProjectVoiceGender;
 	keepSourceAudioWhenAvailable: boolean;
 	subtitleEnabled: boolean;
 	lowQuality: boolean;
@@ -314,6 +321,7 @@ export interface Project {
 	sceneCount: SceneCountOption;
 	targetDurationSeconds?: TargetDurationOption;
 	prompt: string;
+	socialHashtags: string[];
 	storyboardScenes: StoryboardSceneBrief[];
 	cast: ProjectCharacterProfile[];
 	continuity: ProjectContinuityBible | null;
@@ -362,10 +370,12 @@ export interface DecomposeProjectBody {
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;
 	audioMode?: VideoAudioMode;
+	voiceGender?: ProjectVoiceGender;
 	keepSourceAudioWhenAvailable?: boolean;
 	subtitleEnabled?: boolean;
 	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
+	socialHashtags?: string[];
 }
 
 export interface GenerateStoryboardBody {
@@ -379,6 +389,7 @@ export interface GenerateStoryboardBody {
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;
 	audioMode?: VideoAudioMode;
+	voiceGender?: ProjectVoiceGender;
 	keepSourceAudioWhenAvailable?: boolean;
 	subtitleEnabled?: boolean;
 	lowQuality?: boolean;
@@ -395,11 +406,13 @@ export interface CreateProjectBody {
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;
 	audioMode?: VideoAudioMode;
+	voiceGender?: ProjectVoiceGender;
 	keepSourceAudioWhenAvailable?: boolean;
 	targetDurationSeconds?: TargetDurationOption;
 	subtitleEnabled?: boolean;
 	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
+	socialHashtags?: string[];
 	decomposeTraceGroupId?: string;
 }
 
@@ -412,6 +425,7 @@ export interface CreateStoryboardProjectBody {
 	tone: VideoTone;
 	visualStyle?: VideoVisualStyle;
 	audioMode?: VideoAudioMode;
+	voiceGender?: ProjectVoiceGender;
 	keepSourceAudioWhenAvailable?: boolean;
 	targetDurationSeconds?: TargetDurationOption;
 	subtitleEnabled?: boolean;
@@ -420,6 +434,7 @@ export interface CreateStoryboardProjectBody {
 	decomposeTraceGroupId?: string;
 	storyboardScenes: StoryboardSceneBrief[];
 	videoTitle?: string;
+	socialHashtags?: string[];
 }
 
 export interface UpdateStoryboardProjectBody {

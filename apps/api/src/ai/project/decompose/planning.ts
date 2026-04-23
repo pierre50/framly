@@ -5,19 +5,30 @@ import type {
 	VideoCharacter,
 	VideoTone,
 } from "@framly/shared";
-import { normalizeNarrativeRole } from "@framly/shared";
+import { normalizeNarrativeRole, SCENE_DURATION_OPTIONS as SCENE_DURATION_VALUES } from "@framly/shared";
 import type {
 	CanonicalVisualStyle,
 	PlannedScene,
 	PromptContinuityPack,
 } from "./index";
-import { getNarrativeRoleSet } from "./narrativeRoles";
+import { getNarrativeRoleFamily, getNarrativeRoleSet } from "./narrativeRoles";
 
 export function buildCharacterInstruction(
 	_prompt: string,
 	_character: VideoCharacter,
 	_tone: VideoTone,
+	visualStyle?: CanonicalVisualStyle,
 ): string {
+	if (visualStyle === "street_interview") {
+		return "STREET INTERVIEW SUBJECT: keep one believable human interviewee as the central subject across scenes. Do not invent a presenter or narrator; the visible person is the source speaker.";
+	}
+	if (
+		visualStyle === "what_if" ||
+		visualStyle === "mashup" ||
+		visualStyle === "absurd"
+	) {
+		return "FLEXIBLE CENTRAL SUBJECT: if the concept becomes stronger through a recurring human, creature, animal, anthropomorphic figure, or iconic social type, let that subject carry the scene. Do not force empty architecture or object-only framing when a character-led image makes the premise clearer and funnier.";
+	}
 	return "NO CENTRAL CHARACTER: each scene must still have a strong visual subject, but do NOT introduce a human, person, presenter, swimmer, diver, silhouette, or figure as the main focus. Prefer architecture, objects, landscapes, symbols, or empty liminal space as the dominant focal point.";
 }
 
@@ -37,7 +48,8 @@ export function usesNarrativeArc(visualStyle: CanonicalVisualStyle): boolean {
 		visualStyle === "mental" ||
 		visualStyle === "pov" ||
 		visualStyle === "analog_horror" ||
-		visualStyle === "archive_vhs"
+		visualStyle === "archive_vhs" ||
+		visualStyle === "street_interview"
 	);
 }
 
@@ -123,6 +135,8 @@ function inferSceneAmbience(
 			return "physical distress or sensation made visible through body signals, weakness, tension, or altered energy";
 		case "mental":
 			return "subjective perception, emotional drift, dissociation or dread made visually coherent";
+		case "street_interview":
+			return "raw interview realism, one recurring portrait frame, native source audio feel, subtitle-friendly human testimony";
 		default:
 			return usesNarrativeArc(visualStyle)
 				? "clear readable tension, grounded realism, strong contrast, decisive visual storytelling"
@@ -131,9 +145,43 @@ function inferSceneAmbience(
 }
 
 const TRANSFORM_PRESET_DURATIONS: Record<TargetDurationOption, SceneDurationOption[]> = {
+	15: [3, 5, 7],
+	30: [3, 5, 5, 7, 10],
+	45: [3, 5, 5, 5, 7, 10, 10],
+	60: [3, 5, 5, 5, 5, 7, 10, 10, 10],
+};
+
+const DYNAMIC_PRESET_DURATIONS: Record<TargetDurationOption, SceneDurationOption[]> = {
+	15: [3, 3, 3, 3, 3],
+	30: [3, 3, 3, 3, 3, 5, 5, 5],
+	45: [3, 3, 5, 5, 5, 7, 7, 10],
+	60: [3, 3, 3, 3, 5, 5, 7, 7, 7, 10],
+};
+
+const BALANCED_PRESET_DURATIONS: Record<TargetDurationOption, SceneDurationOption[]> = {
+	15: [3, 5, 7],
+	30: [3, 3, 5, 5, 7, 7],
+	45: [3, 3, 5, 5, 5, 7, 7, 10],
+	60: [3, 3, 5, 5, 7, 7, 10, 10, 10],
+};
+
+const ATMOSPHERIC_PRESET_DURATIONS: Record<
+	TargetDurationOption,
+	SceneDurationOption[]
+> = {
 	15: [5, 5, 5],
-	30: [5, 5, 10, 10],
-	45: [5, 10, 10, 10, 10],
+	30: [5, 5, 5, 5, 5, 5],
+	45: [5, 5, 5, 5, 5, 5, 5, 10],
+	60: [5, 5, 5, 5, 5, 5, 5, 5, 5, 10],
+};
+
+const STREET_INTERVIEW_PRESET_DURATIONS: Record<
+	TargetDurationOption,
+	SceneDurationOption[]
+> = {
+	15: [10],
+	30: [10, 10, 10],
+	45: [10, 10, 10, 10],
 	60: [10, 10, 10, 10, 10, 10],
 };
 
@@ -149,7 +197,7 @@ function resolveTransformScenePlan(
 			(_, i) => (i === 0 ? 5 : 7) as SceneDurationOption,
 		);
 	const goals = getNarrativeRoleSet(visualStyle, durations.length);
-	return durations.map((duration, index) => {
+	const scenes = durations.map((duration, index) => {
 		const order = index + 1;
 		const goal = goals[index] ?? `Phase ${order}`;
 		const intent = inferSceneIntent(goal, order, durations.length);
@@ -163,6 +211,27 @@ function resolveTransformScenePlan(
 			ambience: inferSceneAmbience(visualStyle, intent),
 		};
 	});
+
+	return rebalancePlannedSceneDurations(scenes, targetDurationSeconds);
+}
+
+function resolveDefaultPresetDurations(
+	visualStyle: CanonicalVisualStyle,
+): Record<TargetDurationOption, SceneDurationOption[]> {
+	switch (getNarrativeRoleFamily(visualStyle)) {
+		case "knowledge":
+		case "documentary":
+		case "speculative":
+		case "embodied":
+		case "evidence":
+			return DYNAMIC_PRESET_DURATIONS;
+		case "memory":
+		case "editorial":
+		case "atmospheric":
+			return ATMOSPHERIC_PRESET_DURATIONS;
+		default:
+			return BALANCED_PRESET_DURATIONS;
+	}
 }
 
 export function resolveScenePlan(
@@ -171,6 +240,32 @@ export function resolveScenePlan(
 	targetDurationSeconds?: TargetDurationOption,
 	sceneCount?: SceneCountOption,
 ): PlannedScene[] {
+	if (visualStyle === "street_interview") {
+		const durations =
+			(targetDurationSeconds
+				? STREET_INTERVIEW_PRESET_DURATIONS[targetDurationSeconds]
+				: null) ??
+			Array.from(
+				{ length: sceneCount ?? 4 },
+				() => 10 as SceneDurationOption,
+			);
+		const goals = getNarrativeRoleSet(visualStyle, durations.length);
+		return durations.map((duration, index) => {
+			const order = index + 1;
+			const goal = goals[index] ?? `Interview beat ${order}`;
+			const intent = inferSceneIntent(goal, order, durations.length);
+			return {
+				order,
+				duration,
+				narrativeRole: normalizeNarrativeRole(goal),
+				goal,
+				intent,
+				energy: inferSceneEnergy(visualStyle, goal, order, durations.length),
+				ambience: inferSceneAmbience(visualStyle, intent),
+			};
+		});
+	}
+
 	if (
 		visualStyle === "construction" ||
 		visualStyle === "before_after" ||
@@ -180,36 +275,18 @@ export function resolveScenePlan(
 		return resolveTransformScenePlan(visualStyle, targetDurationSeconds, sceneCount);
 	}
 
-	const isFastPaced =
-		visualStyle === "absurd" ||
-		visualStyle === "mashup" ||
-		visualStyle === "weirdcore" ||
-		visualStyle === "ps2";
-
-	const presetDurations: Record<TargetDurationOption, SceneDurationOption[]> = isFastPaced
-		? {
-				15: [3, 5, 7],
-				30: [3, 5, 5, 7, 10],
-				45: [3, 5, 7, 10, 10, 10],
-				60: [3, 7, 10, 10, 10, 10, 10],
-			}
-		: {
-				15: [5, 5, 5],
-				30: [5, 5, 5, 5, 10],
-				45: [5, 5, 5, 10, 10, 10],
-				60: [5, 5, 10, 10, 10, 10, 10],
-			};
+	const presetDurations = resolveDefaultPresetDurations(visualStyle);
 	const fallbackCount = sceneCount ?? 4;
 	const durations =
 		(targetDurationSeconds ? presetDurations[targetDurationSeconds] : null) ??
 		Array.from(
 			{ length: fallbackCount },
 			(_, index) =>
-				(index === 0 ? (isFastPaced ? 3 : 5) : index === fallbackCount - 1 ? 5 : 7) as SceneDurationOption,
+				(index === 0 ? 3 : 5) as SceneDurationOption,
 		);
 	const goals = getNarrativeRoleSet(visualStyle, durations.length);
 
-	return durations.map((duration, index) => {
+	const scenes = durations.map((duration, index) => {
 		const order = index + 1;
 		const goal = goals[index] ?? `Scene ${order}`;
 		const intent = inferSceneIntent(goal, order, durations.length);
@@ -223,6 +300,8 @@ export function resolveScenePlan(
 			ambience: inferSceneAmbience(visualStyle, intent),
 		};
 	});
+
+	return rebalancePlannedSceneDurations(scenes, targetDurationSeconds);
 }
 
 export function getPlanningBiasInstruction(
@@ -230,11 +309,11 @@ export function getPlanningBiasInstruction(
 ): string {
 	switch (visualStyle) {
 		case "historical":
-			return "For historical explainers, prefer actor -> cause -> escalation -> consequence -> takeaway.";
+			return "For historical explainers, prefer short, punchy beats: actor -> cause -> escalation -> consequence -> takeaway. Reserve longer beats for one major turning point only.";
 		case "science":
-			return "For science explainers, prefer symptom or hook -> mechanism -> consequence -> takeaway.";
+			return "For science explainers, prefer short, punchy beats: symptom or hook -> mechanism -> consequence -> takeaway. Keep explanations compact and visual.";
 		case "documentary":
-			return "For documentary topics, prefer real-world observation -> process -> proof -> payoff.";
+			return "For documentary topics, prefer short, readable beats: real-world observation -> process -> proof -> payoff. Do not let scenes linger without new information.";
 		case "construction":
 			return "For construction topics, show the site or object before the work starts, then concrete build phases matching the actual prompt subject, then the finished reveal. Let the prompt determine what is being built — do not impose a generic build scenario.";
 		case "before_after":
@@ -244,20 +323,197 @@ export function getPlanningBiasInstruction(
 		case "makeover":
 			return "For makeover topics, show the original ordinary state first, then the upgrade or styling steps that match the actual subject, then the polished final reveal.";
 		case "what_if":
-			return "For what-if topics, use a speculative short-form sequence: set up the alternate world's stakes, then show one unexpected normal action, explain or escalate the world logic, land a twist or punchline, then leave an aftertaste/question rather than a generic ending.";
+			return "For what-if topics, use a speculative short-form sequence with fast beat turnover: set up the alternate world's stakes, then show one unexpected normal action, explain or escalate the world logic, land a twist or punchline, then leave an aftertaste/question rather than a generic ending.";
 		case "mashup":
-			return "For mashups, use a speculative short-form sequence: set up the collision's stakes, then show one unexpected normal action from that collision, explain or escalate the logic, land a twist or punchline, then leave an aftertaste/question rather than a generic ending.";
+			return "For mashups, use a speculative short-form sequence with fast beat turnover: set up the collision's stakes, then show one unexpected normal action from that collision, explain or escalate the logic, land a twist or punchline, then leave an aftertaste/question rather than a generic ending.";
 		case "absurd":
-			return "For absurd topics, use a speculative short-form sequence: setup with stakes -> unexpected action hook -> escalation -> punchline/twist -> aftertaste. Keep the joke logical, not random.";
+			return "For absurd topics, use a speculative short-form sequence with very compact beats: setup with stakes -> unexpected action hook -> escalation -> punchline/twist -> aftertaste. Keep the joke logical, not random.";
 		case "body":
 			return "For body-feeling topics, move through concrete physical symptoms and visible bodily consequences.";
 		case "mental":
 			return "For mental-state topics, move through perception shifts, isolation, emotional escalation, or dissociation.";
 		case "pov":
 			return "For POV topics, make each beat feel immediate, sensory, and directly experienced by the viewer.";
+		case "street_interview":
+			return "For street interviews, keep one speaker and one recurring interview frame. Prefer 10-second beats because the shot is fixed and spoken. Structure the narration like native-language spoken testimony: hook quote -> life context -> turning point -> hard truth -> lesson.";
 		default:
-			return "Prefer the clearest short-form progression for the user's prompt.";
+			return "Prefer a punchy short-form progression with compact beats and clear progression. Treat 10-second scenes as exceptional, not default.";
 	}
+}
+
+export function getNarrativeRoleDurationGuidance(
+	narrativeRole: string | null | undefined,
+): string {
+	const role = (narrativeRole ?? "").toLowerCase();
+
+	if (
+		role.includes("hook") ||
+		role.includes("aftertaste") ||
+		role.includes("takeaway") ||
+		role.includes("final impression")
+	) {
+		return "prefer 3-5s; this beat should land fast";
+	}
+
+	if (
+		role.includes("setup") ||
+		role.includes("subject") ||
+		role.includes("cause") ||
+		role.includes("process") ||
+		role.includes("proof") ||
+		role.includes("development") ||
+		role.includes("context")
+	) {
+		return "prefer 5s; use 7s only if the beat really needs one extra turn";
+	}
+
+	if (
+		role.includes("escalation") ||
+		role.includes("climax") ||
+		role.includes("twist") ||
+		role.includes("punchline") ||
+		role.includes("consequence") ||
+		role.includes("turning point") ||
+		role.includes("hard truth")
+	) {
+		return "prefer 5-7s; keep it tense and avoid dragging";
+	}
+
+	if (
+		role.includes("lingering") ||
+		role.includes("deepening") ||
+		role.includes("distortion") ||
+		role.includes("exploration") ||
+		role.includes("hero frame")
+	) {
+		return "5-10s can work if the style is intentionally atmospheric";
+	}
+
+	if (role.includes("interview") || role.includes("lesson") || role.includes("advice")) {
+		return "7-10s can work when spoken testimony or practical advice needs room";
+	}
+
+	return "default to 5s; use 3s for pure impact and 7-10s only when the beat truly needs more breathing room";
+}
+
+function getNarrativeRoleDurationPreference(
+	narrativeRole: string | null | undefined,
+): SceneDurationOption[] {
+	const role = (narrativeRole ?? "").toLowerCase();
+
+	if (
+		role.includes("hook") ||
+		role.includes("aftertaste") ||
+		role.includes("takeaway") ||
+		role.includes("final impression")
+	) {
+		return [3, 5, 7, 10];
+	}
+
+	if (
+		role.includes("setup") ||
+		role.includes("subject") ||
+		role.includes("cause") ||
+		role.includes("process") ||
+		role.includes("proof") ||
+		role.includes("development") ||
+		role.includes("context")
+	) {
+		return [5, 3, 7, 10];
+	}
+
+	if (
+		role.includes("escalation") ||
+		role.includes("climax") ||
+		role.includes("twist") ||
+		role.includes("punchline") ||
+		role.includes("consequence") ||
+		role.includes("turning point") ||
+		role.includes("hard truth")
+	) {
+		return [5, 7, 3, 10];
+	}
+
+	if (
+		role.includes("lingering") ||
+		role.includes("deepening") ||
+		role.includes("distortion") ||
+		role.includes("exploration") ||
+		role.includes("hero frame")
+	) {
+		return [7, 10, 5, 3];
+	}
+
+	if (role.includes("interview") || role.includes("lesson") || role.includes("advice")) {
+		return [10, 7, 5, 3];
+	}
+
+	return [5, 3, 7, 10];
+}
+
+function rebalancePlannedSceneDurations(
+	scenes: PlannedScene[],
+	targetDurationSeconds?: TargetDurationOption,
+): PlannedScene[] {
+	if (!targetDurationSeconds || scenes.length === 0) {
+		return scenes;
+	}
+
+	const currentTotal = scenes.reduce((sum, scene) => sum + scene.duration, 0);
+	if (currentTotal === targetDurationSeconds) {
+		return scenes;
+	}
+
+	const options = SCENE_DURATION_VALUES as readonly SceneDurationOption[];
+	const minRemaining = new Array<number>(scenes.length + 1).fill(0);
+	const maxRemaining = new Array<number>(scenes.length + 1).fill(0);
+
+	for (let index = scenes.length - 1; index >= 0; index -= 1) {
+		minRemaining[index] = minRemaining[index + 1] + Math.min(...options);
+		maxRemaining[index] = maxRemaining[index + 1] + Math.max(...options);
+	}
+
+	let bestPlan: SceneDurationOption[] | null = null;
+	let bestScore = Number.POSITIVE_INFINITY;
+	const currentPlan = new Array<SceneDurationOption>(scenes.length);
+
+	function search(index: number, total: number, score: number) {
+		if (total + minRemaining[index] > targetDurationSeconds) return;
+		if (total + maxRemaining[index] < targetDurationSeconds) return;
+		if (score >= bestScore) return;
+
+		if (index === scenes.length) {
+			if (total !== targetDurationSeconds) return;
+			bestPlan = [...currentPlan];
+			bestScore = score;
+			return;
+		}
+
+		const preferred = getNarrativeRoleDurationPreference(
+			scenes[index]?.narrativeRole ?? scenes[index]?.goal,
+		);
+
+		for (const duration of preferred) {
+			currentPlan[index] = duration;
+			const originalDuration = scenes[index]?.duration ?? 5;
+			search(
+				index + 1,
+				total + duration,
+				score + Math.abs(duration - originalDuration),
+			);
+		}
+	}
+
+	search(0, 0, 0);
+
+	if (!bestPlan) {
+		return scenes;
+	}
+
+	return scenes.map((scene, index) => ({
+		...scene,
+		duration: bestPlan?.[index] ?? scene.duration,
+	}));
 }
 
 export function buildPromptContinuityPack(

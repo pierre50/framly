@@ -68,7 +68,7 @@ export function StoryboardStep({
 	const secondsToAdjust = Math.abs(durationDelta);
 	const hasEmptyScene = scenes.some((scene) => scene.brief.trim().length === 0);
 	const isDurationValid = durationDelta === 0;
-	const canAddScene = scenes.length < 7;
+	const canAddScene = scenes.length < 10;
 	const canRemoveScene = scenes.length > 1;
 	const targetSceneIndex = Math.max(scenes.length - 1, 0);
 	const targetScene = scenes[targetSceneIndex];

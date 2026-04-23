@@ -13,6 +13,7 @@ TONE: HUMOR
 - Humor must be grounded in reality or relatable situations
 - No random nonsense: joke = setup + logic + twist
 - Keep strong, concrete details even in jokes
+- Deadpan delivery usually works better than trying to sound amused
 `,
 
 	serious: `
@@ -28,7 +29,7 @@ TONE: SERIOUS
 	dramatic: `
 TONE: DRAMATIC
 
-- Cinematic, intense, emotional
+- Intense, grounded, emotional
 - No comedy, no irony
 - No modern references
 - Emphasize tension, collapse, stakes
@@ -181,6 +182,7 @@ PRESET: WHAT IF
 - Frame the concept as an alternate reality or sharp hypothetical divergence
 - The opening must make the changed premise obvious immediately
 - Favor strong before/after contrast, surprising consequence, and clear visual payoff
+- Keep the world logic serious and readable inside a believable real environment
 `,
 	mashup: `
 PRESET: MASHUP
@@ -188,6 +190,7 @@ PRESET: MASHUP
 - Combine two worlds, eras, or logics in one instantly readable premise
 - The opening must make the collision obvious immediately
 - Keep the absurdity coherent enough to read fast on mobile
+- Let the collision feel physically present in one believable lived-in world
 `,
 	absurd: `
 PRESET: ABSURD
@@ -195,6 +198,8 @@ PRESET: ABSURD
 - Favor one bold ridiculous premise over many weak weird details
 - The first scene must be immediately surprising and visually clear
 - Keep the humor compact, visual, and easy to understand
+- Treat the impossible like ordinary social reality
+- Prefer hyperreal everyday capture over stylized cinematic beauty
 `,
 	body: `
 PRESET: BODY / PHYSICAL FEELING
@@ -202,6 +207,7 @@ PRESET: BODY / PHYSICAL FEELING
 - Favor bodily signals, weakness, tension, pain, hunger, dizziness, or altered energy
 - Make the viewer feel the physical state through concrete symptoms and imagery
 - Keep the progression embodied, not abstract
+- Keep the body logic realistic and physically legible
 `,
 	mental: `
 PRESET: MENTAL / INNER STATE
@@ -209,6 +215,7 @@ PRESET: MENTAL / INNER STATE
 - Favor perception shifts, isolation, stress, dread, or dissociation made visible
 - Let the scenes move through emotional or mental escalation
 - Keep the imagery readable and emotionally coherent
+- Keep the environment believable enough that the wrongness feels experienced, not decorative
 `,
 	pov: `
 PRESET: POV / IMMERSION
@@ -216,6 +223,7 @@ PRESET: POV / IMMERSION
 - Make the viewer feel dropped directly into the experience
 - Favor immediate framing, direct sensory cues, and a strong present-tense beat
 - Keep the progression subjective but clear
+- Keep movement body-scale and physically credible
 `,
 	dreamcore: `
 PRESET: DREAMCORE
@@ -265,6 +273,22 @@ PRESET: DISPOSABLE FILM
 - Favor candid memory energy, direct flash, grain, imperfect framing, nightlife or lived-in realism
 - Images should feel photographed in a real moment, not overdesigned
 - Let imperfections add credibility and mood
+`,
+	street_interview: `
+PRESET: STREET INTERVIEW
+
+- Treat the video as a native-language street interview or candid testimony
+- The "narration" field is NOT voice-over here: it must be the interviewee's own spoken words, as if transcribed from the source clip
+- Keep the interviewee's words in the project source language; do not translate, dub, summarize, or switch languages
+- Favor one recurring portrait/interview frame, subtitles, and raw human specificity over visual variety
+- The event being described can happen at night, in the metro, or in a tense place; the interview recording itself must look like a calm daytime street interview, not a reenactment
+- Frame the interviewee as a close daytime street interview: chest-up medium close-up, slight three-quarter angle, eye-level phone camera, interviewer-held microphone entering from the lower side or edge of frame
+- The interviewee must not hold or grip the microphone; it belongs to the interviewer just outside frame
+- Image prompts must feel like a raw vertical smartphone frame, not a cinematic portrait or thriller scene: ordinary daytime public background, imperfect daylight, realistic skin, casual stylish clothes, composed expression, no beauty filter, no glossy AI polish
+- Video prompts must keep the interviewee planted in place, speaking to camera with subtle face/mouth movement only and a nearly locked handheld frame
+- Never make the interviewee walk, turn away, move through the street, appear from behind, hold the microphone, look terrified, or perform cinematic camera moves
+- Never use cinematic or reenactment language such as film still, dramatic lighting, golden-hour glow, cold night street, tense horror face, dolly, push-in, orbit, wide tableau, rear view, or walking away
+- The value comes from the person's lesson, confession, memory, or lived advice
 `,
 	editorial: `
 PRESET: EDITORIAL
@@ -358,6 +382,10 @@ const TITLE_RULES_BY_STYLE: Record<CanonicalVisualStyle, string> = {
 - ✓ "La soirée d'avant" ✓ "Août 2019" ✓ "Le dernier été"
 - ✗ Stylized or poetic titles ✗ Abstractions that lose the candid memory feel`,
 
+	street_interview: `- Name the person, lesson, or raw confession directly.
+- ✓ "Le conseil de Samir" ✓ "Elle a tout perdu" ✓ "À 52 ans"
+- ✗ Polished documentary titles ✗ Generic motivation labels`,
+
 	editorial: `- Single noun or minimal phrase. Premium, intentional, no storytelling.
 - ✓ "Automne" ✓ "Soie" ✓ "La collection" ✓ "Blanc"
 - ✗ Descriptive sentences ✗ Storytelling titles ✗ Adjectives without a noun anchor`,
@@ -388,7 +416,7 @@ const SCENE_1_HOOK_BY_STYLE: Record<CanonicalVisualStyle, string> = {
 	mashup:
 		"The first sentence must make the collision between the two worlds immediately readable — name both elements or make the contrast obvious.",
 	absurd:
-		"The first sentence must state the absurd premise directly — the more specific and ridiculous, the better. Do not build up slowly.",
+		"The first sentence must drop the viewer directly into the absurd premise — specific, active, and already happening. Do not build up slowly and do not open like a title card.",
 	body:
 		"The first sentence must name the physical state or symptom directly — put the viewer in the body immediately, not after context.",
 	mental:
@@ -409,6 +437,8 @@ const SCENE_1_HOOK_BY_STYLE: Record<CanonicalVisualStyle, string> = {
 		"The first sentence must establish the game-world context — level, zone, or world state — so the viewer is inside the space immediately.",
 	disposable_film:
 		"The first sentence must place the viewer in the specific memory — name the time, person, or occasion that makes this moment real.",
+	street_interview:
+		"The first sentence must be the interviewee speaking directly in first person or direct address — not a narrator summarizing them. BAD: 'Il raconte qu'il a perdu du temps.' GOOD: 'J'ai perdu vingt ans à croire que l'argent allait me sauver.'",
 	editorial:
 		"The first sentence can be minimal but must establish the subject, product, or collection — the viewer must know what they are looking at.",
 	none:
@@ -476,6 +506,7 @@ const NARRATION_STYLE_RULES: Record<CanonicalVisualStyle, string> = {
 - Every scene must show a concrete consequence of the changed premise
 - Don't describe the concept — show what would happen as a result
 - Escalate consequences from scene to scene, don't restart the premise
+- Treat the premise like ordinary reality inside the story, not like a thought experiment being announced from outside
 - Follow the speculative narrative sequence when present: set up the world rule, then an unexpected normal action, then the explanation/escalation, then the twist, then the lingering aftertaste`,
 
 	mashup: `MASHUP NARRATION RULES:
@@ -483,12 +514,16 @@ const NARRATION_STYLE_RULES: Record<CanonicalVisualStyle, string> = {
 - Each scene must pay off the collision with a concrete beat, not just describe the juxtaposition
 - Escalate the absurdity of the combination, not the world-building
 - Keep the collision coherent enough to read on mobile in one pass
+- The clash should feel lived, social, and physically present — not like a poster tagline
 - Follow the speculative narrative sequence when present: set up the collision, then an unexpected normal action, then explanation/escalation, then the twist, then the lingering aftertaste`,
 
 	absurd: `ABSURD NARRATION RULES:
 - Stay committed to the one ridiculous premise — don't multiply absurd elements
 - Each scene must escalate or reveal a new consequence of the original premise
-- Humor comes from specificity and commitment, not random chaos
+- Humor comes from specificity, social logic, and commitment, not random chaos
+- Treat the impossible as normal behavior inside the world
+- Do not open with dates, places, chapters, or documentary-style labels
+- Prefer deadpan lines that add irony, consequence, or hidden social logic over lines that only describe the frame
 - Build: premise → unexpected normal action → escalation → punchline/twist → aftertaste
 - The final aftertaste should feel like an open loop or ironic final thought, not a generic call to action`,
 
@@ -496,61 +531,82 @@ const NARRATION_STYLE_RULES: Record<CanonicalVisualStyle, string> = {
 - Write in second person ("tu ressens") or present-tense first person
 - Name specific physical sensations, not categories — "les jambes cèdent, les paumes transpirent" not "le corps s'affaiblit"
 - Each scene must identify one concrete bodily signal or state change
+- Prefer body evidence over commentary: breath, pulse, tremor, heat, pressure, weakness, balance, grip, nausea
 - Never describe the body from outside — stay inside the physical experience`,
 
 	mental: `MENTAL NARRATION RULES:
 - Name the psychological state through behavior or perception, not abstract labels
 - "Tu relis le message trois fois" not "tu te sens anxieux"
 - Each scene must show one observable manifestation of the inner state
+- Let the inner state emerge through routine disruption, fixation, hesitation, repetition, or sensory mismatch
 - Build escalation through behavior and perception shifts, not emotional summaries`,
 
 	pov: `POV NARRATION RULES:
 - Direct address or present-tense immersion — no external observer description
 - Every scene must be from inside the experience
 - Name what is being seen, felt, heard — not what "someone" would experience
+- Keep the line tied to body-scale perception: distance, contact, impact, balance, reach, breath, sound
 - The viewer should feel dropped in, not watching someone else`,
 
 	dreamcore: `DREAMCORE NARRATION RULES:
 - Concrete specific detail over vague atmosphere — name the exact object, surface, or sound
 - "Le lino rayé de la salle d'attente" not "une atmosphère étrange"
 - Do not explain the feeling — let the detail carry the emotional weight
+- Make the line feel remembered, not invented from outside
 - Short, still, specific — atmosphere through precision, not description`,
 
 	liminal: `LIMINAL NARRATION RULES:
 - Name the exact transitional space and one observable physical detail per scene
 - Do not explain the unease — present the detail and let the viewer feel it
 - Keep narration minimal and observational — never interpretive or atmospheric
+- Favor ordinary details that should be harmless: fluorescent hum, wet tile, empty chairs, signage, carpet, echo
 - Silence belongs in the space, not the sentence`,
 
 	weirdcore: `WEIRDCORE NARRATION RULES:
 - Each scene must state the specific broken rule or wrong element directly
 - Do not explain why it is wrong — state the anomaly and stop
 - "Le panneau dit SORTIE mais il n'y a pas de porte" not "quelque chose ne va pas"
+- Keep the wrongness literal, childish, and sharply readable
 - Present wrongness as fact, not as observation`,
 
 	analog_horror: `ANALOG HORROR NARRATION RULES:
 - Write narration as a document, log entry, or archival observation — anomaly-first
 - State the specific observation before any context: "Cassette 4. Le sujet ne bouge plus. Les lumières s'éteignent à 3h17."
 - Date, source, and specific anomaly — never atmospheric introduction
+- The voice should feel like evidence handling, not spooky prose
 - The dread comes from accumulating evidence, not descriptive language`,
 
 	archive_vhs: `ARCHIVE/VHS NARRATION RULES:
 - Write narration like recovered material — date, source, subject — factual register
 - Archival description: what is documented, when, where — not storytelling prose
 - Signal loss and imperfections belong in the image prompt, not interpreted in narration
+- The footage should sound like a pre-existing document, not like a retro effect
 - Keep the register documentary, not cinematic`,
 
 	ps2: `PS2 NARRATION RULES:
 - Write narration as game prompts, status messages, or loading text — flat, system-like
 - One-liners work better than prose — let the image carry the atmospheric weight
 - "Zone 3. Chargement interrompu." not "tu te trouves dans un espace étrange"
+- Let level logic, warnings, menu language, and objective drift carry the mood
 - Minimal, functional, slightly wrong — never literary`,
 
 	disposable_film: `DISPOSABLE FILM NARRATION RULES:
 - Write from inside the memory — specific names, dates, what was said or done
 - Present-tense memory beat, not reflective summary from distance
 - "Le flash grille les yeux. Quelqu'un rit derrière la caméra." not "c'était une belle soirée"
+- Avoid nostalgia from above — stay in the room, in the body, in the accident of the moment
 - Name the specific person, moment, or detail that makes this memory real`,
+
+	street_interview: `STREET INTERVIEW NARRATION RULES:
+- The "narration" field is the person's spoken line for subtitles, not an external narrator
+- Write every narration in first person ("je", "j'ai", "moi") or direct address ("tu", "vous") when natural
+- Do not write "il raconte", "elle explique", "la personne dit", "l'homme confie", or any third-person summary
+- Do not translate the speaker; preserve the project source language and make the speech sound native in that language
+- Every scene should feel like a short excerpt from the same person: concrete life detail, lesson, reversal, or punchline
+- Favor natural phrasing, short sentences, and subtitle-friendly rhythm with light spoken pacing: use the ellipsis character (…) for meaningful pauses, keep breath groups short, and let occasional conversational fillers feel native when useful
+- Do not overdo hesitation markers, sighs, or filler words; one or two human rhythm cues per scene is enough
+- Avoid long comma chains that force rushed delivery or make the generated voice swallow words
+- Avoid generic motivational slogans; the line must sound like a real person said it`,
 
 	editorial: `EDITORIAL NARRATION RULES:
 - Narration must be minimal — one line max per scene, or absent

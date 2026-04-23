@@ -24,6 +24,7 @@ interface ImagesStepProps {
 	isCancellingGeneration?: boolean;
 	isReviewMode: boolean;
 	regeneratingCount: number;
+	useSingleImage?: boolean;
 	onBack: () => void;
 	onContinue: () => void;
 	onCancelGeneration?: () => void;
@@ -57,6 +58,7 @@ export function ImagesStep({
 	isCancellingGeneration = false,
 	isReviewMode,
 	regeneratingCount,
+	useSingleImage = false,
 	onBack,
 	onContinue,
 	onCancelGeneration,
@@ -71,16 +73,34 @@ export function ImagesStep({
 }: ImagesStepProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
-	const activeImageCount = scenes.filter(
+	const visibleScenes = useSingleImage ? scenes.slice(0, 1) : scenes;
+	const activeImageCount = visibleScenes.filter(
 		(scene, index) =>
 			optimisticGeneratingIndexes.has(index) ||
 			scene.status === "generating_image",
 	).length;
 	const displayedActiveImageCount = Math.max(activeImageCount, regeneratingCount);
-	const readyImageCount = scenes.filter(
-		(scene) => Boolean(scene.imageUrl) && !scene.imageStale,
-	).length;
-	const pendingImageGenerationCount = missingImagesCount + staleImagesCount;
+	const firstScene = scenes[0] ?? null;
+	const readyImageCount = useSingleImage
+		? firstScene?.imageUrl && !firstScene.imageStale
+			? 1
+			: 0
+		: scenes.filter((scene) => Boolean(scene.imageUrl) && !scene.imageStale)
+				.length;
+	const totalImageCount = useSingleImage ? 1 : scenes.length;
+	const pendingImageGenerationCount = useSingleImage
+		? firstScene && (!firstScene.imageUrl || firstScene.imageStale)
+			? 1
+			: 0
+		: missingImagesCount + staleImagesCount;
+	const displayedStaleImagesCount = useSingleImage
+		? firstScene?.imageUrl && firstScene.imageStale
+			? 1
+			: 0
+		: staleImagesCount;
+	const displayedAllImagesReady = useSingleImage
+		? Boolean(firstScene?.imageUrl) && !firstScene?.imageStale
+		: allImagesReady;
 
 	return (
 		<>
@@ -89,7 +109,7 @@ export function ImagesStep({
 					<Typography variant="sm" color="muted">
 						{copy.imagesStep.progress(
 							readyImageCount,
-							scenes.length,
+							totalImageCount,
 							displayedActiveImageCount,
 						)}
 					</Typography>
@@ -97,7 +117,7 @@ export function ImagesStep({
 			) : null}
 
 			<div className="flex flex-col gap-3">
-				{scenes.map((scene, index) => (
+				{visibleScenes.map((scene, index) => (
 					<SceneGenerationCard
 						key={scene.id}
 						scene={scene}
@@ -141,13 +161,13 @@ export function ImagesStep({
 						{copy.imagesStep.notice}
 					</Typography>
 				</ProjectPhaseNotice>
-			) : staleImagesCount > 0 ? (
+			) : displayedStaleImagesCount > 0 ? (
 				<ProjectPhaseNotice>
 					<Typography variant="sm" color="muted">
-						{copy.imagesStep.staleNotice(staleImagesCount)}
+						{copy.imagesStep.staleNotice(displayedStaleImagesCount)}
 					</Typography>
 				</ProjectPhaseNotice>
-			) : allImagesReady && !allImageScenesErrored ? (
+			) : displayedAllImagesReady && !allImageScenesErrored ? (
 				<ProjectPhaseNotice tone="success">
 					<Typography variant="sm" color="muted">
 						{copy.imagesStep.readyNotice}
@@ -184,7 +204,7 @@ export function ImagesStep({
 				continueDisabled={
 					isReviewMode
 						? undefined
-						: !allImagesReady ||
+						: !displayedAllImagesReady ||
 							allImageScenesErrored ||
 							regeneratingCount > 0 ||
 							isGenerationBusy

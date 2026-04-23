@@ -91,12 +91,16 @@ export type VideoUiCopy = {
 		regenerateVideo: string;
 		downloadImage: string;
 		downloadVideo: string;
+		downloadError: string;
 	};
 	sceneGenerationCard: {
 		regenerateImage: string;
 		generateImage: string;
 		regenerateVideo: string;
 		generateVideo: string;
+		copyPrompt: string;
+		copyPromptSuccess: string;
+		copyPromptError: string;
 		imageMissing: string;
 		videoMissing: string;
 		imageNeedsRefresh: string;
@@ -134,7 +138,10 @@ export type VideoUiCopy = {
 		cancel: string;
 		generatedVoiceHint: string;
 		downloadAudio: string;
-		narrationLimitHint: (maxCharacters: number, duration: SceneDurationOption) => string;
+		narrationLimitHint: (
+			maxCharacters: number,
+			duration: SceneDurationOption,
+		) => string;
 		narrationCharactersRemaining: (
 			remainingCharacters: number,
 			maxCharacters: number,
@@ -205,6 +212,12 @@ export type VideoUiCopy = {
 		imageStyleLabel: string;
 		imageStyleHelp: string;
 		audioModeLabel: string;
+		voiceGenderLabel: string;
+		voiceGenderHelp: string;
+		voiceGenderFemale: string;
+		voiceGenderFemaleDescription: string;
+		voiceGenderMale: string;
+		voiceGenderMaleDescription: string;
 		keepSourceAudioLabel: string;
 		keepSourceAudioHelp: string;
 		keepSourceAudioEnabled: string;
@@ -321,6 +334,11 @@ export type VideoUiCopy = {
 		shareUnavailable: string;
 		shareTitle: string;
 		shareDescription: string;
+		hashtagsTitle: string;
+		hashtagsSubtitle: string;
+		copyHashtags: string;
+		hashtagsCopied: string;
+		hashtagsCopyError: string;
 		download: string;
 		regenerateVideo: string;
 		assemblyFailed: string;
@@ -438,12 +456,16 @@ const fr: VideoUiCopy = {
 		regenerateVideo: "Régénérer la vidéo",
 		downloadImage: "Télécharger l'image",
 		downloadVideo: "Télécharger la vidéo",
+		downloadError: "Impossible de télécharger ce média.",
 	},
 	sceneGenerationCard: {
 		regenerateImage: "Régénérer l'image",
 		generateImage: "Générer l'image",
 		regenerateVideo: "Régénérer la vidéo",
 		generateVideo: "Générer la vidéo",
+		copyPrompt: "Copier le prompt",
+		copyPromptSuccess: "Prompt copié.",
+		copyPromptError: "Impossible de copier le prompt.",
 		imageMissing: "Image non générée",
 		videoMissing: "Vidéo non générée",
 		imageNeedsRefresh: "Image à mettre à jour",
@@ -564,6 +586,14 @@ const fr: VideoUiCopy = {
 		imageStyleLabel: "Style d'image",
 		imageStyleHelp: "Change uniquement le rendu visuel global de l'image.",
 		audioModeLabel: "Mode audio",
+		voiceGenderLabel: "Voix",
+		voiceGenderHelp: "Choisis le timbre principal de la voix off générée.",
+		voiceGenderFemale: "Féminine",
+		voiceGenderFemaleDescription:
+			"Utilise une voix plus féminine sur les providers audio compatibles.",
+		voiceGenderMale: "Masculine",
+		voiceGenderMaleDescription:
+			"Utilise une voix plus masculine sur les providers audio compatibles.",
 		keepSourceAudioLabel: "Son du clip",
 		keepSourceAudioHelp: "Sans narration. Garde le son du clip s'il existe.",
 		keepSourceAudioEnabled: "Conserver si disponible",
@@ -636,6 +666,7 @@ const fr: VideoUiCopy = {
 			archive_vhs: "Ex : Vidéo retrouvée dans un vieux centre commercial",
 			ps2: "Ex : Niveau PS2 oublié dans le brouillard",
 			disposable_film: "Ex : Photos flash d'une nuit étrange",
+			street_interview: "Ex : Un inconnu raconte la leçon qui a changé sa vie",
 			editorial: "Ex : Silhouette chic dans une station-service vide",
 		},
 		languageOptions: { fr: "Français", en: "English" },
@@ -664,6 +695,11 @@ const fr: VideoUiCopy = {
 				label: "Ambiance",
 				description:
 					"Dreamcore, liminal, analog horror, VHS, PS2, image d'atmosphère forte",
+			},
+			interview: {
+				label: "Interview",
+				description:
+					"Témoignage, leçon de vie, micro-trottoir, voix native et image unique",
 			},
 		},
 		visualStyles: {
@@ -765,6 +801,11 @@ const fr: VideoUiCopy = {
 				label: "Disposable Film",
 				description:
 					"Flash brut, nuit vécue, grain, souvenir imparfait et spontané",
+			},
+			street_interview: {
+				label: "Street interview",
+				description:
+					"Voix source, témoignage brut, sous-titres forts, image répétée",
 			},
 			editorial: {
 				label: "Editorial",
@@ -1136,12 +1177,12 @@ const fr: VideoUiCopy = {
 				"Cartoon léger, goofy, immédiatement reconnaissable",
 			assumptions: "Cinématique, tendu, moderne, avec une montée nette",
 			"rock-your-body": "Pop dansante, rétro, légère, feel-good",
-			"stranger-things-kids":
-				"Synth nostalgique, aventure ado, tension douce",
+			"stranger-things-kids": "Synth nostalgique, aventure ado, tension douce",
 			"tiki-tiki": "Tropical ralenti, bizarre, dansant, un peu meme",
 			"hi-temporex": "Intro moderne, tendue, propre, très trailer/edit",
-			"still-life":
-				"Calme, contemplatif, minimal, légèrement mélancolique",
+			"still-life": "Calme, contemplatif, minimal, légèrement mélancolique",
+			"experience-ludovico-einaudi":
+				"Piano cinématique, émotif, montée progressive",
 		},
 	},
 	videoStepFooter: { back: "Retour" },
@@ -1235,6 +1276,11 @@ const fr: VideoUiCopy = {
 			"Le partage direct n'est pas disponible ici. Tu peux télécharger la vidéo ou copier le lien depuis un navigateur compatible.",
 		shareTitle: "Vidéo Framly prête à partager",
 		shareDescription: "Partage cette video sur TikTok, Reels ou Shorts.",
+		hashtagsTitle: "Hashtags",
+		hashtagsSubtitle: "À copier-coller dans la description de publication.",
+		copyHashtags: "Copier les hashtags",
+		hashtagsCopied: "Hashtags copiés.",
+		hashtagsCopyError: "Impossible de copier les hashtags.",
 		download: "Télécharger",
 		regenerateVideo: "Régénérer la vidéo",
 		assemblyFailed: "Assemblage échoué",
@@ -1354,12 +1400,16 @@ const en: VideoUiCopy = {
 		regenerateVideo: "Regenerate video",
 		downloadImage: "Download image",
 		downloadVideo: "Download video",
+		downloadError: "Unable to download this media.",
 	},
 	sceneGenerationCard: {
 		regenerateImage: "Regenerate image",
 		generateImage: "Generate image",
 		regenerateVideo: "Regenerate video",
 		generateVideo: "Generate video",
+		copyPrompt: "Copy prompt",
+		copyPromptSuccess: "Prompt copied.",
+		copyPromptError: "Unable to copy the prompt.",
 		imageMissing: "Image not generated",
 		videoMissing: "Video not generated",
 		imageNeedsRefresh: "Image needs refresh",
@@ -1480,6 +1530,14 @@ const en: VideoUiCopy = {
 		imageStyleLabel: "Image style",
 		imageStyleHelp: "Only changes the overall visual rendering of the image.",
 		audioModeLabel: "Audio mode",
+		voiceGenderLabel: "Voice",
+		voiceGenderHelp: "Choose the main voice timbre for generated narration.",
+		voiceGenderFemale: "Female",
+		voiceGenderFemaleDescription:
+			"Uses a more feminine voice on compatible audio providers.",
+		voiceGenderMale: "Male",
+		voiceGenderMaleDescription:
+			"Uses a more masculine voice on compatible audio providers.",
 		keepSourceAudioLabel: "Clip sound",
 		keepSourceAudioHelp:
 			"Only without narration. Keep the clip sound when available.",
@@ -1510,8 +1568,7 @@ const en: VideoUiCopy = {
 		qualityLowDescription:
 			"Lower cost and faster for testing an idea or storyboard.",
 		qualityHigh: "High quality",
-		qualityHighDescription:
-			"Richer models for a more polished final render.",
+		qualityHighDescription: "Richer models for a more polished final render.",
 		targetDurationLabel: "Target duration",
 		targetDurationHelp: "· think TikTok/Reels: 15 to 60 seconds",
 		recommendedDurationBadge: "Recommended",
@@ -1552,6 +1609,8 @@ const en: VideoUiCopy = {
 			archive_vhs: "Ex: Project found in an old mall",
 			ps2: "Ex: Forgotten PS2 level in the fog",
 			disposable_film: "Ex: Flash photos from a strange night",
+			street_interview:
+				"Ex: A stranger shares the lesson that changed their life",
 			editorial: "Ex: Chic silhouette in an empty gas station",
 		},
 		categories: {
@@ -1579,6 +1638,11 @@ const en: VideoUiCopy = {
 				label: "Atmosphere",
 				description:
 					"Dreamcore, liminal, analog horror, VHS, PS2, strong mood-driven imagery",
+			},
+			interview: {
+				label: "Interview",
+				description:
+					"Testimony, life lesson, street interview, native voice and one image",
 			},
 		},
 		visualStyles: {
@@ -1681,6 +1745,11 @@ const en: VideoUiCopy = {
 			disposable_film: {
 				label: "Disposable Film",
 				description: "Raw flash, night out, grain, imperfect lived memory",
+			},
+			street_interview: {
+				label: "Street interview",
+				description:
+					"Source voice, raw testimony, strong subtitles, repeated image",
 			},
 			editorial: {
 				label: "Editorial",
@@ -2035,7 +2104,8 @@ const en: VideoUiCopy = {
 			"aquatic-ambience": "Underwater, calm, liquid space",
 			"7-weeks-3-days": "Slow intro, emotive, quick hook",
 			babydoll: "Smooth pop, seductive, slightly nocturnal",
-			"happy-birthday-grimace": "Absurd meme energy, childish, intentionally weird",
+			"happy-birthday-grimace":
+				"Absurd meme energy, childish, intentionally weird",
 			"hall-of-the-mountain-king":
 				"Classical, steadily building tension, theatrical",
 			"just-the-way-you-are": "Soft, romantic, lightly nostalgic pop",
@@ -2048,12 +2118,12 @@ const en: VideoUiCopy = {
 				"Light cartoon feel, goofy, instantly recognizable",
 			assumptions: "Cinematic, tense, modern, with a clean rise",
 			"rock-your-body": "Dance-pop, retro, light, feel-good",
-			"stranger-things-kids":
-				"Nostalgic synth, teen adventure, soft tension",
+			"stranger-things-kids": "Nostalgic synth, teen adventure, soft tension",
 			"tiki-tiki": "Slowed tropical groove, odd, danceable, slightly meme",
 			"hi-temporex": "Modern, tense, clean intro with a trailer/edit feel",
-			"still-life":
-				"Calm, contemplative, minimal, slightly melancholic",
+			"still-life": "Calm, contemplative, minimal, slightly melancholic",
+			"experience-ludovico-einaudi":
+				"Cinematic, emotive piano with a progressive build",
 		},
 	},
 	videoStepFooter: { back: "Back" },
@@ -2144,6 +2214,11 @@ const en: VideoUiCopy = {
 			"Direct sharing is not available here. You can download the video or copy the link from a compatible browser.",
 		shareTitle: "Framly video ready to share",
 		shareDescription: "Share this video to TikTok, Reels, or Shorts.",
+		hashtagsTitle: "Hashtags",
+		hashtagsSubtitle: "Ready to paste into the post description.",
+		copyHashtags: "Copy hashtags",
+		hashtagsCopied: "Hashtags copied.",
+		hashtagsCopyError: "Unable to copy hashtags.",
 		download: "Download",
 		regenerateVideo: "Regenerate video",
 		assemblyFailed: "Assembly failed",

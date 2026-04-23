@@ -15,6 +15,7 @@ export interface ParsedBibleCharacter {
 	presentation?: string | null;
 	physicalTraits?: string[];
 	wardrobe?: string[];
+	renderIdentity?: string[];
 	relationshipNotes?: string[];
 	mustKeep?: string[];
 }
@@ -80,6 +81,17 @@ export function normalizeText(value: unknown): string | null {
 	if (typeof value !== "string") return null;
 	const normalized = value.trim().replace(/\s+/g, " ");
 	return normalized || null;
+}
+
+function dedupeNormalizedList(values: string[], max = 8): string[] {
+	return Array.from(
+		new Map(
+			values
+				.map((value) => normalizeText(value))
+				.filter((value): value is string => Boolean(value))
+				.map((value) => [normalizeKey(value), value]),
+		).values(),
+	).slice(0, max);
 }
 
 export function normalizeStringList(value: unknown, max = 8): string[] {
@@ -236,16 +248,30 @@ export function normalizeCharacterProfile(
 	const role = normalizeText(character.role);
 	if (!label || !role) return null;
 
+	const physicalTraits = normalizeStringList(character.physicalTraits);
+	const wardrobe = normalizeStringList(character.wardrobe);
+	const mustKeep = normalizeStringList(character.mustKeep);
+	const renderIdentity = dedupeNormalizedList(
+		[
+			...normalizeStringList(character.renderIdentity),
+			...mustKeep,
+			...wardrobe,
+			...physicalTraits,
+		],
+		4,
+	);
+
 	return {
 		id: buildStableCharacterId({ label, role, usedIds }),
 		label,
 		role,
 		ageApprox: normalizeText(character.ageApprox),
 		presentation: normalizeText(character.presentation),
-		physicalTraits: normalizeStringList(character.physicalTraits),
-		wardrobe: normalizeStringList(character.wardrobe),
+		physicalTraits,
+		wardrobe,
+		renderIdentity,
 		relationshipNotes: normalizeStringList(character.relationshipNotes),
-		mustKeep: normalizeStringList(character.mustKeep),
+		mustKeep,
 	};
 }
 
@@ -599,6 +625,60 @@ function inferDramaticRole(sceneOrder: number, sceneCount: number): string {
 	return "development";
 }
 
+function isSupportCharacter(
+	characterId: string,
+	cast: ProjectCharacterProfile[],
+): boolean {
+	const character = cast.find((entry) => entry.id === characterId);
+	if (!character) return false;
+	const roleText = normalizeKey(
+		[
+			character.label,
+			character.role,
+			...character.relationshipNotes,
+		].join(" "),
+	);
+	return [
+		"referee",
+		"arbitre",
+		"official",
+		"judge",
+		"host",
+		"presenter",
+		"interviewer",
+		"reporter",
+		"commentator",
+		"guard",
+		"driver",
+		"waiter",
+	].some((keyword) => roleText.includes(keyword));
+}
+
+function partitionSceneCharacters(params: {
+	characterIds: string[];
+	cast: ProjectCharacterProfile[];
+}): {
+	foregroundCharacterIds: string[];
+	backgroundCharacterIds: string[];
+} {
+	const primary = params.characterIds.filter(
+		(characterId) => !isSupportCharacter(characterId, params.cast),
+	);
+	const support = params.characterIds.filter(
+		(characterId) => isSupportCharacter(characterId, params.cast),
+	);
+	const foregroundCharacterIds = [...primary, ...support].slice(0, 2);
+	const foregroundSet = new Set(foregroundCharacterIds);
+	const backgroundCharacterIds = params.characterIds.filter(
+		(characterId) => !foregroundSet.has(characterId),
+	);
+
+	return {
+		foregroundCharacterIds,
+		backgroundCharacterIds,
+	};
+}
+
 export function buildSceneContract(params: {
 	scene: StoryboardSceneBrief;
 	index: number;
@@ -614,6 +694,11 @@ export function buildSceneContract(params: {
 					scene: params.scene,
 					cast: params.cast,
 				});
+	const { foregroundCharacterIds, backgroundCharacterIds } =
+		partitionSceneCharacters({
+			characterIds: focusCharacterIds,
+			cast: params.cast,
+		});
 	const focusLocationId =
 		params.directive?.locationId ??
 		inferLocationIdFromScene({
@@ -636,6 +721,8 @@ export function buildSceneContract(params: {
 		sceneOrder: params.scene.order || params.index + 1,
 		dramaticRole: inferDramaticRole(params.index + 1, params.sceneCount),
 		focusCharacterIds,
+		foregroundCharacterIds,
+		backgroundCharacterIds,
 		focusLocationId: focusLocationId ?? null,
 		visibleConflict:
 			normalizeText(params.directive?.visibleConflict) ??

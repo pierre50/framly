@@ -52,7 +52,7 @@ export const envSchema = {
 		},
 		IMAGE_PROVIDER: {
 			type: "string",
-			enum: ["fal", "openai"],
+			enum: ["fal", "openai", "grok"],
 			default: "fal",
 		},
 		VIDEO_PROVIDER: {
@@ -62,7 +62,7 @@ export const envSchema = {
 		},
 		AUDIO_PROVIDER: {
 			type: "string",
-			enum: ["fal", "openai", "kokoro", "piper"],
+			enum: ["fal", "openai", "kokoro", "piper", "grok"],
 			default: "openai",
 		},
 		PEXELS_API_KEY: { type: "string", default: "" },
@@ -70,6 +70,7 @@ export const envSchema = {
 		GOOGLE_CLIENT_SECRET: { type: "string" },
 		FAL_KEY: { type: "string" },
 		REPLICATE_KEY: { type: "string", default: "" },
+		XAI_API_KEY: { type: "string", default: "" },
 	},
 } as const;
 

@@ -10,12 +10,35 @@ import { Typography } from "@/components/ui/Typography";
 import { MediaPreviewModal } from "@/components/videos/MediaPreviewModal";
 import { useLanguage } from "@/context/LanguageContext";
 
+function sanitizeFileNamePart(value: string): string {
+	return value
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.replace(/[^a-zA-Z0-9]+/g, "-")
+		.replace(/^-+|-+$/g, "")
+		.toLowerCase();
+}
+
+function getProjectDownloadName(
+	project: Project,
+	language?: "fr" | "en",
+): string {
+	const sourceName =
+		project.title?.trim() || project.prompt.trim() || "framly-video";
+	const sanitizedName = sanitizeFileNamePart(sourceName);
+	const languageSuffix = language ? `-${language}` : "";
+
+	return `${sanitizedName || "framly-video"}${languageSuffix}.mp4`;
+}
+
 function FinalVideoVersionRow({
+	project,
 	version,
 	isLatest,
 	language,
 	onPreview,
 }: {
+	project: Project;
 	version: Project["finalVideoVersions"][number];
 	isLatest: boolean;
 	language: "fr" | "en";
@@ -70,6 +93,27 @@ function FinalVideoVersionRow({
 		}
 	};
 
+	const handleDownload = async () => {
+		if (typeof document === "undefined" || typeof window === "undefined") {
+			return;
+		}
+
+		const response = await fetch(version.videoUrl);
+		if (!response.ok) {
+			throw new Error(`Failed to download final video: ${response.status}`);
+		}
+
+		const blob = await response.blob();
+		const objectUrl = window.URL.createObjectURL(blob);
+		const link = document.createElement("a");
+		link.href = objectUrl;
+		link.download = getProjectDownloadName(project, version.language);
+		document.body.appendChild(link);
+		link.click();
+		link.remove();
+		window.URL.revokeObjectURL(objectUrl);
+	};
+
 	return (
 		<div className="rounded-2xl border bg-background/80 p-4 shadow-sm">
 			<div className="flex flex-col gap-4">
@@ -117,16 +161,16 @@ function FinalVideoVersionRow({
 						>
 							{copy.assemblyStep.openVideo}
 						</Button>
-						<a
-							href={version.videoUrl}
-							download
-							target="_blank"
-							rel="noreferrer"
+						<Button
+							variant="outline"
+							size="sm"
+							leftIcon={Download}
+							onClick={() => {
+								void handleDownload();
+							}}
 						>
-							<Button variant="outline" size="sm" leftIcon={Download}>
-								{copy.finalVideoStep.download}
-							</Button>
-						</a>
+							{copy.finalVideoStep.download}
+						</Button>
 						<Button
 							variant="secondary"
 							size="sm"
@@ -191,6 +235,7 @@ export function FinalVideoVersionsList({
 					{project.finalVideoVersions.map((version, index) => (
 						<FinalVideoVersionRow
 							key={version.id}
+							project={project}
 							version={version}
 							isLatest={index === 0}
 							language={language}

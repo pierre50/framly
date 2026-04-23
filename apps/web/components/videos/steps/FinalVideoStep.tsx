@@ -4,6 +4,7 @@ import type { Project } from "@framly/shared";
 import { getVideoUiCopy } from "@framly/shared";
 import {
 	Check,
+	Copy,
 	Download,
 	Loader2,
 	Plus,
@@ -36,6 +37,31 @@ function getProjectDownloadName(project: Project, language?: "fr" | "en"): strin
 
 function getLanguageFlag(language: "fr" | "en"): string {
 	return language === "fr" ? "🇫🇷" : "🇺🇸";
+}
+
+function normalizeHashtagSeed(value: string): string | null {
+	const normalized = value
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.replace(/[^a-zA-Z0-9_]+/g, "")
+		.toLowerCase();
+	return normalized.length >= 3 ? `#${normalized}` : null;
+}
+
+function getProjectHashtags(project: Project): string[] {
+	if (project.socialHashtags?.length > 0) {
+		return project.socialHashtags;
+	}
+
+	const baseText = `${project.title ?? ""} ${project.prompt}`.trim();
+	const words = baseText
+		.split(/\s+/)
+		.map((word) => normalizeHashtagSeed(word))
+		.filter((word): word is string => Boolean(word))
+		.filter((word, index, array) => array.indexOf(word) === index)
+		.slice(0, 6);
+
+	return [...words, "#shorts", "#reels", "#tiktok"].slice(0, 10);
 }
 
 function getReadyFinalVideos(project: Project): {
@@ -118,6 +144,9 @@ export function FinalVideoStep({
 	const [shareState, setShareState] = useState<"idle" | "copied" | "error">(
 		"idle",
 	);
+	const [hashtagCopyState, setHashtagCopyState] = useState<
+		"idle" | "copied" | "error"
+	>("idle");
 	const [shareCountdown, setShareCountdown] = useState(5);
 	const hasTriggeredAutoAssemblyRef = useRef(false);
 	const assemblyStatusMessages = [
@@ -137,6 +166,8 @@ export function FinalVideoStep({
 		isAssemblyReady || (hasOutdatedFinalVideo && project.status !== "error");
 	const isPreparingAssembly = canStartAssembly && !isAssembling;
 	const readyFinalVideos = getReadyFinalVideos(project);
+	const hashtags = getProjectHashtags(project);
+	const hashtagText = hashtags.join(" ");
 
 	useEffect(() => {
 		if (hasReadyFinalVideo || project.status === "error") {
@@ -268,6 +299,24 @@ export function FinalVideoStep({
 		}
 	};
 
+	const handleCopyHashtags = async () => {
+		try {
+			if (
+				typeof navigator === "undefined" ||
+				!navigator.clipboard ||
+				typeof navigator.clipboard.writeText !== "function"
+			) {
+				throw new Error("clipboard_unavailable");
+			}
+
+			await navigator.clipboard.writeText(hashtagText);
+			setHashtagCopyState("copied");
+			window.setTimeout(() => setHashtagCopyState("idle"), 2200);
+		} catch {
+			setHashtagCopyState("error");
+		}
+	};
+
 	return (
 		<>
 			{isAssembling || canStartAssembly ? (
@@ -350,6 +399,43 @@ export function FinalVideoStep({
 							<Typography color="muted" variant="sm" className="mt-1">
 								{copy.finalVideoStep.readySubtitle}
 							</Typography>
+						</div>
+						<div className="rounded-xl border bg-background/70 p-3">
+							<div className="flex items-center justify-between gap-3">
+								<div>
+									<Typography variant="sm" bold>
+										{copy.finalVideoStep.hashtagsTitle}
+									</Typography>
+									<Typography variant="xs" color="muted" className="mt-1">
+										{copy.finalVideoStep.hashtagsSubtitle}
+									</Typography>
+								</div>
+								<Button
+									type="button"
+									size="smallicon"
+									variant="ghost"
+									onClick={handleCopyHashtags}
+									title={copy.finalVideoStep.copyHashtags}
+									aria-label={copy.finalVideoStep.copyHashtags}
+								>
+									{hashtagCopyState === "copied" ? <Check /> : <Copy />}
+								</Button>
+							</div>
+							<div className="mt-3 rounded-lg bg-muted/50 p-3">
+								<Typography variant="sm" className="break-words">
+									{hashtagText}
+								</Typography>
+							</div>
+							{hashtagCopyState === "copied" ? (
+								<Typography color="muted" variant="xs" className="mt-2">
+									{copy.finalVideoStep.hashtagsCopied}
+								</Typography>
+							) : null}
+							{hashtagCopyState === "error" ? (
+								<Typography color="muted" variant="xs" className="mt-2">
+									{copy.finalVideoStep.hashtagsCopyError}
+								</Typography>
+							) : null}
 						</div>
 						<div className="grid gap-2 sm:grid-cols-3">
 							<Button

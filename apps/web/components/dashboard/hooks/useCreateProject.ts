@@ -56,6 +56,7 @@ export const useCreateProject = () => {
 				tone: payload.tone,
 				visualStyle: payload.visualStyle,
 				audioMode: payload.audioMode,
+				voiceGender: payload.voiceGender,
 				keepSourceAudioWhenAvailable: payload.keepSourceAudioWhenAvailable,
 				targetDurationSeconds: payload.targetDurationSeconds,
 				subtitleEnabled: payload.subtitleEnabled,

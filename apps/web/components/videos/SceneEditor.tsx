@@ -26,6 +26,7 @@ import {
 interface SceneEditorProps {
 	scene: DecomposedScene;
 	index: number;
+	projectId: string;
 	isGeneratingAudio: boolean;
 	readOnly?: boolean;
 	showAudioControls?: boolean;
@@ -42,6 +43,7 @@ interface SceneEditorProps {
 export function SceneEditor({
 	scene,
 	index,
+	projectId,
 	isGeneratingAudio,
 	readOnly = false,
 	showAudioControls = true,
@@ -196,7 +198,9 @@ export function SceneEditor({
 					<div>
 						{hasAudio ? (
 							<SceneDownloadAction
-								href={scene.audioUrl as string}
+								projectId={projectId}
+								sceneIndex={index}
+								asset="audio"
 								fileName={`scene-${index + 1}-audio`}
 								label={copy.sceneEditor.downloadAudio}
 							/>

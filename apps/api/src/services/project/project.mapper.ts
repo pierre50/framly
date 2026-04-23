@@ -47,6 +47,8 @@ export function mapProjectRecord(data: Record<string, unknown>): Project {
 		...(mapped as unknown as Project),
 		character: "none",
 		outputLanguages,
+		voiceGender: mapped.voiceGender === "female" ? "female" : "male",
+		socialHashtags: normalizeSocialHashtags(mapped.socialHashtags),
 		cast,
 		continuity,
 	};
@@ -65,6 +67,26 @@ export function normalizeOutputLanguages(
 		return [sourceLanguage];
 	}
 	return Array.from(new Set(languages));
+}
+
+export function normalizeSocialHashtags(value: unknown): string[] {
+	if (!Array.isArray(value)) return [];
+	return value
+		.map((item) =>
+			typeof item === "string"
+				? item
+						.trim()
+						.replace(/^#+/, "")
+						.normalize("NFD")
+						.replace(/[\u0300-\u036f]/g, "")
+						.replace(/[^a-zA-Z0-9_]+/g, "")
+						.toLowerCase()
+				: "",
+		)
+		.filter(Boolean)
+		.map((item) => `#${item}`)
+		.filter((item, index, array) => array.indexOf(item) === index)
+		.slice(0, 12);
 }
 
 export function normalizeStoryboardScenes(
@@ -93,7 +115,7 @@ export function normalizeStoryboardScenes(
 					.slice(0, 8) || undefined,
 		}))
 		.filter((scene) => scene.brief.length > 0)
-		.slice(0, 7);
+		.slice(0, 10);
 }
 
 export function extractPublicationExternalId(

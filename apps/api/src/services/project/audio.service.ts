@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type {
 	NarrationFitStatus,
 	ProjectLanguage,
+	ProjectVoiceGender,
 	SceneDurationOption,
 	VideoTone,
 } from "@framly/shared";
@@ -13,6 +14,7 @@ import {
 	generateNarrationAudio,
 	KOKORO_MODEL,
 	PIPER_MODEL,
+	XAI_TTS_MODEL,
 } from "../../ai/project/generateNarrationAudio";
 import { createProjectAiCall } from "./projectAiCallStore";
 import {
@@ -63,8 +65,24 @@ function resolveAudioModel(
 			return KOKORO_MODEL;
 		case "piper":
 			return PIPER_MODEL;
+		case "grok":
+			return XAI_TTS_MODEL;
 		default:
 			return lowQuality ? "tts-1" : "tts-1-hd";
+	}
+}
+
+function resolveAudioApiKey(
+	fastify: FastifyInstance,
+	provider: AudioGenerationProvider,
+): string {
+	switch (provider) {
+		case "fal":
+			return fastify.config.FAL_KEY;
+		case "grok":
+			return fastify.config.XAI_API_KEY;
+		default:
+			return fastify.config.OPENAI_API_KEY;
 	}
 }
 
@@ -124,6 +142,7 @@ export async function generateAndStoreNarrationAudio(
 	context?: {
 		language: ProjectLanguage;
 		tone: VideoTone;
+		voiceGender?: ProjectVoiceGender;
 		lowQuality?: boolean;
 		projectId?: string;
 		sceneId?: string;
@@ -142,12 +161,11 @@ export async function generateAndStoreNarrationAudio(
 	try {
 		const currentAudioBuffer = await generateNarrationAudio(
 			narration,
-			actualProvider === "fal"
-				? fastify.config.FAL_KEY
-				: fastify.config.OPENAI_API_KEY,
+			resolveAudioApiKey(fastify, actualProvider),
 			context?.tone,
 			actualProvider,
 			context?.language ?? "fr",
+			context?.voiceGender ?? "male",
 			lowQuality,
 		);
 		const audioDurationSeconds = await measureAudioDuration(currentAudioBuffer);
@@ -181,6 +199,7 @@ export async function generateAndStoreNarrationAudio(
 			metadata: {
 				language: context?.language ?? "fr",
 				tone: context?.tone ?? null,
+				voiceGender: context?.voiceGender ?? "male",
 				lowQuality,
 				configuredProvider: provider,
 			},

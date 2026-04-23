@@ -1,6 +1,6 @@
 "use client";
 
-import { BrainCircuit, Clock3, WandSparkles } from "lucide-react";
+import { Clock3, ScrollText, WandSparkles } from "lucide-react";
 import { Settings2 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import type React from "react";
@@ -69,9 +69,11 @@ export default function ProjectLayout({
 					},
 					{
 						name: copy.videos.detail.tabs.ai,
-						href: `/projects/${id}/ai`,
-						icon: BrainCircuit,
-						active: pathname === `/projects/${id}/ai`,
+						href: `/projects/${id}/journal`,
+						icon: ScrollText,
+						active:
+							pathname === `/projects/${id}/journal` ||
+							pathname === `/projects/${id}/ai`,
 					},
 					{
 						name: copy.videos.detail.tabs.settings,

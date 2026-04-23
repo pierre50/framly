@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import { fal } from "@fal-ai/client";
 import {
 	getAmbienceTrackById,
+	normalizeVideoVisualStyle,
+	type ProjectCharacterProfile,
 	type ProjectLanguage,
 	type ProjectOutputLanguage,
-	type ProjectCharacterProfile,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
 	type VideoCharacter,
 	type VideoScene,
@@ -22,6 +23,7 @@ import {
 	type ImageGenerationProvider,
 	MODEL_TEXT_TO_IMAGE,
 	OPENAI_IMAGE_MODEL,
+	XAI_IMAGE_MODEL,
 } from "../../ai/project/generateImage";
 import {
 	FAL_KLING_MODEL_HQ,
@@ -31,11 +33,12 @@ import {
 	isModerationError,
 	OPENAI_VIDEO_MODEL_HQ,
 	OPENAI_VIDEO_MODEL_LQ,
-	REPLICATE_GROK_VIDEO_MODEL,
 	sanitizePromptForModeration,
 	type VideoGenerationProvider,
 } from "../../ai/project/generateVideo";
+import { resolveFinalVideoPrompt } from "../../ai/project/prompts/finalScenePrompts";
 import { resolveImagePrompt } from "../../ai/project/prompts/scenePrompts";
+import { XAI_VIDEO_MODEL } from "../../ai/project/xai";
 import {
 	type AssembleScene,
 	assembleAndStore,
@@ -149,7 +152,9 @@ async function uploadGeneratedVideo(
 }
 
 function resolveImageModel(provider: ImageGenerationProvider) {
-	return provider === "openai" ? OPENAI_IMAGE_MODEL : MODEL_TEXT_TO_IMAGE;
+	if (provider === "openai") return OPENAI_IMAGE_MODEL;
+	if (provider === "grok") return XAI_IMAGE_MODEL;
+	return MODEL_TEXT_TO_IMAGE;
 }
 
 function resolveVideoModel(
@@ -160,7 +165,7 @@ function resolveVideoModel(
 		return lowQuality ? OPENAI_VIDEO_MODEL_LQ : OPENAI_VIDEO_MODEL_HQ;
 	}
 	if (provider === "grok") {
-		return REPLICATE_GROK_VIDEO_MODEL;
+		return XAI_VIDEO_MODEL;
 	}
 	return lowQuality ? FAL_KLING_MODEL_LQ : FAL_KLING_MODEL_HQ;
 }
@@ -434,7 +439,7 @@ async function runAudioPhase(
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
 		.select(
-			"scenes, prompt, template, tone, language, status, audio_mode, low_quality",
+			"scenes, prompt, template, tone, language, status, audio_mode, low_quality, voice_gender",
 		)
 		.eq("id", videoId)
 		.single();
@@ -483,6 +488,7 @@ async function runAudioPhase(
 					{
 						language: videoData.language,
 						tone: videoData.tone,
+						voiceGender: videoData.voice_gender ?? "male",
 						lowQuality,
 						projectId: videoId,
 						sceneId: scene.id,
@@ -566,12 +572,186 @@ async function runImagePhase(
 		fastify.log.info(`👤 Using character LoRA: ${character}`);
 	}
 
+	const enqueue = makeWriteQueue();
+
 	if (await isCancellationRequested(fastify, videoId)) {
 		await finalizeCancellation(fastify, videoId, "images", scenes);
 		return;
 	}
 
-	const enqueue = makeWriteQueue();
+	if (
+		!targetedSceneIds &&
+		normalizeVideoVisualStyle(visualStyle) === "street_interview"
+	) {
+		const reusableScene = scenes.find(
+			(scene) =>
+				scene.imageUrl && !scene.imageStale && scene.status !== "error",
+		);
+		if (reusableScene?.imageUrl) {
+			await enqueue(async () => {
+				for (let i = 0; i < scenes.length; i++) {
+					const scene = scenes[i];
+					if (!scene || scene.status === "error") continue;
+					if (scene.imageUrl && !scene.imageStale) continue;
+					scenes[i] = {
+						...scene,
+						imageUrl: reusableScene.imageUrl,
+						imageSource: reusableScene.imageSource ?? "generated",
+						imageStale: false,
+						status: "pending",
+						errorMessage: null,
+					};
+				}
+				await updateSceneInDb(fastify, videoId, scenes);
+			});
+			await syncImagePhaseStatus(fastify, videoId, scenes);
+			return;
+		}
+
+		const anchorIndex = scenes.findIndex((scene) => scene.status !== "error");
+		const anchorScene = anchorIndex >= 0 ? scenes[anchorIndex] : null;
+		if (!anchorScene) {
+			await syncImagePhaseStatus(fastify, videoId, scenes);
+			return;
+		}
+
+		const provider = imageProvider ?? fastify.config.IMAGE_PROVIDER;
+		const startedAt = new Date();
+		const model = resolveImageModel(provider);
+		const rawImagePrompt = resolveImagePrompt(anchorScene, {
+			template,
+			character,
+			cast,
+			continuity,
+			sceneCharacterIds: anchorScene.characterIds,
+			visualStyle,
+			sourcePrompt: videoData.prompt ?? null,
+		});
+		const hasModerationRisk =
+			anchorScene.promptQualityWarnings?.includes("moderation_risk");
+		const resolvedImagePrompt = hasModerationRisk
+			? sanitizePromptForModeration(rawImagePrompt)
+			: rawImagePrompt;
+
+		await enqueue(async () => {
+			scenes[anchorIndex] = {
+				...anchorScene,
+				status: "generating_image",
+				errorMessage: null,
+			};
+			await updateSceneInDb(fastify, videoId, scenes);
+		});
+
+		try {
+			const imageAsset = await generateImage({
+				imagePrompt: resolvedImagePrompt,
+				fakeData: fastify.config.FAKE_DATA,
+				character,
+				provider,
+				openaiApiKey: fastify.config.OPENAI_API_KEY,
+				xaiApiKey: fastify.config.XAI_API_KEY,
+				lowQuality,
+			});
+			const imageUrl = imageAsset.buffer
+				? await uploadGeneratedImage(
+						fastify,
+						`${videoData.user_id}/${videoId}/images/${anchorScene.id}.png`,
+						imageAsset.buffer,
+						imageAsset.contentType ?? "image/png",
+					)
+				: imageAsset.url;
+			if (!imageUrl) throw new Error("Aucune image générée");
+			await enqueue(async () => {
+				for (let i = 0; i < scenes.length; i++) {
+					const scene = scenes[i];
+					if (!scene || scene.status === "error") continue;
+					scenes[i] = {
+						...scene,
+						imagePrompt:
+							scene.id === anchorScene.id
+								? resolvedImagePrompt
+								: scene.imagePrompt,
+						imageUrl,
+						imageSource: "generated",
+						imageStale: false,
+						status: "pending",
+						errorMessage: null,
+					};
+				}
+				await logMediaAiCall(fastify, {
+					projectId: videoId,
+					sceneId: anchorScene.id,
+					step: "generate_image",
+					provider,
+					model,
+					prompt: resolvedImagePrompt,
+					status: "success",
+					startedAt,
+					requestPayload: {
+						model,
+						prompt: resolvedImagePrompt,
+						provider,
+						imageSize:
+							provider === "fal"
+								? "540x960"
+								: provider === "grok"
+									? lowQuality
+										? "1k 9:16"
+										: "2k 9:16"
+									: "1024x1536",
+						lowQuality,
+						reuseAcrossScenes: true,
+					},
+					responsePayload: {
+						assetUrl: imageUrl,
+						contentType: imageAsset.contentType ?? null,
+						source: imageAsset.buffer ? "buffer" : "url",
+					},
+				});
+				await updateSceneInDb(fastify, videoId, scenes);
+			});
+		} catch (err) {
+			const message =
+				err instanceof Error ? err.message : "Image generation failed";
+			await logMediaAiCall(fastify, {
+				projectId: videoId,
+				sceneId: anchorScene.id,
+				step: "generate_image",
+				provider,
+				model,
+				prompt: resolvedImagePrompt,
+				status: "error",
+				startedAt,
+				errorMessage: message,
+				requestPayload: {
+					model,
+					prompt: resolvedImagePrompt,
+					provider,
+					imageSize:
+						provider === "fal"
+							? "540x960"
+							: provider === "grok"
+								? lowQuality
+									? "1k 9:16"
+									: "2k 9:16"
+								: "1024x1536",
+					lowQuality,
+					reuseAcrossScenes: true,
+				},
+			});
+			await enqueue(async () => {
+				scenes[anchorIndex] = {
+					...anchorScene,
+					status: "error",
+					errorMessage: message,
+				};
+				await updateSceneInDb(fastify, videoId, scenes);
+			});
+		}
+
+		await syncImagePhaseStatus(fastify, videoId, scenes);
+		return;
+	}
 
 	await Promise.allSettled(
 		scenes.map(async (scene, i) => {
@@ -613,6 +793,7 @@ async function runImagePhase(
 					character,
 					provider,
 					openaiApiKey: fastify.config.OPENAI_API_KEY,
+					xaiApiKey: fastify.config.XAI_API_KEY,
 					lowQuality,
 				});
 				const imageUrl = imageAsset.buffer
@@ -647,7 +828,14 @@ async function runImagePhase(
 							model,
 							prompt: resolvedImagePrompt,
 							provider,
-							imageSize: provider === "fal" ? "540x960" : "1024x1536",
+							imageSize:
+								provider === "fal"
+									? "540x960"
+									: provider === "grok"
+										? lowQuality
+											? "1k 9:16"
+											: "2k 9:16"
+										: "1024x1536",
 							lowQuality,
 						},
 						responsePayload: {
@@ -676,7 +864,14 @@ async function runImagePhase(
 						model,
 						prompt: resolvedImagePrompt,
 						provider,
-						imageSize: provider === "fal" ? "540x960" : "1024x1536",
+						imageSize:
+							provider === "fal"
+								? "540x960"
+								: provider === "grok"
+									? lowQuality
+										? "1k 9:16"
+										: "2k 9:16"
+									: "1024x1536",
 						lowQuality,
 					},
 				});
@@ -706,7 +901,7 @@ async function runVideoPhase(
 ) {
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
-		.select("scenes, user_id, language, low_quality")
+		.select("scenes, user_id, language, low_quality, visual_style")
 		.eq("id", videoId)
 		.single();
 
@@ -715,6 +910,8 @@ async function runVideoPhase(
 	const scenes = normalizeScenes(videoData.scenes);
 	const targetedSceneIdSet = sceneIds?.length ? new Set(sceneIds) : null;
 	const lowQuality = resolveProjectLowQuality(videoData.low_quality);
+	const visualStyle =
+		(videoData.visual_style as VideoVisualStyle | null | undefined) ?? "none";
 
 	if (fastify.config.FAKE_DATA === "true") {
 		await setProjectStatus(fastify, videoId, "generating_videos");
@@ -737,14 +934,20 @@ async function runVideoPhase(
 			const provider = fastify.config.VIDEO_PROVIDER;
 			const startedAt = new Date();
 			const model = resolveVideoModel(provider, lowQuality);
+			const resolvedVideoPrompt = resolveFinalVideoPrompt({
+				scene,
+				visualStyle,
+				language:
+					(videoData.language as ProjectLanguage | null | undefined) ?? "fr",
+			});
 			const videoAsset = await generateVideo({
 				imageUrl: scene.imageUrl ?? "",
 				duration: scene.duration ?? 7,
 				fakeData: fastify.config.FAKE_DATA,
-				videoPrompt: scene.videoPrompt,
+				videoPrompt: resolvedVideoPrompt,
 				provider,
 				openaiApiKey: fastify.config.OPENAI_API_KEY,
-				replicateApiKey: fastify.config.REPLICATE_KEY,
+				xaiApiKey: fastify.config.XAI_API_KEY,
 				lowQuality,
 			});
 			const videoUrl = videoAsset.buffer
@@ -770,12 +973,12 @@ async function runVideoPhase(
 				step: "generate_video",
 				provider,
 				model,
-				prompt: scene.videoPrompt,
+				prompt: resolvedVideoPrompt,
 				status: "success",
 				startedAt,
 				requestPayload: {
 					model,
-					prompt: scene.videoPrompt,
+					prompt: resolvedVideoPrompt,
 					provider,
 					duration: scene.duration ?? 7,
 					imageUrl: scene.imageUrl,
@@ -823,20 +1026,28 @@ async function runVideoPhase(
 				await updateSceneInDb(fastify, videoId, scenes);
 			});
 
+			const hasModerationRisk =
+				scene.promptQualityWarnings?.includes("moderation_risk");
+			const resolvedVideoPrompt = resolveFinalVideoPrompt({
+				scene,
+				visualStyle,
+				language:
+					(videoData.language as ProjectLanguage | null | undefined) ?? "fr",
+			});
+			const safeVideoPrompt =
+				hasModerationRisk && resolvedVideoPrompt
+					? sanitizePromptForModeration(resolvedVideoPrompt)
+					: resolvedVideoPrompt;
+
 			try {
-				const hasModerationRisk =
-					scene.promptQualityWarnings?.includes("moderation_risk");
 				const videoAsset = await generateVideo({
 					imageUrl: scene.imageUrl,
 					duration: scene.duration ?? 7,
 					fakeData: fastify.config.FAKE_DATA,
-					videoPrompt:
-						hasModerationRisk && scene.videoPrompt
-							? sanitizePromptForModeration(scene.videoPrompt)
-							: scene.videoPrompt,
+					videoPrompt: safeVideoPrompt,
 					provider,
 					openaiApiKey: fastify.config.OPENAI_API_KEY,
-					replicateApiKey: fastify.config.REPLICATE_KEY,
+					xaiApiKey: fastify.config.XAI_API_KEY,
 					lowQuality,
 				});
 				const videoUrl = videoAsset.buffer
@@ -863,12 +1074,12 @@ async function runVideoPhase(
 						step: "generate_video",
 						provider,
 						model,
-						prompt: scene.videoPrompt,
+						prompt: safeVideoPrompt,
 						status: "success",
 						startedAt,
 						requestPayload: {
 							model,
-							prompt: scene.videoPrompt,
+							prompt: safeVideoPrompt,
 							provider,
 							duration: scene.duration ?? 7,
 							imageUrl: scene.imageUrl,
@@ -895,13 +1106,13 @@ async function runVideoPhase(
 					step: "generate_video",
 					provider,
 					model,
-					prompt: scene.videoPrompt,
+					prompt: safeVideoPrompt,
 					status: "error",
 					startedAt,
 					errorMessage: message,
 					requestPayload: {
 						model,
-						prompt: scene.videoPrompt,
+						prompt: safeVideoPrompt,
 						provider,
 						duration: scene.duration ?? 7,
 						imageUrl: scene.imageUrl,
@@ -949,7 +1160,7 @@ async function runAssemblePhase(
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
 		.select(
-			"scenes, language, output_languages, tone, audio_mode, low_quality, ambience_track_id, subtitle_enabled, visual_style, keep_source_audio_when_available, has_draft_changes, dirty_from_step",
+			"scenes, language, output_languages, tone, audio_mode, low_quality, voice_gender, ambience_track_id, subtitle_enabled, visual_style, keep_source_audio_when_available, has_draft_changes, dirty_from_step",
 		)
 		.eq("id", videoId)
 		.single();
@@ -1021,6 +1232,7 @@ async function runAssemblePhase(
 							{
 								language: outputLanguage,
 								tone: (videoData.tone ?? "serious") as VideoTone,
+								voiceGender: videoData.voice_gender ?? "male",
 								lowQuality: resolveProjectLowQuality(videoData.low_quality),
 								projectId: videoId,
 								sceneId: scene.id,
@@ -1032,7 +1244,9 @@ async function runAssemblePhase(
 			}
 			localizedScenes = doneScenes.map((scene) => ({
 				videoUrl: scene.videoUrl as string,
-				audioUrl: hasNarration ? (localizedAudioById.get(scene.id) ?? null) : null,
+				audioUrl: hasNarration
+					? (localizedAudioById.get(scene.id) ?? null)
+					: null,
 				order: scene.order,
 				narration: translatedById.get(scene.id) ?? scene.narration,
 				duration: scene.duration,

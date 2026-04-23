@@ -1,6 +1,5 @@
 import {
 	normalizeVideoVisualStyle,
-	SCENE_DURATION_OPTIONS,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
 	type ProjectLanguage,
@@ -47,6 +46,7 @@ import {
 	buildSceneContinuityContext,
 	buildNarrativeRoleInstruction,
 	GLOBAL_NARRATION_RULES,
+	getNarrativeRoleDurationGuidance,
 	getPlanningBiasInstruction,
 	INTENT_NARRATION_EXAMPLES,
 	LANGUAGE_INSTRUCTION,
@@ -66,6 +66,7 @@ import {
 	type SceneBlueprint,
 } from "./quality";
 import { buildExpectedSceneSignalFieldsInstruction } from "./signalFields";
+import { buildNarrationStyleGuide } from "./styleGuides";
 import {
 	normalizeSceneKeyword,
 	normalizeSceneNarration,
@@ -182,7 +183,7 @@ async function rewriteHighRiskScenePrompts(
 		onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
 	},
 ): Promise<Map<number, { imagePrompt: string; videoPrompt: string }>> {
-	const systemPrompt = `You are a cinematic safety editor. Rewrite imagePrompt and videoPrompt for scenes flagged with a contentWarning signal.
+	const systemPrompt = `You are a visual safety editor. Rewrite imagePrompt and videoPrompt for scenes flagged with a contentWarning signal.
 
 REMOVE — these are the only things to remove:
 - People being thrown, hurled, or projected by physical force
@@ -190,7 +191,7 @@ REMOVE — these are the only things to remove:
 - Direct physical injury on people: wounds, impact on flesh, bodies in distress
 - Phrases: "Camera shakes", "chaos erupts", "shockwave tears through", "violent motion", "cries out amid debris"
 
-PRESERVE — these are cinematic and must NOT be touched:
+PRESERVE — these are visually important and must NOT be touched:
 - Objects and everyday items in motion: table overturning, bowls flying, papers and debris scattering
 - Architecture in collapse or distress: walls cracking, ceiling falling, beams visible — seen from a wide or mid shot without human bodies in the impact zone
 - Atmospheric effects: white light surging, dust rolling, shockwave as a wall of pressure, debris floating in silence
@@ -307,9 +308,9 @@ export async function generateSceneBlueprints(
 	const continuityPack =
 		creativePlan?.continuityPack ??
 		buildPromptContinuityPack(prompt, normalizedVisualStyle);
-	const characterInstruction =
-		creativePlan?.characterInstruction ??
-		buildCharacterInstruction(prompt, character, tone);
+		const characterInstruction =
+			creativePlan?.characterInstruction ??
+			buildCharacterInstruction(prompt, character, tone, normalizedVisualStyle);
 	const outputSettingsInstruction =
 		creativePlan?.outputSettingsInstruction ??
 		buildOutputSettingsInstruction({
@@ -353,6 +354,18 @@ If your narration is over the hard max: cut sentences, not characters. Remove th
 - Subtitles are disabled, so narration text is internal planning metadata unless voice-over is enabled.
 - Do not make the story depend on captions, title cards, readable signs, or on-screen writing.
 - Put essential meaning into visible action, objects, expressions, composition, and camera movement.`;
+	const streetInterviewSpeechInstruction =
+		normalizedVisualStyle === "street_interview"
+			? `STREET INTERVIEW SPEECH OVERRIDE:
+- In this format, the JSON field named "narration" means: the interviewee's spoken words / subtitle transcript.
+- Write it as the person speaking, not as a narrator describing the person.
+- Use first person or direct address whenever possible.
+- Forbidden third-person summary openings: "il raconte", "elle raconte", "il explique", "elle explique", "la personne dit", "l'homme confie", "la femme confie", "he says", "she says", "the person explains".
+- The project language controls the speech language: if language=fr, write native French speech; if language=en, write native English speech.
+- Write for spoken rhythm, not formal narration: short breath groups, natural pauses with the ellipsis character (…), and occasional native conversational markers only when they sound real.
+- Avoid long comma chains and overpacked sentences because the generated voice may rush or swallow words.
+- Keep the same speaker personality across scenes: same age, confidence, emotional restraint, and casual rhythm.`
+			: "";
 	const narrativeStructureInstruction = usesNarrativeArc(normalizedVisualStyle)
 		? `STRUCTURE:
 CAUSE -> MECHANISM -> CONSEQUENCE`
@@ -396,7 +409,7 @@ CAUSE -> MECHANISM -> CONSEQUENCE`
 	const directorPlanInstructions = directorScenePlan
 		.map(
 			(scene) =>
-				`- Scene ${scene.order}: ${scene.goal}; narrativeRole=${scene.narrativeRole || "none"}; locked user beat=${scene.userBeat || "none"}; visual beat=${scene.visualBeat || scene.goal}; reveal=${scene.reveal || scene.goal}; duration ${scene.duration}s; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${scene.forbidden.join("; ") || "None"}`,
+				`- Scene ${scene.order}: ${scene.goal}; narrativeRole=${scene.narrativeRole || "none"}; locked user beat=${scene.userBeat || "none"}; visual beat=${scene.visualBeat || scene.goal}; reveal=${scene.reveal || scene.goal}; LOCKED duration ${scene.duration}s; duration guidance=${getNarrativeRoleDurationGuidance(scene.narrativeRole || scene.goal)}; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${scene.forbidden.join("; ") || "None"}`,
 		)
 		.join("\n");
 
@@ -443,7 +456,7 @@ ${buildNarrativeRoleInstruction(normalizedVisualStyle)}
 STEP 1 — NARRATIVE ARC:
 - Follow this exact scene plan:
 ${directorPlanInstructions}
-- Respect the target duration for each scene
+- Respect the locked duration for each scene. Do not change any duration.
 - Do not change the story, order, reveal, or payoff from the locked plan
 - Each scene's locked user beat must appear in that scene's narration or media prompts when it is not "none"
 - The final scene must resolve the locked final reveal from the director plan, even if there is also a visual discovery before it
@@ -456,6 +469,7 @@ ${directorPlanInstructions}
 STEP 2 — NARRATION:
 ${narrationLengthInstruction}
 ${narrationDeliveryInstruction}
+${streetInterviewSpeechInstruction}
 ${INTENT_NARRATION_EXAMPLES}
 ${NARRATION_FEW_SHOT}
 
@@ -479,6 +493,7 @@ Additional rules:
 ${narrativeStructureInstruction}
 
 ${toneSpecificNarrationRules}
+${buildNarrationStyleGuide(normalizedVisualStyle, tone)}
 ${buildNarrationStyleRules(normalizedVisualStyle)}
 
 ---
@@ -589,11 +604,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				normalizedVisualStyle,
 			);
 			const order = typeof s?.order === "number" ? s.order : plannedScene.order;
-			const duration: SceneDurationOption = SCENE_DURATION_OPTIONS.includes(
-				s?.duration as SceneDurationOption,
-			)
-				? (s?.duration as SceneDurationOption)
-				: plannedScene.duration;
+			const duration: SceneDurationOption = plannedScene.duration;
 			const useFallbackForQuality =
 				violatesTypeQuality(normalizedVisualStyle, s) ||
 				!hasUsableStructuredScene(s);
@@ -807,6 +818,7 @@ Return strictly valid JSON only.`,
 	// The model now has a focused task (visual only) and full cast + continuity context.
 	const mediaResults = await generateSceneMediaPrompts({
 		sceneBlueprints,
+		sourcePrompt: prompt,
 		visualStyle,
 		template,
 		language,
@@ -839,9 +851,11 @@ Return strictly valid JSON only.`,
 					clampVideoPromptClauses(rawVideo, scene.duration) ??
 					scene.videoPrompt,
 				characterIds:
-					media.characterIds !== undefined
-						? media.characterIds
-						: scene.characterIds,
+					scene.characterIds?.length
+						? scene.characterIds
+						: media.characterIds !== undefined
+							? media.characterIds
+							: scene.characterIds,
 			};
 		});
 	}

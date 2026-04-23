@@ -234,8 +234,9 @@ export function getStepMeta(
 	counts: {
 		audioReady: number;
 		imagesReady: number;
-		total: number;
+		imageTotal: number;
 		videosReady: number;
+		videoTotal: number;
 	},
 ) {
 	switch (step) {
@@ -253,36 +254,36 @@ export function getStepMeta(
 			return {
 				activeIndex: 3,
 				title:
-					counts.imagesReady >= counts.total || status === "images_ready"
+					counts.imagesReady >= counts.imageTotal || status === "images_ready"
 						? copy.page.stepMeta.imagesReady
 						: status === "generating_images"
 							? copy.page.stepMeta.generatingImages
 							: copy.page.stepMeta.preparingImages,
 				subtitle: copy.page.stepMeta.imagesGenerated(
 					counts.imagesReady,
-					counts.total,
+					counts.imageTotal,
 				),
 			};
 		case 3:
 			return {
 				activeIndex: 4,
 				title:
-					counts.videosReady >= counts.total || status === "videos_ready"
+					counts.videosReady >= counts.videoTotal || status === "videos_ready"
 						? copy.page.stepMeta.videosReady
 						: copy.page.stepMeta.generatingVideos,
 				subtitle: copy.page.stepMeta.videosGenerated(
 					counts.videosReady,
-					counts.total,
+					counts.videoTotal,
 				),
 			};
 		case 4:
 			return getFinalStepMeta(status, copy, {
-				total: counts.total,
+				total: counts.videoTotal,
 				videosReady: counts.videosReady,
 			});
 		case 5:
 			return getFinalStepMeta(status, copy, {
-				total: counts.total,
+				total: counts.videoTotal,
 				videosReady: counts.videosReady,
 			});
 		default:

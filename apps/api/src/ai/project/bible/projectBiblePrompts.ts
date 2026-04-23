@@ -60,6 +60,7 @@ Return strict JSON only with this shape:
       "presentation": "short phrase or null",
       "physicalTraits": ["max 4 short visual traits"],
       "wardrobe": ["max 4 short wardrobe cues"],
+      "renderIdentity": ["max 4 short concrete cues that should reliably appear when this character is visible"],
       "relationshipNotes": ["max 4 short relationship facts"],
       "mustKeep": ["max 5 short non-negotiable continuity cues"]
     }
@@ -97,6 +98,8 @@ Return strict JSON only with this shape:
 Rules:
 - Detect the principal recurring characters from the prompt and storyboard.
 - If the user did not describe appearance, invent grounded, concise physical continuity details that fit the story.
+- 'renderIdentity' should contain the most reusable visible anchors for image generation, prioritized over lore or abstract notes.
+- Prefer concrete render cues such as clothing pieces, accessories, silhouette, fur/skin/hair cues, signature props, or stable body-shape cues.
 - Prioritize recurring human characters over one-off extras.
 - Keep cast small and useful. Usually 1 to 6 characters max.
 - Infer global continuity such as time of day, weather, era, and shared location context whenever the prompt strongly implies them.
@@ -131,7 +134,7 @@ export function buildSceneDirectivePrompt(params: {
 			? params.cast
 					.map(
 						(character) =>
-							`- ${character.id}: ${character.label} (${character.role}) | traits=${character.physicalTraits.join("; ") || "none"} | mustKeep=${character.mustKeep.join("; ") || "none"}`,
+							`- ${character.id}: ${character.label} (${character.role}) | renderIdentity=${character.renderIdentity.join("; ") || "none"} | traits=${character.physicalTraits.join("; ") || "none"} | mustKeep=${character.mustKeep.join("; ") || "none"}`,
 					)
 					.join("\n")
 			: "- none";

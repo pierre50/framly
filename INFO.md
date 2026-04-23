@@ -20,6 +20,10 @@ Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - generation optionnelle de narration
 - generation d'images puis de clips video
 - assemblage final en MP4 avec sous-titres et ambience optionnels, avec exports finaux multi-langues FR/EN quand demandes
+- suggestions de hashtags sociaux generees avec le storyboard puis affichees a l'etape Finale avec une action copier
+- dans les scene cards Images/Videos, chaque champ de prompt dispose maintenant d'un bouton icone pour copier rapidement son contenu
+- les actions de telechargement des medias de scene (image, video, audio) forcent maintenant un vrai download navigateur via blob au lieu d'ouvrir l'asset distant dans un autre onglet quand le storage ignore l'attribut `download`
+- les prompts image et video composent maintenant plus deterministement l'identite des personnages visibles cote backend: cues de cast (`renderIdentity`, `physicalTraits`, `wardrobe`, `mustKeep`) reinjectes avec priorite aux ancres visuelles stables / tenue, renfort cible des identites manquantes, preservation des `characterIds` de scene quand ils existent deja, ordre de lisibilite scene (`foreground` / `background`) derive des contrats de scene, et nouveaux warnings qualite quand l'identite renderable ou le staging multi-personnages restent trop faibles
 - le telechargement de la video finale reprend le titre du projet comme nom de fichier quand il est disponible
 - edition retroactive des etapes avec invalidation differee des assets impactes
 - historique des rendus finaux par projet
@@ -46,17 +50,19 @@ Flow principal:
 ### Ce que l'utilisateur configure aujourd'hui
 - template: `educatif`, `cinema`, `anime`
 - duree cible: `15`, `30`, `45`, `60` secondes
-- categorie UI: `knowledge`, `transformation`, `speculative`, `embodied`, `atmospheric`
+- categorie UI: `knowledge`, `transformation`, `speculative`, `embodied`, `atmospheric`, `interview`
 - type persiste via `visualStyle`, avec notamment:
-  `none`, `historical`, `science`, `documentary`, `construction`, `before_after`, `restoration`, `makeover`, `what_if`, `mashup`, `absurd`, `body`, `mental`, `pov`, `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`
+  `none`, `historical`, `science`, `documentary`, `construction`, `before_after`, `restoration`, `makeover`, `what_if`, `mashup`, `absurd`, `body`, `mental`, `pov`, `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `street_interview`, `editorial`
 - mode audio: `narration` ou `none`
+- voix de narration: `female` ou `male` quand `audioMode = narration`, avec `male` par defaut
 - sous-titres: actifs par defaut, stockes en base, incrustes a l'assemblage si actives
 - langue source: derivee de la langue d'interface au moment de creation (`fr` ou `en`)
 - langues de sortie: selection FR/EN au setup, stockee dans `outputLanguages`, avec au moins une langue
 - ambience musicale optionnelle
-- qualite de generation: `lowQuality` active par defaut et stockee sur le projet
+- qualite de generation: `lowQuality` reste stockee sur le projet cote backend, mais le toggle est actuellement masque dans le setup car le produit vise pour l'instant le rendu standard
 - en `lowQuality`, le texte source reste volontairement sur le modele de decomposition principal par defaut; le mode economique doit surtout baisser le cout image/video/audio, pas degrader la narration
-- conservation optionnelle du son source des clips quand `audioMode = none`
+- conservation optionnelle du son source des clips quand `audioMode = none`; si une ambience est selectionnee, elle est mixee derriere ce son source plutot que de le remplacer
+- le type special `street_interview` force `audioMode = none`, conserve le son source quand disponible, masque la selection de langues de sortie et reste sur la langue source/native
 
 Points structurants:
 - l'ancien concept de "vibe" a ete remplace par `categorie -> type`
@@ -86,6 +92,14 @@ Comportement important:
 ### Setup actuel
 Le setup guide deja fortement la creation:
 - categorie puis type en premier
+- `interview` est une categorie speciale a type unique: la selection de categorie active directement le preset `street_interview`
+- pour `street_interview`, le storyboard reste utilise en interne pour planifier les scenes mais n'apparait pas dans le wizard; la creation materialise directement les scenes et ouvre le projet sur `Script`
+- pour `street_interview`, le plan de scenes privilegie des beats de `10s` (ex: `30s = 3x10s`, `60s = 6x10s`) afin de mieux coller au format interview fixe et parle; les durees proposees par le modele sont verrouillees cote backend pour eviter les retours a des clips de `5s`
+- hors `street_interview`, le planner privilegie maintenant des beats plus courts et plus percutants; les `10s` sont devenus rares par defaut et surtout reserves aux formats plus lents / atmospheriques ou aux formats longs
+- le plafond produit passe maintenant jusqu'a `10` scenes, ce qui permet des rythmes plus denses sur `30/45/60s` sans forcer autant de gros blocs de `10s`
+- les durees decidees par le planner sont maintenant traitees comme verrouillees tout au long du pipeline de storyboard / scene writing; le modele n'est plus cense redecouper librement le runtime scene par scene
+- en `street_interview`, l'anecdote racontee peut se passer le soir, dans la rue ou le metro, mais le visuel d'interview reste un micro-trottoir calme de jour; ce n'est pas une reconstitution de l'incident
+- en generation video `street_interview`, le prompt envoye au provider est enrichi avec la ligne de `narration` a prononcer, la langue source du projet a parler nativement (`fr` ou `en`), un profil vocal stable pour garder la meme voix entre clips, et des contraintes strictes: plan interview telephone fixe en plan poitrine, angle legerement 3/4, micro tenu par l'interviewer depuis le bord du cadre, personne plantee face/interviewer, micro-mouvements visage/bouche, pas de marche, pas de push-in/orbit/cutaway/vue de dos, et interdiction des sous-titres/text overlays generes par le provider
 - reveal progressif des reglages
 - prompt jusqu'a `5000` caracteres
 - garde locale sur certains contenus sensibles frequemment bloques par les providers
@@ -174,7 +188,7 @@ Le pipeline IA projet a ete fortement refactorise et vit maintenant clairement s
 
 Flux reel:
 1. le setup demande d'abord un storyboard
-2. `decomposePrompt.ts` peut lancer une passe `creative direction` qui construit un plan borne de scenes (`goal`, `intent`, `energy`, `ambience`, `narrativeRole`, durees `3/5/7/10`)
+2. `decomposePrompt.ts` peut lancer une passe `creative direction` qui construit un plan borne de scenes (`goal`, `intent`, `energy`, `ambience`, `narrativeRole`, durees `3/5/7/10`) et propose des hashtags sociaux pertinents pour la future publication; la repartition privilegie des scenes plus courtes et plus nombreuses pour les styles narratifs / dynamiques, avec des plans plus lents surtout pour `street_interview` et les styles atmospheriques
 3. si un storyboard manuel existe, il devient la source de verite
 4. `decompose/sceneWriter.ts` ecrit ensuite les scenes finales avec narration, champs compacts de pilotage (`visualSubject`, `discoveryPoint`, `motionBeat`, `locationAnchor`, `transitionType`, `sceneSignals`) et prompts media
 5. `decompose/sceneAssembler.ts` normalise les `DecomposedScene`
@@ -193,7 +207,7 @@ Architecture actuelle:
 Observabilite:
 - `textGeneration.ts` centralise les providers texte (`openai`, `fal`, `anthropic`)
 - `project_ai_calls` journalise maintenant les appels texte de decomposition / bible projet / prompts media, ainsi que les generations audio, image et video avec `trace_group_id`, scene, provider, modele, prompts, latence, tokens quand disponibles, payload reponse et erreur
-- l'onglet projet `IA` affiche aussi un cout USD approximatif par generation, en utilisant `cost_usd` si renseigne puis une estimation selon provider, modele, tokens, taille image, duree video ou longueur audio
+- l'onglet projet `Journal` (`/projects/:id/journal`, avec redirection depuis l'ancien `/ai`) affiche un recapitulatif couts/tokens/latence/erreurs en haut, puis un cout USD approximatif par generation, en utilisant `cost_usd` si renseigne puis une estimation selon provider, modele, tokens, taille image, duree video ou longueur audio; Grok/xAI est couvert pour image, TTS et video, avec clips video estimes a la seconde
 - `project_ai_calls.scene_id` est stocke en texte, car les scenes finales peuvent utiliser des ids applicatifs du type `scene-<traceGroupId>-<index>` et pas uniquement des UUID
 
 Memoire projet:
@@ -207,6 +221,12 @@ Comportement cle:
 - les types courts conceptuels (`what_if`, `mashup`, `absurd`) gardent une sequence narrative speculative explicite: setup/stakes -> unexpected hook -> explanation/escalation -> twist/punchline -> CTA/aftertaste, avec compat `creatorArcRole` dans `sceneSignals`
 - le storyboard porte aussi un `narrativeRole` optionnel, transmis au scene writer puis reinjecte dans `sceneSignals.narrativeRole` et `sceneSignals.creatorArcRole` pour compat, afin d'eviter que la narration aplatisse une scene en simple description visuelle
 - la qualite de decomposition verifie aussi que les narrations remplissent leur fonction rhetorique; une simple legende visuelle type "la guide pointe son laser" doit etre retry quand elle ne joue pas son `narrativeRole`
+- le pipeline texte injecte maintenant des guides creatifs partages par `visualStyle` pour le storyboard et la narration, afin de mieux verrouiller hook, type d'ouverture, logique de progression et registre par style
+- `absurd` recoit un guidage dedie plus ferme: pas d'ouverture en carton/date/chapitre, monde impossible traite comme normal, deadpan, escalation par logique sociale plutot que par chaos aleatoire, sortie en punchline / aftertaste
+- les familles `historical`, `science` et `documentary` ont aussi un guidage plus serre sur le storyboard, la narration et les prompts media: hooks plus factuels, progression par mecanisme / preuve / consequence, et images plus documentees que theatrales
+- `what_if` et `mashup` poussent maintenant davantage un rendu de monde impossible mais credible: consequences visibles dans la vie ordinaire, collision de logiques lisible dans un decor reel, et escalation par effets du meme principe plutot que par accumulation d'idees
+- `body`, `mental` et `pov` ont ete raffermis autour d'un registre plus incarne et realiste: symptomes physiques lisibles, comportements observables, perception / mouvement a l'echelle du corps, et prompts media moins theatrals
+- les styles atmospheriques et media-specifiques (`dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`) ont aussi recu un guidage plus net: details concrets plutot que vibes generiques, logique de support media plus credibles, et prompts image/video moins "faux cinema IA"
 - les prompts image/video ecrits par l'IA sont preferes quand ils sont exploitables; le backend agit surtout comme filet de securite
 - en cas d'echec decompose, l'API remonte un `DECOMPOSE_FAILED` propre plutot qu'un message provider brut
 
@@ -217,6 +237,8 @@ Regles utiles:
 - l'utilisateur peut editer le texte de chaque scene, mais plus la structure elle-meme
 - quand `audioMode = narration`, chaque scene peut generer une voix off
 - le texte reste soumis a un guidage de longueur par langue et duree
+- la coupe automatique de narration respecte les fins de phrase, y compris `…`, pour eviter de stocker une phrase tronquee en plein milieu quand le modele depasse la limite
+- en `street_interview`, le scene writer pousse une parole plus orale: groupes de souffle courts, pauses naturelles avec `…`, quelques marqueurs conversationnels natifs si utiles, mais sans surcharge de soupirs ou hesitations
 - une regeneration narration peut invalider l'assemblage final sans forcer la regeneration de tout l'amont
 
 Champs et flags importants:
@@ -228,9 +250,12 @@ Champs et flags importants:
 
 TTS:
 - la generation provider-side est centralisee dans `apps/api/src/ai/project/generateNarrationAudio.ts`
-- provider selectionnable via `AUDIO_PROVIDER` (`openai`, `fal`, `kokoro`, `piper`)
+- provider selectionnable via `AUDIO_PROVIDER` (`openai`, `fal`, `kokoro`, `piper`, `grok`)
+- le setup projet persiste maintenant un `voiceGender` (`female` / `male`) qui est propage aux providers audio au moment de la generation
+- `grok` utilise l'API xAI TTS avec une selection de voix par genre (`ara` / `rex`) et `XAI_API_KEY`
 - les appels narration sont aussi persistés dans `project_ai_calls` avec le step `generate_audio`
 - `piper` est le provider local principal de dev; l'API recupere le `wav` brut puis applique un post-traitement leger avant stockage MP3
+- le bootstrap Piper telecharge maintenant les voix locales FR/EN masculines et feminines utilisees par Framly (`fr_FR-siwis-medium`, `fr_FR-tom-medium`, `en_US-hfc_female-medium`, `en_US-ryan-medium`)
 
 ### 3. Images
 Chaque scene produit une image verticale a partir d'un prompt reconstruit, pas seulement du `imagePrompt` brut stocke en base.
@@ -238,6 +263,10 @@ Chaque scene produit une image verticale a partir d'un prompt reconstruit, pas s
 Pipeline actuel:
 - `prompts/imagePromptResolver.ts` reconstruit le prompt image a partir de la scene, du `visualStyle`, du template, du cast, de la continuity bible, des directives de scene et du `transitionType`
 - `prompts/promptContext.ts` factorise le contexte partage
+- `decompose/mediaPromptWriter.ts` reinjecte aussi le brief creatif source dans la passe `media_prompts` pour mieux preserver les details etrangement specifiques du prompt utilisateur au lieu de ne dependra que des champs resumes
+- en `street_interview`, la phase Images utilise une seule image pivot: une image existante non obsolete est repliquee sur les scenes sans image, sinon une seule image est generee puis appliquee aux autres scenes
+- l'UI Images de `street_interview` expose une seule carte image uploadable/generable et les compteurs/actions de generation ne comptent que cette image pivot, meme si le script contient plusieurs scenes
+- les prompts image `street_interview` utilisent un registre dedie et ignorent le style template `cinema`: smartphone vertical de jour, plan poitrine/medium close-up, angle legerement 3/4, micro tenu par l'interviewer depuis le bord du cadre, fond public ordinaire, lumiere naturelle calme, personne naturelle/charismatique, sans filtre beaute ni rendu cinematographique/IA poli
 - `prompts/scenePrompts.ts` finalise les couples `imagePrompt` / `videoPrompt` et leur score qualite
 - `prompts/scenePromptCamera.ts` gere la direction de cadrage partagee image/video
 - `generateImage.ts` appelle ensuite le provider image
@@ -245,10 +274,13 @@ Pipeline actuel:
 Providers image:
 - `fal-ai/flux-general` par defaut
 - `gpt-image-1` via OpenAI en alternative
+- `grok-imagine-image` via xAI avec `IMAGE_PROVIDER=grok` et `XAI_API_KEY`
 
 Comportement cle:
 - les prompts media s'appuient prioritairement sur la continuite structuree du projet
 - les personnages reinjectes sont decrits via leurs indices visuels utiles, pas via leur role narratif
+- la baseline visuelle des prompts media a ete decalee d'un registre trop `cinema / film still` vers un rendu plus `hyperreal`, capture, lumiere naturelle/neutre, couleur smartphone plausible et textures quotidiennes plus credibles
+- `absurd` a maintenant un guidage media specifique: personnage/creature/figure autorise quand le concept en a besoin, comportement social banal dans un monde impossible, details d'attitude, props, tenue, statut et environnement pour rendre le gag lisible dans l'image
 - certains styles peuvent forcer l'absence humaine
 - l'image recoit aussi une passe de cadrage pour rester coherente avec le clip attendu
 - une image importee manuellement peut remplacer la generation provider; l'URL Supabase est stockee sur `scene.imageUrl` et rend les clips aval obsoletes si besoin
@@ -266,11 +298,13 @@ Providers video:
 - FAL Kling `v2/master/image-to-video` en HQ
 - FAL Kling `v1/standard/image-to-video` en low quality
 - OpenAI `sora-2-pro` / `sora-2` en alternative
-- Replicate xAI `xai/grok-imagine-video` via `VIDEO_PROVIDER=grok`, avec `REPLICATE_KEY`; le backend recupere l'URL de sortie puis stocke le MP4 dans Supabase pour ne pas dependre d'une URL provider ephemere
+- xAI `grok-imagine-video` via `VIDEO_PROVIDER=grok`, avec `XAI_API_KEY`; le backend lance une generation asynchrone sur `/v1/videos/generations`, poll `/v1/videos/{request_id}`, puis stocke le MP4 dans Supabase pour ne pas dependre d'une URL provider ephemere
 
 Comportement cle:
 - le choix low quality / high quality est persiste par projet et pilote surtout audio, image et video; par defaut le texte source conserve le modele principal pour proteger storyboard, narration et prompts
 - les prompts video privilegient mouvement, reveal, lisibilite du sujet et point d'atterrissage du plan
+- les prompts video cherchent davantage un rendu de mouvement capture / documentaire / smartphone credible plutot qu'un mouvement elegant trop cinematographique, sauf quand un style l'exige vraiment
+- les prompts video `street_interview` sont volontairement beaucoup plus statiques: cadre telephone verrouille, micro tenu par l'interviewer, sujet plante qui parle naturellement; le backend ajoute une consigne d'override provider limitee a ce style pour ignorer les clauses contradictoires, ne pas incruster de texte et maintenir une voix native stable avec rythme parle
 - le backend sanitize aussi certains termes moderes avant envoi provider pour limiter les blocages
 - cote OpenAI, les durees `5/7/10` sont mappees vers `8s/12s`, puis l'assemblage final recoupe a la bonne longueur
 - cote Grok/Replicate, les scenes gardent leur duree cible `1-15s`, sortent en `9:16`, `480p` en low quality et `720p` en high quality
@@ -315,7 +349,7 @@ Champs et flags importants:
 Un projet a maintenant aussi:
 - un titre court editable (`projects.title`)
 - un historique des rendus finaux dans `videos`
-- un onglet `IA` pour lire les appels IA rattaches au projet
+- un onglet `Journal` pour lire les appels API/IA rattaches au projet et leur recapitulatif de couts/tokens
 - un espace `Reglages` pour archive, publications externes et suppression
 
 Publications:

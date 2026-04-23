@@ -28,6 +28,7 @@ export default function NewProjectPage() {
 		visualStyle: "none",
 		tone: getDefaultToneForVisualStyle("none"),
 		audioMode: "narration",
+		voiceGender: "male",
 		keepSourceAudioWhenAvailable: false,
 		subtitleEnabled: true,
 		lowQuality: false,

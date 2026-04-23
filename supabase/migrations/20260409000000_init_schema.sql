@@ -71,7 +71,7 @@ CREATE TABLE public.projects (
   language text NOT NULL DEFAULT 'fr'::text
     CHECK (language = ANY (ARRAY['fr'::text, 'en'::text])),
   scene_count integer NOT NULL DEFAULT 0
-    CHECK (scene_count >= 0 AND scene_count <= 7),
+    CHECK (scene_count >= 0),
   tone text NOT NULL DEFAULT 'humor'::text
     CHECK (tone = ANY (ARRAY['humor'::text, 'serious'::text, 'dramatic'::text])),
   target_duration_seconds integer

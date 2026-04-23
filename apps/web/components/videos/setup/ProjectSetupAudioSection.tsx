@@ -2,10 +2,11 @@
 
 import type {
 	ProjectOutputLanguage,
+	ProjectVoiceGender,
 	VideoAudioMode,
 	VideoUiCopy,
 } from "@framly/shared";
-import { Check, MessageSquareText, Volume2, VolumeX } from "lucide-react";
+import { Check, MessageSquareText, UserRound, Volume2, VolumeX } from "lucide-react";
 import { FormField } from "@/components/ui/FormField";
 import { ToggleButton } from "@/components/ui/ToggleButton";
 import { Typography } from "@/components/ui/Typography";
@@ -25,12 +26,15 @@ interface ProjectSetupAudioSectionProps {
 	copy: VideoUiCopy;
 	audioModeOptions: AudioModeOption[];
 	audioMode: VideoAudioMode;
+	voiceGender: ProjectVoiceGender;
 	language: ProjectSetupLanguage;
 	outputLanguages: ProjectOutputLanguage[];
 	keepSourceAudioWhenAvailable: boolean;
 	subtitleEnabled: boolean;
+	nativeAudioOnly?: boolean;
 	isReadOnly: boolean;
 	onAudioModeChange: (audioMode: VideoAudioMode) => void;
+	onVoiceGenderChange: (voiceGender: ProjectVoiceGender) => void;
 	onKeepSourceAudioChange: (enabled: boolean) => void;
 	onOutputLanguageToggle: (language: ProjectOutputLanguage) => void;
 	onSubtitleChange: (enabled: boolean) => void;
@@ -40,44 +44,96 @@ export function ProjectSetupAudioSection({
 	copy,
 	audioModeOptions,
 	audioMode,
+	voiceGender,
 	language,
 	outputLanguages,
 	keepSourceAudioWhenAvailable,
 	subtitleEnabled,
+	nativeAudioOnly = false,
 	isReadOnly,
 	onAudioModeChange,
+	onVoiceGenderChange,
 	onKeepSourceAudioChange,
 	onOutputLanguageToggle,
 	onSubtitleChange,
 }: ProjectSetupAudioSectionProps) {
 	return (
 		<>
-			<FormField id="audio-mode" label={copy.videoSetup.audioModeLabel}>
-				<div className="grid grid-cols-2 gap-3">
-					{audioModeOptions.map((option) => (
-						<ToggleButton
-							key={option.id}
-							selected={audioMode === option.id}
-							disabled={isReadOnly}
-							onClick={() => onAudioModeChange(option.id)}
-							className="flex flex-col gap-2 p-4 text-left"
-						>
-							<ProjectSetupOptionIcon
-								icon={AUDIO_MODE_ICONS[option.id]}
+			{nativeAudioOnly ? null : (
+				<FormField id="audio-mode" label={copy.videoSetup.audioModeLabel}>
+					<div className="grid grid-cols-2 gap-3">
+						{audioModeOptions.map((option) => (
+							<ToggleButton
+								key={option.id}
 								selected={audioMode === option.id}
-							/>
+								disabled={isReadOnly}
+								onClick={() => onAudioModeChange(option.id)}
+								className="flex flex-col gap-2 p-4 text-left"
+							>
+								<ProjectSetupOptionIcon
+									icon={AUDIO_MODE_ICONS[option.id]}
+									selected={audioMode === option.id}
+								/>
+								<div className="flex flex-col gap-0.5">
+									<span className="text-sm font-semibold">{option.label}</span>
+									<span className="text-xs leading-snug text-muted-foreground">
+										{option.description}
+									</span>
+								</div>
+							</ToggleButton>
+						))}
+					</div>
+				</FormField>
+			)}
+
+			{audioMode === "narration" && !nativeAudioOnly ? (
+				<FormField
+					id="voice-gender"
+					label={copy.videoSetup.voiceGenderLabel}
+					action={
+						<Typography variant="sm" color="muted">
+							{copy.videoSetup.voiceGenderHelp}
+						</Typography>
+					}
+				>
+					<div className="grid grid-cols-2 gap-3">
+						<ToggleButton
+							selected={voiceGender === "female"}
+							disabled={isReadOnly}
+							onClick={() => onVoiceGenderChange("female")}
+							className="flex items-start gap-3 p-4 text-left"
+						>
+							<UserRound className="mt-0.5 h-4 w-4 shrink-0" />
 							<div className="flex flex-col gap-0.5">
-								<span className="text-sm font-semibold">{option.label}</span>
+								<span className="text-sm font-semibold">
+									{copy.videoSetup.voiceGenderFemale}
+								</span>
 								<span className="text-xs leading-snug text-muted-foreground">
-									{option.description}
+									{copy.videoSetup.voiceGenderFemaleDescription}
 								</span>
 							</div>
 						</ToggleButton>
-					))}
-				</div>
-			</FormField>
+						<ToggleButton
+							selected={voiceGender === "male"}
+							disabled={isReadOnly}
+							onClick={() => onVoiceGenderChange("male")}
+							className="flex items-start gap-3 p-4 text-left"
+						>
+							<UserRound className="mt-0.5 h-4 w-4 shrink-0" />
+							<div className="flex flex-col gap-0.5">
+								<span className="text-sm font-semibold">
+									{copy.videoSetup.voiceGenderMale}
+								</span>
+								<span className="text-xs leading-snug text-muted-foreground">
+									{copy.videoSetup.voiceGenderMaleDescription}
+								</span>
+							</div>
+						</ToggleButton>
+					</div>
+				</FormField>
+			) : null}
 
-			{audioMode === "none" ? (
+			{audioMode === "none" && !nativeAudioOnly ? (
 				<FormField
 					id="keep-source-audio"
 					label={copy.videoSetup.keepSourceAudioLabel}
@@ -130,7 +186,7 @@ export function ProjectSetupAudioSection({
 				</FormField>
 			) : null}
 
-			{audioMode === "narration" || subtitleEnabled ? (
+			{(audioMode === "narration" || subtitleEnabled) && !nativeAudioOnly ? (
 				<FormField
 					id="output-languages"
 					label={copy.videoSetup.outputLanguagesLabel}

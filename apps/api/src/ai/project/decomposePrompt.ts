@@ -72,6 +72,7 @@ export async function generateStoryboardPrompt(
 	scenes: StoryboardSceneBrief[];
 	traceGroupId: string;
 	videoTitle: string | null;
+	socialHashtags: string[];
 }> {
 	if (isFakeMode(params.fakeData)) {
 		const normalizedVisualStyle = normalizeVideoVisualStyle(params.visualStyle);
@@ -88,6 +89,7 @@ export async function generateStoryboardPrompt(
 		return {
 			traceGroupId: params.traceGroupId ?? randomUUID(),
 			videoTitle: `Fake - ${params.prompt.slice(0, 48).trim() || "Projet"}`,
+			socialHashtags: ["#framly", "#shorts", "#videoia"],
 			scenes: buildFakeDecomposition({
 				prompt: params.prompt,
 				style,
@@ -109,6 +111,7 @@ export async function generateStoryboardPrompt(
 	return {
 		traceGroupId: plan.traceGroupId,
 		videoTitle: plan.creativeDirection.videoTitle || null,
+		socialHashtags: plan.creativeDirection.socialHashtags,
 		scenes: mapStoryboardScenesFromPlan(plan),
 	};
 }

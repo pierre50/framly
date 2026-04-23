@@ -347,7 +347,7 @@ const frCopy = {
 			tabs: {
 				create: "Studio",
 				history: "Historique",
-				ai: "IA",
+				ai: "Journal",
 				settings: "Réglages",
 			},
 			history: {
@@ -360,7 +360,7 @@ const frCopy = {
 			ai: {
 				title: "Journal IA",
 				subtitle:
-					"Consultez les appels de décomposition liés à ce projet, avec prompts finaux, tokens et métadonnées techniques.",
+					"Consultez les appels API liés à ce projet, avec prompts finaux, tokens, coûts et métadonnées techniques.",
 				empty: "Aucun appel IA n'a encore été journalisé pour ce projet.",
 				backToCreate: "Retour au studio",
 				status: {
@@ -374,6 +374,32 @@ const frCopy = {
 					safetyRewrite: "Réécriture sécurité",
 					mediaPrompts: "Prompts média",
 					visualBible: "Bible visuelle",
+				},
+				summary: {
+					title: "Récapitulatif des appels",
+					description: ({
+						logged,
+						estimated,
+						total,
+					}: {
+						logged: number;
+						estimated: number;
+						total: number;
+					}) =>
+						`Coûts calculés sur ${logged + estimated}/${total} appels (${logged} renseignés, ${estimated} estimés).`,
+					totalCost: "Coût total",
+					totalTokens: "Tokens total",
+					tokenBreakdown: ({
+						input,
+						output,
+					}: {
+						input: number;
+						output: number;
+					}) =>
+						`${input.toLocaleString("fr-FR")} entrée / ${output.toLocaleString("fr-FR")} sortie`,
+					callCount: "Appels",
+					errorCount: "Erreurs",
+					averageLatency: "Latence moy.",
 				},
 				cards: {
 					step: "Étape",
@@ -751,7 +777,7 @@ const frCopy = {
 			badges: {
 				studio: "Studio video IA",
 				format: "Vertical 9:16",
-				scenes: "3 a 7 scenes",
+				scenes: "3 a 10 scenes",
 			},
 			title: "Un seul prompt pour lancer tout le workflow",
 			description:
@@ -1108,7 +1134,7 @@ const frCopy = {
 							id: "scene-count",
 							question: "Combien de scenes peut contenir une video ?",
 							answer:
-								"Le workflow marketing actuel de Framly est pense pour des videos courtes composees d'environ 3 a 7 scenes, afin de garder un rythme adapte aux formats verticaux et aux contenus reels ou shorts.",
+								"Le workflow marketing actuel de Framly est pense pour des videos courtes composees d'environ 3 a 10 scenes, afin de garder un rythme adapte aux formats verticaux et aux contenus reels ou shorts.",
 						},
 						{
 							id: "need-skills",
@@ -1874,7 +1900,7 @@ const enOverrides = {
 			tabs: {
 				create: "Studio",
 				history: "History",
-				ai: "AI",
+				ai: "Log",
 				settings: "Settings",
 			},
 			history: {
@@ -1887,7 +1913,7 @@ const enOverrides = {
 			ai: {
 				title: "AI log",
 				subtitle:
-					"Review decomposition calls linked to this project, including final prompts, tokens, and technical metadata.",
+					"Review API calls linked to this project, including final prompts, tokens, costs, and technical metadata.",
 				empty: "No AI call has been logged for this project yet.",
 				backToCreate: "Back to studio",
 				status: {
@@ -1901,6 +1927,32 @@ const enOverrides = {
 					safetyRewrite: "Safety rewrite",
 					mediaPrompts: "Media prompts",
 					visualBible: "Visual bible",
+				},
+				summary: {
+					title: "Call summary",
+					description: ({
+						logged,
+						estimated,
+						total,
+					}: {
+						logged: number;
+						estimated: number;
+						total: number;
+					}) =>
+						`Costs calculated for ${logged + estimated}/${total} calls (${logged} logged, ${estimated} estimated).`,
+					totalCost: "Total cost",
+					totalTokens: "Total tokens",
+					tokenBreakdown: ({
+						input,
+						output,
+					}: {
+						input: number;
+						output: number;
+					}) =>
+						`${input.toLocaleString("en-US")} input / ${output.toLocaleString("en-US")} output`,
+					callCount: "Calls",
+					errorCount: "Errors",
+					averageLatency: "Avg. latency",
 				},
 				cards: {
 					step: "Step",
@@ -2542,7 +2594,7 @@ const enOverrides = {
 			},
 			microStats: [
 				{ value: "1 prompt", label: "Starting point" },
-				{ value: "3-7 scenes", label: "Native pacing" },
+				{ value: "3-10 scenes", label: "Native pacing" },
 				{ value: "Final MP4", label: "Ready to post" },
 			],
 		},
@@ -2581,7 +2633,7 @@ const enOverrides = {
 		heroInteractive: {
 			badges: {
 				studio: "AI video studio",
-				scenes: "3 to 7 scenes",
+				scenes: "3 to 10 scenes",
 			},
 			title: "One prompt to launch the whole workflow",
 			description:

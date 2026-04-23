@@ -135,11 +135,7 @@ function formatSrtTimestamp(totalSeconds: number): string {
 }
 
 function wrapSubtitleText(text: string, maxCharsPerLine: number): string {
-	const words = text
-		.replace(/\s+/g, " ")
-		.trim()
-		.split(" ")
-		.filter(Boolean);
+	const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
 
 	if (words.length === 0) return "";
 
@@ -476,10 +472,7 @@ function buildSrtContent(
 				const beatEnd =
 					beatIndex === beats.length - 1
 						? subtitleTimelineEnd
-						: Math.min(
-								beatStart + beatDuration,
-								subtitleTimelineEnd,
-							);
+						: Math.min(beatStart + beatDuration, subtitleTimelineEnd);
 
 				entries.push(`${subtitleIndex}
 ${formatSrtTimestamp(beatStart)} --> ${formatSrtTimestamp(beatEnd)}
@@ -884,11 +877,11 @@ export async function assembleAndStore(
 	const profile = getAssemblyProfile(options.visualStyle);
 
 	try {
-			const hasNarration = scenes.some((scene) => !!scene.audioUrl);
-			const shouldPreserveSourceAudio =
-				Boolean(options.preserveSourceAudio) && !hasNarration;
-			const rawClipPaths = await Promise.all(
-				scenes.map(async (scene, i) => {
+		const hasNarration = scenes.some((scene) => !!scene.audioUrl);
+		const shouldPreserveSourceAudio =
+			Boolean(options.preserveSourceAudio) && !hasNarration;
+		const rawClipPaths = await Promise.all(
+			scenes.map(async (scene, i) => {
 				const dest = path.join(tmpDir, `raw_${i}.mp4`);
 				fastify.log.info(`⬇️  Downloading clip ${i}...`);
 				const start = Date.now();
@@ -913,26 +906,26 @@ export async function assembleAndStore(
 				)
 			: rawClipPaths;
 
-			const baseClipPaths = shouldPreserveSourceAudio
-				? normalizedClipPaths
-				: await Promise.all(
-						normalizedClipPaths.map(async (clipPath, i) => {
-							const mutedPath = path.join(tmpDir, `muted_${i}.mp4`);
-							fastify.log.info(`🔇 Removing source audio from clip ${i}...`);
-							const start = Date.now();
-							await stripAudioTrack(clipPath, mutedPath);
-							fastify.log.info(
-								`✅ Source audio removed from clip ${i} in ${Date.now() - start}ms`,
-							);
-							return mutedPath;
-						}),
-					);
+		const baseClipPaths = shouldPreserveSourceAudio
+			? normalizedClipPaths
+			: await Promise.all(
+					normalizedClipPaths.map(async (clipPath, i) => {
+						const mutedPath = path.join(tmpDir, `muted_${i}.mp4`);
+						fastify.log.info(`🔇 Removing source audio from clip ${i}...`);
+						const start = Date.now();
+						await stripAudioTrack(clipPath, mutedPath);
+						fastify.log.info(
+							`✅ Source audio removed from clip ${i} in ${Date.now() - start}ms`,
+						);
+						return mutedPath;
+					}),
+				);
 
-			const mergedClipPaths = await Promise.all(
-				scenes.map(async (scene, i) => {
-					const videoPath = baseClipPaths[i] as string;
+		const mergedClipPaths = await Promise.all(
+			scenes.map(async (scene, i) => {
+				const videoPath = baseClipPaths[i] as string;
 
-					if (!scene.audioUrl) return videoPath;
+				if (!scene.audioUrl) return videoPath;
 
 				const audioPath = path.join(tmpDir, `audio_${i}.mp3`);
 				const mergedPath = path.join(tmpDir, `merged_${i}.mp4`);
@@ -951,30 +944,30 @@ export async function assembleAndStore(
 				fastify.log.info(`✅ Clip ${i} merged in ${Date.now() - start}ms`);
 
 				return mergedPath;
-				}),
-			);
+			}),
+		);
 
-			const clipHasAudio = await Promise.all(
-				mergedClipPaths.map(async (clipPath, index) => {
-					if (scenes[index]?.audioUrl) return true;
-					if (!shouldPreserveSourceAudio) return false;
-					return hasAudioStream(clipPath);
-				}),
-			);
+		const clipHasAudio = await Promise.all(
+			mergedClipPaths.map(async (clipPath, index) => {
+				if (scenes[index]?.audioUrl) return true;
+				if (!shouldPreserveSourceAudio) return false;
+				return hasAudioStream(clipPath);
+			}),
+		);
 
-			const finishedClipPaths = await Promise.all(
-				mergedClipPaths.map(async (clipPath, i) => {
+		const finishedClipPaths = await Promise.all(
+			mergedClipPaths.map(async (clipPath, i) => {
 				const finishedPath = path.join(tmpDir, `scene_${i}.mp4`);
 				fastify.log.info(`✨ Finishing clip ${i}...`);
 				const start = Date.now();
-					await finishSceneClip({
-						input: clipPath,
-						output: finishedPath,
-						duration: scenes[i]?.duration ?? 5,
-						hasAudio: clipHasAudio[i] ?? false,
-						profile,
-						isFirst: i === 0,
-						isLast: i === mergedClipPaths.length - 1,
+				await finishSceneClip({
+					input: clipPath,
+					output: finishedPath,
+					duration: scenes[i]?.duration ?? 5,
+					hasAudio: clipHasAudio[i] ?? false,
+					profile,
+					isFirst: i === 0,
+					isLast: i === mergedClipPaths.length - 1,
 				});
 				fastify.log.info(`✅ Clip ${i} finished in ${Date.now() - start}ms`);
 				return finishedPath;
@@ -993,26 +986,27 @@ export async function assembleAndStore(
 		await concatClips(listPath, concatenatedPath);
 		fastify.log.info(`✅ FFmpeg concat done in ${Date.now() - concatStart}ms`);
 
-			let workingOutputPath = concatenatedPath;
+		let workingOutputPath = concatenatedPath;
 
-			if (options.ambienceUrl) {
-				const ambiencePath = path.join(tmpDir, "ambience.mp3");
-				const ambienceOutputPath = path.join(tmpDir, "final_with_ambience.mp4");
+		if (options.ambienceUrl) {
+			const ambiencePath = path.join(tmpDir, "ambience.mp3");
+			const ambienceOutputPath = path.join(tmpDir, "final_with_ambience.mp4");
 
-				fastify.log.info("⬇️  Downloading ambience track...");
-				await downloadToTmp(options.ambienceUrl, ambiencePath);
+			fastify.log.info("⬇️  Downloading ambience track...");
+			await downloadToTmp(options.ambienceUrl, ambiencePath);
 
-				fastify.log.info("🎵 Mixing ambience onto final video...");
-				const mixStart = Date.now();
-				const finalVideoHasAudio = await hasAudioStream(workingOutputPath);
-				if (shouldPreserveSourceAudio && finalVideoHasAudio) {
-					fastify.log.info(
-						"🎧 Source audio preserved on final video, skipping ambience overlay.",
-					);
-				} else if (hasNarration && finalVideoHasAudio) {
-					await mixBackgroundAudio(
-						workingOutputPath,
-						ambiencePath,
+			fastify.log.info("🎵 Mixing ambience onto final video...");
+			const mixStart = Date.now();
+			const finalVideoHasAudio = await hasAudioStream(workingOutputPath);
+			if (finalVideoHasAudio) {
+				fastify.log.info(
+					shouldPreserveSourceAudio
+						? "🎧 Mixing ambience behind preserved source audio..."
+						: "🎧 Mixing ambience behind final audio...",
+				);
+				await mixBackgroundAudio(
+					workingOutputPath,
+					ambiencePath,
 					ambienceOutputPath,
 					profile,
 				);

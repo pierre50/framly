@@ -4,12 +4,13 @@ import type { DecomposedScene, ProjectLanguage } from "@framly/shared";
 import { getVideoUiCopy } from "@framly/shared";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
-import { SceneEditor } from "@/components/videos/SceneEditor";
 import { ProjectPhaseNotice } from "@/components/videos/ProjectPhaseNotice";
+import { SceneEditor } from "@/components/videos/SceneEditor";
 import { useLanguage } from "@/context/LanguageContext";
 import { ProjectStepFooter } from "./ProjectStepFooter";
 
 interface ScenesStepProps {
+	projectId: string;
 	scenes: DecomposedScene[];
 	hasNarration: boolean;
 	subtitleEnabled: boolean;
@@ -35,6 +36,7 @@ interface ScenesStepProps {
 }
 
 export function ScenesStep({
+	projectId,
 	scenes,
 	hasNarration,
 	subtitleEnabled,
@@ -70,6 +72,7 @@ export function ScenesStep({
 						<SceneEditor
 							scene={scene}
 							index={index}
+							projectId={projectId}
 							isGeneratingAudio={generatingIds.has(scene.id)}
 							readOnly={!isEditable}
 							disableAudioGeneration={isSceneInteractionLocked}
@@ -119,9 +122,7 @@ export function ScenesStep({
 							<Button
 								variant="outline"
 								onClick={onGenerateAllAudio}
-								disabled={
-									isSceneInteractionLocked || invalidNarrationCount > 0
-								}
+								disabled={isSceneInteractionLocked || invalidNarrationCount > 0}
 								loading={isGeneratingAllAudio}
 							>
 								{copy.voicesStep.generateMissing(missingAudioCount)}
@@ -160,9 +161,7 @@ export function ScenesStep({
 				}
 				continueLabel={isReviewMode ? undefined : copy.voicesStep.continue}
 				continueDisabled={
-					isReviewMode
-						? undefined
-						: !isStepReady || isSceneInteractionLocked
+					isReviewMode ? undefined : !isStepReady || isSceneInteractionLocked
 				}
 				onContinue={isReviewMode ? undefined : onContinue}
 			/>

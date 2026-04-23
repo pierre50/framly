@@ -3,6 +3,7 @@
 import type { SceneStatus, VideoScene } from "@framly/shared";
 import { getVideoUiCopy } from "@framly/shared";
 import {
+	Copy,
 	Download,
 	ImageIcon,
 	Loader2,
@@ -24,6 +25,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiClient } from "@/lib/api-client";
+import { downloadProjectAsset } from "@/lib/download";
 import { SceneCardFrame } from "./SceneCardFrame";
 import { SceneItemHeader } from "./SceneItemHeader";
 import { SceneStaleTag } from "./SceneStaleTag";
@@ -218,16 +220,34 @@ export function SceneGenerationCard({
 		event.target.value = "";
 	}
 
-	function handleDownload() {
-		if (!currentAssetUrl || typeof document === "undefined") return;
+	async function handleDownload() {
+		if (!currentAssetUrl) return;
 
-		const link = document.createElement("a");
-		link.href = currentAssetUrl;
-		link.download = currentAssetDownloadName;
-		link.rel = "noopener noreferrer";
-		document.body.appendChild(link);
-		link.click();
-		link.remove();
+		try {
+			await downloadProjectAsset(
+				`/projects/${projectId}/scenes/${index}/download?asset=${phase}`,
+				currentAssetDownloadName,
+			);
+		} catch {
+			toast.error(copy.sceneCard.downloadError);
+		}
+	}
+
+	async function handleCopyPrompt() {
+		try {
+			if (
+				typeof navigator === "undefined" ||
+				!navigator.clipboard ||
+				typeof navigator.clipboard.writeText !== "function"
+			) {
+				throw new Error("clipboard_unavailable");
+			}
+
+			await navigator.clipboard.writeText(promptValue);
+			toast.success(copy.sceneGenerationCard.copyPromptSuccess);
+		} catch {
+			toast.error(copy.sceneGenerationCard.copyPromptError);
+		}
 	}
 
 	return (
@@ -378,7 +398,7 @@ export function SceneGenerationCard({
 									disabled={!currentAssetUrl}
 									onSelect={(event) => {
 										event.preventDefault();
-										handleDownload();
+										void handleDownload();
 									}}
 								>
 									<Download />
@@ -394,14 +414,27 @@ export function SceneGenerationCard({
 		>
 			<div className="flex flex-col gap-3">
 				<div className="flex flex-col gap-1">
-					<Typography
-						variant="xs"
-						className="uppercase tracking-[0.12em] text-muted-foreground"
-					>
-						{phase === "image"
-							? copy.sceneGenerationCard.imagePromptLabel
-							: copy.sceneGenerationCard.videoPromptLabel}
-					</Typography>
+					<div className="flex items-center justify-between gap-2">
+						<Typography
+							variant="xs"
+							className="uppercase tracking-[0.12em] text-muted-foreground"
+						>
+							{phase === "image"
+								? copy.sceneGenerationCard.imagePromptLabel
+								: copy.sceneGenerationCard.videoPromptLabel}
+						</Typography>
+						<Button
+							type="button"
+							size="smallicon"
+							variant="ghost"
+							onClick={handleCopyPrompt}
+							disabled={promptValue.trim().length === 0}
+							title={copy.sceneGenerationCard.copyPrompt}
+							aria-label={copy.sceneGenerationCard.copyPrompt}
+						>
+							<Copy />
+						</Button>
+					</div>
 					<Textarea
 						value={promptValue}
 						onChange={(event) => onPromptChange(event.target.value)}

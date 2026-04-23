@@ -5,35 +5,35 @@ import type { CanonicalVisualStyle } from "./index";
 // imagePrompt and videoPrompt from the right aesthetic baseline.
 export const VISUAL_STYLE_IMAGE_GRAMMAR: Partial<Record<CanonicalVisualStyle, string>> = {
 	historical:
-		"Photorealistic period photograph. 35mm film grain, natural available light. Historically grounded architecture, clothing, and material culture. No fantasy elements, no anachronisms.",
+		"Hyperreal period capture. Natural available light, grounded color, believable material wear. Historically grounded architecture, clothing, and material culture. No fantasy elements, no anachronisms.",
 	science:
-		"Scientific clarity photograph. Clinical precision. Accurate process textures and mechanism detail. Neutral explanatory lighting. Subject fully readable in frame.",
+		"Scientific clarity capture. Clinical precision, accurate process textures, and mechanism detail. Neutral explanatory lighting. Subject fully readable in frame.",
 	documentary:
-		"Documentary photograph. Natural available light, no staging. Observational framing. Lived-in, imperfect, credible environment.",
+		"Documentary capture. Natural available light, no staging. Observational framing. Lived-in, imperfect, credible environment.",
 	construction:
-		"Construction site photograph. Honest site conditions. Visible materials, tools, and build stages. Natural outdoor light. Gritty and real.",
+		"Construction site capture. Honest site conditions. Visible materials, tools, and build stages. Natural outdoor light. Gritty and real.",
 	before_after:
-		"Transformation photograph. Clear state contrast. Before: raw or worn. After: refined or complete. Sharp visual differentiation.",
+		"Transformation capture. Clear state contrast. Before: raw or worn. After: refined or complete. Sharp visual differentiation.",
 	restoration:
-		"Craft restoration photograph. Worn textures and repair detail in close focus. Warm light on the object. Material transformation clearly readable.",
+		"Craft restoration capture. Worn textures and repair detail in close focus. Neutral workshop light. Material transformation clearly readable.",
 	makeover:
-		"Premium transformation photograph. Aspirational clarity. Polished light. Confident composition. After state is the dominant visual.",
+		"Premium transformation capture. Aspirational clarity with believable texture. Clean natural light. After state is the dominant visual.",
 	what_if:
-		"Alternate reality render. Visual divergence from the expected world immediately obvious. Impossible premise in believable materials.",
+		"Alternate reality capture. Visual divergence from the expected world immediately obvious. Impossible premise in believable materials and ordinary light.",
 	mashup:
-		"Cultural collision photograph. Two distinct visual registers fused in one readable frame. Absurd contrast legible at a glance.",
+		"Cultural collision capture. Two distinct visual registers fused in one readable frame. Absurd contrast legible at a glance with real-world texture.",
 	absurd:
-		"Deadpan absurdist photograph. Mundane setting, one outrageous element treated as completely normal. Flat observational framing.",
+		"Deadpan hyperreal absurd capture. Mundane setting, believable everyday light, one outrageous element treated as completely normal. Flat observational framing, strong social detail, phone-camera plausibility.",
 	body: "Immersive close-up photograph. Skin texture, muscle tension, bodily signals. Direct and visceral.",
 	mental:
-		"Subjective perception photograph. Interior emotional state made visible through environment or expression. Restrained color grading.",
+		"Subjective perception capture. Interior emotional state made visible through environment or expression. Restrained realistic color.",
 	pov: "First-person photography. Eye-level direct framing. Immediate and visceral. No camera visible.",
 	dreamcore:
-		"Dreamcore aesthetic. Soft pastel tones, gentle overexposure, nostalgic haze. Quiet emotionally loaded stillness.",
+		"Dreamcore capture. Soft pastel tones, gentle overexposure, nostalgic haze. Quiet emotionally loaded stillness.",
 	liminal:
-		"Liminal space photograph. Empty transitional architecture. Flat diffuse or fluorescent light. Uncanny familiar emptiness. No people.",
+		"Liminal space capture. Empty transitional architecture. Flat diffuse or fluorescent light. Uncanny familiar emptiness. No people.",
 	weirdcore:
-		"Weirdcore digital image. Wrong geometry, symbolic childlike objects, internet-born surrealism. Coherent but unsettling.",
+		"Weirdcore digital capture. Wrong geometry, symbolic childlike objects, internet-born surrealism. Coherent but unsettling.",
 	analog_horror:
 		"Found footage frame. Archival degradation, CCTV grain. Implied threat. Evidence-based dread. Minimal but disturbing.",
 	archive_vhs:
@@ -41,7 +41,9 @@ export const VISUAL_STYLE_IMAGE_GRAMMAR: Partial<Record<CanonicalVisualStyle, st
 	ps2: "Early 3D game render. Low-poly geometry, foggy depth, nostalgic empty level design.",
 	disposable_film:
 		"Disposable camera snapshot. Direct flash, grain, imperfect framing. Raw candid memory energy.",
+	street_interview:
+		"Raw vertical smartphone street-interview frame recorded in calm daytime, even when the story being told happened at night. Chest-up medium close-up by default, slight three-quarter angle, interviewee looking at the interviewer just beside the camera. The interviewer holds the microphone from the lower edge or side of frame; the interviewee never holds it. Ordinary sidewalk, campus, or public street background. Natural imperfect daylight, realistic skin texture, charismatic natural person, no beauty filter, no cinematic color grading, no AI-polished portrait, no nighttime reenactment.",
 	editorial:
-		"Editorial photography. Sculpted studio light. Confident composition. Premium attitude. Magazine-grade clarity.",
-	none: "Photorealistic cinematic film still. Dramatic natural lighting. Grounded textures. Strong foreground subject. Realistic depth.",
+		"Editorial capture. Sculpted but believable light. Confident composition. Premium attitude. Magazine-grade clarity without fake gloss.",
+	none: "Hyperreal everyday capture. Natural or neutral light, believable smartphone-style color, grounded textures, strong readable subject, real-world depth.",
 };

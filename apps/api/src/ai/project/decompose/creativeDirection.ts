@@ -25,11 +25,13 @@ import {
 } from "./helpers";
 import {
 	buildCharacterInstruction,
+	getNarrativeRoleDurationGuidance,
 	buildNarrativeRoleInstruction,
 	buildPromptContinuityPack,
 	buildTitleRules,
 	resolveScenePlan,
 } from "./index";
+import { buildStoryboardStyleGuide } from "./styleGuides";
 import {
 	generateJsonText,
 	type TextGenerationLogEntry,
@@ -100,12 +102,12 @@ export async function resolveCreativeDirectionPlan(
 		onTextGenerationLog,
 	} = params;
 	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
-	const style = [
-		VIDEO_TEMPLATE_STYLES[template],
-		VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle],
-	]
-		.filter(Boolean)
-		.join(", ");
+	const style =
+		normalizedVisualStyle === "street_interview"
+			? VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle]
+			: [VIDEO_TEMPLATE_STYLES[template], VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle]]
+					.filter(Boolean)
+					.join(", ");
 	const continuityPack = buildPromptContinuityPack(
 		prompt,
 		normalizedVisualStyle,
@@ -149,13 +151,15 @@ Target scene durations and rough roles:
 ${plannedScenes
 	.map(
 		(scene) =>
-			`- Scene ${scene.order}: ${scene.duration}s, narrativeRole=${scene.narrativeRole}, intent=${scene.intent}, baseline role=${scene.goal}`,
+			`- Scene ${scene.order}: ${scene.duration}s LOCKED, narrativeRole=${scene.narrativeRole}, intent=${scene.intent}, baseline role=${scene.goal}, duration guidance=${getNarrativeRoleDurationGuidance(scene.narrativeRole ?? scene.goal)}`,
 	)
 	.join("\n")}
 
 ${buildTitleRules(normalizedVisualStyle)}
 
 ${buildNarrativeRoleInstruction(normalizedVisualStyle)}
+
+${buildStoryboardStyleGuide(normalizedVisualStyle, tone)}
 
 Rules:
 - The user's prompt has priority over all style defaults.
@@ -164,6 +168,7 @@ Rules:
 - Do not add category tropes unless the user asked for them.
 - Extract concrete must-preserve details: place, object, character, mood, reveal, transformation, and specific sequence.
 - Build exactly ${resolvedSceneCount} scene briefs.
+- Keep the locked duration for every scene. Do not lengthen or shorten any scene.
 - Each scene brief must preserve one concrete beat from the user's prompt when possible.
 - Each scene brief should read like a filmable beat, not a vague summary.
 - Each scene must carry its baseline role into narrativeRole. Prefer the exact narrativeRole listed above for that scene.
@@ -176,6 +181,7 @@ Rules:
 - For scenes involving explosions, destruction, combat, disasters, collapses, or physical violence: always include "no physical harm depiction" and "no bodies in motion" in that scene's forbidden array.
 - For large-scale physical events (explosions, collapses, floods, fires visible from outside): include at least one scene showing the event from an exterior wide angle — the scale of the event itself, not only its effect on characters. This exterior shot can be short (3–5s) and placed just before or during the moment of impact.
 - Keep everything concise and useful for the next prompter call.
+- Generate 6 to 10 concise social hashtags for TikTok/Reels/Shorts. They must be relevant to the actual video idea, include no spaces, include no accents, and start with #.
 
 Return valid JSON only with:
 {
@@ -188,6 +194,7 @@ Return valid JSON only with:
   "typeUse": string,
   "tiktokHook": string,
   "videoTitle": string — see TITLE RULES above,
+  "socialHashtags": string[],
   "scenes": [
     {
       "order": number,
@@ -224,6 +231,7 @@ Return valid JSON only with:
 	const directorScenePlan = normalizeDirectorScenePlan(
 		parsedCreativeDirection,
 		plannedScenes,
+		{ lockDurations: true },
 	);
 	const creativeDirection = {
 		...normalizeCreativeDirectionPayload(parsedCreativeDirection),
@@ -242,7 +250,12 @@ Return valid JSON only with:
 		outputSettingsInstruction,
 		emotionalVisualInstruction,
 		normalizedVisualStyle,
-		characterInstruction: buildCharacterInstruction(prompt, character, tone),
+		characterInstruction: buildCharacterInstruction(
+			prompt,
+			character,
+			tone,
+			normalizedVisualStyle,
+		),
 	};
 }
 

@@ -29,6 +29,7 @@ interface ParsedCreativeDirection {
 	typeUse?: string;
 	tiktokHook?: string;
 	videoTitle?: string;
+	socialHashtags?: string[];
 	scenes?: ParsedCreativeScene[];
 }
 
@@ -65,7 +66,7 @@ export function enforceNarrationCharacterLimit(params: {
 	}
 
 	const sentences =
-		normalized.match(/[^.!?]+[.!?]?/g)?.map((part) => part.trim()) ?? [];
+		normalized.match(/[^.!?…]+[.!?…]?/g)?.map((part) => part.trim()) ?? [];
 	let shortened = "";
 
 	for (const sentence of sentences) {
@@ -90,7 +91,7 @@ export function enforceNarrationCharacterLimit(params: {
 	}
 
 	if (shortened) {
-		return shortened.replace(/[,:;.!?\s]+$/g, "");
+		return shortened.replace(/[,:;.!?…\s]+$/g, "");
 	}
 
 	const words = normalized.split(/\s+/).filter(Boolean);
@@ -101,10 +102,18 @@ export function enforceNarrationCharacterLimit(params: {
 		shortened = candidate;
 	}
 
-	return (
-		shortened.replace(/[,:;.!?\s]+$/g, "") ||
-		normalized.slice(0, maxCharacters).trim()
+	const cleanShortened = shortened.replace(/[,:;.!?…\s]+$/g, "");
+	const lastSentenceBoundary = Math.max(
+		cleanShortened.lastIndexOf("."),
+		cleanShortened.lastIndexOf("!"),
+		cleanShortened.lastIndexOf("?"),
+		cleanShortened.lastIndexOf("…"),
 	);
+	if (lastSentenceBoundary >= 12) {
+		return cleanShortened.slice(0, lastSentenceBoundary + 1).trim();
+	}
+
+	return cleanShortened || normalized.slice(0, maxCharacters).trim();
 }
 
 export function getNarrationCharacterTargetRange(
@@ -240,6 +249,26 @@ function normalizeCreativeList(value?: string[] | null): string[] {
 		.slice(0, 12);
 }
 
+export function normalizeSocialHashtags(value?: string[] | null): string[] {
+	if (!Array.isArray(value)) return [];
+	const tags = value
+		.map((item) =>
+			item
+				?.trim()
+				.replace(/^#+/, "")
+				.normalize("NFD")
+				.replace(/[\u0300-\u036f]/g, "")
+				.replace(/[^a-zA-Z0-9_]+/g, "")
+				.toLowerCase(),
+		)
+		.filter((item): item is string => Boolean(item))
+		.map((item) => `#${item}`)
+		.filter((item, index, array) => array.indexOf(item) === index)
+		.slice(0, 12);
+
+	return tags.length ? tags : [];
+}
+
 function normalizeCreativeDirection(
 	value?: ParsedCreativeDirection | null,
 ): Required<Omit<ParsedCreativeDirection, "scenes">> & {
@@ -261,6 +290,7 @@ function normalizeCreativeDirection(
 			value?.tiktokHook?.trim() ||
 			"Make every scene contain a concrete, user-specific visual reason to keep watching.",
 		videoTitle: value?.videoTitle?.trim() || "",
+		socialHashtags: normalizeSocialHashtags(value?.socialHashtags),
 		scenes: [],
 	};
 }
@@ -276,6 +306,9 @@ export function normalizeDirectorScenePlan(
 		energy: string;
 		ambience: string;
 	}>,
+	options?: {
+		lockDurations?: boolean;
+	},
 ): Array<{
 	order: number;
 	duration: SceneDurationOption;
@@ -292,11 +325,11 @@ export function normalizeDirectorScenePlan(
 }> {
 	return fallbackScenes.map((fallback, index) => {
 		const scene = value?.scenes?.[index];
-		const duration = SCENE_DURATION_OPTIONS.includes(
-			scene?.duration as SceneDurationOption,
-		)
-			? (scene?.duration as SceneDurationOption)
-			: fallback.duration;
+		const duration =
+			options?.lockDurations ||
+			!SCENE_DURATION_OPTIONS.includes(scene?.duration as SceneDurationOption)
+				? fallback.duration
+				: (scene?.duration as SceneDurationOption);
 
 		return {
 			order: typeof scene?.order === "number" ? scene.order : fallback.order,
@@ -341,6 +374,7 @@ Visual identity: ${direction.visualIdentity}
 Main reveal: ${direction.mainReveal || "None"}
 Type usage: ${direction.typeUse}
 TikTok hook principle: ${direction.tiktokHook}
+Social hashtags: ${direction.socialHashtags.length ? direction.socialHashtags.join(" ") : "None"}
 
 Must preserve from the user prompt:
 ${list(direction.mustPreserve)}
@@ -455,7 +489,7 @@ export function resolveManualStoryboardPlan(
 		}))
 		.filter((scene) => scene.brief)
 		.sort((left, right) => left.order - right.order)
-		.slice(0, 7);
+		.slice(0, 10);
 
 	if (!sorted.length) return null;
 

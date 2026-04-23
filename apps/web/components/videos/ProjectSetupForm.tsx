@@ -3,6 +3,7 @@
 import type {
 	TargetDurationOption,
 	ProjectOutputLanguage,
+	ProjectVoiceGender,
 	VideoAudioMode,
 	VideoCategory,
 	VideoCharacter,
@@ -34,7 +35,6 @@ import { ProjectSetupCategorySection } from "@/components/videos/setup/ProjectSe
 import { ProjectSetupDurationSection } from "@/components/videos/setup/ProjectSetupDurationSection";
 import { ProjectSetupFooter } from "@/components/videos/setup/ProjectSetupFooter";
 import { ProjectSetupPromptSection } from "@/components/videos/setup/ProjectSetupPromptSection";
-import { ProjectSetupQualitySection } from "@/components/videos/setup/ProjectSetupQualitySection";
 import { ProjectSetupTemplateSection } from "@/components/videos/setup/ProjectSetupTemplateSection";
 import { ProjectSetupTypeSection } from "@/components/videos/setup/ProjectSetupTypeSection";
 import { Stepper } from "@/components/videos/Stepper";
@@ -57,6 +57,7 @@ export interface ProjectSetupValues {
 	tone: VideoTone;
 	visualStyle: VideoVisualStyle;
 	audioMode: VideoAudioMode;
+	voiceGender: ProjectVoiceGender;
 	keepSourceAudioWhenAvailable: boolean;
 	subtitleEnabled: boolean;
 	lowQuality: boolean;
@@ -72,6 +73,7 @@ interface ProjectSetupFormProps {
 	isLoading: boolean;
 	isReadOnly?: boolean;
 	stepperActiveIndex?: number;
+	stepperSteps?: readonly string[];
 	requireVibeSelection?: boolean;
 	secondaryAction?: ReactNode;
 	onSubmit: (values: ProjectSetupValues) => void | Promise<void>;
@@ -86,6 +88,7 @@ export function ProjectSetupForm({
 	isLoading,
 	isReadOnly = false,
 	stepperActiveIndex = 0,
+	stepperSteps,
 	requireVibeSelection = false,
 	secondaryAction,
 	onSubmit,
@@ -117,6 +120,9 @@ export function ProjectSetupForm({
 	const [audioMode, setAudioMode] = useState<VideoAudioMode>(
 		initialValues.audioMode,
 	);
+	const [voiceGender, setVoiceGender] = useState<ProjectVoiceGender>(
+		initialValues.voiceGender,
+	);
 	const [keepSourceAudioWhenAvailable, setKeepSourceAudioWhenAvailable] =
 		useState(initialValues.keepSourceAudioWhenAvailable);
 	const [subtitleEnabled, setSubtitleEnabled] = useState(
@@ -140,6 +146,14 @@ export function ProjectSetupForm({
 	const postTypeFieldsRef = useRef<HTMLDivElement | null>(null);
 	const shouldAutoScrollRef = useRef(false);
 	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
+	const isInterviewMode =
+		normalizedVisualStyle === "street_interview" ||
+		selectedCategory === "interview";
+	const effectiveStepperSteps =
+		stepperSteps ??
+		(isInterviewMode
+			? copy.steps.filter((_, index) => index !== 1)
+			: copy.steps);
 	const durationRecommendation = getDurationRecommendation({
 		prompt,
 		visualStyle: normalizedVisualStyle,
@@ -220,6 +234,7 @@ export function ProjectSetupForm({
 		setVisualStyle(normalizeVideoVisualStyle(initialValues.visualStyle));
 		setSelectedCategory(getVisualStyleCategory(initialValues.visualStyle));
 		setAudioMode(initialValues.audioMode);
+		setVoiceGender(initialValues.voiceGender);
 		setKeepSourceAudioWhenAvailable(initialValues.keepSourceAudioWhenAvailable);
 		setSubtitleEnabled(initialValues.subtitleEnabled);
 		setLowQuality(initialValues.lowQuality);
@@ -240,6 +255,7 @@ export function ProjectSetupForm({
 		initialValues.tone,
 		initialValues.visualStyle,
 		initialValues.audioMode,
+		initialValues.voiceGender,
 		initialValues.keepSourceAudioWhenAvailable,
 		initialValues.subtitleEnabled,
 		initialValues.lowQuality,
@@ -315,6 +331,16 @@ export function ProjectSetupForm({
 
 	function handleCategorySelect(nextCategory: VideoCategory) {
 		setSelectedCategory(nextCategory);
+		if (nextCategory === "interview") {
+			shouldAutoScrollRef.current = requireVibeSelection;
+			setVisualStyle("street_interview");
+			setHasSelectedType(true);
+			setAudioMode("none");
+			setKeepSourceAudioWhenAvailable(true);
+			setOutputLanguages([language]);
+			setAmbienceTrackId(null);
+			return;
+		}
 		if (getVisualStyleCategory(visualStyle) === nextCategory) {
 			setHasSelectedType(true);
 			return;
@@ -341,6 +367,14 @@ export function ProjectSetupForm({
 		setSelectedCategory(getVisualStyleCategory(normalizedNextVisualStyle));
 		setHasSelectedType(true);
 		if (defaults.audioMode) setAudioMode(defaults.audioMode);
+		if (defaults.audioMode === "narration") {
+			setKeepSourceAudioWhenAvailable(false);
+		}
+		if (normalizedNextVisualStyle === "street_interview") {
+			setAudioMode("none");
+			setKeepSourceAudioWhenAvailable(true);
+			setOutputLanguages([language]);
+		}
 		if (defaults.tone) setTone(defaults.tone);
 		setAmbienceTrackId(nextSuggestedTrackIds[0] ?? null);
 	}
@@ -369,7 +403,7 @@ export function ProjectSetupForm({
 	return (
 		<div className="flex flex-col gap-8">
 			<div className="flex flex-col gap-2">
-				<Stepper steps={copy.steps} activeIndex={stepperActiveIndex} />
+				<Stepper steps={effectiveStepperSteps} activeIndex={stepperActiveIndex} />
 				<Typography variant="h2">{title}</Typography>
 				<Typography variant="sm" color="muted">
 					{subtitle}
@@ -384,7 +418,7 @@ export function ProjectSetupForm({
 				onSelectCategory={handleCategorySelect}
 			/>
 
-			{selectedCategory ? (
+			{selectedCategory && selectedCategory !== "interview" ? (
 				<ProjectSetupTypeSection
 					copy={copy}
 					visualStyleOptions={visualStyleOptions}
@@ -473,10 +507,12 @@ export function ProjectSetupForm({
 							copy={copy}
 							audioModeOptions={audioModeOptions}
 							audioMode={audioMode}
+							voiceGender={voiceGender}
 							language={language}
 							outputLanguages={outputLanguages}
 							keepSourceAudioWhenAvailable={keepSourceAudioWhenAvailable}
 							subtitleEnabled={subtitleEnabled}
+							nativeAudioOnly={isInterviewMode}
 							isReadOnly={isReadOnly}
 							onAudioModeChange={(nextAudioMode) => {
 								setAudioMode(nextAudioMode);
@@ -484,6 +520,7 @@ export function ProjectSetupForm({
 									setKeepSourceAudioWhenAvailable(false);
 								}
 							}}
+							onVoiceGenderChange={setVoiceGender}
 							onKeepSourceAudioChange={setKeepSourceAudioWhenAvailable}
 							onOutputLanguageToggle={toggleOutputLanguage}
 							onSubtitleChange={setSubtitleEnabled}
@@ -501,12 +538,6 @@ export function ProjectSetupForm({
 							}
 						/>
 
-						<ProjectSetupQualitySection
-							copy={copy}
-							lowQuality={lowQuality}
-							isReadOnly={isReadOnly}
-							onLowQualityChange={setLowQuality}
-						/>
 					</div>
 			) : null}
 
@@ -529,12 +560,15 @@ export function ProjectSetupForm({
 						template,
 						targetDurationSeconds,
 						language,
-						outputLanguages,
+						outputLanguages: isInterviewMode ? [language] : outputLanguages,
 						character: "none",
 						tone,
 						visualStyle,
-						audioMode,
-						keepSourceAudioWhenAvailable,
+						audioMode: isInterviewMode ? "none" : audioMode,
+						voiceGender,
+						keepSourceAudioWhenAvailable: isInterviewMode
+							? true
+							: keepSourceAudioWhenAvailable,
 						subtitleEnabled,
 						lowQuality,
 						ambienceTrackId,

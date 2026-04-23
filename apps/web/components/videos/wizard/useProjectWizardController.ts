@@ -3,6 +3,7 @@
 import {
 	getNarrationDurationValidation,
 	getVideoUiCopy,
+	normalizeVideoVisualStyle,
 	type ProjectDirtyStep,
 	type ProjectLastVisitedStep,
 	type StoryboardSceneBrief,
@@ -347,6 +348,13 @@ export function useProjectWizardController(projectId: string) {
 		dirtyFromStep: ProjectDirtyStep,
 	) {
 		void dirtyFromStep;
+		if (
+			video &&
+			areScenesEqual(scenes, video.scenes.map(toDecomposedScene))
+		) {
+			setLocalDraftFromStep(null);
+			return;
+		}
 		await apiClient.patch(`/projects/${currentProjectId}/scenes`, { scenes });
 		setLocalDraftFromStep(null);
 		await refresh();
@@ -396,7 +404,19 @@ export function useProjectWizardController(projectId: string) {
 	}
 
 	function hasLocalDraftChangesUpTo(step: ProjectDirtyStep) {
-		return Boolean(localDraftFromStep && localDraftFromStep <= step);
+		if (!localDraftFromStep || localDraftFromStep > step) return false;
+		if (!video) return true;
+
+		if (localDraftFromStep <= 1) {
+			return pendingScenes
+				? !areScenesEqual(pendingScenes, video.scenes.map(toDecomposedScene))
+				: false;
+		}
+
+		return !areScenesEqual(
+			buildSceneDraftPayload(video.scenes, imagePrompts, videoPrompts),
+			video.scenes.map(toDecomposedScene),
+		);
 	}
 
 	function updatePendingScene(
@@ -580,6 +600,7 @@ export function useProjectWizardController(projectId: string) {
 			tone: values.tone,
 			visualStyle: values.visualStyle,
 			audioMode: values.audioMode,
+			voiceGender: values.voiceGender,
 			keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
 			subtitleEnabled: values.subtitleEnabled,
 			lowQuality: values.lowQuality,
@@ -599,6 +620,7 @@ export function useProjectWizardController(projectId: string) {
 			tone: values.tone,
 			visualStyle: values.visualStyle,
 			audioMode: values.audioMode,
+			voiceGender: values.voiceGender,
 			keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
 			subtitleEnabled: values.subtitleEnabled,
 			lowQuality: values.lowQuality,
@@ -653,7 +675,7 @@ export function useProjectWizardController(projectId: string) {
 			projectId: currentProjectId,
 			prompt: video.prompt,
 			template: video.template,
-			sceneCount: storyboardScenes.length as 1 | 2 | 3 | 4 | 5 | 6 | 7,
+			sceneCount: storyboardScenes.length as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10,
 			targetDurationSeconds: video.targetDurationSeconds,
 			sceneBriefs: storyboardScenes,
 			language: video.language,
@@ -661,6 +683,7 @@ export function useProjectWizardController(projectId: string) {
 			tone: video.tone,
 			visualStyle: video.visualStyle,
 			audioMode: video.audioMode,
+			voiceGender: video.voiceGender ?? "male",
 			keepSourceAudioWhenAvailable: video.keepSourceAudioWhenAvailable,
 			subtitleEnabled: video.subtitleEnabled,
 			lowQuality: video.lowQuality ?? false,
@@ -728,7 +751,8 @@ export function useProjectWizardController(projectId: string) {
 	async function handleGenerateMissingImages() {
 		if (!video) return;
 
-		const missingScenes = video.scenes
+		const candidateScenes = usesSingleImage ? video.scenes.slice(0, 1) : video.scenes;
+		const missingScenes = candidateScenes
 			.map((scene, index) => ({ scene, index }))
 			.filter(
 				({ scene }) =>
@@ -969,9 +993,18 @@ export function useProjectWizardController(projectId: string) {
 		? (pendingScenes ?? video.scenes.map(toDecomposedScene))
 		: [];
 	const editableStoryboardScenes = pendingStoryboardScenes ?? [];
+	const usesCondensedFlow =
+		normalizeVideoVisualStyle(video?.visualStyle) === "street_interview";
+	const usesSingleImage = usesCondensedFlow;
+	const stepperSteps = usesCondensedFlow
+		? copy.steps.filter((_, index) => index !== 1)
+		: copy.steps;
+	const normalizeStepperActiveIndex = (activeIndex: number) =>
+		usesCondensedFlow && activeIndex > 0 ? activeIndex - 1 : activeIndex;
 	const hasStoryboardFlow =
-		(video?.storyboardScenes?.length ?? 0) > 0 ||
-		editableStoryboardScenes.length > 0;
+		!usesCondensedFlow &&
+		((video?.storyboardScenes?.length ?? 0) > 0 ||
+			editableStoryboardScenes.length > 0);
 	const storyboardTargetDuration =
 		video?.targetDurationSeconds ??
 		editableStoryboardScenes.reduce<number>(
@@ -1057,7 +1090,7 @@ export function useProjectWizardController(projectId: string) {
 		persistedLastVisitedStepRef.current = video.lastVisitedStep;
 		skipNextStepPersistRef.current = true;
 		setLastVisitedStep(video.lastVisitedStep);
-		if (video.status === "storyboard_ready") {
+		if (video.status === "storyboard_ready" && !usesCondensedFlow) {
 			setRawDisplayStep(0);
 			return;
 		}
@@ -1069,7 +1102,7 @@ export function useProjectWizardController(projectId: string) {
 				>,
 			) as Exclude<VideoStep, 0>,
 		);
-	}, [rawProjectStep, video]);
+	}, [rawProjectStep, usesCondensedFlow, video]);
 
 	useEffect(() => {
 		setRawDisplayStep((currentStep) => {
@@ -1122,9 +1155,11 @@ export function useProjectWizardController(projectId: string) {
 		? missingPendingAudioCount
 		: 0;
 	const allImagesReady = video?.scenes.length
-		? video.scenes.every(
-				(scene) => !!scene.imageUrl || scene.status === "error",
-			)
+		? usesSingleImage
+			? Boolean(video.scenes[0]?.imageUrl) || video.scenes[0]?.status === "error"
+			: video.scenes.every(
+					(scene) => !!scene.imageUrl || scene.status === "error",
+				)
 		: false;
 	const audioReady = video
 		? hasNarration
@@ -1133,14 +1168,22 @@ export function useProjectWizardController(projectId: string) {
 			: video.scenes.length
 		: 0;
 	const imagesReady = video
-		? video.scenes.filter((scene) => !!scene.imageUrl).length
+		? usesSingleImage
+			? video.scenes[0]?.imageUrl
+				? 1
+				: 0
+			: video.scenes.filter((scene) => !!scene.imageUrl).length
 		: 0;
 	const videosReady = video
 		? video.scenes.filter((scene) => !!scene.videoUrl).length
 		: 0;
 	const hasAnyGeneratedVideos = videosReady > 0;
 	const missingImagesCount = video
-		? video.scenes.filter((scene) => !scene.imageUrl).length
+		? usesSingleImage
+			? video.scenes[0]?.imageUrl
+				? 0
+				: 1
+			: video.scenes.filter((scene) => !scene.imageUrl).length
 		: 0;
 	const missingVideosCount = video
 		? video.scenes.filter(
@@ -1148,8 +1191,12 @@ export function useProjectWizardController(projectId: string) {
 			).length
 		: 0;
 	const staleImagesCount = video
-		? video.scenes.filter((scene) => scene.imageStale && !!scene.imageUrl)
-				.length
+		? usesSingleImage
+			? video.scenes[0]?.imageUrl && video.scenes[0]?.imageStale
+				? 1
+				: 0
+			: video.scenes.filter((scene) => scene.imageStale && !!scene.imageUrl)
+					.length
 		: 0;
 	const staleVideosCount = video
 		? video.scenes.filter((scene) => scene.videoStale && !!scene.videoUrl)
@@ -1167,7 +1214,9 @@ export function useProjectWizardController(projectId: string) {
 			: shouldRegenerateFinalVideo()
 				? "regenerate"
 				: "continue";
-	const total = video?.scenes.length || 1;
+	const sceneTotal = video?.scenes.length || 1;
+	const imageTotal = usesSingleImage ? 1 : sceneTotal;
+	const videoTotal = sceneTotal;
 	const scenesToRender = video?.scenes.length
 		? video.scenes
 		: Array.from({ length: 4 }, (_, index) => ({
@@ -1192,7 +1241,7 @@ export function useProjectWizardController(projectId: string) {
 	const isAssemblyStageBusy =
 		isStartingAssembly || video?.status === "assembling";
 	const isFinalStepBusy = isStartingAssembly || video?.status === "assembling";
-	const localizedStepMeta = getStepMeta(
+	const rawLocalizedStepMeta = getStepMeta(
 		visibleDisplayStep,
 		video?.status ?? "pending",
 		hasNarration,
@@ -1200,11 +1249,12 @@ export function useProjectWizardController(projectId: string) {
 		{
 			audioReady,
 			imagesReady,
-			total,
 			videosReady,
+			imageTotal,
+			videoTotal,
 		},
 	);
-	const currentStepMeta = getStepMeta(
+	const rawCurrentStepMeta = getStepMeta(
 		currentProjectStep,
 		video?.status ?? "pending",
 		hasNarration,
@@ -1212,10 +1262,19 @@ export function useProjectWizardController(projectId: string) {
 		{
 			audioReady,
 			imagesReady,
-			total,
 			videosReady,
+			imageTotal,
+			videoTotal,
 		},
 	);
+	const localizedStepMeta = {
+		...rawLocalizedStepMeta,
+		activeIndex: normalizeStepperActiveIndex(rawLocalizedStepMeta.activeIndex),
+	};
+	const currentStepMeta = {
+		...rawCurrentStepMeta,
+		activeIndex: normalizeStepperActiveIndex(rawCurrentStepMeta.activeIndex),
+	};
 	const draftStepLabel =
 		effectiveDirtyFromStep && effectiveDirtyFromStep >= 1
 			? getDraftStepLabel(effectiveDirtyFromStep, hasNarration, copy)
@@ -1227,6 +1286,9 @@ export function useProjectWizardController(projectId: string) {
 		!hasStoryboardFlow;
 
 	function handleImagePromptChange(index: number, value: string) {
+		if ((imagePrompts[index] ?? video?.scenes[index]?.imagePrompt) === value) {
+			return;
+		}
 		setLocalDraftFromStep((current) =>
 			current ? (Math.min(current, 2) as ProjectDirtyStep) : 2,
 		);
@@ -1238,6 +1300,9 @@ export function useProjectWizardController(projectId: string) {
 	}
 
 	function handleVideoPromptChange(index: number, value: string) {
+		if ((videoPrompts[index] ?? video?.scenes[index]?.videoPrompt) === value) {
+			return;
+		}
 		setLocalDraftFromStep((current) =>
 			current ? (Math.min(current, 3) as ProjectDirtyStep) : 3,
 		);
@@ -1319,6 +1384,9 @@ export function useProjectWizardController(projectId: string) {
 		isPromptReviewMode,
 		isStoryboardStatus,
 		hasStoryboardFlow,
+		usesCondensedFlow,
+		usesSingleImage,
+		stepperSteps,
 		isReviewMode,
 		isDraftMode,
 		projectStep,

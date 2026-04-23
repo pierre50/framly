@@ -28,9 +28,14 @@ export function buildFallbackVisualStyleLabel(
 	template: VideoTemplate,
 	visualStyle: VideoVisualStyle,
 ): string {
+	const normalizedStyle = normalizeVideoVisualStyle(visualStyle);
+	if (normalizedStyle === "street_interview") {
+		return VIDEO_VISUAL_STYLE_STYLES[normalizedStyle];
+	}
+
 	return [
 		VIDEO_TEMPLATE_STYLES[template],
-		VIDEO_VISUAL_STYLE_STYLES[normalizeVideoVisualStyle(visualStyle)],
+		VIDEO_VISUAL_STYLE_STYLES[normalizedStyle],
 	]
 		.filter(Boolean)
 		.join(", ");

@@ -43,6 +43,7 @@ export { buildNarrativeRoleInstruction } from "./narrativeRoles";
 export {
 	buildCharacterInstruction,
 	buildPromptContinuityPack,
+	getNarrativeRoleDurationGuidance,
 	buildSceneContinuityContext,
 	getPlanningBiasInstruction,
 	resolveScenePlan,

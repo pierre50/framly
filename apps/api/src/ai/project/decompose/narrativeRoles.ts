@@ -10,6 +10,7 @@ export type NarrativeRoleFamily =
 	| "atmospheric"
 	| "evidence"
 	| "memory"
+	| "interview"
 	| "editorial"
 	| "generic";
 
@@ -103,6 +104,16 @@ const MEMORY_ROLE_SETS: Record<number, string[]> = {
 	7: ["Memory setup", "Candid detail 1", "Candid detail 2", "Emotional shift 1", "Emotional shift 2", "Lost moment", "Aftertaste"],
 };
 
+const INTERVIEW_ROLE_SETS: Record<number, string[]> = {
+	1: ["Core lesson"],
+	2: ["Hook quote", "Core lesson"],
+	3: ["Hook quote", "Life context", "Core lesson"],
+	4: ["Hook quote", "Life context", "Turning point", "Core lesson"],
+	5: ["Hook quote", "Life context", "Turning point", "Hard truth", "Core lesson"],
+	6: ["Hook quote", "Life context", "Turning point", "Hard truth", "Practical advice", "Core lesson"],
+	7: ["Hook quote", "Life context", "Turning point", "Hard truth", "Practical advice", "Emotional reveal", "Core lesson"],
+};
+
 const EDITORIAL_ROLE_SETS: Record<number, string[]> = {
 	1: ["Hero frame"],
 	2: ["Subject setup", "Hero frame"],
@@ -113,8 +124,52 @@ const EDITORIAL_ROLE_SETS: Record<number, string[]> = {
 	7: ["Subject setup", "Texture detail 1", "Texture detail 2", "Styling shift 1", "Styling shift 2", "Hero frame", "Final impression"],
 };
 
+function buildExpandedRoleSet(baseRoles: string[], count: number): string[] {
+	if (baseRoles.length >= count) {
+		return baseRoles.slice(0, count);
+	}
+
+	if (baseRoles.length <= 2) {
+		return [
+			...baseRoles,
+			...Array.from({ length: count - baseRoles.length }, () => baseRoles.at(-1) ?? "Payoff"),
+		];
+	}
+
+	const tailSize = baseRoles.length >= 4 ? 2 : 1;
+	const head = baseRoles.slice(0, -tailSize);
+	const tail = baseRoles.slice(-tailSize);
+	const insertionCount = count - baseRoles.length;
+	const expansionSeed =
+		head
+			.findLast((role) =>
+				/(detail|progress|escalation|shift|deepening|evidence|process|advice|reveal)/i.test(
+					role,
+				),
+			)
+			?? head.at(-1)
+			?? "Development";
+	const expansionBase = expansionSeed.replace(/\s+\d+$/u, "");
+	const expandedMiddle = Array.from({ length: insertionCount }, (_, index) => {
+		const number = index + 1;
+		return `${expansionBase} ${number}`;
+	});
+
+	return [...head, ...expandedMiddle, ...tail];
+}
+
 function normalizeRoleSet(roleSet: Record<number, string[]>, count: number): string[] {
-	return roleSet[count] ?? roleSet[5] ?? GENERIC_ROLE_SETS[count] ?? GENERIC_ROLE_SETS[5] ?? ["Hook", "Payoff"];
+	if (roleSet[count]) return roleSet[count];
+
+	const largestDefinedCount = Math.max(...Object.keys(roleSet).map(Number));
+	const fallbackRoles =
+		roleSet[largestDefinedCount] ??
+		roleSet[5] ??
+		GENERIC_ROLE_SETS[largestDefinedCount] ??
+		GENERIC_ROLE_SETS[5] ??
+		["Hook", "Payoff"];
+
+	return buildExpandedRoleSet(fallbackRoles, count);
 }
 
 export function getNarrativeRoleFamily(
@@ -144,6 +199,8 @@ export function getNarrativeRoleFamily(
 			return "evidence";
 		case "disposable_film":
 			return "memory";
+		case "street_interview":
+			return "interview";
 		case "editorial":
 			return "editorial";
 		case "dreamcore":
@@ -175,6 +232,8 @@ export function getNarrativeRoleSet(
 			return normalizeRoleSet(EVIDENCE_ROLE_SETS, count);
 		case "memory":
 			return normalizeRoleSet(MEMORY_ROLE_SETS, count);
+		case "interview":
+			return normalizeRoleSet(INTERVIEW_ROLE_SETS, count);
 		case "editorial":
 			return normalizeRoleSet(EDITORIAL_ROLE_SETS, count);
 		case "atmospheric":
@@ -353,6 +412,24 @@ function getNarrativeRoleExamples(
 					pattern:
 						'"What remains is not the event, but the tiny detail that proves [something] is gone."',
 				},
+				];
+		case "interview":
+			return [
+				{
+					role: "hook_quote",
+					pattern:
+						'"[First-person raw spoken lesson from the interviewee]."',
+				},
+				{
+					role: "turning_point",
+					pattern:
+						'"Then [specific life event] happened to me, and [old belief] stopped working."',
+				},
+				{
+					role: "core_lesson",
+					pattern:
+						'"So now I tell people: [plain advice], because [specific consequence]."',
+				},
 			];
 		case "editorial":
 			return [
@@ -462,6 +539,18 @@ function describeNarrativeRole(role: string): string {
 			return "show the moment the feeling changes";
 		case "lost_moment":
 			return "make clear what is gone, ending, or unrecoverable";
+		case "hook_quote":
+			return "open with the most arresting spoken line";
+		case "life_context":
+			return "ground the interview in one concrete life detail";
+		case "turning_point":
+			return "name the moment that changed the speaker's view";
+		case "hard_truth":
+			return "state the uncomfortable realization clearly";
+		case "practical_advice":
+			return "turn the story into advice someone can use";
+		case "core_lesson":
+			return "land the main lesson in plain spoken language";
 		case "entrance":
 			return "open the viewer into the space or mood with one concrete detail";
 		case "exploration":

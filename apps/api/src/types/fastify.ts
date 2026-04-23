@@ -28,14 +28,15 @@ interface EnvConfig {
 	ANTHROPIC_API_KEY: string;
 	TEXT_PROVIDER: "fal" | "openai" | "anthropic";
 	DECOMPOSE_PROVIDER: "fal" | "openai" | "anthropic";
-	IMAGE_PROVIDER: "fal" | "openai";
+	IMAGE_PROVIDER: "fal" | "openai" | "grok";
 	VIDEO_PROVIDER: "fal" | "openai" | "grok";
-	AUDIO_PROVIDER: "fal" | "openai" | "kokoro" | "piper";
+	AUDIO_PROVIDER: "fal" | "openai" | "kokoro" | "piper" | "grok";
 	PEXELS_API_KEY: string;
 	GOOGLE_CLIENT_ID: string;
 	GOOGLE_CLIENT_SECRET: string;
 	FAL_KEY: string;
 	REPLICATE_KEY: string;
+	XAI_API_KEY: string;
 }
 
 /**
