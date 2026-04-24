@@ -1,6 +1,7 @@
 import type {
 	ApiErrorCode,
 	AppLanguage,
+	CreateProjectDraftBody,
 	CreateProjectBody,
 	CreateProjectPublicationBody,
 	DecomposedScene,
@@ -11,6 +12,7 @@ import type {
 	UpdateProjectLastVisitedStepBody,
 	UpdateProjectMetaBody,
 	UpdateProjectPublicationBody,
+	UpdateProjectSetupBody,
 	UpdateStoryboardProjectBody,
 } from "@framly/shared";
 import {
@@ -77,6 +79,10 @@ const targetDurationSchema = z.custom<(typeof TARGET_DURATION_OPTIONS)[number]>(
 );
 const templateSchema = z.enum(["educatif", "cinema", "anime"]);
 const languageSchema = z.enum(["fr", "en"]);
+const finalVideoDownloadQuerySchema = z.object({
+	language: languageSchema.optional(),
+	versionId: z.string().uuid("Identifiant de version invalide").optional(),
+});
 const outputLanguagesSchema = z
 	.array(languageSchema)
 	.min(1)
@@ -378,6 +384,22 @@ const createProjectBodySchema = z
 	})
 	.superRefine(requireNarrationWhenEnabled);
 
+const createProjectDraftBodySchema = z
+	.object({
+		prompt: z
+			.string()
+			.trim()
+			.min(
+				VIDEO_PROMPT_MIN_LENGTH,
+				`Le prompt doit contenir au moins ${VIDEO_PROMPT_MIN_LENGTH} caractères`,
+			)
+			.max(VIDEO_PROMPT_MAX_LENGTH),
+		language: languageSchema,
+		visualStyle: visualStyleSchema.optional(),
+		targetDurationSeconds: targetDurationSchema.optional(),
+	})
+	.superRefine(requireSafePrompt);
+
 const generateStoryboardBodySchema = z
 	.object({
 		prompt: z
@@ -419,6 +441,7 @@ const updateLastVisitedStepBodySchema = z.object({
 		z.literal(3),
 		z.literal(4),
 		z.literal(5),
+		z.literal(6),
 	]),
 });
 
@@ -428,6 +451,17 @@ const updateFavoriteBodySchema = z.object({
 
 const updateProjectMetaBodySchema = z.object({
 	title: z.string().trim().min(1, "Le nom du projet est requis").max(80),
+});
+
+const updateProjectSetupBodySchema = z.object({
+	template: templateSchema.optional(),
+	outputLanguages: outputLanguagesSchema.optional(),
+	audioMode: audioModeSchema.optional(),
+	voiceGender: voiceGenderSchema.optional(),
+	keepSourceAudioWhenAvailable: z.boolean().optional(),
+	subtitleEnabled: z.boolean().optional(),
+	lowQuality: z.boolean().optional(),
+	ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
 });
 
 const updateProjectArchiveBodySchema = z.object({
@@ -708,6 +742,35 @@ export async function projectRoutes(fastify: FastifyInstance) {
 					body,
 				);
 				return reply.status(201).send({ data: project });
+			} catch (error: unknown) {
+				return sendRouteError(fastify, reply, error);
+			}
+		},
+	);
+
+	fastify.post<{ Body: CreateProjectDraftBody }>("/draft", async (request, reply) => {
+		const body = parseOrReply(reply, createProjectDraftBodySchema, request.body);
+		if (!body) return;
+
+		try {
+			const { userId } = guardProjectAuthenticated(request, reply);
+			const project = await projectService.createDraft(userId, body);
+			return { data: project };
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
+
+	fastify.post<{ Params: { id: string } }>(
+		"/:id/storyboard/generate",
+		async (request, reply) => {
+			const params = parseOrReply(reply, projectIdParamSchema, request.params);
+			if (!params) return;
+
+			try {
+				const { userId } = guardProjectAuthenticated(request, reply);
+				await projectService.generateStoryboardForProject(params.id, userId);
+				return { data: { ok: true } };
 			} catch (error: unknown) {
 				return sendRouteError(fastify, reply, error);
 			}
@@ -1033,6 +1096,37 @@ export async function projectRoutes(fastify: FastifyInstance) {
 		}
 	});
 
+	fastify.get<{
+		Params: { id: string };
+		Querystring: { language?: "fr" | "en"; versionId?: string };
+	}>("/:id/final-video/download", async (request, reply) => {
+		const params = parseOrReply(reply, projectIdParamSchema, request.params);
+		if (!params) return;
+		const query = parseOrReply(
+			reply,
+			finalVideoDownloadQuerySchema,
+			request.query,
+		);
+		if (!query) return;
+
+		try {
+			const { userId } = guardProjectAuthenticated(request, reply);
+			const asset = await projectService.downloadFinalVideo(params.id, userId, {
+				language: query.language,
+				versionId: query.versionId,
+			});
+
+			reply.header("Content-Type", asset.contentType);
+			reply.header(
+				"Content-Disposition",
+				`attachment; filename="${asset.fileName}"`,
+			);
+			return reply.send(asset.buffer);
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
+
 	fastify.post<{ Params: { id: string } }>(
 		"/:id/assemble",
 		async (request, reply) => {
@@ -1103,6 +1197,24 @@ export async function projectRoutes(fastify: FastifyInstance) {
 		try {
 			const { userId } = guardProjectAuthenticated(request, reply);
 			await projectService.updateMeta(params.id, userId, body);
+			return { data: { ok: true } };
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
+
+	fastify.patch<{
+		Params: { id: string };
+		Body: UpdateProjectSetupBody;
+	}>("/:id/setup", async (request, reply) => {
+		const params = parseOrReply(reply, projectIdParamSchema, request.params);
+		if (!params) return;
+		const body = parseOrReply(reply, updateProjectSetupBodySchema, request.body);
+		if (!body) return;
+
+		try {
+			const { userId } = guardProjectAuthenticated(request, reply);
+			await projectService.updateSetup(params.id, userId, body);
 			return { data: { ok: true } };
 		} catch (error: unknown) {
 			return sendRouteError(fastify, reply, error);

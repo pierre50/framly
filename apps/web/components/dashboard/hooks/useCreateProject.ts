@@ -1,6 +1,7 @@
 "use client";
 
 import type {
+	CreateProjectDraftBody,
 	CreateProjectBody,
 	DecomposedScene,
 	DecomposeProjectBody,
@@ -122,5 +123,34 @@ export const useCreateProject = () => {
 		}
 	};
 
-	return { createProject, createStoryboardProject, isCreating };
+	const createProjectDraft = async (
+		payload: CreateProjectDraftBody,
+		options?: { redirectSuffix?: string },
+	) => {
+		setIsCreating(true);
+		try {
+			const response = await apiClient.post(
+				"/projects/draft",
+				payload as unknown as Record<string, unknown>,
+			);
+			const newProject: ProjectListItem = response.data;
+
+			setProjects((prev: ProjectListItem[]) => [newProject, ...prev]);
+			router.push(`/projects/${newProject.id}${options?.redirectSuffix ?? ""}`);
+			return newProject;
+		} catch (error) {
+			console.error("Erreur création brouillon projet:", error);
+			toast.error(getErrorMessage(error, copy.page.creatingDraft));
+			throw error;
+		} finally {
+			setIsCreating(false);
+		}
+	};
+
+	return {
+		createProject,
+		createProjectDraft,
+		createStoryboardProject,
+		isCreating,
+	};
 };

@@ -10,6 +10,7 @@ import type {
 	CanonicalVisualStyle,
 	PlannedScene,
 	PromptContinuityPack,
+	StoryPhase,
 } from "./index";
 import { getNarrativeRoleFamily, getNarrativeRoleSet } from "./narrativeRoles";
 
@@ -74,6 +75,42 @@ function inferSceneIntent(
 	if (g.includes("release")) return "release";
 	if (g.includes("exploration")) return "exploration";
 	return order < totalScenes / 2 ? "development" : "reveal";
+}
+
+export function inferStoryPhase(
+	intent: string,
+	narrativeRole: string | null | undefined,
+	order: number,
+	totalScenes: number,
+): StoryPhase {
+	const role = (narrativeRole ?? "").toLowerCase().replace(/[\s-]+/g, "_");
+	if (order === 1 || intent === "hook" || role.includes("hook")) return "hook";
+	if (
+		role === "cta_aftertaste" ||
+		role.includes("cta") ||
+		(order === totalScenes &&
+			(role.includes("core_lesson") ||
+				role.includes("final_impression") ||
+				role.includes("aftertaste")))
+	)
+		return "cta";
+	if (
+		intent === "climax" ||
+		role.includes("twist") ||
+		role.includes("punchline") ||
+		role.includes("climax") ||
+		role.includes("breaking_point")
+	)
+		return "climax";
+	if (
+		intent === "payoff" ||
+		role.includes("consequence") ||
+		role.includes("final_dread") ||
+		role.includes("hero_frame") ||
+		role.includes("payoff")
+	)
+		return "payoff";
+	return "build";
 }
 
 function inferSceneEnergy(
@@ -200,13 +237,15 @@ function resolveTransformScenePlan(
 	const scenes = durations.map((duration, index) => {
 		const order = index + 1;
 		const goal = goals[index] ?? `Phase ${order}`;
+		const narrativeRole = normalizeNarrativeRole(goal);
 		const intent = inferSceneIntent(goal, order, durations.length);
 		return {
 			order,
 			duration,
-			narrativeRole: normalizeNarrativeRole(goal),
+			narrativeRole,
 			goal,
 			intent,
+			storyPhase: inferStoryPhase(intent, narrativeRole, order, durations.length),
 			energy: inferSceneEnergy(visualStyle, goal, order, durations.length),
 			ambience: inferSceneAmbience(visualStyle, intent),
 		};
@@ -253,13 +292,15 @@ export function resolveScenePlan(
 		return durations.map((duration, index) => {
 			const order = index + 1;
 			const goal = goals[index] ?? `Interview beat ${order}`;
+			const narrativeRole = normalizeNarrativeRole(goal);
 			const intent = inferSceneIntent(goal, order, durations.length);
 			return {
 				order,
 				duration,
-				narrativeRole: normalizeNarrativeRole(goal),
+				narrativeRole,
 				goal,
 				intent,
+				storyPhase: inferStoryPhase(intent, narrativeRole, order, durations.length),
 				energy: inferSceneEnergy(visualStyle, goal, order, durations.length),
 				ambience: inferSceneAmbience(visualStyle, intent),
 			};
@@ -289,13 +330,15 @@ export function resolveScenePlan(
 	const scenes = durations.map((duration, index) => {
 		const order = index + 1;
 		const goal = goals[index] ?? `Scene ${order}`;
+		const narrativeRole = normalizeNarrativeRole(goal);
 		const intent = inferSceneIntent(goal, order, durations.length);
 		return {
 			order,
 			duration,
-			narrativeRole: normalizeNarrativeRole(goal),
+			narrativeRole,
 			goal,
 			intent,
+			storyPhase: inferStoryPhase(intent, narrativeRole, order, durations.length),
 			energy: inferSceneEnergy(visualStyle, goal, order, durations.length),
 			ambience: inferSceneAmbience(visualStyle, intent),
 		};

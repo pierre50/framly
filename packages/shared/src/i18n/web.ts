@@ -240,6 +240,7 @@ const frCopy = {
 				anime: "Illustration 2D",
 			},
 			statusLabels: {
+				setup_draft: "Brouillon",
 				pending: "En attente",
 				storyboard_ready: "Storyboard",
 				generating_audio: "Voix...",
@@ -346,9 +347,16 @@ const frCopy = {
 			idPrefix: "Projet :",
 			tabs: {
 				create: "Studio",
+				brief: "Brief",
 				history: "Historique",
 				ai: "Journal",
 				settings: "Réglages",
+			},
+			brief: {
+				title: "Brief du projet",
+				subtitle:
+					"Retrouvez ici le brief initial qui a servi de base créative au projet.",
+				backToCreate: "Retour au studio",
 			},
 			history: {
 				title: "Historique du projet",
@@ -1795,6 +1803,7 @@ const enOverrides = {
 				anime: "2D illustration",
 			},
 			statusLabels: {
+				setup_draft: "Draft",
 				pending: "Pending",
 				storyboard_ready: "Storyboard",
 				generating_audio: "Voice...",
@@ -1899,9 +1908,16 @@ const enOverrides = {
 			idPrefix: "Project:",
 			tabs: {
 				create: "Studio",
+				brief: "Brief",
 				history: "History",
 				ai: "Log",
 				settings: "Settings",
+			},
+			brief: {
+				title: "Project brief",
+				subtitle:
+					"Review the original brief that anchors the creative direction of this project.",
+				backToCreate: "Back to studio",
 			},
 			history: {
 				title: "Project history",

@@ -70,16 +70,18 @@ export function buildCharacterPromptLine(
 	const age = character.ageApprox?.trim()
 		? ` (${character.ageApprox.trim()})`
 		: "";
+	const label = character.renderIdentity[0] ?? character.label;
 	const cues = getCharacterVisualCues(character).join(", ");
-	return cues ? `${character.label}${age}: ${cues}` : `${character.label}${age}`;
+	return cues ? `${label}${age}: ${cues}` : `${label}${age}`;
 }
 
 export function buildCharacterAnchorText(
 	character: ProjectCharacterProfile,
 ): string {
-	const cues = getCharacterPriorityVisualCues(character);
-	if (cues.length === 0) return character.label;
-	return `${character.label}: ${cues.join(", ")}`;
+	const label = character.renderIdentity[0] ?? character.label;
+	const cues = getCharacterPriorityVisualCues(character).filter((c) => c !== label);
+	if (cues.length === 0) return label;
+	return `${label}: ${cues.join(", ")}`;
 }
 
 export function buildCharacterIdentityFragment(
@@ -89,12 +91,15 @@ export function buildCharacterIdentityFragment(
 	},
 ): string {
 	const maxCues = Math.max(1, options?.maxCues ?? 2);
-	const cues = getCharacterPriorityVisualCues(character).slice(0, maxCues);
-	if (cues.length === 0) return character.label;
-	if (cues.length === 1) {
-		return `${character.label} with ${cues[0]}`;
-	}
-	return `${character.label} with ${cues.slice(0, -1).join(", ")} and ${cues[cues.length - 1]}`;
+	// Prefer renderIdentity[0] as the anchor label — it's the English visual type
+	// (e.g. "anthropomorphic tiger") rather than a potentially non-English character.label.
+	const label = character.renderIdentity[0] ?? character.label;
+	const detailCues = getCharacterPriorityVisualCues(character)
+		.filter((c) => c !== label)
+		.slice(0, maxCues);
+	if (detailCues.length === 0) return label;
+	if (detailCues.length === 1) return `${label} with ${detailCues[0]}`;
+	return `${label} with ${detailCues.slice(0, -1).join(", ")} and ${detailCues[detailCues.length - 1]}`;
 }
 
 export function buildCharacterCanonicalFragment(
@@ -104,9 +109,12 @@ export function buildCharacterCanonicalFragment(
 	},
 ): string {
 	const maxCues = Math.max(1, options?.maxCues ?? 2);
-	const cues = getCharacterPriorityVisualCues(character).slice(0, maxCues);
-	if (cues.length === 0) return character.label;
-	return `${character.label}, ${cues.join(", ")}`;
+	const label = character.renderIdentity[0] ?? character.label;
+	const cues = getCharacterPriorityVisualCues(character)
+		.filter((c) => c !== label)
+		.slice(0, maxCues);
+	if (cues.length === 0) return label;
+	return `${label}, ${cues.join(", ")}`;
 }
 
 export function promptMentionsCharacter(
@@ -116,9 +124,21 @@ export function promptMentionsCharacter(
 	const normalizedPrompt = normalizeText(prompt);
 	if (!normalizedPrompt) return false;
 
-	return getCharacterIdentityTerms(character).some((term) => {
+	// Check identity terms (id, label, role — may be non-English)
+	if (
+		getCharacterIdentityTerms(character).some((term) => {
+			const normalizedTerm = normalizeText(term);
+			return normalizedTerm.length > 0 && normalizedPrompt.includes(normalizedTerm);
+		})
+	) {
+		return true;
+	}
+
+	// Also match via renderIdentity — the English visual description the LLM uses in prompts.
+	// Character labels can be non-English (e.g. "tigre") while prompts say "anthropomorphic tiger".
+	return character.renderIdentity.some((term) => {
 		const normalizedTerm = normalizeText(term);
-		return normalizedTerm.length > 0 && normalizedPrompt.includes(normalizedTerm);
+		return normalizedTerm.length > 1 && normalizedPrompt.includes(normalizedTerm);
 	});
 }
 
@@ -175,7 +195,7 @@ export function buildSceneIdentityReinforcement(params: {
 }): string | null {
 	if (params.characters.length === 0) return null;
 
-	const requiredCueCount = params.characters.length === 1 ? 2 : 1;
+	const requiredCueCount = 2;
 	const fragments = params.characters
 		.map((character) => {
 			const coverage = getCharacterCoverageStatus({
@@ -191,7 +211,7 @@ export function buildSceneIdentityReinforcement(params: {
 			}
 
 			return buildCharacterIdentityFragment(character, {
-				maxCues: Math.max(1, requiredCueCount),
+				maxCues: Math.max(2, requiredCueCount),
 			});
 		})
 		.filter((fragment): fragment is string => Boolean(fragment));
@@ -205,7 +225,7 @@ export function promptHasSceneCharacterCoverage(params: {
 }): boolean {
 	if (params.characters.length === 0) return true;
 
-	const requiredCueCount = params.characters.length === 1 ? 2 : 1;
+	const requiredCueCount = 2;
 
 	return params.characters.every((character) => {
 		const coverage = getCharacterCoverageStatus({

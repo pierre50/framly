@@ -149,6 +149,7 @@ export async function decomposePrompt({
 					duration: scene.duration,
 					goal: scene.brief,
 					intent: scene.order === sceneBriefs.length ? "payoff" : "build",
+					storyPhase: (scene.order === 1 ? "hook" : scene.order === sceneBriefs.length ? "payoff" : "build") as import("./decompose/quality").StoryPhase,
 					energy: "medium",
 					ambience: "clear",
 				}))

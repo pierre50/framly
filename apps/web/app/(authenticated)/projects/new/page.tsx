@@ -1,56 +1,44 @@
 "use client";
 
-import type { TargetDurationOption, VideoCharacter } from "@framly/shared";
-import { getDefaultToneForVisualStyle, getVideoUiCopy } from "@framly/shared";
+import { getVideoUiCopy } from "@framly/shared";
 import { useSearchParams } from "next/navigation";
 import { useCreateProject } from "@/components/dashboard/hooks/useCreateProject";
 import {
-	ProjectSetupForm,
-	type ProjectSetupValues,
-} from "@/components/videos/ProjectSetupForm";
+	ProjectBriefForm,
+	type ProjectBriefValues,
+} from "@/components/videos/ProjectBriefForm";
 import { useLanguage } from "@/context/LanguageContext";
 
 export default function NewProjectPage() {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
 	const searchParams = useSearchParams();
-	const { createStoryboardProject, isCreating: isLoading } = useCreateProject();
+	const { createProjectDraft, isCreating: isLoading } = useCreateProject();
 
-	const initialValues: ProjectSetupValues = {
+	const initialValues: ProjectBriefValues = {
 		prompt: searchParams.get("prompt") ?? "",
-		template:
-			(searchParams.get("template") as ProjectSetupValues["template"]) ??
-			"cinema",
-		targetDurationSeconds: 30 as TargetDurationOption,
 		language,
-		outputLanguages: [language],
-		character: "none" as VideoCharacter,
 		visualStyle: "none",
-		tone: getDefaultToneForVisualStyle("none"),
-		audioMode: "narration",
-		voiceGender: "male",
-		keepSourceAudioWhenAvailable: false,
-		subtitleEnabled: true,
-		lowQuality: false,
-		ambienceTrackId: null,
+		targetDurationSeconds: 30,
 	};
 
-	async function handleGenerateStoryboard(values: ProjectSetupValues) {
-		await createStoryboardProject(values);
+	async function handleCreateDraft(values: ProjectBriefValues) {
+		await createProjectDraft(values);
 	}
 
 	return (
 		<div className="flex flex-col items-center justify-start py-10 px-4 min-h-full">
 			<div className="w-full max-w-2xl flex flex-col gap-8">
-				<ProjectSetupForm
+				<ProjectBriefForm
 					initialValues={initialValues}
 					title={copy.page.newProjectTitle}
 					subtitle={copy.page.newProjectSubtitle}
-					submitLabel={copy.page.generateScenes}
-					submitLoadingLabel={copy.page.generatingScenes}
+					showStepper={false}
+					submitLabel={copy.page.createDraft}
+					submitLoadingLabel={copy.page.creatingDraft}
 					isLoading={isLoading}
 					requireVibeSelection
-					onSubmit={handleGenerateStoryboard}
+					onSubmit={handleCreateDraft}
 				/>
 			</div>
 		</div>

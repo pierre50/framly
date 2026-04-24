@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { MediaPreviewModal } from "@/components/videos/MediaPreviewModal";
 import { useLanguage } from "@/context/LanguageContext";
+import { downloadProjectAsset } from "@/lib/download";
 
 function sanitizeFileNamePart(value: string): string {
 	return value
@@ -98,20 +99,10 @@ function FinalVideoVersionRow({
 			return;
 		}
 
-		const response = await fetch(version.videoUrl);
-		if (!response.ok) {
-			throw new Error(`Failed to download final video: ${response.status}`);
-		}
-
-		const blob = await response.blob();
-		const objectUrl = window.URL.createObjectURL(blob);
-		const link = document.createElement("a");
-		link.href = objectUrl;
-		link.download = getProjectDownloadName(project, version.language);
-		document.body.appendChild(link);
-		link.click();
-		link.remove();
-		window.URL.revokeObjectURL(objectUrl);
+		await downloadProjectAsset(
+			`/projects/${project.id}/final-video/download?versionId=${version.id}`,
+			getProjectDownloadName(project, version.language),
+		);
 	};
 
 	return (

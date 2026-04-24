@@ -41,7 +41,10 @@ export function useProjectWizardController(projectId: string) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
 	const pendingSnapshotsRef = useRef<
-		Map<number, { imageUrl: string | null; videoUrl: string | null }>
+		Map<
+			number,
+			{ imageUrl: string | null; videoUrl: string | null; seenGenerating: boolean }
+		>
 	>(new Map());
 	const { project, error, triggerPoll, triggerPollAfterSubmit, refresh } =
 		useProjectPolling(projectId);
@@ -225,13 +228,13 @@ export function useProjectWizardController(projectId: string) {
 
 	useEffect(() => {
 		if (
-			displayStep === 5 &&
+			displayStep === 6 &&
 			shouldAutoOpenFinalStepRef.current &&
 			video?.status === "done" &&
 			video.finalVideoUrl
 		) {
 			shouldAutoOpenFinalStepRef.current = false;
-			setDisplayStep(5);
+			setDisplayStep(6);
 		}
 	}, [displayStep, video?.finalVideoUrl, video?.status]);
 
@@ -631,9 +634,9 @@ export function useProjectWizardController(projectId: string) {
 		setPendingScenes(scenes);
 		setImagePrompts(scenes.map((scene) => scene.imagePrompt));
 		setVideoPrompts(scenes.map((scene) => scene.videoPrompt));
-		persistedLastVisitedStepRef.current = 1;
-		setLastVisitedStep(1);
-		setDisplayStep(1);
+		persistedLastVisitedStepRef.current = 3;
+		setLastVisitedStep(3);
+		setDisplayStep(3);
 		triggerPoll();
 	}
 
@@ -656,9 +659,9 @@ export function useProjectWizardController(projectId: string) {
 		);
 
 		if (video.scenes.length > 0 && !storyboardChanged) {
-			persistedLastVisitedStepRef.current = 1;
-			setLastVisitedStep(1);
-			setDisplayStep(1);
+			persistedLastVisitedStepRef.current = 3;
+			setLastVisitedStep(3);
+			setDisplayStep(3);
 			return;
 		}
 
@@ -742,9 +745,9 @@ export function useProjectWizardController(projectId: string) {
 		setPendingScenes(scenes);
 		setImagePrompts(scenes.map((scene) => scene.imagePrompt));
 		setVideoPrompts(scenes.map((scene) => scene.videoPrompt));
-		persistedLastVisitedStepRef.current = 1;
-		setLastVisitedStep(1);
-		setDisplayStep(1);
+		persistedLastVisitedStepRef.current = 3;
+		setLastVisitedStep(3);
+		setDisplayStep(3);
 		triggerPoll();
 	}
 
@@ -895,14 +898,14 @@ export function useProjectWizardController(projectId: string) {
 		if (!video) return;
 
 		if (videoPrimaryAction === "continue") {
-			setDisplayStep(5);
+			setDisplayStep(6);
 			if (shouldAutoAssembleFromFinalStep()) {
 				await handleAssemble();
 			}
 			return;
 		}
 
-		setDisplayStep(5);
+		setDisplayStep(6);
 		await handleAssemble();
 	}
 
@@ -953,6 +956,7 @@ export function useProjectWizardController(projectId: string) {
 		pendingSnapshotsRef.current.set(index, {
 			imageUrl: video?.scenes[index]?.imageUrl ?? null,
 			videoUrl: video?.scenes[index]?.videoUrl ?? null,
+			seenGenerating: false,
 		});
 		triggerPollAfterSubmit();
 	}
@@ -962,6 +966,7 @@ export function useProjectWizardController(projectId: string) {
 	}
 
 	// Clear pending regeneration snapshots as soon as we observe the scene's URL has changed
+	// or the scene has cycled through a generating state back to done (handles same-URL regenerations)
 	useEffect(() => {
 		if (!video || pendingSnapshotsRef.current.size === 0) return;
 
@@ -973,10 +978,14 @@ export function useProjectWizardController(projectId: string) {
 				completedRegenerations += 1;
 				continue;
 			}
+			if (!snapshot.seenGenerating && scene.status !== "done") {
+				pendingSnapshotsRef.current.set(index, { ...snapshot, seenGenerating: true });
+			}
 			const isDone =
 				scene.imageUrl !== snapshot.imageUrl ||
 				scene.videoUrl !== snapshot.videoUrl ||
-				scene.status === "error";
+				scene.status === "error" ||
+				(snapshot.seenGenerating && scene.status === "done");
 			if (isDone) {
 				pendingSnapshotsRef.current.delete(index);
 				completedRegenerations += 1;
@@ -996,11 +1005,8 @@ export function useProjectWizardController(projectId: string) {
 	const usesCondensedFlow =
 		normalizeVideoVisualStyle(video?.visualStyle) === "street_interview";
 	const usesSingleImage = usesCondensedFlow;
-	const stepperSteps = usesCondensedFlow
-		? copy.steps.filter((_, index) => index !== 1)
-		: copy.steps;
-	const normalizeStepperActiveIndex = (activeIndex: number) =>
-		usesCondensedFlow && activeIndex > 0 ? activeIndex - 1 : activeIndex;
+	const stepperSteps = copy.steps;
+	const normalizeStepperActiveIndex = (activeIndex: number) => activeIndex;
 	const hasStoryboardFlow =
 		!usesCondensedFlow &&
 		((video?.storyboardScenes?.length ?? 0) > 0 ||
@@ -1090,10 +1096,6 @@ export function useProjectWizardController(projectId: string) {
 		persistedLastVisitedStepRef.current = video.lastVisitedStep;
 		skipNextStepPersistRef.current = true;
 		setLastVisitedStep(video.lastVisitedStep);
-		if (video.status === "storyboard_ready" && !usesCondensedFlow) {
-			setRawDisplayStep(0);
-			return;
-		}
 		setRawDisplayStep(
 			getVisibleStep(
 				Math.min(video.lastVisitedStep, rawProjectStep) as Exclude<
@@ -1102,13 +1104,13 @@ export function useProjectWizardController(projectId: string) {
 				>,
 			) as Exclude<VideoStep, 0>,
 		);
-	}, [rawProjectStep, usesCondensedFlow, video]);
+	}, [rawProjectStep, video]);
 
 	useEffect(() => {
 		setRawDisplayStep((currentStep) => {
 			if (currentStep === 0) return currentStep;
 			const nextStep = getVisibleStep(currentStep);
-			if (nextStep === 5 && video?.status === "error") return nextStep;
+			if (nextStep === 6 && video?.status === "error") return nextStep;
 			return Math.min(nextStep, projectStep) as VideoStep;
 		});
 	}, [projectStep, video?.status]);
@@ -1322,7 +1324,7 @@ export function useProjectWizardController(projectId: string) {
 				return;
 			}
 		}
-		setDisplayStep(2);
+		setDisplayStep(4);
 	}
 
 	function handleBack() {
@@ -1358,7 +1360,7 @@ export function useProjectWizardController(projectId: string) {
 		hasQueuedVideoGeneration ||
 		isCancellingGeneration;
 	const showInlineAssemblyErrorCard =
-		visibleDisplayStep === 5 && video?.status === "error";
+		visibleDisplayStep === 6 && video?.status === "error";
 	const shouldShowTopErrorBanner =
 		!isReviewMode &&
 		!allScenesErrored &&

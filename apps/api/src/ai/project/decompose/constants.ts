@@ -507,7 +507,8 @@ const NARRATION_STYLE_RULES: Record<CanonicalVisualStyle, string> = {
 - Don't describe the concept — show what would happen as a result
 - Escalate consequences from scene to scene, don't restart the premise
 - Treat the premise like ordinary reality inside the story, not like a thought experiment being announced from outside
-- Follow the speculative narrative sequence when present: set up the world rule, then an unexpected normal action, then the explanation/escalation, then the twist, then the lingering aftertaste`,
+- Follow the speculative narrative sequence when present: set up the world rule, then an unexpected normal action, then the explanation/escalation, then the twist, then the lingering aftertaste
+- The final aftertaste (storyPhase=cta) must be a short curiosity-gap question — "Et si à la place c'était X ?" or "T'aurais fait quoi dans ce monde ?" not a generic closing line`,
 
 	mashup: `MASHUP NARRATION RULES:
 - Both worlds must stay readable in every scene — don't let one dominate and drop the other
@@ -515,7 +516,8 @@ const NARRATION_STYLE_RULES: Record<CanonicalVisualStyle, string> = {
 - Escalate the absurdity of the combination, not the world-building
 - Keep the collision coherent enough to read on mobile in one pass
 - The clash should feel lived, social, and physically present — not like a poster tagline
-- Follow the speculative narrative sequence when present: set up the collision, then an unexpected normal action, then explanation/escalation, then the twist, then the lingering aftertaste`,
+- Follow the speculative narrative sequence when present: set up the collision, then an unexpected normal action, then explanation/escalation, then the twist, then the lingering aftertaste
+- The final aftertaste (storyPhase=cta) must be a short opinion question — "T'aurais voulu voir quel autre clash ?" not a generic closing line`,
 
 	absurd: `ABSURD NARRATION RULES:
 - Stay committed to the one ridiculous premise — don't multiply absurd elements
@@ -525,7 +527,7 @@ const NARRATION_STYLE_RULES: Record<CanonicalVisualStyle, string> = {
 - Do not open with dates, places, chapters, or documentary-style labels
 - Prefer deadpan lines that add irony, consequence, or hidden social logic over lines that only describe the frame
 - Build: premise → unexpected normal action → escalation → punchline/twist → aftertaste
-- The final aftertaste should feel like an open loop or ironic final thought, not a generic call to action`,
+- The final aftertaste (storyPhase=cta) must be a short ironic question that makes the viewer want to comment — "Et toi t'aurais vu qui gagner ?" not "Abonne-toi" and not a generic closing line`,
 
 	body: `BODY NARRATION RULES:
 - Write in second person ("tu ressens") or present-tense first person
@@ -751,3 +753,37 @@ intent=reveal (aftermath, discovery, survivors emerging after a shift):
 - BAD: "Le personnage avance dans l'espace vide." ← caption
 - GOOD: "Il avance lentement dans le couloir silencieux. Les portes sont ouvertes. Les chaises, renversées. Il appelle. Sa voix ne revient pas."
 → Narrate what has changed, what the character does, what the viewer must register as irreversible.`;
+
+const CTA_HINT_BY_STYLE: Partial<Record<CanonicalVisualStyle, string>> = {
+	absurd: "Ask who would win, what they think of the premise, or what they'd have done differently — deadpan tone",
+	mashup: "Ask what other collision they'd want to see, or who would dominate in this world",
+	what_if: "Open a new curiosity gap — what if a different variable changed instead",
+	historical: "Ask what they would have done, or if they knew this fact",
+	science: "Ask if they've experienced this, or challenge them to share with someone who doesn't know",
+	documentary: "Ask if they knew this, or what surprised them most",
+	body: "Ask if they've ever felt this, or know someone who has",
+	mental: "Ask what their version of this is, or if they recognize the sign in themselves",
+	pov: "Ask what they would have done in the same situation",
+	before_after: "Ask if they have a project like this, or what they'd transform first",
+	makeover: "Ask what they'd change first, or if they'd dare",
+	restoration: "Ask what they'd restore if they could, or what object they'd save",
+	construction: "Ask what they're building, or what phase they're in",
+	street_interview: "Leave a resonant open question that echoes the speaker's core lesson",
+	analog_horror: "Leave an unsettling open question that the viewer can't shake",
+	archive_vhs: "Ask if they believe it, or what they would do if they found this recording",
+};
+
+export function buildCtaNarrationRule(visualStyle: CanonicalVisualStyle): string {
+	const hint = CTA_HINT_BY_STYLE[visualStyle] ?? "Ask a question tied directly to the core premise of the video";
+	return `CTA SCENE RULE — For any scene where storyPhase=cta:
+- The narration must be a single short question or open loop that makes the viewer want to comment
+- ${hint}
+- Forbidden: "Abonne-toi", "Like si", "Partage si", "Commente si" — no explicit platform mechanics
+- Max 80 characters — one punchy line, no setup, no preamble
+- Tone must match the rest of the video (deadpan for absurd, emotional for mental, factual for documentary)
+- BAD: "N'oublie pas de t'abonner pour plus de contenu !" ← platform ask, kills the vibe
+- BAD: "C'était incroyable, non ?" ← generic, no specificity
+- GOOD (absurd): "Et toi t'aurais vu qui gagner ?"
+- GOOD (what_if): "Et si c'était les loyers à la place ?"
+- GOOD (body): "T'as déjà ressenti ça avant de dormir ?"`;
+}

@@ -5,7 +5,7 @@ import { Loader2, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 interface ProjectSetupFooterProps {
-	creditLabel: string;
+	creditLabel?: string;
 	isReadOnly: boolean;
 	isLoading: boolean;
 	canSubmit: boolean;
@@ -28,8 +28,12 @@ export function ProjectSetupFooter({
 	return (
 		<div className="flex items-center justify-between border-t pt-2">
 			<div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-				<Zap className="h-4 w-4 text-warning" />
-				<span>{creditLabel}</span>
+				{creditLabel ? (
+					<>
+						<Zap className="h-4 w-4 text-warning" />
+						<span>{creditLabel}</span>
+					</>
+				) : null}
 			</div>
 			<div className="flex items-center gap-2">
 				{secondaryAction}

@@ -14,8 +14,8 @@ const typoVariants = cva("", {
 			// Body
 			p: "font-normal",
 			div: "font-normal",
-			sm: "text-sm font-normal",
-			xs: "text-xs font-normal",
+			sm: "block text-sm font-normal",
+			xs: "block text-xs font-normal",
 		},
 		color: {
 			default: "text-foreground",

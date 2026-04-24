@@ -113,7 +113,19 @@ export function enforceNarrationCharacterLimit(params: {
 		return cleanShortened.slice(0, lastSentenceBoundary + 1).trim();
 	}
 
-	return cleanShortened || normalized.slice(0, maxCharacters).trim();
+	// No sentence boundary in the word-truncated result — find the last comma/semicolon
+	// to cut at a natural clause break rather than leaving a dangling phrase
+	const lastClauseBoundary = Math.max(
+		cleanShortened.lastIndexOf(","),
+		cleanShortened.lastIndexOf(";"),
+	);
+	if (lastClauseBoundary >= 12) {
+		return cleanShortened.slice(0, lastClauseBoundary).trim();
+	}
+
+	// Nothing salvageable — return empty so the scene plays without narration rather
+	// than with a broken half-sentence that sounds wrong in TTS
+	return "";
 }
 
 export function getNarrationCharacterTargetRange(
@@ -508,6 +520,7 @@ export function resolveManualStoryboardPlan(
 				? `${scene.narrativeRole}: ${scene.brief}`.slice(0, 500)
 				: scene.brief.slice(0, 500),
 			intent: isFirst ? "hook" : isLast ? "payoff" : "development",
+			storyPhase: (isFirst ? "hook" : isLast ? "payoff" : "build") as import("./quality").StoryPhase,
 			energy: isFirst
 				? "clear opening beat"
 				: isLast

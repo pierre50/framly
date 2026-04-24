@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type {
+	CreateProjectDraftBody,
 	CreateProjectBody,
 	CreateProjectPublicationBody,
 	CreateStoryboardProjectBody,
@@ -20,10 +21,12 @@ import type {
 	PublicationPlatform,
 	SceneDurationOption,
 	StoryboardSceneBrief,
+	TargetDurationOption,
 	UpdateProjectArchiveBody,
 	UpdateProjectLastVisitedStepBody,
 	UpdateProjectMetaBody,
 	UpdateProjectPublicationBody,
+	UpdateProjectSetupBody,
 	UpdateStoryboardProjectBody,
 	VideoAudioMode,
 	VideoCharacter,
@@ -34,6 +37,7 @@ import type {
 } from "@framly/shared";
 import {
 	API_ERROR_CODES,
+	getDefaultToneForVisualStyle,
 	getAmbienceTrackById,
 	normalizeVideoVisualStyle,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
@@ -193,6 +197,37 @@ export class ProjectService {
 		return `scene-${sceneIndex + 1}-${asset}.${extensionByType[asset]}`;
 	}
 
+	private getProjectVideoDownloadName(
+		project: {
+			title?: string | null;
+			prompt?: string | null;
+		},
+		language?: "fr" | "en" | null,
+		contentType?: string | null,
+	): string {
+		const rawName = (project.title || project.prompt || "framly-video").trim();
+		const normalizedName =
+			rawName
+				.normalize("NFD")
+				.replace(/[\u0300-\u036f]/g, "")
+				.replace(/[^a-zA-Z0-9]+/g, "-")
+				.replace(/^-+|-+$/g, "")
+				.toLowerCase() || "framly-video";
+		const languageSuffix = language ? `-${language}` : "";
+		const normalizedContentType = contentType
+			?.split(";")[0]
+			?.trim()
+			.toLowerCase();
+		const extension =
+			normalizedContentType === "video/quicktime"
+				? "mov"
+				: normalizedContentType === "video/webm"
+					? "webm"
+					: "mp4";
+
+		return `${normalizedName}${languageSuffix}.${extension}`;
+	}
+
 	private getNormalizedVisualStyle(
 		visualStyle: VideoVisualStyle | null | undefined,
 	): VideoVisualStyle {
@@ -329,6 +364,90 @@ export class ProjectService {
 				sceneIndex,
 				asset,
 				assetUrl,
+				contentType,
+			),
+		};
+	}
+
+	async downloadFinalVideo(
+		id: string,
+		userId: string,
+		options?: {
+			language?: "fr" | "en";
+			versionId?: string;
+		},
+	): Promise<{
+		buffer: Buffer;
+		contentType: string;
+		fileName: string;
+	}> {
+		const { data: project, error: projectError } = await this.fastify.supabase
+			.from("projects")
+			.select("title, prompt, language, final_video_url")
+			.eq("id", id)
+			.eq("user_id", userId)
+			.maybeSingle();
+
+		if (projectError) throw new Error(projectError.message);
+		if (!project) {
+			throw new ApiRouteError(API_ERROR_CODES.videoNotFound, 404);
+		}
+
+		let assetUrl: string | null = null;
+		let assetLanguage: "fr" | "en" = project.language === "en" ? "en" : "fr";
+
+		if (options?.versionId) {
+			const { data: version, error } = await this.fastify.supabase
+				.from("videos")
+				.select("video_url, language")
+				.eq("id", options.versionId)
+				.eq("project_id", id)
+				.maybeSingle();
+
+			if (error) throw new Error(error.message);
+			assetUrl = version?.video_url ?? null;
+			assetLanguage = version?.language === "en" ? "en" : "fr";
+			if (!assetUrl) {
+				throw new ApiRouteError(API_ERROR_CODES.videoNotFound, 404);
+			}
+		} else if (options?.language) {
+			const { data: version, error } = await this.fastify.supabase
+				.from("videos")
+				.select("video_url, language")
+				.eq("project_id", id)
+				.eq("language", options.language)
+				.order("version_number", { ascending: false })
+				.limit(1)
+				.maybeSingle();
+
+			if (error) throw new Error(error.message);
+			assetUrl = version?.video_url ?? null;
+			assetLanguage = version?.language === "en" ? "en" : "fr";
+			if (!assetUrl) {
+				throw new ApiRouteError(API_ERROR_CODES.videoNotFound, 404);
+			}
+		}
+
+		if (!assetUrl && typeof project.final_video_url === "string") {
+			assetUrl = project.final_video_url;
+		}
+
+		if (!assetUrl) {
+			throw new ApiRouteError(API_ERROR_CODES.videoNotFound, 404);
+		}
+
+		const { buffer, contentType } =
+			await this.resolveSceneAssetBuffer(assetUrl);
+
+		return {
+			buffer,
+			contentType: contentType ?? "video/mp4",
+			fileName: this.getProjectVideoDownloadName(
+				{
+					title: typeof project.title === "string" ? project.title : null,
+					prompt: typeof project.prompt === "string" ? project.prompt : null,
+				},
+				assetLanguage,
 				contentType,
 			),
 		};
@@ -496,6 +615,61 @@ export class ProjectService {
 		return project.dirtyFromStep;
 	}
 
+	private getSetupDirtyStepImpact(params: {
+		current: {
+			audioMode: VideoAudioMode;
+			voiceGender: ProjectVoiceGender;
+			outputLanguages: ProjectOutputLanguage[];
+			keepSourceAudioWhenAvailable: boolean;
+			subtitleEnabled: boolean;
+			ambienceTrackId: string | null;
+			template: VideoTemplate;
+			targetDurationSeconds: number | null;
+			lowQuality: boolean;
+		};
+		next: {
+			audioMode: VideoAudioMode;
+			voiceGender: ProjectVoiceGender;
+			outputLanguages: ProjectOutputLanguage[];
+			keepSourceAudioWhenAvailable: boolean;
+			subtitleEnabled: boolean;
+			ambienceTrackId: string | null;
+			template: VideoTemplate;
+			targetDurationSeconds: number | null;
+			lowQuality: boolean;
+		};
+	}): ProjectDirtyStep | null {
+		const { current, next } = params;
+
+		if (
+			current.template !== next.template ||
+			current.targetDurationSeconds !== next.targetDurationSeconds ||
+			current.lowQuality !== next.lowQuality
+		) {
+			return 1;
+		}
+
+		if (
+			current.audioMode !== next.audioMode ||
+			current.voiceGender !== next.voiceGender
+		) {
+			return 1;
+		}
+
+		if (
+			current.keepSourceAudioWhenAvailable !==
+				next.keepSourceAudioWhenAvailable ||
+			current.subtitleEnabled !== next.subtitleEnabled ||
+			current.ambienceTrackId !== next.ambienceTrackId ||
+			JSON.stringify(current.outputLanguages) !==
+				JSON.stringify(next.outputLanguages)
+		) {
+			return 4;
+		}
+
+		return null;
+	}
+
 	private async listFinalVideoVersions(
 		videoId: string,
 	): Promise<FinalVideoVersion[]> {
@@ -520,6 +694,48 @@ export class ProjectService {
 
 		if (error) throw error;
 		return Boolean(data);
+	}
+
+	private async ensureProjectCreditConsumed(
+		userId: string,
+		projectId: string,
+	): Promise<void> {
+		const { data: profile, error: profileError } = await this.fastify.supabase
+			.from("profiles")
+			.select("credits")
+			.eq("id", userId)
+			.single();
+
+		if (profileError || !profile) {
+			throw new ApiRouteError(API_ERROR_CODES.profileNotFound, 404);
+		}
+
+		const creditWasConsumed = await this.wasCreditConsumedForVideo(userId, projectId);
+		if (creditWasConsumed) {
+			return;
+		}
+
+		if (profile.credits < VIDEO_PROJECT_CREDIT_COST) {
+			throw new ApiRouteError(API_ERROR_CODES.insufficientCredits, 402);
+		}
+
+		const { error: consumeError } = await this.fastify.supabase.rpc(
+			"consume_credit",
+			{
+				p_user_id: userId,
+				p_video_id: projectId,
+			},
+		);
+
+		if (consumeError) {
+			const consumedAfterError = await this.wasCreditConsumedForVideo(
+				userId,
+				projectId,
+			);
+			if (!consumedAfterError) {
+				throw new Error(consumeError.message);
+			}
+		}
 	}
 
 	async getAll(userId: string): Promise<ProjectListItem[]> {
@@ -754,6 +970,68 @@ export class ProjectService {
 		};
 	}
 
+	async createDraft(
+		userId: string,
+		payload: CreateProjectDraftBody,
+	): Promise<Project> {
+		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
+		const tone = getDefaultToneForVisualStyle(visualStyle);
+		const template: VideoTemplate = "cinema";
+		const language = payload.language;
+
+		const { data, error } = await this.fastify.supabase
+			.from("projects")
+			.insert({
+				user_id: userId,
+				title: this.buildProjectTitle(payload.prompt),
+				prompt: payload.prompt,
+				social_hashtags: [],
+				template,
+				character: "none",
+				language,
+				output_languages: this.resolveProjectOutputLanguages(
+					visualStyle,
+					[language],
+					language,
+				),
+				voice_gender: "male",
+				last_visited_step: 1,
+				scene_count: 1,
+				target_duration_seconds: payload.targetDurationSeconds ?? 30,
+				visual_style: visualStyle,
+				audio_mode: this.resolveAudioMode(visualStyle, "narration"),
+				keep_source_audio_when_available: this.resolveKeepSourceAudio(
+					visualStyle,
+					false,
+				),
+				subtitle_enabled: true,
+				low_quality: false,
+				ambience_track_id: null,
+				tone,
+				status: "setup_draft",
+				has_draft_changes: false,
+				dirty_from_step: null,
+				cast_bible: [],
+				continuity_bible: null,
+				storyboard_scenes: [],
+				scenes: [],
+			})
+			.select("*")
+			.single();
+
+		if (error) throw new Error(error.message);
+
+		const project = this.mapProjectRecord(data as Record<string, unknown>);
+		return {
+			...project,
+			hasDraftChanges: false,
+			dirtyFromStep: null,
+			finalVideoVersions: [],
+			publications: [],
+			scenes: [],
+		};
+	}
+
 	async generateAndCreateStoryboardDraft(
 		userId: string,
 		payload: GenerateStoryboardBody,
@@ -806,6 +1084,193 @@ export class ProjectService {
 			videoTitle: videoTitle ?? undefined,
 			socialHashtags,
 		});
+	}
+
+	async generateStoryboardForProject(
+		id: string,
+		userId: string,
+	): Promise<void> {
+		const { data: projectData } = await this.fastify.supabase
+			.from("projects")
+			.select(
+				"id, prompt, template, language, output_languages, tone, visual_style, audio_mode, voice_gender, keep_source_audio_when_available, target_duration_seconds, subtitle_enabled, low_quality, ambience_track_id",
+			)
+			.eq("id", id)
+			.eq("user_id", userId)
+			.single();
+
+		if (!projectData) {
+			throw new ApiRouteError(API_ERROR_CODES.videoNotFound, 404);
+		}
+
+		const visualStyle = this.getNormalizedVisualStyle(projectData.visual_style);
+		const payload: GenerateStoryboardBody = {
+			prompt: projectData.prompt,
+			template: projectData.template as VideoTemplate,
+			targetDurationSeconds:
+				(projectData.target_duration_seconds as
+					| TargetDurationOption
+					| null
+					| undefined) ?? undefined,
+			language: projectData.language as ProjectLanguage,
+			outputLanguages: this.resolveProjectOutputLanguages(
+				visualStyle,
+				(projectData.output_languages as ProjectOutputLanguage[] | null) ??
+					undefined,
+				projectData.language as ProjectLanguage,
+			),
+			character: "none",
+			tone: projectData.tone as VideoTone,
+			visualStyle,
+			audioMode: this.resolveAudioMode(visualStyle, projectData.audio_mode as VideoAudioMode),
+			voiceGender: this.resolveVoiceGender(projectData.voice_gender as ProjectVoiceGender),
+			keepSourceAudioWhenAvailable: this.resolveKeepSourceAudio(
+				visualStyle,
+				projectData.keep_source_audio_when_available ?? false,
+			),
+			subtitleEnabled: Boolean(projectData.subtitle_enabled),
+			lowQuality: this.resolveLowQuality(projectData.low_quality),
+			ambienceTrackId: projectData.ambience_track_id ?? null,
+		};
+		const { scenes, traceGroupId, videoTitle, socialHashtags } =
+			await this.generateStoryboard(payload);
+
+		await this.ensureProjectCreditConsumed(userId, id);
+
+		if (this.isStreetInterview(visualStyle)) {
+			const result = await this.decompose(
+				{
+					...payload,
+					projectId: id,
+					sceneBriefs: scenes,
+				},
+				userId,
+			);
+
+			await this.rebuild(id, userId, {
+				prompt: payload.prompt,
+				template: payload.template,
+				language: payload.language,
+				outputLanguages: payload.outputLanguages,
+				character: "none",
+				tone: payload.tone,
+				visualStyle,
+				audioMode: payload.audioMode,
+				voiceGender: payload.voiceGender,
+				keepSourceAudioWhenAvailable: payload.keepSourceAudioWhenAvailable,
+				targetDurationSeconds: payload.targetDurationSeconds,
+				subtitleEnabled: payload.subtitleEnabled,
+				lowQuality: payload.lowQuality,
+				ambienceTrackId: payload.ambienceTrackId,
+				socialHashtags,
+				decomposeTraceGroupId: traceGroupId,
+				scenes: result.scenes,
+			});
+			return;
+		}
+
+		const createStoryboardPayload: CreateStoryboardProjectBody = {
+			prompt: payload.prompt,
+			template: payload.template,
+			language: payload.language,
+			outputLanguages: payload.outputLanguages,
+			character: "none",
+			tone: payload.tone,
+			visualStyle,
+			audioMode: payload.audioMode,
+			voiceGender: payload.voiceGender,
+			keepSourceAudioWhenAvailable: payload.keepSourceAudioWhenAvailable,
+			targetDurationSeconds: payload.targetDurationSeconds,
+			subtitleEnabled: payload.subtitleEnabled,
+			lowQuality: payload.lowQuality,
+			ambienceTrackId: payload.ambienceTrackId,
+			decomposeTraceGroupId: traceGroupId,
+			storyboardScenes: scenes,
+			videoTitle: videoTitle ?? undefined,
+			socialHashtags,
+		};
+
+		const lowQuality = this.resolveLowQuality(createStoryboardPayload.lowQuality);
+		const normalizedStoryboardScenes = this.normalizeStoryboardScenes(
+			createStoryboardPayload.storyboardScenes,
+		);
+		const bible = await generateProjectBible({
+			prompt: createStoryboardPayload.prompt,
+			storyboardScenes: normalizedStoryboardScenes,
+			language: createStoryboardPayload.language as ProjectLanguage,
+			template: createStoryboardPayload.template as VideoTemplate,
+			tone: createStoryboardPayload.tone as VideoTone,
+			visualStyle,
+			character: "none",
+			provider: (this.fastify.config.TEXT_PROVIDER ||
+				this.fastify.config.DECOMPOSE_PROVIDER ||
+				"openai") as TextGenerationProvider,
+			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
+			falApiKey: this.fastify.config.FAL_KEY,
+			fakeData: this.fastify.config.FAKE_DATA,
+			lowQuality,
+			traceGroupId,
+			onTextGenerationLog: (entry) => this.logTextGeneration(id, entry),
+		});
+
+		const { error } = await this.fastify.supabase
+			.from("projects")
+			.update({
+				title:
+					createStoryboardPayload.videoTitle ||
+					this.buildProjectTitle(createStoryboardPayload.prompt),
+				prompt: createStoryboardPayload.prompt,
+				social_hashtags: normalizeSocialHashtags(
+					createStoryboardPayload.socialHashtags,
+				),
+				template: createStoryboardPayload.template,
+				language: createStoryboardPayload.language,
+				output_languages: this.resolveProjectOutputLanguages(
+					visualStyle,
+					createStoryboardPayload.outputLanguages,
+					createStoryboardPayload.language,
+				),
+				voice_gender: this.resolveVoiceGender(createStoryboardPayload.voiceGender),
+				last_visited_step: 1,
+				scene_count: bible.storyboardScenes.length,
+				target_duration_seconds:
+					createStoryboardPayload.targetDurationSeconds ?? null,
+				visual_style: visualStyle,
+				audio_mode: this.resolveAudioMode(
+					visualStyle,
+					createStoryboardPayload.audioMode,
+				),
+				keep_source_audio_when_available: this.resolveKeepSourceAudio(
+					visualStyle,
+					createStoryboardPayload.keepSourceAudioWhenAvailable,
+				),
+				subtitle_enabled: createStoryboardPayload.subtitleEnabled ?? true,
+				low_quality: lowQuality,
+				ambience_track_id: this.resolveAmbienceTrackId(
+					createStoryboardPayload.ambienceTrackId,
+				),
+				tone: createStoryboardPayload.tone,
+				status: "storyboard_ready",
+				has_draft_changes: false,
+				dirty_from_step: null,
+				cast_bible: bible.cast,
+				continuity_bible: bible.continuity,
+				storyboard_scenes: bible.storyboardScenes,
+				scenes: [],
+				error_message: null,
+				final_video_url: null,
+			})
+			.eq("id", id)
+			.eq("user_id", userId);
+
+		if (error) throw new Error(error.message);
+
+		if (traceGroupId) {
+			await attachProjectAiCallsToProject(this.fastify, {
+				projectId: id,
+				traceGroupId,
+			});
+		}
 	}
 
 	async createStoryboardDraft(
@@ -1648,6 +2113,133 @@ export class ProjectService {
 			.from("projects")
 			.update({
 				title: this.buildProjectTitle(payload.title),
+				updated_at: new Date().toISOString(),
+			})
+			.eq("id", id)
+			.eq("user_id", userId);
+
+		if (error) throw new Error(error.message);
+	}
+
+	async updateSetup(
+		id: string,
+		userId: string,
+		payload: UpdateProjectSetupBody,
+	): Promise<void> {
+		const { data: project } = await this.fastify.supabase
+			.from("projects")
+			.select(
+				"id, status, language, visual_style, template, target_duration_seconds, output_languages, audio_mode, voice_gender, keep_source_audio_when_available, subtitle_enabled, low_quality, ambience_track_id, dirty_from_step, has_draft_changes",
+			)
+			.eq("id", id)
+			.eq("user_id", userId)
+			.single();
+
+		if (!project) {
+			throw new ApiRouteError(API_ERROR_CODES.videoNotFound, 404);
+		}
+
+		if (
+			project.status !== "setup_draft" &&
+			!this.isVideoEditable(project.status)
+		) {
+			throw new ApiRouteError(API_ERROR_CODES.scenesLockedDuringGeneration, 409);
+		}
+
+		const visualStyle = this.getNormalizedVisualStyle(project.visual_style);
+		const language = project.language as ProjectLanguage;
+		const nextTemplate = payload.template ?? (project.template as VideoTemplate);
+		const nextOutputLanguages = this.resolveProjectOutputLanguages(
+			visualStyle,
+			payload.outputLanguages ??
+				((project.output_languages as ProjectOutputLanguage[] | null) ?? undefined),
+			language,
+		);
+		const nextAudioMode = this.resolveAudioMode(
+			visualStyle,
+			payload.audioMode ?? (project.audio_mode as VideoAudioMode | null) ?? undefined,
+		);
+		const nextVoiceGender = this.resolveVoiceGender(
+			payload.voiceGender ?? (project.voice_gender as ProjectVoiceGender | null),
+		);
+		const nextKeepSourceAudio = this.resolveKeepSourceAudio(
+			visualStyle,
+			payload.keepSourceAudioWhenAvailable ??
+				(project.keep_source_audio_when_available ?? undefined),
+		);
+		const nextSubtitleEnabled =
+			payload.subtitleEnabled ?? Boolean(project.subtitle_enabled);
+		const nextLowQuality = this.resolveLowQuality(
+			payload.lowQuality ?? project.low_quality,
+		);
+		const nextAmbienceTrackId = this.resolveAmbienceTrackId(
+			payload.ambienceTrackId ?? project.ambience_track_id ?? null,
+		);
+
+		const currentSettings = {
+			template: project.template as VideoTemplate,
+			targetDurationSeconds: project.target_duration_seconds as number | null,
+			outputLanguages: this.resolveProjectOutputLanguages(
+				visualStyle,
+				(project.output_languages as ProjectOutputLanguage[] | null) ?? undefined,
+				language,
+			),
+			audioMode: this.resolveAudioMode(
+				visualStyle,
+				(project.audio_mode as VideoAudioMode | null) ?? undefined,
+			),
+			voiceGender: this.resolveVoiceGender(
+				project.voice_gender as ProjectVoiceGender | null,
+			),
+			keepSourceAudioWhenAvailable: this.resolveKeepSourceAudio(
+				visualStyle,
+				project.keep_source_audio_when_available ?? undefined,
+			),
+			subtitleEnabled: Boolean(project.subtitle_enabled),
+			lowQuality: this.resolveLowQuality(project.low_quality),
+			ambienceTrackId: this.resolveAmbienceTrackId(
+				project.ambience_track_id ?? null,
+			),
+		};
+		const nextSettings = {
+			template: nextTemplate,
+			targetDurationSeconds: project.target_duration_seconds as number | null,
+			outputLanguages: nextOutputLanguages,
+			audioMode: nextAudioMode,
+			voiceGender: nextVoiceGender,
+			keepSourceAudioWhenAvailable: nextKeepSourceAudio,
+			subtitleEnabled: nextSubtitleEnabled,
+			lowQuality: nextLowQuality,
+			ambienceTrackId: nextAmbienceTrackId,
+		};
+		const impactStep = this.getSetupDirtyStepImpact({
+			current: currentSettings,
+			next: nextSettings,
+		});
+		const nextDirtyFromStep =
+			project.status === "setup_draft" || !impactStep
+				? null
+				: this.mergeDirtyStep(
+						(project.dirty_from_step ?? null) as ProjectDirtyStep | null,
+						impactStep,
+					);
+
+		const { error } = await this.fastify.supabase
+			.from("projects")
+			.update({
+				template: nextTemplate,
+				output_languages: nextOutputLanguages,
+				audio_mode: nextAudioMode,
+				voice_gender: nextVoiceGender,
+				keep_source_audio_when_available: nextKeepSourceAudio,
+				subtitle_enabled: nextSubtitleEnabled,
+				low_quality: nextLowQuality,
+				ambience_track_id: nextAmbienceTrackId,
+				has_draft_changes:
+					project.status === "setup_draft"
+						? false
+						: Boolean(nextDirtyFromStep) || Boolean(project.has_draft_changes),
+				dirty_from_step: nextDirtyFromStep,
 				updated_at: new Date().toISOString(),
 			})
 			.eq("id", id)

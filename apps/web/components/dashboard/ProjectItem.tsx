@@ -84,6 +84,10 @@ export const ProjectItem = ({
 			variant: "primaryGlass" | "successGlass" | "destructiveGlass" | "outline";
 		}
 	> = {
+		setup_draft: {
+			label: copy.dashboard.videoItem.statusLabels.setup_draft,
+			variant: "outline",
+		},
 		pending: {
 			label: copy.dashboard.videoItem.statusLabels.pending,
 			variant: "outline",

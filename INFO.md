@@ -15,7 +15,7 @@ Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - direction visuelle marketing retravaillee pour casser le rendu "page IA generique" avec plus de contraste entre sections, une palette plus chaude et une hierarchie plus marquee
 - hero marketing remanie autour d'un bloc trailer video avec overlays courts plutot qu'un cluster de cartes textuelles
 - auth + dashboard utilisateur
-- creation d'un projet video depuis un prompt
+- creation d'un projet video en 2 temps: brief leger puis reglages de production
 - flow guide `Brief -> Storyboard -> Script -> Images -> Videos -> Finale`
 - generation optionnelle de narration
 - generation d'images puis de clips video
@@ -23,6 +23,7 @@ Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - suggestions de hashtags sociaux generees avec le storyboard puis affichees a l'etape Finale avec une action copier
 - dans les scene cards Images/Videos, chaque champ de prompt dispose maintenant d'un bouton icone pour copier rapidement son contenu
 - les actions de telechargement des medias de scene (image, video, audio) forcent maintenant un vrai download navigateur via blob au lieu d'ouvrir l'asset distant dans un autre onglet quand le storage ignore l'attribut `download`
+- le telechargement des videos finales ne fetch plus directement l'URL publique depuis le navigateur: il passe maintenant par l'API authentifiee, qui recupere le fichier cote serveur puis renvoie un vrai attachment pour eviter les erreurs reseau/CORS du storage distant
 - les prompts image et video composent maintenant plus deterministement l'identite des personnages visibles cote backend: cues de cast (`renderIdentity`, `physicalTraits`, `wardrobe`, `mustKeep`) reinjectes avec priorite aux ancres visuelles stables / tenue, renfort cible des identites manquantes, preservation des `characterIds` de scene quand ils existent deja, ordre de lisibilite scene (`foreground` / `background`) derive des contrats de scene, et nouveaux warnings qualite quand l'identite renderable ou le staging multi-personnages restent trop faibles
 - le telechargement de la video finale reprend le titre du projet comme nom de fichier quand il est disponible
 - edition retroactive des etapes avec invalidation differee des assets impactes
@@ -41,11 +42,12 @@ Transformer une idee en video courte prete a partager.
 
 Flow principal:
 1. l'utilisateur ouvre `/projects/new`
-2. il choisit une categorie, un type et une duree cible
-3. il redige son brief
-4. Framly propose un storyboard initial
-5. l'utilisateur ajuste les beats
-6. Framly decompose en scenes, puis produit narration, images, clips et rendu final
+2. il choisit une categorie, un type, une duree cible, puis redige son brief
+3. Framly cree un projet brouillon et redirige vers `/projects/[id]`
+4. l'utilisateur regle narration / voix / langues / ambience / template / duree cible
+5. Framly propose un storyboard initial
+6. l'utilisateur ajuste les beats
+7. Framly decompose en scenes, puis produit narration, images, clips et rendu final
 
 ### Ce que l'utilisateur configure aujourd'hui
 - template: `educatif`, `cinema`, `anime`
@@ -72,12 +74,14 @@ Points structurants:
 
 ### Wizard reel
 Le wizard video est semi-guide:
-1. `Brief`
+1. `Setup`
 2. `Storyboard`
 3. `Script`
 4. `Images`
 5. `Vidéos`
 6. `Finale`
+
+Le `brief` initial (`categorie/type/prompt`) vit maintenant avant la creation du projet, dans un `InitForm` leger sur `/projects/new`, puis le projet ouvre un vrai wizard persistant a partir de `Setup`.
 
 Comportement important:
 - le storyboard est une vraie etape persistante avant la decomposition finale
@@ -90,7 +94,15 @@ Comportement important:
 - le projet memorise la derniere etape consultee pour la reprise
 
 ### Setup actuel
-Le setup guide deja fortement la creation:
+Le setup est maintenant decoupe en 2 surfaces:
+- `/projects/new`: brief minimal avec `categorie -> type -> duree cible -> prompt`
+- `/projects/[id]` avant storyboard: etape `reglages de production` pour `template`, narration / voix, langues de sortie et ambience
+- la premiere validation du brief cree un projet `setup_draft` sans storyboard ni scenes
+- le credit n'est consomme qu'au moment ou le projet brouillon materialise son storyboard / pipeline
+- quand les reglages de production sont modifies apres coup, le projet reutilise la logique `hasDraftChanges + dirtyFromStep` avec un impact plus fin; par exemple l'ambience ne force pas une regeneration images/videos mais invalide la finale
+- le brief initial (`categorie`, `type`, `duree cible`, `prompt`) reste consultable a tout moment via l'onglet projet read-only `Brief`
+
+Le setup guide donc deja fortement la creation:
 - categorie puis type en premier
 - `interview` est une categorie speciale a type unique: la selection de categorie active directement le preset `street_interview`
 - pour `street_interview`, le storyboard reste utilise en interne pour planifier les scenes mais n'apparait pas dans le wizard; la creation materialise directement les scenes et ouvre le projet sur `Script`
@@ -138,7 +150,7 @@ Conclusion produit:
 - auth guard global + providers utilisateur/projets
 - systeme de composants UI interne
 - marketing public aligne sur la creation video
-- surface detail projet decoupee en `Studio`, `Historique`, `IA`, `Reglages`
+- surface detail projet decoupee en `Studio`, `Brief`, `Historique`, `IA`, `Reglages`
 
 Pages majeures:
 - `apps/web/app/(marketing)/page.tsx`
@@ -318,9 +330,11 @@ Le service:
 - peut ajouter une piste d'ambiance de fond
 - peut conserver le son source des clips selon le mode audio choisi
 - peut incruster les sous-titres directement dans la video finale
+- genere maintenant des sous-titres styles via `ASS` au lieu d'un simple `SRT`, ce qui permet un rendu plus proche des captions sociales avec mise en avant mot par mot
 - peut produire plusieurs videos finales a partir des memes clips selon `outputLanguages`
 - pour une langue de sortie differente de la langue source du projet, traduit/adapte les narrations a l'assemblage puis genere les voix localisees avec le provider audio courant, Piper inclus
 - utilise un wrapping de sous-titres plus permissif pour eviter la coupe artificielle des mots longs et reduire les retours a la ligne trop agressifs
+- applique maintenant une heuristique locale sur chaque beat pour surligner en jaune un mot saillant (nombres, mots longs, noms/proper nouns) tout en excluant les connecteurs faibles FR/EN
 - concatene le tout en MP4
 - stocke le rendu final dans Supabase Storage
 - l'etape `Finale` permet aussi de relancer manuellement l'assemblage pour regenerer le rendu final sans relancer les medias amont
@@ -420,7 +434,7 @@ Le repo est beaucoup plus propre qu'avant, mais il reste du legacy.
 
 ### 3. Quelques zones produit restent en transition
 - l'abonnement existe encore, mais n'est plus le parcours principal
-- l'assemblage evite deja certaines coupes de sous-titres trop abruptes autour des virgules et des mots faibles FR/EN, mais la qualite UX des captions reste a affiner en bout en bout
+- l'assemblage gere maintenant mieux le rendu des captions (beats plus lisibles + mot cle jaune), mais la selection d'emphase reste encore heuristique et pourra plus tard etre enrichie par une metadata retournee par le LLM
 - certaines zones settings / legal / metadata suivent encore avec un peu de retard par rapport au recentrage video
 
 ---

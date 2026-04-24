@@ -72,6 +72,7 @@ export type VideoCharacter =
 	| "astronaut"
 	| "knight";
 export type ProjectStatus =
+	| "setup_draft"
 	| "pending"
 	| "storyboard_ready"
 	| "generating_audio"
@@ -85,7 +86,7 @@ export type ProjectStatus =
 	| "error";
 export type ProjectLanguage = "fr" | "en";
 export type ProjectOutputLanguage = ProjectLanguage;
-export type ProjectLastVisitedStep = 1 | 2 | 3 | 4 | 5;
+export type ProjectLastVisitedStep = 1 | 2 | 3 | 4 | 5 | 6;
 export type ProjectDirtyStep = 1 | 2 | 3 | 4;
 export type SceneStatus =
 	| "pending"
@@ -396,6 +397,13 @@ export interface GenerateStoryboardBody {
 	ambienceTrackId?: string | null;
 }
 
+export interface CreateProjectDraftBody {
+	prompt: string;
+	language: ProjectLanguage;
+	visualStyle?: VideoVisualStyle;
+	targetDurationSeconds?: TargetDurationOption;
+}
+
 export interface CreateProjectBody {
 	prompt: string;
 	template: VideoTemplate;
@@ -451,6 +459,17 @@ export interface UpdateProjectFavoriteBody {
 
 export interface UpdateProjectMetaBody {
 	title: string;
+}
+
+export interface UpdateProjectSetupBody {
+	template?: VideoTemplate;
+	outputLanguages?: ProjectOutputLanguage[];
+	audioMode?: VideoAudioMode;
+	voiceGender?: ProjectVoiceGender;
+	keepSourceAudioWhenAvailable?: boolean;
+	subtitleEnabled?: boolean;
+	lowQuality?: boolean;
+	ambienceTrackId?: string | null;
 }
 
 export interface UpdateProjectArchiveBody {

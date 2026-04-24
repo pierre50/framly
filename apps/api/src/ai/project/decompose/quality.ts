@@ -41,6 +41,8 @@ export interface ParsedScene {
 	characterIds?: string[];
 }
 
+export type StoryPhase = "hook" | "build" | "climax" | "payoff" | "cta";
+
 export interface SceneBlueprint {
 	id: string;
 	order: number;
@@ -72,6 +74,7 @@ export interface SceneBlueprint {
 	forbidden?: string[];
 	storyboardBrief?: string;
 	duration: SceneDurationOption;
+	storyPhase: StoryPhase;
 	sceneContinuityContext: string;
 	useFallbackForQuality: boolean;
 }

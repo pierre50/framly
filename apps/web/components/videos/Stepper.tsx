@@ -9,9 +9,16 @@ import { cn } from "@/lib/utils";
 interface StepperProps {
 	steps: readonly string[];
 	activeIndex: number;
+	onStepClick?: (index: number) => void;
+	isStepClickable?: (index: number) => boolean;
 }
 
-export function Stepper({ steps, activeIndex }: StepperProps) {
+export function Stepper({
+	steps,
+	activeIndex,
+	onStepClick,
+	isStepClickable,
+}: StepperProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
 	const lastCompletedIndex = Math.min(activeIndex - 1, steps.length - 1);
@@ -25,6 +32,7 @@ export function Stepper({ steps, activeIndex }: StepperProps) {
 					const isDone = allStepsCompleted || i <= lastCompletedIndex;
 					const isActive = !allStepsCompleted && i === currentIndex;
 					const isUpcoming = !isDone && !isActive;
+					const canClick = Boolean(onStepClick && isStepClickable?.(i));
 					const status = isDone
 						? copy.stepper.completed
 						: isActive
@@ -32,9 +40,15 @@ export function Stepper({ steps, activeIndex }: StepperProps) {
 							: copy.stepper.upcoming;
 
 					return (
-						<div
+						<button
 							key={label}
-							className="flex min-w-28 flex-1 cursor-default select-none flex-col gap-2.5"
+							type="button"
+							onClick={canClick ? () => onStepClick?.(i) : undefined}
+							disabled={!canClick}
+							className={cn(
+								"flex min-w-28 flex-1 select-none flex-col gap-2.5 text-left",
+								canClick ? "cursor-pointer" : "cursor-default",
+							)}
 						>
 							<div className="flex items-center gap-2">
 								<span
@@ -86,7 +100,7 @@ export function Stepper({ steps, activeIndex }: StepperProps) {
 							>
 								{status}
 							</Typography>
-						</div>
+						</button>
 					);
 				})}
 			</div>

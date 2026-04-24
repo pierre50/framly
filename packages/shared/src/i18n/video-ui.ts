@@ -24,8 +24,18 @@ export type VideoUiCopy = {
 	page: {
 		newProjectTitle: string;
 		newProjectSubtitle: string;
+		createDraft: string;
+		creatingDraft: string;
 		generateScenes: string;
 		generatingScenes: string;
+		productionSettingsTitle: string;
+		productionSettingsSubtitle: string;
+		productionSettingsReviewSubtitle: string;
+		openProductionSettings: string;
+		updateStoryboardFromSettings: string;
+		updatingStoryboardFromSettings: string;
+		saveProductionSettings: string;
+		savingProductionSettings: string;
 		editBriefTitle: string;
 		editBriefReviewSubtitle: string;
 		editBriefRegenerateSubtitle: string;
@@ -361,13 +371,25 @@ export type VideoUiCopy = {
 };
 
 const fr: VideoUiCopy = {
-	steps: ["Brief", "Storyboard", "Script", "Images", "Vidéos", "Finale"],
+	steps: ["Setup", "Storyboard", "Script", "Images", "Vidéos", "Finale"],
 	page: {
 		newProjectTitle: "Nouveau projet",
 		newProjectSubtitle:
 			"Choisis une direction forte pour guider le rendu et l'ambiance.",
+		createDraft: "Continuer",
+		creatingDraft: "Création du brouillon...",
 		generateScenes: "Créer le storyboard",
 		generatingScenes: "Création du storyboard...",
+		productionSettingsTitle: "Réglages de production",
+		productionSettingsSubtitle:
+			"Affinons la narration, la durée et l'ambiance avant de générer le storyboard.",
+		productionSettingsReviewSubtitle:
+			"Modifie les réglages avancés de ce projet. Selon les champs changés, seules les étapes concernées devront être régénérées.",
+		openProductionSettings: "Réglages de production",
+		updateStoryboardFromSettings: "Mettre à jour le storyboard",
+		updatingStoryboardFromSettings: "Mise à jour du storyboard...",
+		saveProductionSettings: "Enregistrer les réglages",
+		savingProductionSettings: "Enregistrement...",
 		editBriefTitle: "Brief du projet",
 		editBriefReviewSubtitle:
 			"Voici le brief de départ de ce projet. Tu consultes le prompt initial sans changer l'étape en cours.",
@@ -1307,13 +1329,25 @@ const fr: VideoUiCopy = {
 
 const en: VideoUiCopy = {
 	...fr,
-	steps: ["Brief", "Storyboard", "Script", "Images", "Videos", "Final"],
+	steps: ["Setup", "Storyboard", "Script", "Images", "Videos", "Final"],
 	page: {
 		newProjectTitle: "New project",
 		newProjectSubtitle:
 			"Choose a strong direction to guide the final look and atmosphere.",
+		createDraft: "Continue",
+		creatingDraft: "Creating draft...",
 		generateScenes: "Create storyboard",
 		generatingScenes: "Creating storyboard...",
+		productionSettingsTitle: "Production settings",
+		productionSettingsSubtitle:
+			"Refine narration, duration, and ambience before generating the storyboard.",
+		productionSettingsReviewSubtitle:
+			"Edit this project's advanced settings. Depending on what changes, only the impacted downstream steps will need to be regenerated.",
+		openProductionSettings: "Production settings",
+		updateStoryboardFromSettings: "Update storyboard",
+		updatingStoryboardFromSettings: "Updating storyboard...",
+		saveProductionSettings: "Save settings",
+		savingProductionSettings: "Saving...",
 		editBriefTitle: "Project brief",
 		editBriefReviewSubtitle:
 			"Here is the starting brief for this project. You are viewing the initial prompt without changing the current step.",

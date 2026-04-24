@@ -106,7 +106,7 @@ Rules:
 - Fill setting/materialCulture/forbiddenAnachronisms only when the brief or storyboard supports them; otherwise return null/empty arrays.
 - Infer persistent reusable locations when useful.
 - If the story strongly implies dinner at night, keep it night unless the storyboard explicitly changes time.
-- Write concise values in ${params.language === "fr" ? "French" : "English"}.
+- Write all values in English — they feed directly into AI image and video generation prompts.
 - Avoid prose outside JSON.`,
 		userPrompt: `PROJECT PROMPT:
 ${params.prompt}
@@ -181,7 +181,7 @@ Rules:
 - Excluded elements should be concrete and scene-specific, not vague opposites like "darkness" when the story is at night.
 - Prefer specific narrative exclusions such as "panic not yet visible", "lifeboat not yet present", or an absent character id/label.
 - visibleConflict/mustReveal/startState/endState should describe what is visibly happening in this scene, not abstract theme words.
-- Write concise values in ${params.language === "fr" ? "French" : "English"}.
+- Write all values in English — they feed directly into AI image and video generation prompts.
 - Avoid prose outside JSON.`,
 		userPrompt: `PROJECT PROMPT:
 ${params.prompt}

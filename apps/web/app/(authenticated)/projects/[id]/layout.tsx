@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock3, ScrollText, WandSparkles } from "lucide-react";
+import { BookText, Clock3, ScrollText, WandSparkles } from "lucide-react";
 import { Settings2 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import type React from "react";
@@ -62,6 +62,12 @@ export default function ProjectLayout({
 						active: pathname === `/projects/${id}`,
 					},
 					{
+						name: copy.videos.detail.tabs.brief,
+						href: `/projects/${id}/brief`,
+						icon: BookText,
+						active: pathname === `/projects/${id}/brief`,
+					},
+					{
 						name: copy.videos.detail.tabs.history,
 						href: `/projects/${id}/history`,
 						icon: Clock3,
@@ -90,7 +96,7 @@ export default function ProjectLayout({
 					/>
 				}
 			/>
-			<main className="flex-1 max-w-5xl w-full mx-auto p-6">{children}</main>
+			<main className="flex-1 w-full max-w-7xl mx-auto px-6 py-8">{children}</main>
 		</div>
 	);
 }

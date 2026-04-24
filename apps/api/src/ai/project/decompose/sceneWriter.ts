@@ -40,14 +40,16 @@ import {
 	AUDIO_MODE_INSTRUCTION,
 	buildCharacterInstruction,
 	buildContinuityRule,
+	buildCtaNarrationRule,
+	buildNarrativeRoleInstruction,
 	buildNarrationStyleRules,
 	buildPromptContinuityPack,
 	buildScene1HookRule,
 	buildSceneContinuityContext,
-	buildNarrativeRoleInstruction,
-	GLOBAL_NARRATION_RULES,
 	getNarrativeRoleDurationGuidance,
 	getPlanningBiasInstruction,
+	GLOBAL_NARRATION_RULES,
+	inferStoryPhase,
 	INTENT_NARRATION_EXAMPLES,
 	LANGUAGE_INSTRUCTION,
 	NARRATION_FEW_SHOT,
@@ -64,6 +66,7 @@ import {
 	hasUsableStructuredScene,
 	type ParsedScene,
 	type SceneBlueprint,
+	type StoryPhase,
 } from "./quality";
 import { buildExpectedSceneSignalFieldsInstruction } from "./signalFields";
 import { buildNarrationStyleGuide } from "./styleGuides";
@@ -202,7 +205,7 @@ REPLACE people in violent motion with:
 - Distant silhouettes against the atmospheric event
 - Camera that observes the environmental destruction without centering on human bodies
 
-PRESERVE: location, time of day, color grading, emotional weight, character positions, shot size.
+PRESERVE: location, time of day, color grading, emotional weight, character positions, shot size, all character visual identity (species name, costume, gear, and silhouette descriptions — these must survive the rewrite verbatim).
 ${opts.consistencyBible ? `\nVISUAL CONSISTENCY BIBLE — Rewritten prompts must honour this shared palette and lighting:\n${opts.consistencyBible}\n` : ""}
 Return valid JSON only: { "scenes": [{ "order": number, "imagePrompt": string, "videoPrompt": string }] }`;
 
@@ -406,11 +409,41 @@ CAUSE -> MECHANISM -> CONSEQUENCE`
 	const creativeDirectionPrompt =
 		creativePlan?.creativeDirectionPrompt ??
 		formatCreativeDirectionForPrompt(creativeDirection);
+	const contrastBeatScenes = new Set<number>();
+	let consecutiveEscalations = 0;
+	for (let i = 0; i < directorScenePlan.length; i++) {
+		const scene = directorScenePlan[i];
+		if (!scene) continue;
+		const phase = (scene as { storyPhase?: string }).storyPhase ?? "build";
+		const isEscalation =
+			scene.intent === "escalation" ||
+			scene.intent === "escalate" ||
+			(phase === "build" && scene.intent !== "hook" && scene.intent !== "setup");
+		if (isEscalation) {
+			consecutiveEscalations++;
+			if (consecutiveEscalations >= 3) {
+				const next = directorScenePlan[i + 1];
+				if (next && (next as { storyPhase?: string }).storyPhase !== "climax") {
+					contrastBeatScenes.add(next.order);
+				}
+			}
+		} else {
+			consecutiveEscalations = 0;
+		}
+	}
 	const directorPlanInstructions = directorScenePlan
-		.map(
-			(scene) =>
-				`- Scene ${scene.order}: ${scene.goal}; narrativeRole=${scene.narrativeRole || "none"}; locked user beat=${scene.userBeat || "none"}; visual beat=${scene.visualBeat || scene.goal}; reveal=${scene.reveal || scene.goal}; LOCKED duration ${scene.duration}s; duration guidance=${getNarrativeRoleDurationGuidance(scene.narrativeRole || scene.goal)}; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${scene.forbidden.join("; ") || "None"}`,
-		)
+		.map((scene, idx) => {
+			const isLastScene = idx === directorScenePlan.length - 1;
+			const rawStoryPhase = (scene as { storyPhase?: string }).storyPhase ?? "build";
+			// Force the last scene to cta for narrative-arc styles — this ensures the CTA
+			// narration rule fires and the video ends with an engagement question, not a payoff summary.
+			const storyPhase =
+				isLastScene && usesNarrativeArc(normalizedVisualStyle) ? "cta" : rawStoryPhase;
+			const contrastHint = contrastBeatScenes.has(scene.order)
+				? "; CONTRAST BEAT — insert one brief pause, reaction shot, or static moment here before the next escalation to make the climax land harder"
+				: "";
+			return `- Scene ${scene.order}: ${scene.goal}; narrativeRole=${scene.narrativeRole || "none"}; storyPhase=${storyPhase}; locked user beat=${scene.userBeat || "none"}; visual beat=${scene.visualBeat || scene.goal}; reveal=${scene.reveal || scene.goal}; LOCKED duration ${scene.duration}s; duration guidance=${getNarrativeRoleDurationGuidance(scene.narrativeRole || scene.goal)}; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${scene.forbidden.join("; ") || "None"}${contrastHint}`;
+		})
 		.join("\n");
 
 	const systemPrompt = `You are a French short-form video scriptwriter and director specialized in viral TikTok/Reels content.
@@ -486,11 +519,14 @@ Additional rules:
 - Make the first line of scene 1 feel immediately scroll-stopping
 - Do not write narration as a plain visual caption. The narration must add meaning, stakes, irony, explanation, or a reframe that the image alone does not already provide.
 - Prefer direct statements over intro phrases or throat-clearing
+- OPEN LOOP — For build and escalation scenes, end the narration on something unresolved: an action mid-way, a consequence still arriving, a tension not yet broken. Do NOT summarize what just happened — make the viewer feel the next scene is inevitable. BAD: "Le gorille a esquivé." ← closes the loop. GOOD: "Le gorille recule. Pas assez." ← the next scene is already implied.
 - Avoid generic openings like "Voici", "Imagine", "Dans cette scène", "On voit"
 - If the topic is historical or factual, anchor scenes with named actors, places, dates, institutions, or concrete mechanisms whenever possible
 - If the tone is humor, keep the joke compact and built on a real contrast, not random chaos
 
 ${narrativeStructureInstruction}
+
+${usesNarrativeArc(normalizedVisualStyle) ? buildCtaNarrationRule(normalizedVisualStyle) : ""}
 
 ${toneSpecificNarrationRules}
 ${buildNarrationStyleGuide(normalizedVisualStyle, tone)}
@@ -667,6 +703,13 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				},
 				goal: plannedScene.goal,
 				intent: plannedScene.intent,
+				storyPhase: ((plannedScene as { storyPhase?: StoryPhase }).storyPhase) ??
+					inferStoryPhase(
+						plannedScene.intent,
+						plannedScene.narrativeRole,
+						plannedScene.order,
+						directorScenePlan.length,
+					),
 				energy: plannedScene.energy,
 				ambience: plannedScene.ambience,
 				shotIntent: normalizeCompactPromptField(

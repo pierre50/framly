@@ -11,6 +11,8 @@ interface ProjectStepHeaderProps {
 	subtitle?: string;
 	notice?: string;
 	steps?: readonly string[];
+	onStepClick?: (index: number) => void;
+	isStepClickable?: (index: number) => boolean;
 }
 
 export function ProjectStepHeader({
@@ -19,13 +21,20 @@ export function ProjectStepHeader({
 	subtitle,
 	notice,
 	steps,
+	onStepClick,
+	isStepClickable,
 }: ProjectStepHeaderProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
 
 	return (
 		<div className="min-w-0 flex flex-col gap-1">
-			<Stepper steps={steps ?? copy.steps} activeIndex={activeIndex} />
+			<Stepper
+				steps={steps ?? copy.steps}
+				activeIndex={activeIndex}
+				onStepClick={onStepClick}
+				isStepClickable={isStepClickable}
+			/>
 			<Typography variant="h3" className="mt-1">
 				{title}
 			</Typography>

@@ -24,6 +24,8 @@ interface AssemblyProfile {
 	subtitleMarginV: number;
 	subtitleMarginH: number;
 	subtitleFontSize: number;
+	subtitlePrimaryColour: string;
+	subtitleHighlightColour: string;
 	subtitleMaxCharsPerLine: number;
 	subtitleOutline: number;
 	subtitleShadow: number;
@@ -40,6 +42,8 @@ const DEFAULT_PROFILE: AssemblyProfile = {
 	subtitleMarginV: 170,
 	subtitleMarginH: 48,
 	subtitleFontSize: 52,
+	subtitlePrimaryColour: "&H00FFFFFF",
+	subtitleHighlightColour: "&H004DD8FF",
 	subtitleMaxCharsPerLine: 22,
 	subtitleOutline: 3.0,
 	subtitleShadow: 0,
@@ -121,17 +125,23 @@ function escapeFilterPath(filePath: string): string {
 		.replace(/'/g, "\\'");
 }
 
-function formatSrtTimestamp(totalSeconds: number): string {
-	const clamped = Math.max(0, totalSeconds);
-	const hours = Math.floor(clamped / 3600);
-	const minutes = Math.floor((clamped % 3600) / 60);
-	const seconds = Math.floor(clamped % 60);
-	const milliseconds = Math.round((clamped - Math.floor(clamped)) * 1000);
+function normalizeAssColour(colour: string): string {
+	return colour.endsWith("&") ? colour : `${colour}&`;
+}
+
+function formatAssTimestamp(totalSeconds: number): string {
+	const totalCentiseconds = Math.max(0, Math.round(totalSeconds * 100));
+	const hours = Math.floor(totalCentiseconds / 360000);
+	const minutes = Math.floor((totalCentiseconds % 360000) / 6000);
+	const seconds = Math.floor((totalCentiseconds % 6000) / 100);
+	const centiseconds = totalCentiseconds % 100;
 
 	return [hours, minutes, seconds]
-		.map((value) => String(value).padStart(2, "0"))
+		.map((value, index) =>
+			index === 0 ? String(value) : String(value).padStart(2, "0"),
+		)
 		.join(":")
-		.concat(`,${String(milliseconds).padStart(3, "0")}`);
+		.concat(`.${String(centiseconds).padStart(2, "0")}`);
 }
 
 function wrapSubtitleText(text: string, maxCharsPerLine: number): string {
@@ -288,6 +298,13 @@ function countSubtitleWords(text: string): number {
 	return text.replace(/\n/g, " ").split(" ").filter(Boolean).length;
 }
 
+function splitSubtitleLines(text: string): string[][] {
+	return text
+		.split("\n")
+		.map((line) => line.split(" ").filter(Boolean))
+		.filter((line) => line.length > 0);
+}
+
 function endsWithWeakBoundary(words: string[]): boolean {
 	const lastWord = words.at(-1);
 	return lastWord ? isLightConnectorWord(lastWord) : false;
@@ -319,6 +336,79 @@ function estimateWordWeight(word: string): number {
 	if (endsWithSoftPause(word)) weight += 0.05;
 
 	return weight;
+}
+
+function estimateHighlightScore(
+	word: string,
+	index: number,
+	total: number,
+): number {
+	const normalized = stripOuterPunctuation(word);
+	if (!normalized) return -Infinity;
+	if (isLightConnectorWord(normalized)) return -Infinity;
+
+	let score = 0.8;
+
+	if (normalized.length >= 4) score += 0.45;
+	if (normalized.length >= 7) score += 0.55;
+	if (/\d/.test(normalized)) score += 1.4;
+	if (/^[A-ZÀ-ÖØ-Þ]/u.test(normalized)) score += 0.45;
+	if (/[!?]/.test(word)) score += 0.2;
+	if (index === total - 1) score += 0.15;
+	if (total <= 2) score -= 0.25;
+
+	return score;
+}
+
+function pickHighlightedWordIndex(text: string): number | null {
+	const words = text.replace(/\n/g, " ").split(" ").filter(Boolean);
+	if (words.length === 0) return null;
+
+	let bestIndex: number | null = null;
+	let bestScore = 1.15;
+
+	for (const [index, word] of words.entries()) {
+		const score = estimateHighlightScore(word, index, words.length);
+		if (score > bestScore) {
+			bestScore = score;
+			bestIndex = index;
+		}
+	}
+
+	return bestIndex;
+}
+
+function escapeAssText(text: string): string {
+	return text
+		.replace(/\\/g, "\\\\")
+		.replace(/\{/g, "\\{")
+		.replace(/\}/g, "\\}");
+}
+
+function renderHighlightedAssText(
+	text: string,
+	profile: AssemblyProfile,
+	highlightedWordIndex?: number | null,
+): string {
+	const lines = splitSubtitleLines(text);
+	if (lines.length === 0) return "";
+
+	let currentWordIndex = 0;
+
+	return lines
+		.map((line) =>
+			line
+				.map((word) => {
+					const rendered = escapeAssText(word);
+					const shouldHighlight = currentWordIndex === highlightedWordIndex;
+					currentWordIndex += 1;
+
+					if (!shouldHighlight) return rendered;
+					return `{\\c${normalizeAssColour(profile.subtitleHighlightColour)}}${rendered}{\\r}`;
+				})
+				.join(" "),
+		)
+		.join("\\N");
 }
 
 function splitNarrationIntoSubtitleBeats(
@@ -416,13 +506,12 @@ function splitNarrationIntoSubtitleBeats(
 	return merged;
 }
 
-function buildSrtContent(
+function buildAssContent(
 	scenes: AssembleScene[],
 	profile: AssemblyProfile,
 ): string {
 	let currentTime = 0;
-	let subtitleIndex = 1;
-	const entries: string[] = [];
+	const events: string[] = [];
 
 	for (const scene of scenes) {
 		const sceneStart = currentTime;
@@ -473,12 +562,18 @@ function buildSrtContent(
 					beatIndex === beats.length - 1
 						? subtitleTimelineEnd
 						: Math.min(beatStart + beatDuration, subtitleTimelineEnd);
+				const highlightedWordIndex = pickHighlightedWordIndex(beat.text);
+				const assText = renderHighlightedAssText(
+					beat.text,
+					profile,
+					highlightedWordIndex,
+				);
 
-				entries.push(`${subtitleIndex}
-${formatSrtTimestamp(beatStart)} --> ${formatSrtTimestamp(beatEnd)}
-${beat.text}
-`);
-				subtitleIndex += 1;
+				events.push(
+					`Dialogue: 0,${formatAssTimestamp(beatStart)},${formatAssTimestamp(
+						beatEnd,
+					)},Default,,0,0,0,,${assText}`,
+				);
 				beatStart = beatEnd;
 			});
 		}
@@ -486,28 +581,51 @@ ${beat.text}
 		currentTime += sceneDuration;
 	}
 
-	return entries.join("\n");
+	if (events.length === 0) return "";
+
+	return [
+		"[Script Info]",
+		"ScriptType: v4.00+",
+		"ScaledBorderAndShadow: yes",
+		`PlayResX: ${OUTPUT_WIDTH}`,
+		`PlayResY: ${OUTPUT_HEIGHT}`,
+		"WrapStyle: 2",
+		"",
+		"[V4+ Styles]",
+		"Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+		buildSubtitleStyle(profile),
+		"",
+		"[Events]",
+		"Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+		...events,
+	].join("\n");
 }
 
 function buildSubtitleStyle(profile: AssemblyProfile): string {
 	return [
-		`PlayResX=${OUTPUT_WIDTH}`,
-		`PlayResY=${OUTPUT_HEIGHT}`,
-		"FontName=Arial",
-		`FontSize=${profile.subtitleFontSize}`,
-		`Bold=${profile.subtitleBold ? 1 : 0}`,
-		"PrimaryColour=&H00FFFFFF",
-		`BackColour=${profile.subtitleBackColour}`,
-		"OutlineColour=&H00000000",
-		`BorderStyle=${profile.subtitleBorderStyle}`,
-		`Outline=${profile.subtitleOutline}`,
-		`Shadow=${profile.subtitleShadow}`,
-		`Spacing=${profile.subtitleSpacing}`,
-		"Alignment=2",
-		"WrapStyle=2",
-		`MarginL=${profile.subtitleMarginH}`,
-		`MarginR=${profile.subtitleMarginH}`,
-		`MarginV=${profile.subtitleMarginV}`,
+		"Style: Default",
+		"Arial",
+		String(profile.subtitleFontSize),
+		normalizeAssColour(profile.subtitlePrimaryColour),
+		normalizeAssColour(profile.subtitleHighlightColour),
+		"&H00000000",
+		normalizeAssColour(profile.subtitleBackColour),
+		profile.subtitleBold ? "-1" : "0",
+		"0",
+		"0",
+		"0",
+		"100",
+		"100",
+		String(profile.subtitleSpacing),
+		"0",
+		String(profile.subtitleBorderStyle),
+		String(profile.subtitleOutline),
+		String(profile.subtitleShadow),
+		"2",
+		String(profile.subtitleMarginH),
+		String(profile.subtitleMarginH),
+		String(profile.subtitleMarginV),
+		"1",
 	].join(",");
 }
 
@@ -821,12 +939,9 @@ function burnSubtitles(
 	videoInput: string,
 	subtitleFile: string,
 	output: string,
-	profile: AssemblyProfile,
 ): Promise<void> {
 	return new Promise((resolve, reject) => {
-		const subtitleFilter = `subtitles='${escapeFilterPath(
-			subtitleFile,
-		)}':force_style='${buildSubtitleStyle(profile)}'`;
+		const subtitleFilter = `subtitles='${escapeFilterPath(subtitleFile)}'`;
 
 		ffmpeg()
 			.input(videoInput)
@@ -1028,19 +1143,18 @@ export async function assembleAndStore(
 		}
 
 		if (options.subtitleEnabled) {
-			const subtitlePath = path.join(tmpDir, "captions.srt");
+			const subtitlePath = path.join(tmpDir, "captions.ass");
 			const subtitledOutputPath = path.join(tmpDir, "final_subtitled.mp4");
-			const srtContent = buildSrtContent(scenes, profile);
+			const subtitleContent = buildAssContent(scenes, profile);
 
-			if (srtContent.trim().length > 0) {
+			if (subtitleContent.trim().length > 0) {
 				fastify.log.info("📝 Burning subtitles into final video...");
-				await fs.writeFile(subtitlePath, srtContent);
+				await fs.writeFile(subtitlePath, subtitleContent);
 				const subtitleStart = Date.now();
 				await burnSubtitles(
 					workingOutputPath,
 					subtitlePath,
 					subtitledOutputPath,
-					profile,
 				);
 				fastify.log.info(
 					`✅ Subtitles burned in ${Date.now() - subtitleStart}ms`,

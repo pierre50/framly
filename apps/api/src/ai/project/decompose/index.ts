@@ -1,4 +1,5 @@
 import type { SceneDurationOption, VideoVisualStyle } from "@framly/shared";
+import type { StoryPhase } from "./quality";
 
 export type CanonicalVisualStyle = Exclude<
 	VideoVisualStyle,
@@ -21,10 +22,14 @@ export interface PlannedScene {
 	intent: string;
 	energy: string;
 	ambience: string;
+	storyPhase: StoryPhase;
 }
+
+export type { StoryPhase };
 
 export {
 	AUDIO_MODE_INSTRUCTION,
+	buildCtaNarrationRule,
 	buildContinuityRule,
 	buildNarrationStyleRules,
 	buildScene1HookRule,
@@ -43,9 +48,10 @@ export { buildNarrativeRoleInstruction } from "./narrativeRoles";
 export {
 	buildCharacterInstruction,
 	buildPromptContinuityPack,
-	getNarrativeRoleDurationGuidance,
 	buildSceneContinuityContext,
+	getNarrativeRoleDurationGuidance,
 	getPlanningBiasInstruction,
+	inferStoryPhase,
 	resolveScenePlan,
 	usesNarrativeArc,
 } from "./planning";

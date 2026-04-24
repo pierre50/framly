@@ -8,6 +8,10 @@ import {
 	type VideoVisualStyle,
 } from "@framly/shared";
 import {
+	getCharacterPriorityVisualCues,
+	promptHasSceneCharacterCoverage,
+} from "../prompts/characterPrompting";
+import {
 	generateJsonText,
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
@@ -19,10 +23,50 @@ import {
 	HYPERREAL_VISUAL_BASELINE,
 } from "./styleGuides";
 import { VISUAL_STYLE_IMAGE_GRAMMAR } from "./styleGrammar";
-import {
-	buildCharacterAnchorText,
-	getCharacterPriorityVisualCues,
-} from "../prompts/characterPrompting";
+
+// ─── Character token resolution ────────────────────────────────────────────────
+
+const CHARACTER_TOKEN_RE = /CHARACTER\[([^\]]+)\]/g;
+
+/**
+ * Replaces CHARACTER[id] tokens in a prompt with the canonical visual description
+ * from the character profile. If the LLM forgets to use a token for a visible
+ * character, injects that character's description as a prefix fallback.
+ */
+function resolveCharacterTokens(
+	prompt: string,
+	sceneCharacterIds: string[],
+	cast: ProjectCharacterProfile[],
+): string {
+	if (!sceneCharacterIds.length || !cast.length) return prompt;
+
+	const visibleChars = cast.filter((c) => sceneCharacterIds.includes(c.id));
+	if (!visibleChars.length && !cast.length) return prompt;
+
+	const usedIds = new Set<string>();
+	const usageCount = new Map<string, number>();
+	const resolved = prompt.replace(CHARACTER_TOKEN_RE, (_, id: string) => {
+		// Resolve against full cast — if the LLM references a character not in the scene's
+		// characterIds, still expand the token rather than letting it reach the renderer literally.
+		const char = cast.find((c) => c.id === id);
+		if (!char) return "";
+		usedIds.add(id);
+		const count = (usageCount.get(id) ?? 0) + 1;
+		usageCount.set(id, count);
+		const cues = getCharacterPriorityVisualCues(char);
+		// First occurrence: full description. Repeat: primary identity only to avoid verbosity.
+		return count === 1 ? cues.join(", ") : (cues[0] ?? id);
+	});
+
+	// Fallback: prepend descriptions for characters the LLM didn't token-reference
+	const missing = visibleChars.filter(
+		(c) => !usedIds.has(c.id) && !promptHasSceneCharacterCoverage({ prompt: resolved, characters: [c] }),
+	);
+	if (!missing.length) return resolved;
+
+	const prefix = missing.map((c) => getCharacterPriorityVisualCues(c).join(", ")).join(", ");
+	return `${prefix}, ${resolved}`;
+}
 
 // ─── Camera direction maps ─────────────────────────────────────────────────────
 
@@ -115,13 +159,14 @@ function buildCastDescription(cast: ProjectCharacterProfile[]): string {
 	return cast
 		.map((c) => {
 			const age = c.ageApprox ? ` (${c.ageApprox})` : "";
-			const traits = getCharacterPriorityVisualCues(c).join(", ");
-			return `- ${c.label}${age}: ${traits}`;
+			const label = c.renderIdentity[0] ?? c.label;
+			const traits = getCharacterPriorityVisualCues(c).filter((t) => t !== label).join(", ");
+			return `- ${label}${age}: ${traits}`;
 		})
 		.join("\n");
 }
 
-function buildVisibleCharacterAnchors(params: {
+function buildVisibleCharacterTokenLookup(params: {
 	scene: SceneBlueprint;
 	cast: ProjectCharacterProfile[];
 }): string | null {
@@ -132,7 +177,11 @@ function buildVisibleCharacterAnchors(params: {
 	);
 	if (!visibleCharacters.length) return null;
 
-	return visibleCharacters.map(buildCharacterAnchorText).join("; ");
+	// Format as token → description so the LLM understands this is a lookup table,
+	// not content to copy into the prompt.
+	return visibleCharacters
+		.map((c) => `CHARACTER[${c.id}] → ${getCharacterPriorityVisualCues(c).join(", ")}`)
+		.join("; ");
 }
 
 function buildContinuityDescription(
@@ -254,12 +303,9 @@ function buildSceneInput(
 			? `Characters visible: ${scene.characterIds.join(", ")}`
 			: "Characters visible: none (atmospheric shot)",
 	);
-	const visibleCharacterAnchors = buildVisibleCharacterAnchors({
-		scene,
-		cast,
-	});
-	if (visibleCharacterAnchors) {
-		lines.push(`Visible character anchors: ${visibleCharacterAnchors}`);
+	const tokenLookup = buildVisibleCharacterTokenLookup({ scene, cast });
+	if (tokenLookup) {
+		lines.push(`Character token lookup (reference only — do not copy into prompts): ${tokenLookup}`);
 	}
 	return lines.join("\n");
 }
@@ -318,11 +364,20 @@ ${styleGrammar}
 GLOBAL VISUAL BASELINE:
 ${HYPERREAL_VISUAL_BASELINE}
 ${styleCameraVocabulary ? `\nCAMERA VOCABULARY FOR THIS STYLE — Apply this movement grammar to every videoPrompt:\n${styleCameraVocabulary}\n` : ""}
-CAST — Character appearances are fixed. Use English name equivalents in all prompts. When a character is visible, restate enough concrete visual identity inside the prompt so the renderer can preserve that recurring look without guessing.
+CAST — Character visual descriptions are injected automatically by the backend. Use the token CHARACTER[id] to reference each visible character in imagePrompt and videoPrompt — the backend replaces every token with the full canonical description before sending to the renderer. Do NOT write species, costume, or gear details yourself.
 ${castDescription}
 ${continuityDescription ? `\nCONTINUITY\n${continuityDescription}\n` : ""}${opts.consistencyBible ? `\nVISUAL CONSISTENCY BIBLE — This palette, lighting, and texture is already applied as a shared baseline. Do NOT copy or append it into your imagePrompt — it is already there. Add scene-specific content on top.\n${opts.consistencyBible}\n` : ""}
 COLOR AND LIGHTING ARC — Use the "Lighting/mood" field per scene to set color temperature, grading, and atmospheric register. Adjacent scenes must share consistent visual tone unless a scene signals an explicit shift.
 ${buildMediaPromptStyleGuide(normalizedStyle)}
+
+VERTICAL MOBILE FRAMING — All content is displayed in 9:16 portrait format on mobile (TikTok/Reels). Apply these framing principles to every imagePrompt and videoPrompt:
+- Place the main subject in the upper or center portion of the vertical frame — never low or cut at the bottom where platform UI overlaps
+- The subject must be immediately readable in under 0.5 seconds of scroll — no busy or ambiguous compositions
+- For hook scenes (storyPhase=hook): subject fills the frame tightly, front-center, maximum visual impact
+- For build/escalation scenes: medium vertical composition, subject clearly separated from background
+- For climax scenes: tight crop on the decisive action — compressed, high-intensity framing
+- For payoff/cta scenes: looser framing with visual breathing room around the subject
+- Avoid wide horizontal landscapes, symmetrical centered compositions designed for 16:9 — think vertical poster, not cinema frame
 
 imagePrompt rules:
 - Max 100 words
@@ -336,13 +391,12 @@ imagePrompt rules:
 - Do NOT copy field labels ("Spatial anchor:", "Emotional register:", "Lighting/mood:", "Recommended shot size:", "Image camera:") into your output — resolve them into natural prose
 - Do NOT write editorial or interpretive statements ("the absence is palpable", "paralyzed by", "overwhelmed by the weight of"). Only describe what is visually present in the frame.
 - Favor phone-camera plausibility, believable everyday color, and physical texture over glossy film-still beauty.
-- If `Characters visible` is non-empty, the imagePrompt must preserve those characters as actually visible in frame.
-- If exactly one recurring character is visible, keep at least two concrete identity anchors for that character when available from the cast notes.
-- If two or more recurring characters are visible, keep at least one concrete identity anchor per visible character, and make their spatial relationship explicit in the frame.
-- Do not collapse visible recurring characters into generic labels like "the tiger and gorilla" if the cast notes provide distinguishing gear, clothing, silhouette, or body cues that can fit naturally in the prompt.
-- When a secondary visible character stays in the background, still keep one short identifying cue if available, especially for referees, hosts, interviewers, or opponents.
-- BAD imagePrompt: "the hero and rival face off, official in the background"
-- GOOD imagePrompt: "the hero in a torn denim jacket faces the rival in a white lab coat, an official in a black polo near the back wall"
+- For each character in 'Characters visible', place their CHARACTER[id] token in the imagePrompt at the natural subject position. The backend resolves the token to the full canonical description.
+- Do NOT write species, clothing, or appearance details — the token handles it.
+- Make spatial relationships between characters explicit: who faces whom, foreground vs background.
+- BAD imagePrompt: "the tiger and gorilla fight in the cage" — no tokens, renderer gets no identity
+- GOOD imagePrompt: "CHARACTER[tigre] faces CHARACTER[gorille] at the cage center, CHARACTER[arbitre] between them near the side bars"
+- For a character in the background: "CHARACTER[tigre] in the foreground, CHARACTER[arbitre] visible near the cage edge"
 ${isStreetInterview ? `- STREET INTERVIEW ONLY: default to chest-up medium close-up, slight three-quarter angle, face and shoulders visible, interviewer-held microphone entering from the lower side or edge of frame.
 - STREET INTERVIEW ONLY: the story being told may be night or metro, but the interview image itself must be recorded in calm daytime, in an ordinary public place. Do not depict the incident as a reenactment.
 - STREET INTERVIEW ONLY: the interviewee never holds or grips the microphone; keep her hands natural, on a bag strap, relaxed, or out of frame.
@@ -358,6 +412,9 @@ videoPrompt rules:
 - Use "Motion pivot" as the atmospheric or physical shift that happens inside the clip
 - No meta-directing phrases ("carry the viewer", "land the hook", "readable beat", "next beat")
 - Favor captured-reality motion, documentary credibility, and smartphone-grade realism over elegant cinematic movement.
+- For each visible character, use CHARACTER[id] whenever you reference them — the backend replaces it with the full description. Do NOT write species or costume details in videoPrompt either.
+- BAD videoPrompt clause: "tiger in red gloves lunges forward" — writes appearance directly
+- GOOD videoPrompt clause: "CHARACTER[tigre] lunges forward, muscles coiled"
 - CATASTROPHE / DESTRUCTION scenes: animate the environment first — collapsing architecture, flying objects, dust, smoke, fire. For characters, use partial physical anchors in the environment (a hand gripping a beam, a figure moving through debris, boots on broken tiles) — not summary descriptions ("figures frozen", "silhouettes suspended", "family seen as distant shapes")
 ${isStreetInterview ? `- STREET INTERVIEW ONLY: first clause must keep the frame locked as a handheld phone interview; no push-in, dolly, orbit, lateral move, cutaway, rear view, walking, turning away, stepping away, or object-reveal action.
 - STREET INTERVIEW ONLY: animate only mouth movement, blinking, breathing, small head nods, small facial emotion, tiny microphone movement, and minimal handheld micro-shake.
@@ -371,13 +428,12 @@ SCENE CONTINUITY:
 - Ending register of one scene should lead into the opening of the next
 
 CHARACTER PRESENCE:
-- characterIds: [] for atmospheric shots, wide exteriors, or environmental close-ups
-- Treat `Characters visible` from the scene package as the canonical cast selection when it is non-empty; do not silently drop those characters from the imagePrompt.
-- Only include a character ID if that character is visibly present in the imagePrompt frame
-- If a character ID is included, the imagePrompt must contain enough visible detail to identify that character from the cast notes, not just the bare species/role label.
+- For every ID in 'Characters visible', place CHARACTER[id] in both imagePrompt and videoPrompt — do not silently drop visible characters
+- If 'Characters visible' is empty (atmospheric shot), do not use any CHARACTER[id] tokens
+- Do NOT write appearance details for characters — use CHARACTER[id] and let the backend inject the description
 
 Return valid JSON only:
-{ "scenes": [{ "order": number, "imagePrompt": string, "videoPrompt": string, "characterIds": string[] }] }`;
+{ "scenes": [{ "order": number, "imagePrompt": string, "videoPrompt": string }] }`;
 
 	const sceneContext = opts.sceneBlueprints
 		.map((scene, i) =>
@@ -415,7 +471,6 @@ ${sceneContext}`;
 			order?: number;
 			imagePrompt?: string;
 			videoPrompt?: string;
-			characterIds?: string[];
 		}>;
 	};
 	let parsed = tryParseJson<MediaPromptsPayload>(raw);
@@ -439,15 +494,23 @@ ${sceneContext}`;
 
 	if (!parsed?.scenes?.length) return null;
 
+	// Blueprint is the authoritative source for characterIds — the media prompt LLM can forget
+	// to include IDs in its output, but the scene writer already decided who is in each scene.
+	const blueprintByOrder = new Map(opts.sceneBlueprints.map((b) => [b.order, b]));
+
 	const result = new Map<number, MediaPromptResult>();
 	for (const s of parsed.scenes) {
 		if (typeof s?.order !== "number" || !s.imagePrompt || !s.videoPrompt)
 			continue;
+		const blueprint = blueprintByOrder.get(s.order);
+		const sceneCharacterIds = blueprint?.characterIds ?? [];
+		const rawImagePrompt = normalizeMediaPrompt(s.imagePrompt) ?? s.imagePrompt;
+		const rawVideoPrompt = normalizeMediaPrompt(s.videoPrompt) ?? s.videoPrompt;
 		result.set(s.order, {
 			order: s.order,
-			imagePrompt: normalizeMediaPrompt(s.imagePrompt) ?? s.imagePrompt,
-			videoPrompt: normalizeMediaPrompt(s.videoPrompt) ?? s.videoPrompt,
-			characterIds: Array.isArray(s.characterIds) ? s.characterIds : undefined,
+			imagePrompt: resolveCharacterTokens(rawImagePrompt, sceneCharacterIds, opts.cast),
+			videoPrompt: resolveCharacterTokens(rawVideoPrompt, sceneCharacterIds, opts.cast),
+			characterIds: sceneCharacterIds.length > 0 ? sceneCharacterIds : undefined,
 			imagePromptReady: true,
 		});
 	}

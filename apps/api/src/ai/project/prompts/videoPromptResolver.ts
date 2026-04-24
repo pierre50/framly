@@ -5,10 +5,14 @@ import {
 	type VideoVisualStyle,
 } from "@framly/shared";
 import {
+	buildSceneIdentityReinforcement,
+	promptHasSceneCharacterCoverage,
+} from "./characterPrompting";
+import {
 	buildContinuityContext,
-	buildSceneCharacterIdentityContext,
 	buildLocationDirectiveContext,
 	buildSceneCastContext,
+	buildSceneCharacterIdentityContext,
 	buildSceneDirectiveContext,
 	getSceneCastProfiles,
 	resolvePromptSceneContext,
@@ -242,6 +246,7 @@ function buildFallbackVideoPrompt(
 }
 
 function buildVideoIdentityClause(params: {
+	prompt?: string | null;
 	cast?: ProjectCharacterProfile[];
 	continuity?: ProjectContinuityBible | null;
 	scene?: Pick<
@@ -253,12 +258,40 @@ function buildVideoIdentityClause(params: {
 	const characters = getSceneCastProfiles(params);
 	if (characters.length === 0) return null;
 
-	const identityContext = buildSceneCharacterIdentityContext(params);
+	// Use coverage check to decide — promptMentionsCharacter now also matches renderIdentity
+	// (the English visual description), so this correctly handles non-English character labels.
+	if (
+		params.prompt &&
+		promptHasSceneCharacterCoverage({
+			prompt: params.prompt,
+			characters,
+		})
+	) {
+		return null;
+	}
+
+	const identityContext =
+		buildSceneIdentityReinforcement({
+			prompt: params.prompt ?? "",
+			characters,
+		}) ?? buildSceneCharacterIdentityContext(params);
 	if (!identityContext) return null;
 
 	return characters.length === 1
-		? `keep ${identityContext} clearly recognizable through the motion`
-		: `keep ${identityContext} clearly distinguishable through the motion`;
+		? `keep ${identityContext} visible throughout`
+		: `keep ${identityContext} in frame`;
+}
+
+function injectIdentityEarly(prompt: string, identityClause: string | null): string {
+	if (!identityClause) return prompt;
+	const clauses = prompt.split(/,\s*/);
+	if (clauses.length <= 1) return dedupeClauses([prompt, identityClause]).join(", ");
+	const [first, ...rest] = clauses;
+	return dedupeClauses([
+		first?.trim() ?? "",
+		identityClause,
+		...rest.map((c) => c.trim()),
+	]).join(", ");
 }
 
 // ─── Public exports ───────────────────────────────────────────────────────────
@@ -310,18 +343,17 @@ export function resolveVideoPrompt(
 			sceneWithContext as ScenePromptBlueprint,
 		);
 		const identityClause = buildVideoIdentityClause({
+			prompt: rawPrompt,
 			cast: optionsWithSceneContext?.cast,
 			continuity: optionsWithSceneContext?.continuity,
 			scene: sceneContext ?? undefined,
 			sceneCharacterIds: optionsWithSceneContext?.sceneCharacterIds,
 		});
-		const enrichedRawPrompt =
+		const basePrompt =
 			rawPrompt.split(/\s+/).length < 18 && cinematicBeatPrompt
-				? dedupeClauses([rawPrompt, cinematicBeatPrompt, identityClause]).join(
-						", ",
-					)
-				: dedupeClauses([rawPrompt, identityClause]).join(", ");
-		return enrichedRawPrompt;
+				? dedupeClauses([rawPrompt, cinematicBeatPrompt]).join(", ")
+				: rawPrompt;
+		return injectIdentityEarly(basePrompt, identityClause);
 	}
 
 	const fallbackPrompt = buildFallbackVideoPrompt(sceneWithContext, {
@@ -330,20 +362,19 @@ export function resolveVideoPrompt(
 		continuity: optionsWithSceneContext?.continuity,
 	});
 	const identityClause = buildVideoIdentityClause({
+		prompt: fallbackPrompt,
 		cast: optionsWithSceneContext?.cast,
 		continuity: optionsWithSceneContext?.continuity,
 		scene: sceneContext ?? undefined,
 		sceneCharacterIds: optionsWithSceneContext?.sceneCharacterIds,
 	});
-	const combined = dedupeClauses([
-		fallbackPrompt,
-		identityClause,
+	const withIdentity = injectIdentityEarly(fallbackPrompt, identityClause);
+	const intentHint =
 		VIDEO_INTENT_BEAT_HINTS[
 			(sceneWithContext.intent?.toLowerCase() as SceneIntent | undefined) ??
 				"development"
-		] ?? VIDEO_INTENT_BEAT_HINTS.development,
-	]);
-	return combined.join(", ");
+		] ?? VIDEO_INTENT_BEAT_HINTS.development;
+	return dedupeClauses([withIdentity, intentHint]).join(", ");
 }
 
 export function buildVideoPromptFromScene(
@@ -422,6 +453,13 @@ export function buildVideoPromptFromScene(
 			? cleanFragment(scene.energy)
 			: null;
 	const identityClause = buildVideoIdentityClause({
+		prompt: dedupeClauses([
+			motion,
+			actionFocus,
+			subjectFocus !== actionFocus
+				? `keep ${subjectFocus} clearly readable`
+				: null,
+		]).join(", "),
 		cast: options?.cast,
 		continuity: options?.continuity,
 		scene,

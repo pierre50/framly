@@ -12,11 +12,13 @@ import {
 	Share2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
-import { StepErrorBox } from "./StepErrorBox";
+import { downloadProjectAsset } from "@/lib/download";
 import { ProjectStepFooter } from "./ProjectStepFooter";
+import { StepErrorBox } from "./StepErrorBox";
 
 function sanitizeFileNamePart(value: string): string {
 	return value
@@ -268,7 +270,7 @@ export function FinalVideoStep({
 		}
 	};
 
-	const handleDownload = async (url: string, videoLanguage: "fr" | "en") => {
+	const handleDownload = async (videoLanguage: "fr" | "en") => {
 		if (
 			typeof document === "undefined" ||
 			typeof window === "undefined" ||
@@ -277,23 +279,15 @@ export function FinalVideoStep({
 			return;
 		}
 
-		setDownloadingUrl(url);
+		setDownloadingUrl(videoLanguage);
 
 		try {
-			const response = await fetch(url);
-			if (!response.ok) {
-				throw new Error(`Failed to download final video: ${response.status}`);
-			}
-
-			const blob = await response.blob();
-			const objectUrl = window.URL.createObjectURL(blob);
-			const link = document.createElement("a");
-			link.href = objectUrl;
-			link.download = getProjectDownloadName(project, videoLanguage);
-			document.body.appendChild(link);
-			link.click();
-			link.remove();
-			window.URL.revokeObjectURL(objectUrl);
+			await downloadProjectAsset(
+				`/projects/${project.id}/final-video/download?language=${videoLanguage}`,
+				getProjectDownloadName(project, videoLanguage),
+			);
+		} catch {
+			toast.error(copy.sceneCard.downloadError);
 		} finally {
 			setDownloadingUrl(null);
 		}
@@ -345,7 +339,7 @@ export function FinalVideoStep({
 				<div className="flex flex-col gap-5">
 					<div className="grid gap-4 md:grid-cols-2">
 						{readyFinalVideos.map((video) => {
-							const isDownloading = downloadingUrl === video.url;
+							const isDownloading = downloadingUrl === video.language;
 							return (
 								<div
 									key={`${video.language}-${video.url}`}
@@ -381,7 +375,7 @@ export function FinalVideoStep({
 									<Button
 										leftIcon={isDownloading ? Loader2 : Download}
 										className="w-full"
-										onClick={() => handleDownload(video.url, video.language)}
+										onClick={() => handleDownload(video.language)}
 										disabled={Boolean(downloadingUrl)}
 									>
 										{copy.finalVideoStep.download}
@@ -396,7 +390,11 @@ export function FinalVideoStep({
 							<Typography variant="h3">
 								{copy.finalVideoStep.readyTitle}
 							</Typography>
-							<Typography color="muted" variant="sm" className="mt-1">
+							<Typography
+								color="muted"
+								variant="sm"
+								className="mt-1 block"
+							>
 								{copy.finalVideoStep.readySubtitle}
 							</Typography>
 						</div>
@@ -406,7 +404,11 @@ export function FinalVideoStep({
 									<Typography variant="sm" bold>
 										{copy.finalVideoStep.hashtagsTitle}
 									</Typography>
-									<Typography variant="xs" color="muted" className="mt-1">
+									<Typography
+										variant="xs"
+										color="muted"
+										className="mt-1 block"
+									>
 										{copy.finalVideoStep.hashtagsSubtitle}
 									</Typography>
 								</div>
@@ -427,12 +429,20 @@ export function FinalVideoStep({
 								</Typography>
 							</div>
 							{hashtagCopyState === "copied" ? (
-								<Typography color="muted" variant="xs" className="mt-2">
+								<Typography
+									color="muted"
+									variant="xs"
+									className="mt-2 block"
+								>
 									{copy.finalVideoStep.hashtagsCopied}
 								</Typography>
 							) : null}
 							{hashtagCopyState === "error" ? (
-								<Typography color="muted" variant="xs" className="mt-2">
+								<Typography
+									color="muted"
+									variant="xs"
+									className="mt-2 block"
+								>
 									{copy.finalVideoStep.hashtagsCopyError}
 								</Typography>
 							) : null}
