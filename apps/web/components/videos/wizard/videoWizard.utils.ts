@@ -160,8 +160,11 @@ export function getUnlockedStep(
 	}
 	if (
 		project.status === "images_ready" ||
+		project.status === "audio_ready" ||
 		project.status === "generating_images" ||
-		project.scenes.some((scene) => scene.status === "generating_image") ||
+		project.scenes.some(
+			(scene) => scene.status === "generating_image" || !!scene.imageUrl,
+		) ||
 		(project.scenes.length > 0 &&
 			project.scenes.every(
 				(scene) => !!scene.imageUrl || scene.status === "error",
@@ -171,12 +174,7 @@ export function getUnlockedStep(
 	}
 	if (
 		project.status === "generating_audio" ||
-		project.status === "audio_ready" ||
-		project.scenes.some(
-			(scene) =>
-				scene.status === "generating_audio" ||
-				!!scene.imageUrl,
-		)
+		project.scenes.some((scene) => scene.status === "generating_audio")
 	) {
 		return 3;
 	}

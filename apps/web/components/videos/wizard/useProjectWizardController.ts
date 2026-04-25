@@ -1066,9 +1066,11 @@ export function useProjectWizardController(projectId: string) {
 		? getUnlockedStep(video, hasNarration, isPendingScenesStepReady)
 		: 1;
 	const rawProjectStep = unlockedStep;
+	const dirtyStepToDisplayStep = (dirtyStep: ProjectDirtyStep): Exclude<VideoStep, 0> =>
+		dirtyStep === 1 ? 3 : dirtyStep === 2 ? 4 : dirtyStep === 3 ? 5 : 6;
 	const rawCurrentProjectStep =
 		hasDraftChanges && effectiveDirtyFromStep
-			? effectiveDirtyFromStep
+			? dirtyStepToDisplayStep(effectiveDirtyFromStep)
 			: unlockedStep;
 	const projectStep = getVisibleStep(rawProjectStep) as Exclude<VideoStep, 0>;
 	const currentProjectStep = getVisibleStep(rawCurrentProjectStep) as Exclude<
