@@ -110,6 +110,15 @@ export function inferStoryPhase(
 		role.includes("payoff")
 	)
 		return "payoff";
+	// Middle scenes with explicit escalation intent, or late development scenes (after 40% of arc)
+	// get "escalation" so the mediaPromptWriter applies progressive frame compression.
+	if (
+		intent === "escalation" ||
+		intent === "escalate" ||
+		role.includes("escalation") ||
+		(intent === "development" && order > Math.ceil(totalScenes * 0.4))
+	)
+		return "escalation";
 	return "build";
 }
 

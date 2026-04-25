@@ -41,7 +41,7 @@ export interface ParsedScene {
 	characterIds?: string[];
 }
 
-export type StoryPhase = "hook" | "build" | "climax" | "payoff" | "cta";
+export type StoryPhase = "hook" | "build" | "escalation" | "climax" | "payoff" | "cta";
 
 export interface SceneBlueprint {
 	id: string;

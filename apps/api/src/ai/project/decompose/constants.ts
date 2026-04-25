@@ -527,7 +527,9 @@ const NARRATION_STYLE_RULES: Record<CanonicalVisualStyle, string> = {
 - Do not open with dates, places, chapters, or documentary-style labels
 - Prefer deadpan lines that add irony, consequence, or hidden social logic over lines that only describe the frame
 - Build: premise → unexpected normal action → escalation → punchline/twist → aftertaste
-- The final aftertaste (storyPhase=cta) must be a short ironic question that makes the viewer want to comment — "Et toi t'aurais vu qui gagner ?" not "Abonne-toi" and not a generic closing line`,
+- BUILD SCENES: anchor with at least one concrete number or measurement that makes the absurdity specific. "L'escargot couvre sept centimètres par heure en conditions optimales" not "l'escargot avance lentement". A number makes the gap between the situation and normal reality feel real, and real = funny.
+- ESCALATION SCENES — MANDATORY STRUCTURE: PLAN or EFFORT (name it specifically: what was prepared, how committed it was) → ATTEMPT (what they actually tried, one action beat) → DEADPAN RESULT (the flat failure or non-event stated immediately). The gap between preparation and outcome IS the joke. EXCEPTION to the open-loop rule: for absurd escalation, CLOSE THE LOOP — state the result flat. BAD: "Il fonce. L'adversaire attend." ← open loop, no punchline. GOOD: "Il fonce. Résultat : le sol." ← loop closed, joke lands.
+- CTA SCENE — you may open with ONE LINE stating the payoff reveal (name the twist, score, or final fact), then end with the engagement question. Structure: [one specific callback detail] + [short ironic question]. Never drop the question. GOOD: "Dix essais. Zéro victoire. Et toi t'aurais vu qui gagner ?" The final aftertaste (storyPhase=cta) must be a short ironic question that makes the viewer want to comment — not "Abonne-toi" and not a generic closing line`,
 
 	body: `BODY NARRATION RULES:
 - Write in second person ("tu ressens") or present-tense first person
@@ -733,9 +735,52 @@ Structure: CHIFFRE CONCRET → RÉACTION
 
 Structure: CONSTAT BRUTAL
 "Il a conquis l'Europe. Il ne survivra pas au périph."
+
+Structure: ACTION → CONSÉQUENCE IMMÉDIATE (escalation, 3s–5s)
+BAD: "Il tente quelque chose." ← title card, zero information
+BAD: "Nouvelle tentative." ← label, not narration
+GOOD (3s): "Il fonce. Résultat : le sol."
+GOOD (5s): "Le plan était élaboré. Trois étapes, une seule chance. Ça a duré une seconde."
+→ Name the intention or effort, then the immediate result. Two beats minimum even in a 3s scene.
+
+Structure: ABSURDE DEADPAN (comédie, escalation)
+BAD: "Il essaie encore." ← no information, no contrast
+GOOD: "Tentative suivante. Matériel improvisé, confiance absolue, deux heures de préparation. L'adversaire le regarde. Rien ne se passe."
+→ Sell the effort and the preparation, then the instant failure. The comedy is in the gap between what was invested and what happened.
+
+Structure: OPEN LOOP (build/escalation — NEVER close the beat before the next scene opens it)
+BAD: "Il a esquivé." ← closes the loop, viewer can mentally move on
+BAD: "La situation est tendue." ← atmospheric label, adds nothing
+GOOD: "Il recule. Pas assez." ← the threat is still arriving, next scene is already implied
+GOOD: "Il s'arrête. Quelque chose vient de changer." ← tension held open without explaining what
+→ Never summarize what just happened. End mid-action, mid-consequence, or on the moment just before the result lands. The viewer must feel the next scene is already in motion.
 `;
 
 export const INTENT_NARRATION_EXAMPLES = `NARRATION BY SCENE INTENT — these scene types are consistently under-written; treat the examples as a minimum floor:
+
+intent=hook (opening scene — must scroll-stop, set up the full premise):
+- BAD: "Le début." ← meaningless
+- BAD: "Deux personnages face à face." ← caption, tells nothing
+- GOOD: "D'un côté, dix. De l'autre, un seul. La situation est absurde. Personne ne bouge encore."
+→ Name the contrast and the premise explicitly in the first sentence. WHO + WHAT + why it's worth watching. Do not describe, set up.
+
+intent=build (early middle — world established, tension brewing, nothing resolved yet):
+- BAD: "La situation se développe." ← vague, no information
+- BAD: "Ils se regardent." ← caption
+- GOOD: "Trois tentatives. Aucun résultat. Le champion n'a pas bougé d'un mètre. La stratégie va devoir changer."
+→ Name what has ACCUMULATED so far (attempts, time, failed efforts), then point toward what hasn't happened yet. End on the implication, not the conclusion.
+
+intent=escalation or intent=build (3s–5s action beat):
+- BAD: "Il tente quelque chose." ← zero information
+- BAD: "Nouvelle tentative." ← label, not narration
+- GOOD (3s): "Il fonce. Résultat : le sol."
+- GOOD (5s): "Plan élaboré. Matériel improvisé. Trois heures de préparation. L'adversaire le regarde deux secondes."
+→ Name the plan or effort, then the instant result. Two beats minimum. The gap between preparation and outcome IS the narration.
+
+intent=escalation (7s — needs 8+ words, fill the beat):
+- BAD: "Il tente une attaque." ← 5 words, too thin
+- GOOD: "Nouvelle stratégie. Plus primitive, plus directe. Il s'approche lentement, confiant. L'adversaire baisse les yeux. Puis les relève. Son expression ne change pas. Rien ne se passe."
+→ Slow it down. Name every micro-beat: the setup, the attempt, the contact, the reaction, the silence after.
 
 intent=payoff (final scene — wide emotional shot, resolution):
 - BAD: "Le personnage regarde le paysage." ← title card, does not fill screen time
@@ -743,13 +788,12 @@ intent=payoff (final scene — wide emotional shot, resolution):
 - GOOD: "Sur la place déserte, il reste seul. Ce qui était là n'existe plus. Le vent porte quelque chose d'absent. Il ne se retourne pas."
 → Name what remains, what is missing, what has shifted — do not summarise, narrate the emotional weight through concrete detail.
 
-intent=setup or intent=development with no named characters (atmospheric exterior — city, landscape, establishing shot):
+intent=setup or intent=development with no named characters (atmospheric exterior):
 - BAD: "Dans les rues de la ville." ← title card, not narration
-- BAD: "Le lieu avant le changement." ← a label, not screen time
 - GOOD: "La rue s'anime lentement. Un marché s'ouvre, des vendeurs disposent leurs étals, des enfants courent entre les passants. La ville respire, ordinaire et lumineuse."
-→ Describe motion, sound, light, texture — what the viewer registers in real time, not a label for the scene.
+→ Describe motion, sound, light, texture — what the viewer registers in real time, not a label.
 
-intent=reveal (aftermath, discovery, survivors emerging after a shift):
+intent=reveal (aftermath, discovery):
 - BAD: "Le personnage avance dans l'espace vide." ← caption
 - GOOD: "Il avance lentement dans le couloir silencieux. Les portes sont ouvertes. Les chaises, renversées. Il appelle. Sa voix ne revient pas."
 → Narrate what has changed, what the character does, what the viewer must register as irreversible.`;
@@ -776,14 +820,47 @@ const CTA_HINT_BY_STYLE: Partial<Record<CanonicalVisualStyle, string>> = {
 export function buildCtaNarrationRule(visualStyle: CanonicalVisualStyle): string {
 	const hint = CTA_HINT_BY_STYLE[visualStyle] ?? "Ask a question tied directly to the core premise of the video";
 	return `CTA SCENE RULE — For any scene where storyPhase=cta:
-- The narration must be a single short question or open loop that makes the viewer want to comment
+- The narration must be a question or open loop that makes the viewer want to comment
 - ${hint}
 - Forbidden: "Abonne-toi", "Like si", "Partage si", "Commente si" — no explicit platform mechanics
-- Max 80 characters — one punchy line, no setup, no preamble
+- NO preamble, NO setup, NO recap — drop straight into the question or statement
+  → ≤5s scene: one line only, no filler whatsoever
+  → 7s–10s scene: you may open with ONE specific callback line that names a detail from the video, then the question — 2 sentences absolute max. Never pad to fill the duration.
 - Tone must match the rest of the video (deadpan for absurd, emotional for mental, factual for documentary)
 - BAD: "N'oublie pas de t'abonner pour plus de contenu !" ← platform ask, kills the vibe
 - BAD: "C'était incroyable, non ?" ← generic, no specificity
-- GOOD (absurd): "Et toi t'aurais vu qui gagner ?"
-- GOOD (what_if): "Et si c'était les loyers à la place ?"
-- GOOD (body): "T'as déjà ressenti ça avant de dormir ?"`;
+- BAD (7s): "Ce qui vient de se passer est assez incroyable. Beaucoup de choses ont eu lieu. Et toi qu'est-ce que tu en penses ?" ← 3 filler sentences before a generic question
+- GOOD (absurd 5s): "Et toi t'aurais vu qui gagner ?"
+- GOOD (absurd 7s): "Dix essais. Zéro victoire. Et toi t'aurais vu qui gagner ?"
+- GOOD (what_if 5s): "Et si c'était les loyers à la place ?"
+- GOOD (body 5s): "T'as déjà ressenti ça avant de dormir ?"
+- GOOD (historical 10s): "7 000 défenseurs contre 80 000. T'aurais tenu jusqu'au bout ou t'aurais fui ?"`;
+}
+
+// Style-specific structural templates injected into the quality-retry narration repair instruction.
+// These replace the generic "action → reaction → contrast" template with a formula that matches
+// what makes each style's narration credible and viral.
+export function buildNarrationRepairTemplate(visualStyle: CanonicalVisualStyle): string {
+	switch (visualStyle) {
+		case "absurd":
+			return "EFFORT or PLAN (sell how elaborate or committed it was) → ATTEMPT (what they actually tried) → DEADPAN RESULT (the immediate failure or non-event, stated flat). The gap between the preparation and the outcome IS the joke — sell both sides.";
+		case "historical":
+			return "NAMED ACTOR or GROUP + SPECIFIC ACTION (named, dated if possible) → IMMEDIATE CONSEQUENCE (number, named fallout, or what broke). Two factual anchors minimum — vague decline language is not narration.";
+		case "science":
+			return "MECHANISM (what is physically or biologically happening) → OBSERVABLE SYMPTOM (what the body, object, or world shows) → CONSEQUENCE or WHY IT MATTERS. Every sentence must describe something visible or measurable.";
+		case "street_interview":
+			return "SPECIFIC LIVED DETAIL (the exact moment, not a summary) → EMOTIONAL TURN (what shifted inside the speaker) → REALIZATION or DIRECT ADDRESS to camera. First person. Short breath groups. Natural speech rhythm.";
+		case "mashup":
+			return "WORLD A LOGIC active in the scene (the collision element from one world) → COLLISION WITH WORLD B (the impossible meet) → DEADPAN OBSERVATION of the gap. Both worlds must remain readable.";
+		case "what_if":
+			return "ALTERNATE WORLD RULE in effect right now (show it, don't announce it) → SPECIFIC CONSEQUENCE it produces in this beat → ESCALATION or OPEN LOOP toward the next scene.";
+		case "mental":
+			return "BEHAVIOR or PERCEPTION SHIFT (name it through action, not a psychological label) → WHAT TRIGGERED IT → SPECIFIC DISRUPTED ROUTINE or SENSATION. Never say 'tu te sens anxieux' — show what the body or mind does instead.";
+		case "body":
+			return "SPECIFIC PHYSICAL SENSATION (body evidence: grip, breath, weight, heat — not a category) → WHAT THE BODY DOES NEXT → ESCALATION of the physical state. Stay inside the body.";
+		case "documentary":
+			return "SPECIFIC OBSERVABLE DETAIL (craft, material, tool, gesture — precise noun) → HOW IT WORKS or WHAT IT PRODUCES → RESULT or EARNED CONSEQUENCE. No admiration before the evidence.";
+		default:
+			return "SETUP (what the scene is specifically about — concrete, not vague) → ACTION or TENSION (what concretely happens — one discrete event) → CONSEQUENCE or OPEN LOOP (what it means or leaves unresolved). Every sentence adds new information the previous one did not.";
+	}
 }

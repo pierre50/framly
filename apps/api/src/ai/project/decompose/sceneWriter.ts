@@ -42,6 +42,7 @@ import {
 	buildContinuityRule,
 	buildCtaNarrationRule,
 	buildNarrativeRoleInstruction,
+	buildNarrationRepairTemplate,
 	buildNarrationStyleRules,
 	buildPromptContinuityPack,
 	buildScene1HookRule,
@@ -519,7 +520,7 @@ Additional rules:
 - Make the first line of scene 1 feel immediately scroll-stopping
 - Do not write narration as a plain visual caption. The narration must add meaning, stakes, irony, explanation, or a reframe that the image alone does not already provide.
 - Prefer direct statements over intro phrases or throat-clearing
-- OPEN LOOP — For build and escalation scenes, end the narration on something unresolved: an action mid-way, a consequence still arriving, a tension not yet broken. Do NOT summarize what just happened — make the viewer feel the next scene is inevitable. BAD: "Le gorille a esquivé." ← closes the loop. GOOD: "Le gorille recule. Pas assez." ← the next scene is already implied.
+- OPEN LOOP — For build and escalation scenes, end the narration on something unresolved: an action mid-way, a consequence still arriving, a tension not yet broken. Do NOT summarize what just happened — make the viewer feel the next scene is inevitable. BAD: "Le gorille a esquivé." ← closes the loop. GOOD: "Le gorille recule. Pas assez." ← the next scene is already implied. EXCEPTION for ABSURD style: escalation scenes must close the loop with the deadpan result — the joke requires stating the flat failure immediately. BAD (absurd escalation): "Il fonce. L'adversaire attend." GOOD (absurd escalation): "Il fonce. Résultat : le sol."
 - Avoid generic openings like "Voici", "Imagine", "Dans cette scène", "On voit"
 - If the topic is historical or factual, anchor scenes with named actors, places, dates, institutions, or concrete mechanisms whenever possible
 - If the tone is humor, keep the joke compact and built on a real contrast, not random chaos
@@ -641,6 +642,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 			);
 			const order = typeof s?.order === "number" ? s.order : plannedScene.order;
 			const duration: SceneDurationOption = plannedScene.duration;
+			const isLastScene = index === directorScenePlan.length - 1;
 			const useFallbackForQuality =
 				violatesTypeQuality(normalizedVisualStyle, s) ||
 				!hasUsableStructuredScene(s);
@@ -703,13 +705,16 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				},
 				goal: plannedScene.goal,
 				intent: plannedScene.intent,
-				storyPhase: ((plannedScene as { storyPhase?: StoryPhase }).storyPhase) ??
-					inferStoryPhase(
-						plannedScene.intent,
-						plannedScene.narrativeRole,
-						plannedScene.order,
-						directorScenePlan.length,
-					),
+				storyPhase: (() => {
+					const raw = ((plannedScene as { storyPhase?: StoryPhase }).storyPhase) ??
+						inferStoryPhase(
+							plannedScene.intent,
+							plannedScene.narrativeRole,
+							plannedScene.order,
+							directorScenePlan.length,
+						);
+					return isLastScene && usesNarrativeArc(normalizedVisualStyle) ? "cta" : raw;
+				})(),
 				energy: plannedScene.energy,
 				ambience: plannedScene.ambience,
 				shotIntent: normalizeCompactPromptField(
@@ -773,10 +778,19 @@ ${weakSceneBlueprints
 		const reasons = getWeakSceneReasons({ scene, language }).join("; ");
 		const range = getNarrationCharacterTargetRange(scene.duration, language);
 		const currentLen = scene.narration?.length ?? 0;
-		const narrationNote =
-			currentLen < range.min
-				? `\n  Current narration (${currentLen} chars, need ${range.min}–${range.ideal}): "${scene.narration}" — rewrite it completely if needed; use the scene brief above as your guide`
-				: "";
+		const isThinNarration = currentLen < range.min;
+		const avgWordLen = language === "fr" ? 5.5 : 4.5;
+		const minWords = Math.round(range.min / avgWordLen);
+		const repairTemplate = buildNarrationRepairTemplate(normalizedVisualStyle);
+		const narrationNote = isThinNarration
+			? `
+  ⚠ NARRATION TOO SHORT — ${currentLen} chars written, need ${range.min}–${range.ideal} chars (≈${minWords}+ words).
+  Current (rejected): "${scene.narration}"
+  Required fix: write at least ${minWords} words using this structure:
+  ${repairTemplate}
+  Do NOT add padding words — add new concrete information about what the viewer sees, hears, or registers in this exact beat.
+  Every sentence must add information. Forbidden: repeating the same information in different words.`
+			: "";
 		return `- Scene ${scene.order}: ${brief}\n  Issues: ${reasons}${narrationNote}`;
 	})
 	.join("\n")}
@@ -890,9 +904,10 @@ Return strictly valid JSON only.`,
 					normalizeMediaPrompt(media.imagePrompt) != null
 						? true
 						: scene.imagePromptReady,
-				videoPrompt:
-					clampVideoPromptClauses(rawVideo, scene.duration) ??
-					scene.videoPrompt,
+				// Clause clamp is applied pre-resolve inside generateSceneMediaPrompts —
+				// do not re-clamp here or the post-resolution comma count (inflated by
+				// CHARACTER[id] expansions) will truncate real action beats.
+				videoPrompt: rawVideo ?? scene.videoPrompt,
 				characterIds:
 					scene.characterIds?.length
 						? scene.characterIds
@@ -926,9 +941,7 @@ Return strictly valid JSON only.`,
 				return {
 					...scene,
 					imagePrompt: newImagePrompt,
-					videoPrompt:
-						clampVideoPromptClauses(newVideoPrompt, scene.duration) ??
-						scene.videoPrompt,
+					videoPrompt: newVideoPrompt ?? scene.videoPrompt,
 				};
 			});
 		}

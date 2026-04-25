@@ -123,9 +123,10 @@ export function enforceNarrationCharacterLimit(params: {
 		return cleanShortened.slice(0, lastClauseBoundary).trim();
 	}
 
-	// Nothing salvageable — return empty so the scene plays without narration rather
-	// than with a broken half-sentence that sounds wrong in TTS
-	return "";
+	// No punctuation boundary found — return the word-truncated content as-is.
+	// An incomplete phrase is always better than empty narration, which would fail
+	// backend validation ("La narration est requise").
+	return cleanShortened;
 }
 
 export function getNarrationCharacterTargetRange(

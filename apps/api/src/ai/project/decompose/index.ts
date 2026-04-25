@@ -31,6 +31,7 @@ export {
 	AUDIO_MODE_INSTRUCTION,
 	buildCtaNarrationRule,
 	buildContinuityRule,
+	buildNarrationRepairTemplate,
 	buildNarrationStyleRules,
 	buildScene1HookRule,
 	buildTitleRules,

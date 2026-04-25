@@ -16,6 +16,7 @@ import {
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
 } from "../textGeneration";
+import { clampVideoPromptClauses } from "../prompts/scenePromptUtils";
 import { normalizeMediaPrompt, tryParseJson } from "./helpers";
 import type { SceneBlueprint } from "./quality";
 import { VISUAL_STYLE_IMAGE_GRAMMAR } from "./styleGrammar";
@@ -43,9 +44,27 @@ function resolveCharacterTokens(
 	const visibleChars = cast.filter((c) => sceneCharacterIds.includes(c.id));
 	if (!visibleChars.length && !cast.length) return prompt;
 
+	// Pre-process quantity prefixes before token resolution so the renderer never sees
+	// "Ten red plaid shirt, thick glasses..." — the quantifier ends up in front of the
+	// full cue list which breaks subject count parsing.
+	// 2→ two tokens (first=full cues, second=cues[0]), 3→ three tokens
+	// 4+→ first token + "N-1 identical copies" — avoids ballooning token repetitions.
+	const preprocessed = prompt.replace(
+		/\b(two|a pair of|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+CHARACTER\[([^\]]+)\]/gi,
+		(_, count, id) => {
+			const n = ({
+				'two': 2, 'a pair of': 2, 'three': 3, 'four': 4, 'five': 5,
+				'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'eleven': 11, 'twelve': 12,
+			} as Record<string, number>)[count.toLowerCase()] ?? 2;
+			if (n === 2) return `CHARACTER[${id}] and another CHARACTER[${id}]`;
+			if (n === 3) return `CHARACTER[${id}], another CHARACTER[${id}], and a third CHARACTER[${id}]`;
+			return `CHARACTER[${id}] and ${n - 1} identical copies`;
+		},
+	);
+
 	const usedIds = new Set<string>();
 	const usageCount = new Map<string, number>();
-	const resolved = prompt.replace(CHARACTER_TOKEN_RE, (_, id: string) => {
+	const resolved = preprocessed.replace(CHARACTER_TOKEN_RE, (_, id: string) => {
 		// Resolve against full cast — if the LLM references a character not in the scene's
 		// characterIds, still expand the token rather than letting it reach the renderer literally.
 		const char = cast.find((c) => c.id === id);
@@ -194,7 +213,7 @@ function buildVisibleCharacterTokenLookup(params: {
 	return visibleCharacters
 		.map(
 			(c) =>
-				`CHARACTER[${c.id}] → ${getCharacterPriorityVisualCues(c).join(", ")}`,
+				`CHARACTER[${c.id}] → ${getCharacterPriorityVisualCues(c).slice(0, 5).join(", ")}`,
 		)
 		.join("; ");
 }
@@ -355,12 +374,12 @@ COLOR AND LIGHTING ARC — Use the "Lighting/mood" field per scene to set color 
 ${buildMediaPromptStyleGuide(normalizedStyle)}
 
 STORY PHASE DIRECTION — Each scene carries a storyPhase that defines its narrative energy. Use it as the primary driver for composition intensity, camera energy, and visual register:
-- hook: maximum immediate impact — tight vertical frame, single dominant subject front-center, scroll-stop in under 0.5s, no environmental clutter, the premise lands in one image
-- build: medium composition — subject and environment in spatial relation, something is about to change, spatial context visible, tension building but not yet compressed
-- escalation: compression — tighter frames, spatial pressure increasing toward the center of tension; for static-camera styles (absurd, analog_horror): all energy is in the action inside the static frame, never in camera movement
-- climax: peak intensity — decisive moment fills the screen, compressed or tight framing, maximum visual contrast, the action is at its most readable
-- cta: release and invitation — medium wide, breathing room, subjects visible in relation to each other, open composition that invites the viewer to respond
-- payoff: resolution — wide tableau, complete context visible, figures small against the world, the consequence is readable at a glance
+- hook: THUMBNAIL FRAME — this is the image that stops the scroll. The entire premise must be readable in 0.5s with zero context. Dominant subject front-center at maximum contrast with the environment. If the video has opposing sides (characters, worlds, concepts), BOTH must be visible and spatially opposed in this one frame. No atmospheric vagueness, no environmental storytelling — premise first, everything else secondary.
+- build: medium composition — subject and environment in spatial relation, spatial context visible, something is about to change but hasn't yet. World is established, tension is latent.
+- escalation: compression — tighter than the build scene before it. Reduce background, bring tension elements closer to camera and to each other. The space between opposing elements shrinks. For static-camera styles (absurd, analog_horror): camera never moves but the action INSIDE the frame must be more extreme or committed than the previous scene — escalation lives in the subject, not the frame.
+- climax: peak intensity — decisive moment fills the screen, tightest or most intense framing, maximum visual contrast between opposing elements, the action is at its most readable and irreversible.
+- cta: release and invitation — medium wide, breathing room, subjects visible in relation to each other, open composition that invites the viewer to respond. The energy drops just enough to feel like an exhale.
+- payoff: resolution — wide tableau, complete context visible, figures small against the world, the consequence is readable at a glance. The story is visibly over.
 
 VERTICAL MOBILE FRAMING — All content is displayed in 9:16 portrait format on mobile (TikTok/Reels):
 - Place the main subject in the upper or center portion of the vertical frame — never low or cut at the bottom where platform UI overlaps
@@ -369,16 +388,22 @@ VERTICAL MOBILE FRAMING — All content is displayed in 9:16 portrait format on 
 
 CHARACTER TOKEN RULES — Read carefully before writing any prompt:
 - Each CHARACTER[id] token resolves to a short comma-separated description. The token is a noun phrase, not a count.
-- NEVER place a numeric quantifier ("Two", "Three", "A pair of") immediately before CHARACTER[id] — the quantifier will prefix the entire injected description and confuse the renderer about subject count.
-  BAD: "Two CHARACTER[geek] stand side by side" → resolves to "Two plaid shirt, thick glasses, ..." — renderer reads "Two plaid shirts"
-  GOOD: "CHARACTER[geek] stands beside an identical copy of himself" / "a pair of CHARACTER[geek] figures stand side by side" / "CHARACTER[geek] and another CHARACTER[geek] face each other"
+- NEVER place any numeric quantifier ("Two", "Three", "Four"… "Ten") immediately before CHARACTER[id] — the quantifier will prefix the entire injected description and break subject-count parsing at the renderer.
+  BAD: "Two CHARACTER[geek] stand side by side" → "Two plaid shirt, thick glasses, ..." — renderer reads "Two plaid shirts"
+  BAD: "Ten CHARACTER[geek] in a line" → "Ten red plaid shirt, thick glasses, ..." — completely broken
+  GOOD (2): "CHARACTER[geek] and another CHARACTER[geek] face each other"
+  GOOD (3): "CHARACTER[geek], another CHARACTER[geek], and a third CHARACTER[geek] huddle together"
+  GOOD (4+): "CHARACTER[geek] and nine identical copies stand in a line" — the backend auto-converts quantity prefixes but write it this way yourself for groups of 4 or more
 - NEVER place an adjective or participle ("fallen", "wounded", "running") directly before CHARACTER[id] for the same reason.
-  BAD: "fallen CHARACTER[geek]" → resolves to "fallen plaid shirt, thick glasses, ..." — grammatically broken
+  BAD: "fallen CHARACTER[geek]" → "fallen plaid shirt, thick glasses, ..." — grammatically broken
   GOOD: "CHARACTER[geek] collapsed on the floor" / "CHARACTER[geek], fallen, face down on the mat"
+- NEVER write "keep CHARACTER[id] in frame", "hold CHARACTER[id] in frame", or any camera-operator framing note with a token — the token expands to a full description, producing "keep red plaid shirt, thick glasses, short brown hair... in frame" which is meaningless to the renderer. Write what CHARACTER[id] IS DOING, not where to keep them.
+  BAD: "keep CHARACTER[geek] in frame, facing the opponent" → "keep red plaid shirt, thick glasses... in frame, facing the opponent"
+  GOOD: "CHARACTER[geek] faces the opponent, both hands raised"
 - Place CHARACTER[id] as the grammatical subject or object, never as a modified noun head.
 
 imagePrompt rules:
-- Max 100 words
+- Target 50–70 words. Hard max 100 words. Precision beats completeness — pick the 3–4 strongest visual anchors and stop. Do not enumerate every detail exhaustively.
 - Structure: [specific subject + action or state], [environment + spatial depth], [light quality], [atmospheric tone]
 - "Spatial anchor (opening composition)" is the primary compositional anchor — establish the full environment, subject positions, and scene geometry from this. Stay in this space throughout.
 - "Emotional register" is the tone and atmosphere to land on — not a new composition or close-up to cut to
@@ -394,6 +419,8 @@ imagePrompt rules:
 - BAD imagePrompt: "the tiger and gorilla fight in the cage" — no tokens, renderer gets no identity
 - GOOD imagePrompt: "CHARACTER[tigre] faces CHARACTER[gorille] at the cage center, CHARACTER[arbitre] between them near the side bars"
 - For a character in the background: "CHARACTER[tigre] in the foreground, CHARACTER[arbitre] visible near the cage edge"
+- HOOK SCENES (storyPhase=hook): write the imagePrompt as a thumbnail brief — the single most striking visual in the entire video. The premise must be visible at a glance: if it is a clash, both sides must be in frame and spatially opposed; if it is an absurd premise, the most ridiculous element must be front-center; if it is a dramatic setup, the scale or threat must be immediately legible. No establishing shot logic — the hook IS the reveal.
+- ESCALATION SCENES (storyPhase=escalation): each imagePrompt should feel spatially tighter than the build scenes that preceded it. Compress the environment, bring subjects closer to camera, reduce background fill. The visual tension between elements should be physically closer and more intense. For absurd: same flat static frame, but the action inside must be more committed and extreme than the previous scene.
 ${
 	isStreetInterview
 		? `- STREET INTERVIEW ONLY: default to chest-up medium close-up, slight three-quarter angle, face and shoulders visible, interviewer-held microphone entering from the lower side or edge of frame.
@@ -406,17 +433,51 @@ ${
 
 videoPrompt rules:
 - English only — strictly comma-separated clauses, no capital letters mid-stream, no periods, no complete sentences
-- Every clause must describe a specific visible action, motion, or physical change — no abstract states ("environment is chaotic", "atmosphere is heavy", "silence reigns")
-- 5s: aim for 5–6 clauses. 7s: aim for 6–8 clauses. 10s: aim for 8–10 clauses.
-- Use the style camera vocabulary and the scene storyPhase to decide the camera motion — the first clause must establish the camera register for this beat (hook = aggressive push or tight hold, escalation = compression, climax = locked intense hold, cta = pull back or wide hold)
+
+TEMPORAL SEQUENCE — the most important rule:
+Each clause is approximately one second of visible change. Clauses are SEQUENTIAL, not simultaneous. Clause 2 happens AFTER clause 1 ends. Before writing each clause ask: "What NEW thing has changed that was not true one second ago?" If the answer is "nothing", replace the clause with something that changes.
+- 5s: 5–6 clauses. 7s: 6–8 clauses. 10s: 8–10 clauses.
+- Clause 1 is always the camera register — one clause, nothing else.
+- Clauses 2–N are subject motion, each one a new event. No clause repeats or restates a previous one in different words.
+
+CLAUSE 1 — CAMERA REGISTER:
+Set the camera mode for this beat using the style camera vocabulary and the scene storyPhase. One clause only. Examples:
+- absurd/static-camera styles: "flat static observational hold on [location]" — then the camera NEVER moves; all remaining clauses are subject action inside the fixed frame
+- historical/documentary: "slow measured pan across [subject]" or "deliberate hold on [subject]"
+- hook/action: "tight hold on [subject]" or "fast push in toward [subject]"
+Do NOT repeat "camera holds" as a later clause — it is implied by the first. Do NOT write "keep CHARACTER[id] in frame" at any point.
+
+HOOK OVERRIDE — storyPhase=hook ignores style camera vocabulary:
+For hook scenes, the style camera vocabulary (slow pan, deliberate hold, gentle drift, etc.) is suspended. The hook MUST stop the scroll — use a tight hold or a fast push in regardless of style. "slow deliberate push in" is a documentary opener, not a hook. Use: "tight locked hold on [subject]", "fast push in toward [subject]", or "wide explosive reveal pulling out from [subject]".
+
+CLAUSES 2–N — SUBJECT ACTION:
+Every clause must contain an active verb describing physical motion, state change, or reaction. Forbidden as standalone clauses:
+- Static positions: "CHARACTER[x] stands ready", "CHARACTER[x] is present", "both figures face each other" ← zero motion
+- Emotional states: "eyes locked", "confident expression", "tense atmosphere" ← not visible motion
+- Atmospheric summaries: "tension mounts", "silence reigns", "energy is intense" ← abstract, not filmable
+
+TWO-CHARACTER SCENES:
+When 2+ characters are visible, at least 3 clauses must describe one character physically acting on or responding to the other (contact, dodge, counter, reaction, block, stumble). Parallel solo descriptions are not interaction.
+BAD: "CHARACTER[a] stands on the left, CHARACTER[b] stands on the right, both face forward, neither moves" ← 4 static clauses
+GOOD (7s): "flat static hold on the mat, CHARACTER[a] steps forward arms out, CHARACTER[b] sidesteps without reacting, CHARACTER[a] swings wide missing completely, CHARACTER[b] brushes the arm away, CHARACTER[a] stumbles off-balance, CHARACTER[b] returns to center stance"
+
+ESCALATION SCENES (storyPhase=escalation): each clause must be a new discrete physical event — no atmospheric filler. The final clause ends on unresolved micro-tension: a hand that reaches but hasn't landed, a door opening to darkness, a character stopping unexpectedly.
+
+CTA SCENES (storyPhase=cta): the final clause must create visual invitation space — pull back slightly, put both (or all) visible subjects in spatial relation to each other, or have a character look toward camera. Do NOT close on a single character's micro-gesture. The last frame should feel like an exhale that invites the viewer to respond.
+GOOD last clause (cta): "CHARACTER[a] and CHARACTER[b] both look toward camera, the empty course behind them" or "camera pulls to medium wide as both figures turn toward the starting line"
+BAD last clause (cta): "CHARACTER[escargot] extends antenna then retracts it" ← closes on a private gesture with no invitation
+
 - Animate only what is visible in imagePrompt — no new objects, characters, or locations
-- Use "Motion pivot" as the atmospheric or physical shift that happens inside the clip
+- Use "Motion pivot" as the physical shift that happens inside the clip
 - No meta-directing phrases ("carry the viewer", "land the hook", "readable beat", "next beat")
-- Favor captured-reality motion, documentary credibility, and smartphone-grade realism over elegant cinematic movement.
-- For each visible character, use CHARACTER[id] whenever you reference them — the backend replaces it with the full description. Do NOT write species or costume details in videoPrompt either.
-- BAD videoPrompt clause: "tiger in red gloves lunges forward" — writes appearance directly
-- GOOD videoPrompt clause: "CHARACTER[tigre] lunges forward, muscles coiled"
-- CATASTROPHE / DESTRUCTION scenes: animate the environment first — collapsing architecture, flying objects, dust, smoke, fire. For characters, use partial physical anchors in the environment (a hand gripping a beam, a figure moving through debris, boots on broken tiles) — not summary descriptions ("figures frozen", "silhouettes suspended", "family seen as distant shapes")
+- Favor captured-reality motion: natural weight, real pacing, smartphone-grade realism
+- For each visible character, use CHARACTER[id] whenever you reference them — the backend replaces it with the full description. Do NOT write species or costume details.
+- Each CHARACTER[id] token must be followed immediately by a verb or active participle — NEVER by a comma. Token + comma fuses the description with the next adjective into an unreadable word salad.
+  BAD: "CHARACTER[geek], hands raised, facing forward" → "plaid shirt, glasses, hands raised, facing forward" — broken
+  GOOD: "CHARACTER[geek] raises both hands, faces forward"
+  BAD: "CHARACTER[champion], motionless, watching" → broken
+  GOOD: "CHARACTER[champion] stands motionless, watches"
+- CATASTROPHE / DESTRUCTION scenes: animate the environment first — collapsing architecture, flying objects, dust, smoke, fire. For characters, use partial physical anchors (a hand gripping a beam, boots on broken tiles) — not summary descriptions ("figures frozen", "silhouettes suspended")
 ${
 	isStreetInterview
 		? `- STREET INTERVIEW ONLY: first clause must keep the frame locked as a handheld phone interview; no push-in, dolly, orbit, lateral move, cutaway, rear view, walking, turning away, stepping away, or object-reveal action.
@@ -424,8 +485,14 @@ ${
 - STREET INTERVIEW ONLY: never ask for captions, subtitles, text overlays, or burned-in text inside the generated clip.`
 		: ""
 }
-- BAD videoPrompt: "camera pushes in, The family appears frozen in shock, debris floats mid-air, The environment is chaotic and disoriented" ← capitals + abstract character summaries
-- GOOD videoPrompt: "camera pushes in tightly, walls buckle inward, ceramic bowls tumble and shatter, dust billows through shattered beams, a hand reaches through the smoke, ash settles across the floor"
+
+videoPrompt EXAMPLES:
+BAD (7s): "medium hold as CHARACTER[a] clings to CHARACTER[b], black shorts visible" ← 2 clauses for 7s, zero sequential action
+BAD (7s): "tight static hold, CHARACTER[a] stands facing CHARACTER[b], both looking at each other, arms at sides, eyes locked, tension between them, nobody moves" ← 7 static state descriptions, nothing changes
+GOOD (7s fight, absurd): "flat static hold on the mat, CHARACTER[a] charges forward arms outstretched, CHARACTER[b] sidesteps one step, CHARACTER[a] swings wide missing by half a meter, CHARACTER[b] watches without changing expression, CHARACTER[a] regains balance slowly, CHARACTER[b] raises one eyebrow"
+GOOD (7s escalation, historical): "slow measured push in toward the gates, soldiers tighten formation behind the wall, an arrow strikes the timber above the gate, a second volley lands closer, dust rises along the parapet, an officer raises one hand to signal hold, the gate shudders from below"
+BAD: "camera pushes in, The family appears frozen in shock, debris floats mid-air, The environment is chaotic and disoriented" ← capitals + abstract summaries
+GOOD: "camera pushes in tightly, walls buckle inward, ceramic bowls tumble and shatter, dust billows through shattered beams, a hand reaches through the smoke, ash settles across the floor"
 
 SCENE CONTINUITY:
 - "Visual handoff from scene N" gives the visual state to connect to
@@ -513,6 +580,10 @@ ${sceneContext}`;
 		const sceneCharacterIds = blueprint?.characterIds ?? [];
 		const rawImagePrompt = normalizeMediaPrompt(s.imagePrompt) ?? s.imagePrompt;
 		const rawVideoPrompt = normalizeMediaPrompt(s.videoPrompt) ?? s.videoPrompt;
+		// Clamp BEFORE token resolution: CHARACTER[id] expands to 4-5 comma-separated cues,
+		// so measuring clause count after resolve inflates the count and cuts real action beats.
+		const clampedVideoPrompt =
+			clampVideoPromptClauses(rawVideoPrompt, blueprint?.duration ?? 7) ?? rawVideoPrompt;
 		result.set(s.order, {
 			order: s.order,
 			imagePrompt: resolveCharacterTokens(
@@ -521,7 +592,7 @@ ${sceneContext}`;
 				opts.cast,
 			),
 			videoPrompt: resolveCharacterTokens(
-				rawVideoPrompt,
+				clampedVideoPrompt,
 				sceneCharacterIds,
 				opts.cast,
 			),
