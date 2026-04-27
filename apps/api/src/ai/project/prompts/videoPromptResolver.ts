@@ -204,7 +204,7 @@ function buildFallbackVideoPrompt(
 // ─── Public exports ───────────────────────────────────────────────────────────
 
 export function resolveVideoPrompt(
-	scene: Pick<ScenePromptInput, "videoPrompt"> &
+	scene: Pick<ScenePromptInput, "videoPrompt" | "imagePromptReady"> &
 		Partial<
 			Pick<
 				ScenePromptBlueprint,
@@ -246,6 +246,9 @@ export function resolveVideoPrompt(
 	};
 	const rawPrompt = sanitizeGeneratedVideoPrompt(scene.videoPrompt);
 	if (rawPrompt) {
+		// LLM-generated prompt: trust it as-is, no mechanical augmentation
+		if (scene.imagePromptReady) return rawPrompt;
+
 		const cinematicBeatPrompt = buildCinematicBeatPrompt(
 			sceneWithContext as ScenePromptBlueprint,
 		);

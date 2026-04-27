@@ -618,15 +618,18 @@ async function runImagePhase(
 		const provider = imageProvider ?? fastify.config.IMAGE_PROVIDER;
 		const startedAt = new Date();
 		const model = resolveImageModel(provider);
-		const rawImagePrompt = resolveImagePrompt(anchorScene, {
-			template,
-			character,
-			cast,
-			continuity,
-			sceneCharacterIds: anchorScene.characterIds,
-			visualStyle,
-			sourcePrompt: videoData.prompt ?? null,
-		});
+		const rawImagePrompt =
+			anchorScene.imagePromptReady && anchorScene.imagePrompt
+				? anchorScene.imagePrompt
+				: resolveImagePrompt(anchorScene, {
+						template,
+						character,
+						cast,
+						continuity,
+						sceneCharacterIds: anchorScene.characterIds,
+						visualStyle,
+						sourcePrompt: videoData.prompt ?? null,
+					});
 		const hasModerationRisk =
 			anchorScene.promptQualityWarnings?.includes("moderation_risk");
 		const resolvedImagePrompt = hasModerationRisk
@@ -762,15 +765,18 @@ async function runImagePhase(
 			const provider = imageProvider ?? fastify.config.IMAGE_PROVIDER;
 			const startedAt = new Date();
 			const model = resolveImageModel(provider);
-			const rawImagePrompt = resolveImagePrompt(scene, {
-				template,
-				character,
-				cast,
-				continuity,
-				sceneCharacterIds: scene.characterIds,
-				visualStyle,
-				sourcePrompt: videoData.prompt ?? null,
-			});
+			const rawImagePrompt =
+				scene.imagePromptReady && scene.imagePrompt
+					? scene.imagePrompt
+					: resolveImagePrompt(scene, {
+							template,
+							character,
+							cast,
+							continuity,
+							sceneCharacterIds: scene.characterIds,
+							visualStyle,
+							sourcePrompt: videoData.prompt ?? null,
+						});
 			const hasModerationRisk =
 				scene.promptQualityWarnings?.includes("moderation_risk");
 			const resolvedImagePrompt = hasModerationRisk

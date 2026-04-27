@@ -1538,28 +1538,8 @@ export class ProjectService {
 			hasDraftChanges = true;
 			dirtyFromStep = this.mergeDirtyStep(dirtyFromStep, 1);
 		}
-		const draftResolvedScenes = scenes.map((s) => ({
-			...s,
-			sceneSignals: s.sceneSignals ?? null,
-			imagePrompt: resolveImagePrompt(s, {
-				template: video.template,
-				character: "none",
-				cast,
-				continuity,
-				sceneCharacterIds: s.characterIds,
-				visualStyle: video.visual_style,
-				sourcePrompt: video.prompt,
-			}),
-			videoPrompt: resolveVideoPrompt(s, {
-				cast,
-				continuity,
-				sceneCharacterIds: s.characterIds,
-				visualStyle: video.visual_style,
-				sourcePrompt: video.prompt,
-			}),
-		}));
 		const finalizedPromptPackages = finalizeScenePromptPackages(
-			draftResolvedScenes,
+			scenes,
 			{
 				template: video.template,
 				character: "none",
@@ -1574,13 +1554,9 @@ export class ProjectService {
 		const updatedScenes: VideoScene[] = scenes.map((s, index) => {
 			const previousScene = previousScenesById.get(s.id);
 			const resolvedImagePrompt =
-				finalizedPromptPackages[index]?.imagePrompt ??
-				draftResolvedScenes[index]?.imagePrompt ??
-				s.imagePrompt;
+				finalizedPromptPackages[index]?.imagePrompt ?? s.imagePrompt;
 			const resolvedVideoPrompt =
-				finalizedPromptPackages[index]?.videoPrompt ??
-				draftResolvedScenes[index]?.videoPrompt ??
-				s.videoPrompt;
+				finalizedPromptPackages[index]?.videoPrompt ?? s.videoPrompt;
 
 			if (!previousScene) {
 				hasDraftChanges = true;
@@ -1739,28 +1715,8 @@ export class ProjectService {
 			throw new ApiRouteError(API_ERROR_CODES.insufficientCredits, 402);
 		}
 
-		const draftResolvedScenes = payload.scenes.map((s) => ({
-			...s,
-			sceneSignals: s.sceneSignals ?? null,
-			imagePrompt: resolveImagePrompt(s, {
-				template: payload.template,
-				character,
-				cast: bible.cast,
-				continuity: bible.continuity,
-				sceneCharacterIds: s.characterIds,
-				visualStyle,
-				sourcePrompt: payload.prompt,
-			}),
-			videoPrompt: resolveVideoPrompt(s, {
-				cast: bible.cast,
-				continuity: bible.continuity,
-				sceneCharacterIds: s.characterIds,
-				visualStyle,
-				sourcePrompt: payload.prompt,
-			}),
-		}));
 		const finalizedPromptPackages = finalizeScenePromptPackages(
-			draftResolvedScenes,
+			payload.scenes,
 			{
 				template: payload.template,
 				character,
@@ -1775,13 +1731,9 @@ export class ProjectService {
 		const scenes: VideoScene[] = payload.scenes.map((s, index) => ({
 			...s,
 			imagePrompt:
-				finalizedPromptPackages[index]?.imagePrompt ??
-				draftResolvedScenes[index]?.imagePrompt ??
-				s.imagePrompt,
+				finalizedPromptPackages[index]?.imagePrompt ?? s.imagePrompt,
 			videoPrompt:
-				finalizedPromptPackages[index]?.videoPrompt ??
-				draftResolvedScenes[index]?.videoPrompt ??
-				s.videoPrompt,
+				finalizedPromptPackages[index]?.videoPrompt ?? s.videoPrompt,
 			promptQualityScore:
 				finalizedPromptPackages[index]?.promptQualityScore ?? null,
 			promptQualityWarnings:
