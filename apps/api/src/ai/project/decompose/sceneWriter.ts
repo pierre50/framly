@@ -76,6 +76,12 @@ import {
 	normalizeSceneNarration,
 	violatesTypeQuality,
 } from "./validation";
+import {
+	buildViralQualityInstruction,
+	buildViralStoryboardInstruction,
+	describeViralWarning,
+	getViralSceneQualityWarnings,
+} from "./viralGrammar";
 
 interface ParsedDecomposeResponse {
 	scenes?: ParsedScene[];
@@ -485,6 +491,8 @@ TYPE-SPECIFIC DIRECTION:
 - Forbidden elements: ${continuityPack.forbiddenElements.join("; ")}
 ${buildNarrativeRoleInstruction(normalizedVisualStyle)}
 
+${buildViralStoryboardInstruction(normalizedVisualStyle)}
+
 ---
 
 STEP 1 — NARRATIVE ARC:
@@ -522,6 +530,8 @@ Additional rules:
 - Prefer direct statements over intro phrases or throat-clearing
 - OPEN LOOP — For build and escalation scenes, end the narration on something unresolved: an action mid-way, a consequence still arriving, a tension not yet broken. Do NOT summarize what just happened — make the viewer feel the next scene is inevitable. BAD: "Le gorille a esquivé." ← closes the loop. GOOD: "Le gorille recule. Pas assez." ← the next scene is already implied. EXCEPTION for ABSURD style: escalation scenes must close the loop with the deadpan result — the joke requires stating the flat failure immediately. BAD (absurd escalation): "Il fonce. L'adversaire attend." GOOD (absurd escalation): "Il fonce. Résultat : le sol."
 - Avoid generic openings like "Voici", "Imagine", "Dans cette scène", "On voit"
+- NARRATION FROM BEAT — the narration must reference the specific named object, place, or action from the locked user beat for that scene. If the user beat mentions a photograph with a child's face, the narration must name it — not write "l'humidité imprègne la combinaison". Thin atmospheric captions are forbidden when the user beat contains a concrete named detail. BAD user beat: "Je touche l'or" → thin narration acceptable. GOOD user beat: "Je retourne le lingot — REICHSBANK · 1944 · 12,5 KG gravé sur la face" → narration MUST name the engraving, the weight, or the year.
+- REVEAL/PAYOFF NARRATION — for scenes with intent=reveal, intent=payoff, or storyPhase=payoff: physical transition descriptions ("l'eau se calme", "le courant retombe", "la pression diminue") are NOT narration — they are at most a subordinate clause. The FIRST main clause must name what IS there. The viewer can see the transition happen — they need the narration to tell them what they are SEEING. BAD: "Le courant faiblit, la pression retombe sur mes épaules." for a gold discovery scene — the gold is not mentioned. GOOD: "Des lingots. Des dizaines. Alignés dans des caisses ouvertes, intacts depuis 1944." GOOD: "Il y en a partout. De l'or. Des caisses du sol au plafond." BAD: "Le lingot pèse lourd dans ma main, la surface glacée glisse sous mes doigts." for a scene where the REICHSBANK engraving is the payoff. GOOD: "REICHSBANK. 1944. Douze kilos cinq. La croix gammée gravée dans l'or."
 - If the topic is historical or factual, anchor scenes with named actors, places, dates, institutions, or concrete mechanisms whenever possible
 - If the tone is humor, keep the joke compact and built on a real contrast, not random chaos
 
@@ -532,6 +542,7 @@ ${usesNarrativeArc(normalizedVisualStyle) ? buildCtaNarrationRule(normalizedVisu
 ${toneSpecificNarrationRules}
 ${buildNarrationStyleGuide(normalizedVisualStyle, tone)}
 ${buildNarrationStyleRules(normalizedVisualStyle)}
+${buildViralQualityInstruction(normalizedVisualStyle)}
 
 ---
 
@@ -549,15 +560,16 @@ STEP 3 — SCENE KEYWORD:
 - No quotation marks
 
 STEP 4 — STRUCTURED VISUAL FIELDS:
-- visualSubject: 3 to 10 words, English, the dominant thing the viewer should see first
+POV CONSTRAINT — when the scene contains a POV character (renderIdentity[0] starts with "POV"): visualSubject, startingFrame, endingFrame, motionBeat must describe what the character's eyes see (hands, environment, torch beam, rock surface, water) — NEVER the mask, face, diving mask, helmet, goggles, visor, or any gear worn on the head. These are behind the lens. If the storyboard brief mentions them, translate to the observable equivalent: "fog on mask" → "slight mist in the water ahead", "torch on helmet" → "torch beam sweeping from the viewer's position", "breathing regulator" → "bubbles rising from below the frame edge".
+- visualSubject: 3 to 10 words, English, the dominant thing the viewer sees at T=0 — post-arrival, same constraint as startingFrame. BAD: "emerging into grand stone chamber, statues looming" — GOOD: "colossal statues looming in vast stone chamber"
 - discoveryPoint: 3 to 12 words, English, the specific clue / reveal / anomaly that makes this scene worth watching
-- motionBeat: 4 to 12 words, English, one concise filmable move or reveal beat
+- motionBeat: 4 to 12 words, English, one filmable move that begins FROM startingFrame — describes what changes inside the clip, never how the character arrived at startingFrame
 - locationAnchor: 3 to 12 words, English, the exact place or sub-space keeping scene continuity grounded
 - transitionType: choose exactly one of: enter, approach, observe, discover, escalate, reveal, payoff
 - shotIntent: 5 to 14 words, English, what the shot is trying to communicate dramatically
-- startingFrame: 4 to 12 words, English, the visible state at the start of the shot
-- turningPoint: 4 to 14 words, English, the change or interruption happening inside the shot
-- endingFrame: 4 to 12 words, English, the final image or emotion the shot should land on
+- startingFrame: 4 to 12 words, English, the ALREADY-ARRIVED state — what the viewer sees at T=0, after any transition from the previous scene has already completed. For transitionType=enter/reveal/discover: the character is already inside the new location. BAD: "hand approaching cave mouth" — GOOD: "gloved hand just inside cave mouth, torch active". BAD: "emerging into the vast chamber" — GOOD: "inside stone chamber, statue silhouettes visible in torchlight"
+- turningPoint: 4 to 14 words, English, the change or interruption that happens inside this clip
+- endingFrame: 4 to 12 words, English, the LAST VISIBLE STATE of this clip — what the viewer sees at the final frame, positioned so the next scene's startingFrame connects naturally from it. Not an emotion label — a spatial/visual description.
 - cameraFeel: 3 to 8 words, English, generic camera energy only
 - dramaticFocus: 3 to 8 words, English, the human or dramatic tension to hold onto
 - Keep the core five fields compact and concrete
@@ -565,6 +577,15 @@ STEP 4 — STRUCTURED VISUAL FIELDS:
 - No full sentences, no meta instructions, no style prose
 - Do not invent props, gestures, or mini-events that are not present in the user's prompt, storyboard brief, or obvious immediate implication of the beat
 - Use these fields to express scene grammar, not to create new story content
+
+CLIP BOUNDARY MODEL — each clip runs from startingFrame → turningPoint → endingFrame:
+- startingFrame is T=0 of THIS clip. The transition/arrival from the previous scene is already complete. Approach and entry belong to the PREVIOUS clip's endingFrame and last action.
+- endingFrame is the last visible state of THIS clip. The NEXT clip's startingFrame must follow naturally from it — write endingFrame as a visual handoff position, not a tone tag.
+BAD (scene entering water): startingFrame="hand about to pierce water surface", motionBeat="hand plunges, bubbles erupt, light fractures" — arrival is the motionBeat, but the imagePrompt will already be post-entry; this contradicts T=0
+GOOD (scene already underwater): startingFrame="gloved hand below surface, bubbles rising, deep blue below", motionBeat="hand extends deeper, school of fish scatters past lens, light fades"
+BAD (scene entering chamber): startingFrame="emerging slowly through crack into vast chamber", motionBeat="slow emergence, statues revealed from darkness"
+GOOD (scene inside chamber): startingFrame="inside stone chamber, torch beam cutting darkness, statue silhouette ahead", motionBeat="torch sweeps left, colossal carved face fills the beam, dust drifts"
+Exception — historical, documentary, science styles: when a camera move IS the scene content (a measured pan toward ruins, a deliberate push in on a mechanism), the approach is valid in startingFrame and motionBeat. The post-arrival rule applies to spatial location transitions (entering a building, going underwater), not to camera movements within an already-established location.
 ${expectedSceneSignalFieldsInstruction}
 
 CHARACTER PRESENCE:
@@ -755,9 +776,13 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 		});
 
 	let sceneBlueprints = buildSceneBlueprints(parsed);
-	let weakSceneBlueprints = findWeakSceneBlueprints(sceneBlueprints, language);
+	let weakSceneBlueprints = findWeakSceneBlueprints(
+		sceneBlueprints,
+		language,
+		normalizedVisualStyle,
+	);
 
-	if (weakSceneBlueprints.length) {
+	for (let repairAttempt = 1; repairAttempt <= 3 && weakSceneBlueprints.length; repairAttempt += 1) {
 		const weakOrders = new Set(weakSceneBlueprints.map((s) => s.order));
 		const qualityRetryRaw = await generateJsonText({
 			systemPrompt,
@@ -765,6 +790,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 
 The previous decomposition had weak scenes. Repair ONLY the scenes listed below.
 Keep the same story, chronology, and durations. Do not invent a new story.
+Repair attempt ${repairAttempt}/3. If a scene is listed again, the previous repair was still rejected.
 
 Full scene plan for context:
 ${directorScenePlan.map((s) => `- Scene ${s.order}: ${s.storyboardBrief}`).join("\n")}
@@ -775,7 +801,13 @@ ${weakSceneBlueprints
 		const index = Math.max(0, scene.order - 1);
 		const brief =
 			sceneBriefs?.[index]?.brief ?? directorScenePlan[index]?.storyboardBrief;
-		const reasons = getWeakSceneReasons({ scene, language }).join("; ");
+		const reasons = getWeakSceneReasons({
+			scene,
+			language,
+			visualStyle: normalizedVisualStyle,
+			sceneIndex: index,
+			sceneCount: sceneBlueprints.length,
+		}).join("; ");
 		const range = getNarrationCharacterTargetRange(scene.duration, language);
 		const currentLen = scene.narration?.length ?? 0;
 		const isThinNarration = currentLen < range.min;
@@ -791,12 +823,18 @@ ${weakSceneBlueprints
   Do NOT add padding words — add new concrete information about what the viewer sees, hears, or registers in this exact beat.
   Every sentence must add information. Forbidden: repeating the same information in different words.`
 			: "";
-		return `- Scene ${scene.order}: ${brief}\n  Issues: ${reasons}${narrationNote}`;
+		return `- Scene ${scene.order}: ${brief}
+  Current narration: "${scene.narration}"
+  Current visualSubject: ${scene.visualSubject ?? "missing"}
+  Current discoveryPoint: ${scene.discoveryPoint ?? "missing"}
+  Current motionBeat: ${scene.motionBeat ?? "missing"}
+  Issues: ${reasons}${narrationNote}`;
 	})
 	.join("\n")}
 
 Return JSON with ONLY the repaired scenes: { "scenes": [...] }
 Each scene must include all fields: order, narration, sceneKeyword, visualSubject, discoveryPoint, motionBeat, locationAnchor, transitionType, shotIntent, startingFrame, turningPoint, endingFrame, cameraFeel, dramaticFocus, sceneSignals, duration, characterIds. Do NOT include imagePrompt or videoPrompt.
+For humor/absurd scenes, every attempt scene must include a visible failed result in narration or discoveryPoint: no effect, ignored, fails, stuck, collapses, champion unmoved, or equivalent in the project language.
 Return strictly valid JSON only.`,
 			provider,
 			traceGroupId,
@@ -836,10 +874,31 @@ Return strictly valid JSON only.`,
 				weakSceneBlueprints = findWeakSceneBlueprints(
 					sceneBlueprints,
 					language,
+					normalizedVisualStyle,
 				);
 			}
 		}
 	}
+
+	sceneBlueprints = sceneBlueprints.map((scene, index) => {
+		const viralWarnings = getViralSceneQualityWarnings({
+			scene,
+			index,
+			sceneCount: sceneBlueprints.length,
+			visualStyle: normalizedVisualStyle,
+			language,
+		});
+		if (!viralWarnings.length) return scene;
+		return {
+			...scene,
+			sceneSignals: {
+				...(scene.sceneSignals ?? {}),
+				viralQualityWarnings: viralWarnings
+					.map(describeViralWarning)
+					.join("; "),
+			},
+		};
+	});
 
 	// Only structural issues (missing fields, useFallbackForQuality) cause a hard fail.
 	// Thin narration passes through — it's flagged as a warning so users can fix it.

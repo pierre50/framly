@@ -547,10 +547,22 @@ const NARRATION_STYLE_RULES: Record<CanonicalVisualStyle, string> = {
 
 	pov: `POV NARRATION RULES:
 - Direct address or present-tense immersion — no external observer description
-- Every scene must be from inside the experience
-- Name what is being seen, felt, heard — not what "someone" would experience
-- Keep the line tied to body-scale perception: distance, contact, impact, balance, reach, breath, sound
-- The viewer should feel dropped in, not watching someone else`,
+- Every scene must be from inside the experience: one physical sensation + one internal response or consequence
+- Name what is being felt in the body (cold, pressure, resistance, breath, heartbeat) — not what "someone" would see from outside
+- Do NOT describe what the camera already shows ("je descends", "je me retourne") — add what the image cannot show: the thought, the fear, the sensation, the hesitation
+- Keep tight to the short character limit — one sharp sentence beats a padded paragraph
+
+GOOD POV examples (serious/cinematic, calibrated to 3s–5s durations):
+  3s (≈7 words): "Le froid traverse le gant. Rien autour." ← sensation + isolation
+  3s: "Je bascule. L'océan s'ouvre sous moi." ← action + spatial vertigo
+  3s: "Noir complet. Sauf la lampe. Et moi." ← sensory inventory
+  5s: "Le passage se resserre. Les parois raclent la combinaison. Je pense à faire demi-tour." ← sensation + internal response (but trim to 65 chars)
+  5s: "La profondeur avale la lumière. Quelque chose attend là-dedans." ← environment + implied dread
+  5s: "Trop étroit. Mes épaules raclent pierre froide. Je force quand même." ← constraint + will
+
+BAD: "Je descends lentement." ← describes the camera, not the experience
+BAD: "Ma main s'approche d'une statue." ← caption, the image shows this already
+BAD: "Je me débats." ← no sensation, no stakes, no interior`,
 
 	dreamcore: `DREAMCORE NARRATION RULES:
 - Concrete specific detail over vague atmosphere — name the exact object, surface, or sound
@@ -860,6 +872,18 @@ export function buildNarrationRepairTemplate(visualStyle: CanonicalVisualStyle):
 			return "SPECIFIC PHYSICAL SENSATION (body evidence: grip, breath, weight, heat — not a category) → WHAT THE BODY DOES NEXT → ESCALATION of the physical state. Stay inside the body.";
 		case "documentary":
 			return "SPECIFIC OBSERVABLE DETAIL (craft, material, tool, gesture — precise noun) → HOW IT WORKS or WHAT IT PRODUCES → RESULT or EARNED CONSEQUENCE. No admiration before the evidence.";
+		case "pov":
+			return "PHYSICAL SENSATION (specific body evidence: pressure, grip, cold, resistance — not a category label) → WHAT IT FORCES ON THE BODY (the immediate physical consequence) → INTERNAL REACTION or NEXT FORCED ACTION. Never describe what the camera already shows — add what the image cannot show: the fear, the hesitation, the thought forming.";
+		case "liminal":
+			return "SPATIAL OBSERVATION (what is wrong, absent, or impossible about this space — concrete detail, not mood) → SLOW RECOGNITION (the moment of registering the wrongness) → UNRESOLVED IMPLICATION (what it means, left open). Never use horror or fear vocabulary — describe the space, not the feeling.";
+		case "dreamcore":
+			return "SPECIFIC REMEMBERED OBJECT or SPACE (concrete noun, not vague nostalgia) → WHAT IT DOES TO THE NARRATOR (the involuntary reaction, physical or sensory) → DETAIL THAT MAKES IT FEEL NOT QUITE RIGHT. Precision beats fullness — one sharp thing is better than a list.";
+		case "weirdcore":
+			return "WRONG THING IN THE SCENE (the specific rule or object that should not exist — state it flat) → HOW THE NARRATOR REGISTERS IT (flat affect, not panic or excitement) → IMPLICATION or OPEN QUESTION (leave it unresolved). Keep it short and strange, not dramatic.";
+		case "analog_horror":
+			return "WHAT THE RECORDING SHOWS (the anomaly, stated as factual observation) → FAILED INTERPRETATION (what the narrator assumes it is — the wrong explanation) → WHAT IT ACTUALLY IMPLIES (the real threat, understated). Clinical register — no drama, no exclamation.";
+		case "archive_vhs":
+			return "TAPE EVIDENCE (what the recording captured — specific visual or audio detail) → CONTEXT (when, where, what it was supposed to document) → WHAT IT PROVES or WHAT IT CANNOT EXPLAIN. Documentary register — factual, not sensational.";
 		default:
 			return "SETUP (what the scene is specifically about — concrete, not vague) → ACTION or TENSION (what concretely happens — one discrete event) → CONSEQUENCE or OPEN LOOP (what it means or leaves unresolved). Every sentence adds new information the previous one did not.";
 	}

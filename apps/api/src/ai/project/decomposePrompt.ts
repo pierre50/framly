@@ -25,6 +25,10 @@ import {
 	finalizeDecomposedScenes,
 	mapFakeScenesToDecomposedScenes,
 } from "./decompose/sceneAssembler";
+import {
+	applyDirectorCritiqueToScenes,
+	critiqueDecomposedScenes,
+} from "./decompose/directorCritic";
 import { resolveScenePlan } from "./decompose";
 import { generateSceneBlueprints } from "./decompose/sceneWriter";
 import type {
@@ -199,10 +203,6 @@ export async function decomposePrompt({
 				onTextGenerationLog,
 			});
 
-	const fallbackStyle =
-		creativePlan?.style ?? buildFallbackVisualStyleLabel(template, visualStyle);
-	const plannedScenes = creativePlan?.plannedScenes ?? [];
-
 	const sceneWriting = await generateSceneBlueprints({
 		prompt,
 		template,
@@ -236,18 +236,29 @@ export async function decomposePrompt({
 		};
 	}
 
+	const finalizedScenes = finalizeDecomposedScenes({
+		sceneBlueprints: sceneWriting.result.sceneBlueprints,
+		sceneBriefs,
+		style: sceneWriting.result.style,
+		character,
+		cast,
+		continuity,
+		visualStyle,
+		normalizedVisualStyle: sceneWriting.result.normalizedVisualStyle,
+		language,
+		sourcePrompt: prompt,
+		continuityTemplate: sceneWriting.result.continuityPack.videoTemplate,
+	});
+	const critique = critiqueDecomposedScenes({
+		scenes: finalizedScenes,
+		visualStyle,
+		language,
+	});
+
 	return {
-		scenes: finalizeDecomposedScenes({
-			sceneBlueprints: sceneWriting.result.sceneBlueprints,
-			sceneBriefs,
-			style: sceneWriting.result.style,
-			character,
-			cast,
-			continuity,
-			visualStyle,
-			normalizedVisualStyle: sceneWriting.result.normalizedVisualStyle,
-			sourcePrompt: prompt,
-			continuityTemplate: sceneWriting.result.continuityPack.videoTemplate,
+		scenes: applyDirectorCritiqueToScenes({
+			scenes: finalizedScenes,
+			critique,
 		}),
 	};
 }

@@ -9,6 +9,8 @@ type LegacyScene = Partial<VideoScene> & {
 	promptVideo?: string | null;
 	image_prompt?: string | null;
 	video_prompt?: string | null;
+	image_prompt_display?: string | null;
+	video_prompt_display?: string | null;
 	audio_url?: string | null;
 	image_url?: string | null;
 	video_url?: string | null;

@@ -1,7 +1,9 @@
 import {
 	SCENE_DURATION_OPTIONS,
+	normalizeVideoVisualStyle,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
+	type ProjectLanguage,
 	type SceneDurationOption,
 } from "@framly/shared";
 import {
@@ -29,7 +31,7 @@ import {
 	resolveVideoPrompt,
 	VIDEO_VISUAL_OVERLOAD_PATTERN,
 } from "./videoPromptResolver";
-
+import { getViralSceneQualityWarnings } from "../decompose/viralGrammar";
 export type {
 	ScenePromptBlueprint,
 	ScenePromptInput,
@@ -47,6 +49,7 @@ export function finalizeScenePromptPackages(
 	scenes: ScenePromptBlueprint[],
 	options?: Parameters<typeof resolveImagePrompt>[1] & {
 		continuityTemplate?: string | null;
+		language?: ProjectLanguage;
 	},
 ): ScenePromptPackage[] {
 	const rawPackages = scenes.map((scene) => {
@@ -71,6 +74,15 @@ export function finalizeScenePromptPackages(
 	return scenes.map((scene, index) => {
 		const imagePrompt = rawPackages[index]?.imagePrompt ?? "";
 		const videoPrompt = rawPackages[index]?.videoPrompt ?? "";
+		const visibleCharacters = getSceneCastProfiles({
+			cast: options?.cast as ProjectCharacterProfile[] | undefined,
+			continuity: options?.continuity as
+				| ProjectContinuityBible
+				| null
+				| undefined,
+			scene,
+			sceneCharacterIds: scene.characterIds,
+		});
 		const warnings: string[] = [];
 		const originalImagePrompt = cleanPrompt(scene.imagePrompt);
 		const originalVideoPrompt = cleanPrompt(scene.videoPrompt);
@@ -96,20 +108,26 @@ export function finalizeScenePromptPackages(
 		if (visualOverloadCount >= 3 || splitIntoClauses(videoPrompt).length > maxClauses) {
 			warnings.push("video_prompt_overloaded");
 		}
+		const normalizedVisualStyle = normalizeVideoVisualStyle(options?.visualStyle);
+		warnings.push(
+			...getViralSceneQualityWarnings({
+				scene: {
+					...scene,
+					imagePrompt,
+					videoPrompt,
+					duration: scene.duration ?? undefined,
+				},
+				index,
+				sceneCount: scenes.length,
+				visualStyle: normalizedVisualStyle,
+				language: options?.language ?? "fr",
+			}),
+		);
 
 		if (scene.sceneSignals?.contentWarning != null) {
 			warnings.push("moderation_risk");
 		}
 
-		const visibleCharacters = getSceneCastProfiles({
-			cast: options?.cast as ProjectCharacterProfile[] | undefined,
-			continuity: options?.continuity as
-				| ProjectContinuityBible
-				| null
-				| undefined,
-			scene,
-			sceneCharacterIds: scene.characterIds,
-		});
 		const sceneContract = findSceneContract({
 			continuity: options?.continuity as
 				| ProjectContinuityBible
@@ -194,6 +212,13 @@ export function finalizeScenePromptPackages(
 			multi_character_staging_thin: 8,
 			video_prompt_overloaded: 8,
 			thin_narration: 5,
+			viral_hook_weak: 14,
+			viral_middle_no_new_turn: 10,
+			viral_payoff_weak: 14,
+			absurd_attempt_missing_deadpan_result: 12,
+			visible_text_language_mismatch: 16,
+			character_identity_overloaded: 10,
+			video_motion_too_thin_for_duration: 12,
 		};
 		const penalty = warnings.reduce(
 			(sum, w) => sum + (WARNING_WEIGHTS[w] ?? 8),

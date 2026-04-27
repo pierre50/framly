@@ -31,15 +31,10 @@ import {
 	getContextText,
 	getSceneSignalFragments,
 	getVisualStyleRule,
-	inferActionFocus,
-	inferDetailHints,
-	inferEnvironmentFocus,
-	inferSubjectFocus,
 	isPromptGenericPlaceholder,
 	isPromptTooThin,
 	joinUniquePromptSegments,
 	normalizeConceptText,
-	pickCameraAngle,
 	resolveStyleString,
 	type ScenePromptBlueprint,
 	type ScenePromptInput,
@@ -269,30 +264,12 @@ function buildNaturalImagePrompt(
 		subject,
 		extraContext,
 	]);
-	const cameraAngle = pickCameraAngle(contextText || subject);
 	const cleanedSubject = cleanFragment(subject);
 	const baseSubject = character
 		? `a decisive frozen moment featuring ${character}, tied to ${cleanedSubject}`
-		: inferSubjectFocus(contextText || cleanedSubject, options?.visualStyle, {
-				prohibitHumanPresence: options?.prohibitHumanPresence,
-			});
-	const actionFocus = inferActionFocus(
-		contextText || cleanedSubject,
-		options?.visualStyle,
-	);
-	const environmentFocus = inferEnvironmentFocus(
-		contextText || cleanedSubject,
-		options?.visualStyle,
-	);
-	const detailHints = inferDetailHints(
-		contextText || cleanedSubject,
-		options?.visualStyle,
-	);
+		: cleanedSubject;
 	const fragments = dedupeClauses([
-		`${cameraAngle} of ${baseSubject}`,
-		actionFocus,
-		environmentFocus,
-		...detailHints,
+		baseSubject,
 		...filterPromptClauses(
 			extractVisualFragments(contextText || cleanedSubject, {
 				sourcePrompt: options?.sourcePrompt,
@@ -436,21 +413,25 @@ function enrichImagePrompt(
 		.filter(Boolean)
 		.join(", ");
 	const dedupedCore = dedupeClauses(splitIntoClauses(visualCore)).join(", ");
+	// Merge character label + identity into one clause to avoid the pattern:
+	// "visible recurring characters: X, X: detail1, detail2" (X repeated twice).
+	// If identityReinforcement already starts with the canonical label, emit it directly
+	// under "visible recurring characters:" rather than appending both separately.
+	const characterClause = (() => {
+		if (!canonicalIdentityContext) return castConstraint ?? null;
+		const label = `visible recurring characters: ${canonicalIdentityContext}`;
+		if (identityReinforcement?.startsWith(canonicalIdentityContext)) {
+			return `visible recurring characters: ${identityReinforcement}`;
+		}
+		return identityReinforcement
+			? joinUniquePromptSegments([label, `character continuity: ${identityReinforcement}`], ", ")
+			: label;
+	})();
+
 	const enriched = joinUniquePromptSegments(
 		[
 			dedupedCore,
-			appendPromptSegmentIfMissing(
-				dedupedCore,
-				canonicalIdentityContext
-					? `visible recurring characters: ${canonicalIdentityContext}`
-					: null,
-			),
-			appendPromptSegmentIfMissing(
-				dedupedCore,
-				identityReinforcement
-					? `character continuity: ${identityReinforcement}`
-					: castConstraint,
-			),
+			appendPromptSegmentIfMissing(dedupedCore, characterClause),
 			appendPromptSegmentIfMissing(dedupedCore, continuityContext),
 			appendPromptSegmentIfMissing(dedupedCore, sceneDirectiveContext),
 		],
@@ -644,7 +625,13 @@ export function resolveImagePrompt(
 		...options,
 		scene: sceneContext ?? options?.scene,
 	};
+	const sceneCharacterIds =
+		optionsWithSceneContext.sceneCharacterIds ??
+		sceneContext?.characterIds ??
+		scene.characterIds ??
+		[];
 	const enforceNoCharacter =
+		sceneCharacterIds.length === 0 &&
 		optionsWithSceneContext?.character === "none" &&
 		shouldEnforceNoCharacterAbsence(optionsWithSceneContext?.visualStyle);
 	const cleanedPrompt = sanitizeGeneratedImagePrompt(scene.imagePrompt, {

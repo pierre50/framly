@@ -4,31 +4,13 @@ import {
 	type ProjectContinuityBible,
 	type VideoVisualStyle,
 } from "@framly/shared";
-import {
-	buildSceneIdentityReinforcement,
-	promptHasSceneCharacterCoverage,
-} from "./characterPrompting";
-import {
-	buildContinuityContext,
-	buildLocationDirectiveContext,
-	buildSceneCastContext,
-	buildSceneCharacterIdentityContext,
-	buildSceneDirectiveContext,
-	getSceneCastProfiles,
-	resolvePromptSceneContext,
-} from "./promptContext";
+import { resolvePromptSceneContext } from "./promptContext";
 
 import {
 	cleanFragment,
 	cleanPrompt,
 	dedupeClauses,
-	getContextText,
-	getSceneSignalFragments,
 	getVisualStyleRule,
-	inferActionFocus,
-	inferSubjectFocus,
-	matchPromptRecipe,
-	normalizeNarrationText,
 	type SceneIntent,
 	type ScenePromptBlueprint,
 	type ScenePromptInput,
@@ -193,32 +175,9 @@ function buildFallbackVideoPrompt(
 		continuity?: ProjectContinuityBible | null;
 	},
 ): string {
-	const sceneRef = {
-		order: scene.order,
-		storyboardSceneId: scene.storyboardSceneId,
-	};
-	const directiveContext = buildSceneDirectiveContext({
-		continuity: options?.continuity,
-		scene: sceneRef,
-	});
-	const locationContext = buildLocationDirectiveContext({
-		continuity: options?.continuity,
-		scene: sceneRef,
-	});
-	const contextText = getContextText([
-		scene.videoPrompt,
-		scene.imagePrompt,
-		normalizeNarrationText(scene.narration),
-		options?.sourcePrompt,
-		directiveContext,
-		locationContext,
-	]);
-	const recipe = matchPromptRecipe(contextText);
 	const normalizedStyle = normalizeVideoVisualStyle(options?.visualStyle);
 	const styleRule = getVisualStyleRule(normalizedStyle);
-	const subjectFocus = inferSubjectFocus(contextText, options?.visualStyle);
-	const actionFocus = inferActionFocus(contextText, options?.visualStyle);
-	const motion = recipe?.videoMotion ?? DEFAULT_VIDEO_PROMPTS[normalizedStyle];
+	const motion = DEFAULT_VIDEO_PROMPTS[normalizedStyle];
 	const extraHint = styleRule?.positiveVideoHints?.[0];
 	const beatHint =
 		VIDEO_INTENT_BEAT_HINTS[
@@ -232,10 +191,6 @@ function buildFallbackVideoPrompt(
 		cleanFragment(scene.endingFrame ?? ""),
 		motion,
 		cleanFragment(scene.cameraFeel ?? ""),
-		actionFocus,
-		subjectFocus !== actionFocus
-			? `keep ${subjectFocus} clearly readable`
-			: null,
 		cleanFragment(scene.dramaticFocus ?? ""),
 		beatHint,
 		extraHint,
@@ -245,54 +200,6 @@ function buildFallbackVideoPrompt(
 		.trim();
 }
 
-function buildVideoIdentityClause(params: {
-	prompt?: string | null;
-	cast?: ProjectCharacterProfile[];
-	continuity?: ProjectContinuityBible | null;
-	scene?: Pick<
-		ScenePromptBlueprint,
-		"order" | "storyboardSceneId" | "characterIds"
-	>;
-	sceneCharacterIds?: string[];
-}): string | null {
-	const characters = getSceneCastProfiles(params);
-	if (characters.length === 0) return null;
-
-	// Use coverage check to decide — promptMentionsCharacter now also matches renderIdentity
-	// (the English visual description), so this correctly handles non-English character labels.
-	if (
-		params.prompt &&
-		promptHasSceneCharacterCoverage({
-			prompt: params.prompt,
-			characters,
-		})
-	) {
-		return null;
-	}
-
-	const identityContext =
-		buildSceneIdentityReinforcement({
-			prompt: params.prompt ?? "",
-			characters,
-		}) ?? buildSceneCharacterIdentityContext(params);
-	if (!identityContext) return null;
-
-	return characters.length === 1
-		? `keep ${identityContext} visible throughout`
-		: `keep ${identityContext} in frame`;
-}
-
-function injectIdentityEarly(prompt: string, identityClause: string | null): string {
-	if (!identityClause) return prompt;
-	const clauses = prompt.split(/,\s*/);
-	if (clauses.length <= 1) return dedupeClauses([prompt, identityClause]).join(", ");
-	const [first, ...rest] = clauses;
-	return dedupeClauses([
-		first?.trim() ?? "",
-		identityClause,
-		...rest.map((c) => c.trim()),
-	]).join(", ");
-}
 
 // ─── Public exports ───────────────────────────────────────────────────────────
 
@@ -342,18 +249,11 @@ export function resolveVideoPrompt(
 		const cinematicBeatPrompt = buildCinematicBeatPrompt(
 			sceneWithContext as ScenePromptBlueprint,
 		);
-		const identityClause = buildVideoIdentityClause({
-			prompt: rawPrompt,
-			cast: optionsWithSceneContext?.cast,
-			continuity: optionsWithSceneContext?.continuity,
-			scene: sceneContext ?? undefined,
-			sceneCharacterIds: optionsWithSceneContext?.sceneCharacterIds,
-		});
 		const basePrompt =
 			rawPrompt.split(/\s+/).length < 18 && cinematicBeatPrompt
 				? dedupeClauses([rawPrompt, cinematicBeatPrompt]).join(", ")
 				: rawPrompt;
-		return injectIdentityEarly(basePrompt, identityClause);
+		return basePrompt;
 	}
 
 	const fallbackPrompt = buildFallbackVideoPrompt(sceneWithContext, {
@@ -361,20 +261,12 @@ export function resolveVideoPrompt(
 		sourcePrompt: optionsWithSceneContext?.sourcePrompt,
 		continuity: optionsWithSceneContext?.continuity,
 	});
-	const identityClause = buildVideoIdentityClause({
-		prompt: fallbackPrompt,
-		cast: optionsWithSceneContext?.cast,
-		continuity: optionsWithSceneContext?.continuity,
-		scene: sceneContext ?? undefined,
-		sceneCharacterIds: optionsWithSceneContext?.sceneCharacterIds,
-	});
-	const withIdentity = injectIdentityEarly(fallbackPrompt, identityClause);
 	const intentHint =
 		VIDEO_INTENT_BEAT_HINTS[
 			(sceneWithContext.intent?.toLowerCase() as SceneIntent | undefined) ??
 				"development"
 		] ?? VIDEO_INTENT_BEAT_HINTS.development;
-	return dedupeClauses([withIdentity, intentHint]).join(", ");
+	return dedupeClauses([fallbackPrompt, intentHint]).join(", ");
 }
 
 export function buildVideoPromptFromScene(
@@ -388,51 +280,11 @@ export function buildVideoPromptFromScene(
 		continuityTemplate?: string | null;
 	},
 ): string {
-	const contextText = getContextText([
-		scene.locationAnchor,
-		scene.visualSubject,
-		scene.discoveryPoint,
-		scene.motionBeat,
-		scene.transitionType,
-		...getSceneSignalFragments(scene.sceneSignals),
-		buildLocationDirectiveContext({
-			continuity: options?.continuity,
-			scene,
-		}),
-		buildSceneDirectiveContext({
-			continuity: options?.continuity,
-			scene,
-		}),
-		scene.sceneKeyword,
-		scene.goal,
-		scene.intent,
-		scene.energy,
-		scene.ambience,
-		scene.narration,
-		buildSceneCharacterIdentityContext({
-			cast: options?.cast,
-			continuity: options?.continuity,
-			scene,
-			sceneCharacterIds: options?.sceneCharacterIds ?? scene.characterIds,
-		}),
-		buildSceneCastContext({
-			cast: options?.cast,
-			continuity: options?.continuity,
-			scene,
-			sceneCharacterIds: options?.sceneCharacterIds ?? scene.characterIds,
-		}),
-		buildContinuityContext(options?.continuity),
-		options?.sourcePrompt,
-	]);
-	const recipe = matchPromptRecipe(contextText);
 	const normalizedStyle = normalizeVideoVisualStyle(options?.visualStyle);
 	const styleRule = getVisualStyleRule(normalizedStyle);
-	const actionFocus = inferActionFocus(contextText, options?.visualStyle);
-	const subjectFocus = inferSubjectFocus(contextText, options?.visualStyle);
 	const cinematicBeatPrompt = buildCinematicBeatPrompt(scene);
 	const motion =
 		scene.motionBeat ??
-		recipe?.videoMotion ??
 		options?.continuityTemplate ??
 		DEFAULT_VIDEO_PROMPTS[normalizedStyle];
 	const intentBeatHint =
@@ -452,28 +304,10 @@ export function buildVideoPromptFromScene(
 		scene.energy && !VIDEO_VISUAL_OVERLOAD_PATTERN.test(scene.energy)
 			? cleanFragment(scene.energy)
 			: null;
-	const identityClause = buildVideoIdentityClause({
-		prompt: dedupeClauses([
-			motion,
-			actionFocus,
-			subjectFocus !== actionFocus
-				? `keep ${subjectFocus} clearly readable`
-				: null,
-		]).join(", "),
-		cast: options?.cast,
-		continuity: options?.continuity,
-		scene,
-		sceneCharacterIds: options?.sceneCharacterIds ?? scene.characterIds,
-	});
 
 	return dedupeClauses([
 		cinematicBeatPrompt,
 		motion,
-		identityClause,
-		actionFocus,
-		subjectFocus !== actionFocus
-			? `keep ${subjectFocus} clearly readable`
-			: null,
 		intentBeatHint,
 		cleanIntent,
 		cleanEnergy,

@@ -123,9 +123,13 @@ export function enforceNarrationCharacterLimit(params: {
 		return cleanShortened.slice(0, lastClauseBoundary).trim();
 	}
 
-	// No punctuation boundary found — return the word-truncated content as-is.
-	// An incomplete phrase is always better than empty narration, which would fail
-	// backend validation ("La narration est requise").
+	// No punctuation boundary found — avoid ending on a dangling article, preposition, or
+	// conjunction ("du", "de", "le", "la", "les", "un", "une", "au", "aux", "et", "ou", "à").
+	// These cut points produce incomplete phrases worse than a one-word trim.
+	const DANGLING_WORDS = /\s+(du|de|le|la|les|un|une|au|aux|et|ou|à|par|en|sur|sous|dans|vers|avec)$/i;
+	const trimmed = cleanShortened.replace(DANGLING_WORDS, "");
+	if (trimmed.length >= 8) return trimmed;
+
 	return cleanShortened;
 }
 

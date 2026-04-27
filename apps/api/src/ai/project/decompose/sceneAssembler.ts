@@ -81,11 +81,15 @@ export function finalizeDecomposedScenes(params: {
 	continuity: ProjectContinuityBible | null;
 	visualStyle: VideoVisualStyle;
 	normalizedVisualStyle: ReturnType<typeof normalizeVideoVisualStyle>;
+	language: ProjectLanguage;
 	sourcePrompt: string;
 	continuityTemplate: string;
 }): DecomposedScene[] {
 	const promptPackages = finalizeScenePromptPackages(
 		params.sceneBlueprints.map((scene) => ({
+			order: scene.order,
+			storyboardSceneId: scene.storyboardSceneId,
+			characterIds: scene.characterIds,
 			narration: scene.narration,
 			sceneKeyword: scene.sceneKeyword,
 			visualSubject: scene.visualSubject,
@@ -114,6 +118,7 @@ export function finalizeDecomposedScenes(params: {
 			cast: params.cast,
 			continuity: params.continuity,
 			visualStyle: params.visualStyle,
+			language: params.language,
 			sourcePrompt: params.sourcePrompt,
 			continuityTemplate: params.continuityTemplate,
 		},

@@ -37,6 +37,7 @@ import {
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
 } from "../textGeneration";
+import { buildViralStoryboardInstruction } from "./viralGrammar";
 
 export interface StoryboardPromptOptions {
 	prompt: string;
@@ -159,6 +160,8 @@ ${buildTitleRules(normalizedVisualStyle)}
 
 ${buildNarrativeRoleInstruction(normalizedVisualStyle)}
 
+${buildViralStoryboardInstruction(normalizedVisualStyle)}
+
 ${buildStoryboardStyleGuide(normalizedVisualStyle, tone)}
 
 Rules:
@@ -182,6 +185,42 @@ Rules:
 - For large-scale physical events (explosions, collapses, floods, fires visible from outside): include at least one scene showing the event from an exterior wide angle — the scale of the event itself, not only its effect on characters. This exterior shot can be short (3–5s) and placed just before or during the moment of impact.
 - Keep everything concise and useful for the next prompter call.
 - Generate 6 to 10 concise social hashtags for TikTok/Reels/Shorts. They must be relevant to the actual video idea, include no spaces, include no accents, and start with #.
+
+SCENE 1 HOOK — Scene 1 must be the single most scroll-stopping image in the entire video. Not setup, not preparation, not the "before" state. Ask: would this image stop a scroll as a thumbnail with zero context? If the story has a peak tension or extreme visual, open on it — the viewer does not need context first. BAD: "diver adjusts mask before entering the cave". GOOD: "gloved hands jammed against stone walls on both sides with no visible space ahead, torch flickering in the dark". Whenever possible, scene 1 must match or visually preview the tiktokHook field.
+
+NO CONSECUTIVE SAME-INTENT — no two adjacent scenes may share the same intent (both payoff, both observe, both reveal, both discover) without a concrete new development between them. If two adjacent scenes share intent, inject a specific turn into the second: an unexpected object, an anomaly, a sound, a texture change, or a new spatial constraint that forces a reread of the previous scene.
+
+PAYOFF CAP — the payoff block (all scenes with intent=payoff) must not exceed 30% of total video duration in seconds. Count the seconds. If payoff scenes total more than 30% of the video, either merge two into one or inject a narrative turn into the longest one so it earns its duration.
+
+MIDDLE TWIST — for any run of 3+ consecutive non-escalation scenes (intent=observe, discover, or develop), at least one must include a concrete TWIST — something that changes how the viewer reads all previous scenes. Not "more of the same but bigger". BAD: observe shadows → discover stalactite → reveal full chamber (same "wow" logic three times). GOOD: observe shadows → realize the "rock formation" is actually a wreck hull → reveal the full wreck scale (each scene recontextualizes the one before it).
+
+POV STORYBOARD BRIEFS — for scenes with a POV character (first-person camera), the storyboard brief, userBeat, visualBeat, and reveal must NEVER describe what is worn on the character's head (mask, diving mask, helmet, goggles, visor, fog on mask, breathing apparatus). These elements are BEHIND the lens — the camera IS the character's eyes. Describe only what the eyes see: environment, hands in the foreground, torch beam, water, rock surface. Translate head-gear references to their observable equivalent:
+  BAD: "buée sur le masque" → GOOD: "légère brume dans l'eau devant"
+  BAD: "torche fixée sur le casque" → GOOD: "faisceau de torche balayant la roche depuis le point de vue du plongeur"
+  BAD: "regarder à travers le masque" → GOOD: "l'eau devant les mains"
+
+CONCRETE REVEAL — the "reveal" field for discovery and payoff scenes must name a specific concrete visual, not an abstract quality. BAD: "Chambre spectaculaire, beauté inattendue". GOOD: "Forêt de stalactites blanches de 4 mètres, une épave partiellement ensablée en dessous". BAD: "La grotte cache plus que prévu". GOOD: "Une boussole de plongée des années 70 retenue par une chaîne rouillée, vestige d'une épave non cartographiée".
+
+BRIEF DENSITY — every storyboardBrief must contain at least 3 concrete anchors: a specific named object or surface, a material or texture detail, and a visible action or change in that moment. One-line topic labels are not briefs.
+BAD: "Passage devant une cabine effondrée, objets personnels flottant."
+GOOD: "Cabin door hanging off one hinge, a child's photograph in a cracked frame drifts at eye level, rotted mattress coils exposed under torn canvas, water column undisturbed for decades."
+The brief must give a scriptwriter enough to write narration and image direction without inventing new story beats.
+
+USERBEAT DENSITY — the userBeat must be a first-person action containing: a specific named object, a physical gesture, and a sensory or emotional result. Single-verb summaries are not acceptable.
+BAD: "Je dépasse les cabines effondrées."
+GOOD: "Je pousse une porte de cabine à moitié arrachée — un cadre photo dérive vers moi, le visage d'un enfant en uniforme encore lisible derrière le verre fissuré."
+BAD: "Je touche l'or."
+GOOD: "Je retourne le lingot — REICHSBANK · 1944 · 12,5 KG · FEINGOLD 999 gravé sur la face, la poussière dorée colle au gant."
+
+VISUALBEAT ANCHOR — the visualBeat must name: the dominant element filling 50%+ of frame, the specific camera hold or motion, and one material or texture detail.
+BAD: "Objets éparpillés, matelas éventré."
+GOOD: "Faisceau de torche immobilisé sur le cadre photo flottant à hauteur de visage, verre fissuré en diagonale, photo en noir et blanc lisible."
+BAD: "Lingots alignés, détails des gravures."
+GOOD: "Torche rasant la rangée avant à 15 cm, aigle et millésime en relief bien net sur la barre centrale."
+
+PAYOFF CONCRETENESS — the final payoff scene must NOT fade to darkness or retreat into shadow. It must land on a specific visual fact that answers the viewer's implied question (how much? what exactly? since when? who?). For discovery payoffs: show or name the scale, value, or historical identity of the object.
+BAD: "Main s'éloignant, obscurité reprenant la salle, trésor laissé intact."
+GOOD: "Main retourne un lingot face gravée vers le haut — REICHSBANK · 1944 · 12,5 KG — posé parmi vingt-huit autres rangés dans la caisse ouverte, poussière d'or en suspension dans le faisceau."
 
 Return valid JSON only with:
 {

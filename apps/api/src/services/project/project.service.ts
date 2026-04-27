@@ -1502,7 +1502,7 @@ export class ProjectService {
 		const { data: video } = await this.fastify.supabase
 			.from("projects")
 			.select(
-				"status, user_id, prompt, template, character, visual_style, sub_category, audio_mode, scenes, dirty_from_step, cast_bible, continuity_bible",
+				"status, user_id, prompt, template, character, visual_style, sub_category, audio_mode, scenes, dirty_from_step, cast_bible, continuity_bible, language",
 			)
 			.eq("id", id)
 			.eq("user_id", userId)
@@ -1566,6 +1566,7 @@ export class ProjectService {
 				cast,
 				continuity,
 				visualStyle: video.visual_style,
+				language: video.language ?? "fr",
 				sourcePrompt: video.prompt,
 			},
 		);
@@ -1766,6 +1767,7 @@ export class ProjectService {
 				cast: bible.cast,
 				continuity: bible.continuity,
 				visualStyle,
+				language: payload.language,
 				sourcePrompt: payload.prompt,
 			},
 		);

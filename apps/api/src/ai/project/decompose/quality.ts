@@ -4,11 +4,16 @@ import type {
 	SceneDurationOption,
 } from "@framly/shared";
 import { normalizeNarrativeRole } from "@framly/shared";
+import type { CanonicalVisualStyle } from "./index";
 import { isNarrationTooThin } from "./helpers";
 import {
 	normalizeSceneKeyword,
 	normalizeSceneNarration,
 } from "./validation";
+import {
+	describeViralWarning,
+	getViralSceneQualityWarnings,
+} from "./viralGrammar";
 
 const SPECULATIVE_ARC_ROLES = new Set([
 	"setup_stakes",
@@ -97,6 +102,9 @@ export function hasUsableStructuredScene(
 export function getWeakSceneReasons(params: {
 	scene: SceneBlueprint;
 	language: ProjectLanguage;
+	visualStyle?: CanonicalVisualStyle;
+	sceneIndex?: number;
+	sceneCount?: number;
 }): string[] {
 	const reasons: string[] = [];
 	if (params.scene.useFallbackForQuality) {
@@ -116,6 +124,17 @@ export function getWeakSceneReasons(params: {
 		);
 	}
 	reasons.push(...getNarrativeRoleNarrationReasons(params.scene));
+	if (params.visualStyle) {
+		reasons.push(
+			...getViralSceneQualityWarnings({
+				scene: params.scene,
+				index: params.sceneIndex ?? Math.max(0, params.scene.order - 1),
+				sceneCount: params.sceneCount ?? 1,
+				visualStyle: params.visualStyle,
+				language: params.language,
+			}).map(describeViralWarning),
+		);
+	}
 	return reasons;
 }
 
@@ -375,8 +394,16 @@ export function findHighRiskSceneBlueprints(blueprints: SceneBlueprint[]): Scene
 export function findWeakSceneBlueprints(
 	blueprints: SceneBlueprint[],
 	language: ProjectLanguage,
+	visualStyle?: CanonicalVisualStyle,
 ): SceneBlueprint[] {
 	return blueprints.filter(
-		(scene) => getWeakSceneReasons({ scene, language }).length > 0,
+		(scene, index) =>
+			getWeakSceneReasons({
+				scene,
+				language,
+				visualStyle,
+				sceneIndex: index,
+				sceneCount: blueprints.length,
+			}).length > 0,
 	);
 }

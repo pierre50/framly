@@ -25,6 +25,8 @@ Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - les actions de telechargement des medias de scene (image, video, audio) forcent maintenant un vrai download navigateur via blob au lieu d'ouvrir l'asset distant dans un autre onglet quand le storage ignore l'attribut `download`
 - le telechargement des videos finales ne fetch plus directement l'URL publique depuis le navigateur: il passe maintenant par l'API authentifiee, qui recupere le fichier cote serveur puis renvoie un vrai attachment pour eviter les erreurs reseau/CORS du storage distant
 - les prompts image et video composent maintenant plus deterministement l'identite des personnages visibles cote backend: cues de cast (`renderIdentity`, `physicalTraits`, `wardrobe`, `mustKeep`) reinjectes avec priorite aux ancres visuelles stables / tenue, renfort cible des identites manquantes, preservation des `characterIds` de scene quand ils existent deja, ordre de lisibilite scene (`foreground` / `background`) derive des contrats de scene, et nouveaux warnings qualite quand l'identite renderable ou le staging multi-personnages restent trop faibles
+- le pipeline IA applique maintenant une couche generique de grammaires virales par famille de type (`absurd`, speculation, transformation, interview, evidence, etc.) pour guider le storyboard, la narration, les prompts media et les warnings qualite vers des videos TikTok/Shorts plus lisibles: hook immediat, progression, escalation et payoff
+- la resolution des personnages dans les prompts media conserve des cues d'identite denses pour la coherence inter-scenes, mais les compose autour d'un handle personnage stable afin que l'identite reste au service du beat visuel au lieu de remplacer l'action
 - le telechargement de la video finale reprend le titre du projet comme nom de fichier quand il est disponible
 - edition retroactive des etapes avec invalidation differee des assets impactes
 - historique des rendus finaux par projet
@@ -209,6 +211,7 @@ Flux reel:
 Architecture actuelle:
 - `decomposePrompt.ts`: orchestrateur fin
 - `decompose/creativeDirection.ts`: planification creative et proposition storyboard
+- `decompose/viralGrammar.ts`: contrats generiques de formats viraux par famille de type, utilises pour guider storyboard / media prompts et produire des warnings qualite orientes video finale
 - `decompose/narrativeRoles.ts`: roles narratifs par famille de `visualStyle`, pour garder un rythme de short coherent sans enfermer tous les types dans la meme structure
 - `decompose/sceneWriter.ts`: ecriture JSON des scenes et retries
 - `decompose/sceneAssembler.ts`: assemblage final des scenes

@@ -113,6 +113,7 @@ const STYLE_GUIDES: Record<CanonicalVisualStyle, StyleGuide> = {
 		],
 		image: [
 			"Show the same place with obvious state contrast and realistic lived-in detail.",
+			"For the final reveal payoff: anchor on the transformed surface or object at medium distance — show the specific material result in detail (grain, finish, texture, edge quality). Do not pull back to a wide empty room where the detail is lost.",
 		],
 		video: [
 			"Animate one clear transformation beat that strengthens the before-versus-after logic.",
@@ -127,6 +128,7 @@ const STYLE_GUIDES: Record<CanonicalVisualStyle, StyleGuide> = {
 		],
 		image: [
 			"Show worn surfaces, repair traces, tools, dust, fibers, scratches, and realistic material texture.",
+			"For payoff scenes: anchor at medium distance on the restored object — show the specific recovered detail (patina, joint quality, surface clarity). A wide shot loses the craft evidence that makes the reveal worthwhile.",
 		],
 		video: [
 			"Animate one precise repair or reveal of recovered detail, not cinematic flourish.",
@@ -247,14 +249,20 @@ const STYLE_GUIDES: Record<CanonicalVisualStyle, StyleGuide> = {
 		storyboard: [
 			"Keep the whole sequence inside one continuous lived point of view.",
 			"Every beat should feel like the next thing the viewer notices, reaches for, or moves toward inside the same moment.",
+			"Scene 1 must open on the most physically extreme or tense moment in the sequence — not on preparation or setup. For adventure and exploration POV: the tightest grip, the most impossible passage, the most overwhelming scale — not the 'about to begin' state. The hook is the peak seen without context.",
+			"For exploration or discovery arcs (cave, wreck, unknown space): every third scene must introduce a concrete recontextualization — a detail that changes how the viewer reads all previous scenes. Not more beauty — a new reading.",
+			"If the final two scenes both carry intent=payoff, inject one environmental anomaly or unexpected sensory detail into the last scene to prevent the ending from feeling identical to the scene before it.",
+			"NEVER describe the mask, diving mask, helmet, goggles, or any gear worn on the character's head in a storyboard brief for a POV scene. The camera IS the character's eyes — those items are behind the lens and will never appear in the frame. Describe only what the eyes see: environment, hands, torch beam. Translate head-gear references: 'fog on mask' → 'mist in the water ahead', 'torch on helmet' → 'torch beam from viewer's position'.",
 		],
 		narration: [
-			"Write from inside the experience, not from an external observer.",
-			"Name what the viewer feels, hears, and sees at body scale rather than summarizing the scene from above.",
+			"Write from inside the body, not from above: name the physical sensation first (cold, pressure, resistance, breath), then the internal response.",
+			"Never describe what the image already shows — add what the camera cannot capture: the fear, the hesitation, the thought forming in the dark.",
+			"For serious/cinematic POV: one sharp sensory fact + one consequence or interior reaction. No more. Precision over fullness.",
 		],
 		image: [
 			"Frame the scene as direct lived experience with immediate foreground and believable sensory detail.",
 			"Keep the perspective hyperreal and body-true: hands, obstacles, depth, proximity, impact distance, and spatial commitment should all feel real.",
+			"For discovery and payoff scenes: anchor the imagePrompt on the concrete discovered object at medium distance — torch beam isolating its specific texture and scale. Describe what it is in exact physical terms: 'floor-to-ceiling white calcite stalactite column, rough ribbed mineral surface', 'rusted hull plate with encrusted rivets, anchor chain disappearing into darkness below'. A wide pull-back showing blue water with a distant silhouette produces nothing impressive — the object at medium distance does.",
 		],
 		video: [
 			"Animate the experience as first-person action with grounded body-scale movement.",
