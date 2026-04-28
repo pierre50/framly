@@ -1,5 +1,6 @@
 import {
 	normalizeVideoVisualStyle,
+	type ProjectBriefAnalysis,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
 	type ProjectLanguage,
@@ -11,7 +12,6 @@ import {
 	type VideoTone,
 	type VideoVisualStyle,
 } from "@framly/shared";
-import { clampVideoPromptClauses } from "../prompts/scenePromptUtils";
 import {
 	generateJsonText,
 	type TextGenerationLogEntry,
@@ -41,17 +41,17 @@ import {
 	buildCharacterInstruction,
 	buildContinuityRule,
 	buildCtaNarrationRule,
-	buildNarrativeRoleInstruction,
 	buildNarrationRepairTemplate,
 	buildNarrationStyleRules,
+	buildNarrativeRoleInstruction,
 	buildPromptContinuityPack,
 	buildScene1HookRule,
 	buildSceneContinuityContext,
+	GLOBAL_NARRATION_RULES,
 	getNarrativeRoleDurationGuidance,
 	getPlanningBiasInstruction,
-	GLOBAL_NARRATION_RULES,
-	inferStoryPhase,
 	INTENT_NARRATION_EXAMPLES,
+	inferStoryPhase,
 	LANGUAGE_INSTRUCTION,
 	NARRATION_FEW_SHOT,
 	PRESET_INSTRUCTION,
@@ -59,6 +59,7 @@ import {
 	TONE_INSTRUCTION,
 	usesNarrativeArc,
 } from "./index";
+import { buildBriefAnalysisDirectionInstruction } from "./briefAnalysisGuidance";
 import { generateSceneMediaPrompts } from "./mediaPromptWriter";
 import {
 	findHighRiskSceneBlueprints,
@@ -101,6 +102,7 @@ export interface SceneWriterOptions {
 	keepSourceAudioWhenAvailable?: boolean;
 	subtitleEnabled?: boolean;
 	ambienceTrackId?: string | null;
+	briefAnalysis?: ProjectBriefAnalysis | null;
 	cast?: ProjectCharacterProfile[];
 	continuity?: ProjectContinuityBible | null;
 	provider: TextGenerationProvider;
@@ -279,6 +281,7 @@ export async function generateSceneBlueprints(
 		keepSourceAudioWhenAvailable = false,
 		subtitleEnabled = true,
 		ambienceTrackId,
+		briefAnalysis = null,
 		cast = [],
 		continuity = null,
 		provider,
@@ -318,9 +321,9 @@ export async function generateSceneBlueprints(
 	const continuityPack =
 		creativePlan?.continuityPack ??
 		buildPromptContinuityPack(prompt, normalizedVisualStyle);
-		const characterInstruction =
-			creativePlan?.characterInstruction ??
-			buildCharacterInstruction(prompt, character, tone, normalizedVisualStyle);
+	const characterInstruction =
+		creativePlan?.characterInstruction ??
+		buildCharacterInstruction(prompt, character, tone, normalizedVisualStyle);
 	const outputSettingsInstruction =
 		creativePlan?.outputSettingsInstruction ??
 		buildOutputSettingsInstruction({
@@ -338,6 +341,8 @@ export async function generateSceneBlueprints(
 			subtitleEnabled,
 			tone,
 		});
+	const briefAnalysisInstruction =
+		buildBriefAnalysisDirectionInstruction(briefAnalysis);
 
 	const resolvedSceneCount = plannedScenes.length;
 	const avgWordLen = language === "fr" ? 5.5 : 4.5;
@@ -425,7 +430,9 @@ CAUSE -> MECHANISM -> CONSEQUENCE`
 		const isEscalation =
 			scene.intent === "escalation" ||
 			scene.intent === "escalate" ||
-			(phase === "build" && scene.intent !== "hook" && scene.intent !== "setup");
+			(phase === "build" &&
+				scene.intent !== "hook" &&
+				scene.intent !== "setup");
 		if (isEscalation) {
 			consecutiveEscalations++;
 			if (consecutiveEscalations >= 3) {
@@ -441,11 +448,14 @@ CAUSE -> MECHANISM -> CONSEQUENCE`
 	const directorPlanInstructions = directorScenePlan
 		.map((scene, idx) => {
 			const isLastScene = idx === directorScenePlan.length - 1;
-			const rawStoryPhase = (scene as { storyPhase?: string }).storyPhase ?? "build";
+			const rawStoryPhase =
+				(scene as { storyPhase?: string }).storyPhase ?? "build";
 			// Force the last scene to cta for narrative-arc styles — this ensures the CTA
 			// narration rule fires and the video ends with an engagement question, not a payoff summary.
 			const storyPhase =
-				isLastScene && usesNarrativeArc(normalizedVisualStyle) ? "cta" : rawStoryPhase;
+				isLastScene && usesNarrativeArc(normalizedVisualStyle)
+					? "cta"
+					: rawStoryPhase;
 			const contrastHint = contrastBeatScenes.has(scene.order)
 				? "; CONTRAST BEAT — insert one brief pause, reaction shot, or static moment here before the next escalation to make the climax land harder"
 				: "";
@@ -465,6 +475,8 @@ ${audioModeInstruction}
 ${outputSettingsInstruction}
 
 ${emotionalVisualInstruction}
+
+${briefAnalysisInstruction}
 
 ${manualStoryboardInstruction}
 
@@ -689,9 +701,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				characterIds: briefCharacterIds?.length
 					? briefCharacterIds
 					: llmCharacterIds !== undefined
-						? (llmCharacterIds ?? [])
-								.map(normalizeCharacterId)
-								.filter(Boolean)
+						? (llmCharacterIds ?? []).map(normalizeCharacterId).filter(Boolean)
 						: [],
 				narration,
 				sceneKeyword: selectedSceneKeyword ?? plannedScene.goal,
@@ -727,14 +737,17 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 				goal: plannedScene.goal,
 				intent: plannedScene.intent,
 				storyPhase: (() => {
-					const raw = ((plannedScene as { storyPhase?: StoryPhase }).storyPhase) ??
+					const raw =
+						(plannedScene as { storyPhase?: StoryPhase }).storyPhase ??
 						inferStoryPhase(
 							plannedScene.intent,
 							plannedScene.narrativeRole,
 							plannedScene.order,
 							directorScenePlan.length,
 						);
-					return isLastScene && usesNarrativeArc(normalizedVisualStyle) ? "cta" : raw;
+					return isLastScene && usesNarrativeArc(normalizedVisualStyle)
+						? "cta"
+						: raw;
 				})(),
 				energy: plannedScene.energy,
 				ambience: plannedScene.ambience,
@@ -763,10 +776,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 					plannedScene.energy,
 				),
 				imagePrompt: normalizeMediaPrompt(s?.imagePrompt),
-				videoPrompt: clampVideoPromptClauses(
-					normalizeMediaPrompt(s?.videoPrompt),
-					duration,
-				),
+				videoPrompt: normalizeMediaPrompt(s?.videoPrompt),
 				forbidden: directorScenePlan[index]?.forbidden ?? [],
 				storyboardBrief: directorScenePlan[index]?.storyboardBrief || undefined,
 				duration,
@@ -782,7 +792,11 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 		normalizedVisualStyle,
 	);
 
-	for (let repairAttempt = 1; repairAttempt <= 3 && weakSceneBlueprints.length; repairAttempt += 1) {
+	for (
+		let repairAttempt = 1;
+		repairAttempt <= 3 && weakSceneBlueprints.length;
+		repairAttempt += 1
+	) {
 		const weakOrders = new Set(weakSceneBlueprints.map((s) => s.order));
 		const qualityRetryRaw = await generateJsonText({
 			systemPrompt,
@@ -940,6 +954,7 @@ Return strictly valid JSON only.`,
 		language,
 		cast,
 		continuity,
+		briefAnalysis,
 		consistencyBible,
 		provider,
 		openaiApiKey,
@@ -967,12 +982,11 @@ Return strictly valid JSON only.`,
 				// do not re-clamp here or the post-resolution comma count (inflated by
 				// CHARACTER[id] expansions) will truncate real action beats.
 				videoPrompt: rawVideo ?? scene.videoPrompt,
-				characterIds:
-					scene.characterIds?.length
-						? scene.characterIds
-						: media.characterIds !== undefined
-							? media.characterIds
-							: scene.characterIds,
+				characterIds: scene.characterIds?.length
+					? scene.characterIds
+					: media.characterIds !== undefined
+						? media.characterIds
+						: scene.characterIds,
 			};
 		});
 	}

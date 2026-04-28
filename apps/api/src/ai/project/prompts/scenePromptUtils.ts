@@ -588,22 +588,6 @@ export function isVideoPromptUnderclause(
 	return clauses.length < VIDEO_PROMPT_MIN_CLAUSES[duration];
 }
 
-export function clampVideoPromptClauses(
-	videoPrompt: string | null | undefined,
-	duration: SceneDurationOption,
-): string | null {
-	if (!videoPrompt) return null;
-	// Normalize sentence separators to commas so the clamp applies regardless of model output format
-	const normalized = videoPrompt
-		.replace(/[.!?]+\s+/g, ", ")
-		.replace(/[.!?]+$/, "")
-		.replace(/,\s*,+/g, ", ")
-		.trim();
-	const clauses = normalized.split(/,\s*/).map((s) => s.trim()).filter(Boolean);
-	const max = VIDEO_PROMPT_MAX_CLAUSES[duration];
-	return clauses.slice(0, max).join(", ");
-}
-
 export function joinUniquePromptSegments(
 	segments: Array<string | null | undefined>,
 	delimiter = " ",

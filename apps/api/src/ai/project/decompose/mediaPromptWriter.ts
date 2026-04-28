@@ -1,5 +1,6 @@
 import {
 	normalizeVideoVisualStyle,
+	type ProjectBriefAnalysis,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
 	type ProjectLanguage,
@@ -9,6 +10,7 @@ import {
 } from "@framly/shared";
 import {
 	getCharacterPriorityVisualCues,
+	promptMentionsCharacter,
 	promptHasSceneCharacterCoverage,
 } from "../prompts/characterPrompting";
 import {
@@ -16,7 +18,6 @@ import {
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
 } from "../textGeneration";
-import { clampVideoPromptClauses } from "../prompts/scenePromptUtils";
 import { normalizeMediaPrompt, tryParseJson } from "./helpers";
 import {
 	fixBodyPartDoubling,
@@ -25,21 +26,25 @@ import {
 } from "./mediaPromptPostProcess";
 import type { SceneBlueprint } from "./quality";
 import { VISUAL_STYLE_IMAGE_GRAMMAR } from "./styleGrammar";
+import { HYPERREAL_VISUAL_BASELINE } from "./styleGuides";
 import {
-	buildMediaPromptStyleGuide,
-	HYPERREAL_VISUAL_BASELINE,
-} from "./styleGuides";
-import { buildViralMediaPromptInstruction } from "./viralGrammar";
+	buildBriefAnalysisDirectionInstruction,
+	isVlogBrief,
+} from "./briefAnalysisGuidance";
 
 // ─── Character token resolution ────────────────────────────────────────────────
 
 const CHARACTER_TOKEN_RE = /CHARACTER\[([^\]]+)\]/g;
+const NON_STANDARD_CHARACTER_RE =
+	/\b(anthropomorphic|animal|tiger|lion|bear|wolf|fox|cat|dog|horse|shark|dinosaur|dragon|creature|monster|alien|robot|android|cyborg|giant|tiny|miniature|hybrid|mutant|mascot|puppet|skeleton|statue|pov)\b/i;
 
 // A POV-only character's renderIdentity[0] starts with "POV" — only a hand/gear is visible.
 // Using the character label as the subject ("Plongeur, POV diver... grips the boat") produces
 // broken grammar once all cues are injected; use the hand/gear cue as the anchor instead.
 function isPovOnlyCharacter(character: ProjectCharacterProfile): boolean {
-	return character.renderIdentity[0]?.trim().toLowerCase().startsWith("pov") ?? false;
+	return (
+		character.renderIdentity[0]?.trim().toLowerCase().startsWith("pov") ?? false
+	);
 }
 
 function buildResolvedCharacterDescription(
@@ -63,15 +68,56 @@ function buildResolvedCharacterDescription(
 	return details.length ? `${label}, ${details.join(", ")}` : label;
 }
 
+function isNonStandardVideoCharacter(
+	character: ProjectCharacterProfile,
+): boolean {
+	if (character.videoIdentityRisk === "pov") return true;
+	if (character.videoIdentityRisk === "fragile_form") return true;
+	if (character.videoIdentityRisk === "normal") return false;
+	if (isPovOnlyCharacter(character)) return true;
+	return [
+		character.label,
+		character.role,
+		...character.renderIdentity,
+		...character.physicalTraits,
+		...character.mustKeep,
+	]
+		.filter(Boolean)
+		.some((cue) => NON_STANDARD_CHARACTER_RE.test(cue));
+}
+
+function buildSelectiveVideoCharacterFallback(params: {
+	character: ProjectCharacterProfile;
+	prompt: string;
+	visibleCharacterCount: number;
+}): string | null {
+	if (isNonStandardVideoCharacter(params.character)) {
+		return buildResolvedCharacterDescription(params.character);
+	}
+
+	if (promptMentionsCharacter(params.prompt, params.character)) {
+		return buildResolvedCharacterDescription(params.character, { compact: true });
+	}
+
+	if (params.visibleCharacterCount === 1) {
+		return "preserve the same face and outfit from the source image";
+	}
+
+	return null;
+}
+
 /**
  * Replaces CHARACTER[id] tokens in a prompt with the canonical visual description
- * from the character profile. If the LLM forgets to use a token for a visible
- * character, injects that character's description as a prefix fallback.
+ * from the character profile. Image prompts keep the old strict fallback; video
+ * prompts use selective reinforcement so identity does not consume motion beats.
  */
 function resolveCharacterTokens(
 	prompt: string,
 	sceneCharacterIds: string[],
 	cast: ProjectCharacterProfile[],
+	options?: {
+		missingCharacterFallback?: "all" | "selective-video";
+	},
 ): string {
 	if (!sceneCharacterIds.length || !cast.length) return prompt;
 
@@ -85,7 +131,9 @@ function resolveCharacterTokens(
 		.split(",")
 		.filter((c) => {
 			const t = c.trimStart().toLowerCase();
-			return !t.startsWith("keep character[") && !t.startsWith("hold character[");
+			return (
+				!t.startsWith("keep character[") && !t.startsWith("hold character[")
+			);
 		})
 		.join(",");
 	const toProcess = stripped.trim().length >= 10 ? stripped : prompt;
@@ -98,12 +146,26 @@ function resolveCharacterTokens(
 	const preprocessed = toProcess.replace(
 		/\b(two|a pair of|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+CHARACTER\[([^\]]+)\]/gi,
 		(_, count, id) => {
-			const n = ({
-				'two': 2, 'a pair of': 2, 'three': 3, 'four': 4, 'five': 5,
-				'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'eleven': 11, 'twelve': 12,
-			} as Record<string, number>)[count.toLowerCase()] ?? 2;
+			const n =
+				(
+					{
+						two: 2,
+						"a pair of": 2,
+						three: 3,
+						four: 4,
+						five: 5,
+						six: 6,
+						seven: 7,
+						eight: 8,
+						nine: 9,
+						ten: 10,
+						eleven: 11,
+						twelve: 12,
+					} as Record<string, number>
+				)[count.toLowerCase()] ?? 2;
 			if (n === 2) return `CHARACTER[${id}] and another CHARACTER[${id}]`;
-			if (n === 3) return `CHARACTER[${id}], another CHARACTER[${id}], and a third CHARACTER[${id}]`;
+			if (n === 3)
+				return `CHARACTER[${id}], another CHARACTER[${id}], and a third CHARACTER[${id}]`;
 			return `CHARACTER[${id}] and ${n - 1} identical copies`;
 		},
 	);
@@ -133,9 +195,20 @@ function resolveCharacterTokens(
 	);
 	if (!missing.length) return resolved;
 
+	const fallbackMode = options?.missingCharacterFallback ?? "all";
 	const prefix = missing
-		.map((c) => buildResolvedCharacterDescription(c))
+		.map((c) =>
+			fallbackMode === "selective-video"
+				? buildSelectiveVideoCharacterFallback({
+						character: c,
+						prompt: resolved,
+						visibleCharacterCount: visibleChars.length,
+					})
+				: buildResolvedCharacterDescription(c),
+		)
+		.filter((fragment): fragment is string => Boolean(fragment))
 		.join(", ");
+	if (!prefix) return resolved;
 	return `${prefix}, ${resolved}`;
 }
 
@@ -167,7 +240,8 @@ function buildStoryPhaseFramingHint(
 		case "payoff":
 			return "wide — full tableau, complete context visible, resolution readable at a glance";
 		default:
-			if (intent === "reveal") return "medium to wide — give the reveal visual space to land";
+			if (intent === "reveal")
+				return "medium to wide — give the reveal visual space to land";
 			return "medium shot";
 	}
 }
@@ -240,7 +314,11 @@ function buildCastDescription(cast: ProjectCharacterProfile[]): string {
 				? c.renderIdentity.filter((t) => t !== label)
 				: getCharacterPriorityVisualCues(c).filter((t) => t !== label);
 			const traits = cues.join(", ");
-			return `- ${label}${age}: ${traits}`;
+			const risk =
+				c.videoIdentityRisk && c.videoIdentityRisk !== "normal"
+					? ` | videoIdentityRisk=${c.videoIdentityRisk}`
+					: "";
+			return `- ${label}${age}${risk}: ${traits}`;
 		})
 		.join("\n");
 }
@@ -283,7 +361,6 @@ function buildContinuityDescription(
 	return lines.join("\n");
 }
 
-
 function buildSceneInput(
 	scene: SceneBlueprint,
 	prev: SceneBlueprint | undefined,
@@ -306,8 +383,17 @@ function buildSceneInput(
 	if (scene.discoveryPoint) lines.push(`Discovery: ${scene.discoveryPoint}`);
 	if (scene.motionBeat) lines.push(`Motion beat: ${scene.motionBeat}`);
 	if (scene.motionBeat && !isStreetInterview) {
-		const vTarget = scene.duration === 3 ? 3 : scene.duration === 7 ? 7 : scene.duration === 10 ? 9 : 5;
-		lines.push(`videoPrompt: ${vTarget} clauses — clause 1 is camera, clauses 2–${vTarget} expand the motion beat above into sequential physical events, one new thing per clause`);
+		const vTarget =
+			scene.duration === 3
+				? 3
+				: scene.duration === 7
+					? 7
+					: scene.duration === 10
+						? 9
+						: 5;
+		lines.push(
+			`videoPrompt: ${vTarget} clauses — clause 1 is camera, clauses 2–${vTarget} expand the motion beat above into sequential physical events, one new thing per clause`,
+		);
 	}
 	if (scene.locationAnchor) lines.push(`Location: ${scene.locationAnchor}`);
 	if (scene.ambience) lines.push(`Lighting/mood: ${scene.ambience}`);
@@ -332,8 +418,12 @@ function buildSceneInput(
 	// street_interview locks the camera frame hard — all other styles own their
 	// camera grammar through STYLE_CAMERA_VOCABULARY in the system prompt.
 	if (isStreetInterview) {
-		lines.push(`Image camera: eye-level daytime vertical smartphone frame, chest-up medium close-up, interviewee slightly turned in three-quarter angle, interviewer-held microphone entering from the lower side or edge of frame, interviewee hands away from the microphone`);
-		lines.push(`Video camera: locked handheld street-interview frame, no travel, no push-in, no cutaway, no rear view, only subtle face and mouth movement while the interviewee speaks`);
+		lines.push(
+			`Image camera: eye-level daytime vertical smartphone frame, chest-up medium close-up, interviewee slightly turned in three-quarter angle, interviewer-held microphone entering from the lower side or edge of frame, interviewee hands away from the microphone`,
+		);
+		lines.push(
+			`Video camera: locked handheld street-interview frame, no travel, no push-in, no cutaway, no rear view, only subtle face and mouth movement while the interviewee speaks`,
+		);
 	}
 	if (scene.forbidden?.length)
 		lines.push(`Forbidden: ${scene.forbidden.join(", ")}`);
@@ -370,7 +460,11 @@ function buildSceneInput(
 	// the expanded token description, to prevent visual form drift across clips.
 	const visibleChars = cast.filter((c) => scene.characterIds.includes(c.id));
 	const charFormLock = visibleChars
-		.map((c) => (c.renderIdentity[0] ? `CHARACTER[${c.id}] is a ${c.renderIdentity[0]}` : null))
+		.map((c) =>
+			c.renderIdentity[0]
+				? `CHARACTER[${c.id}] is a ${c.renderIdentity[0]}`
+				: null,
+		)
 		.filter((x): x is string => x !== null);
 	if (charFormLock.length) {
 		lines.push(
@@ -398,6 +492,7 @@ export interface SceneMediaPromptsOptions {
 	language: ProjectLanguage;
 	cast: ProjectCharacterProfile[];
 	continuity: ProjectContinuityBible | null;
+	briefAnalysis?: ProjectBriefAnalysis | null;
 	consistencyBible?: string | null;
 	provider: TextGenerationProvider;
 	openaiApiKey?: string;
@@ -413,6 +508,10 @@ export async function generateSceneMediaPrompts(
 ): Promise<Map<number, MediaPromptResult> | null> {
 	const normalizedStyle = normalizeVideoVisualStyle(opts.visualStyle);
 	const isStreetInterview = normalizedStyle === "street_interview";
+	const isVlog = isVlogBrief(opts.briefAnalysis);
+	const briefAnalysisInstruction = buildBriefAnalysisDirectionInstruction(
+		opts.briefAnalysis,
+	);
 	const styleGrammar =
 		VISUAL_STYLE_IMAGE_GRAMMAR[
 			normalizedStyle as keyof typeof VISUAL_STYLE_IMAGE_GRAMMAR
@@ -451,8 +550,14 @@ ${castDescription}`;
 		? `CONTINUITY\n${continuityDescription}`
 		: "";
 
+	const promptWriterRole = isStreetInterview
+		? "raw street-interview smartphone prompt writer"
+		: isVlog
+			? "real vertical phone-vlog prompt writer"
+			: "hyperreal image prompt writer";
+
 	// ── IMAGE SYSTEM PROMPT ────────────────────────────────────────────────────
-	const imageSystemPrompt = `You are a ${isStreetInterview ? "raw street-interview smartphone prompt writer" : "hyperreal image prompt writer"} for an AI short-form video generator. Your only output is imagePrompt — one frozen first-frame per scene.
+	const imageSystemPrompt = `You are a ${promptWriterRole} for an AI short-form video generator. Your only output is imagePrompt — one frozen first-frame per scene.
 
 LANGUAGE: imagePrompt must ALWAYS be written in English — mandatory regardless of narration language. Never use French or any non-English words. When referencing characters, translate non-English labels to English (e.g. "Père" → "Father", "Mère" → "Mother", "Grand frère" → "older brother").
 
@@ -463,6 +568,7 @@ ${HYPERREAL_VISUAL_BASELINE}
 
 ${castBlock}
 ${continuityBlock}
+${briefAnalysisInstruction}
 ${opts.consistencyBible ? `\nVISUAL CONSISTENCY BIBLE — palette, lighting, and texture already applied as a shared baseline. Do NOT copy or append it — add scene-specific content on top.\n${opts.consistencyBible}\n` : ""}
 COLOR AND LIGHTING ARC — Use the "Lighting/mood" field per scene to set color temperature, grading, and atmospheric register. Adjacent scenes must share consistent visual tone unless a scene signals an explicit shift.
 
@@ -540,6 +646,13 @@ ${
 - STREET INTERVIEW: do not use cinematic, dramatic, golden-hour, night street, cold thriller lighting, frightened face, film still, wide tableau, rear view, or walking-away imagery.`
 		: ""
 }
+${
+	isVlog
+		? `- VLOG IMAGE: first frame must feel like a real vertical phone-vlog frame: selfie, mirror, handheld follow, phone held low/high, quick reframe, or camera flipped toward the object being shown.
+- VLOG IMAGE: use natural indoor/daylight/store/street/car/desk light, casual framing, imperfect crop, and real creator proximity.
+- VLOG IMAGE: do not make it a cinematic still, staged commercial tableau, drone/wide establishing shot, glossy studio setup, or text-overlay social UI.`
+		: ""
+}
 
 For each character in 'Characters visible', place CHARACTER[id] in imagePrompt. If 'Characters visible' is empty, use no tokens.
 
@@ -553,6 +666,7 @@ LANGUAGE: videoPrompt must ALWAYS be written in English — strictly comma-separ
 ${styleCameraVocabulary ? `\nCAMERA VOCABULARY FOR THIS STYLE — Apply this movement grammar to every videoPrompt:\n${styleCameraVocabulary}\n` : ""}
 ${castBlock}
 ${continuityBlock}
+${briefAnalysisInstruction}
 
 CHARACTER TOKEN RULES (videoPrompt):
 - Every CHARACTER[id] token must be followed immediately by a verb or active participle — NEVER by a comma.
@@ -668,7 +782,9 @@ When "Leads into scene N — opens on: [state]" is present, write the LAST claus
 Exception: absurd style — do NOT write a bridge. Hard cuts are intentional.
 
 CHARACTER PRESENCE:
-- For every ID in 'Characters visible', place CHARACTER[id] in videoPrompt.
+- Use CHARACTER[id] in videoPrompt when that character physically acts, reacts, speaks, touches something, or drives the visible motion.
+- Do not spend videoPrompt clauses restating ordinary character appearance when the image already shows the person.
+- Always use CHARACTER[id] for characters marked videoIdentityRisk=pov or videoIdentityRisk=fragile_form, and for obvious non-standard bodies (POV hands, anthropomorphic animals, giants, robots, hybrids, creatures, mascots) whenever they act, so the backend can preserve the form.
 - If 'Characters visible' is empty, do not use any CHARACTER[id] tokens.
 
 videoPrompt EXAMPLES:
@@ -681,6 +797,14 @@ ${
 		? `- STREET INTERVIEW: first clause keeps the frame locked as a handheld phone interview; no push-in, dolly, orbit, lateral, cutaway, rear view, walking, or turning away.
 - STREET INTERVIEW: animate only mouth movement, blinking, breathing, small head nods, minimal handheld micro-shake.
 - STREET INTERVIEW: never ask for captions, subtitles, text overlays, or burned-in text.`
+		: ""
+}
+${
+	isVlog
+		? `- VLOG VIDEO: first clause must establish handheld phone-vlog camera mode from the image state: "arm-length selfie hold", "handheld phone follow", "mirror selfie hold", "quick phone flip toward...", or "walking handheld hold".
+- VLOG VIDEO: use creator-realistic motion only: small steps, lens flip, hand entering frame, pointing, quick reframing, imperfect autofocus, natural micro-shake, casual talking-to-camera mouth movement when relevant.
+- VLOG VIDEO: if the scene shows the creator, they may look into the lens, speak, smile, react, point, or move through the space naturally.
+- VLOG VIDEO: no cinematic dolly, orbit, drone, crane, slow perfume-ad push-in, staged actor blocking, cutaway montage, text overlays, app UI, likes/comments, or subtitles generated by the provider.`
 		: ""
 }
 
@@ -723,8 +847,12 @@ Return valid JSON only:
 	}
 
 	// ── Run both calls in parallel ─────────────────────────────────────────────
-	type ImagePayload = { scenes?: Array<{ order?: number; imagePrompt?: string }> };
-	type VideoPayload = { scenes?: Array<{ order?: number; videoPrompt?: string }> };
+	type ImagePayload = {
+		scenes?: Array<{ order?: number; imagePrompt?: string }>;
+	};
+	type VideoPayload = {
+		scenes?: Array<{ order?: number; videoPrompt?: string }>;
+	};
 
 	const [imageParsed, videoParsed] = await Promise.all([
 		callWithRetry<ImagePayload>(imageSystemPrompt),
@@ -736,7 +864,10 @@ Return valid JSON only:
 	// Index video results by scene order for O(1) merge
 	const videoByOrder = new Map(
 		videoParsed.scenes
-			.filter((s): s is { order: number; videoPrompt?: string } => typeof s.order === "number")
+			.filter(
+				(s): s is { order: number; videoPrompt?: string } =>
+					typeof s.order === "number",
+			)
 			.map((s) => [s.order, s.videoPrompt ?? ""]),
 	);
 
@@ -756,27 +887,37 @@ Return valid JSON only:
 
 		const rawImagePrompt = normalizeMediaPrompt(s.imagePrompt) ?? s.imagePrompt;
 		const rawVideoPrompt = normalizeMediaPrompt(videoPrompt) ?? videoPrompt;
-		// Clamp BEFORE token resolution: CHARACTER[id] expands to 4-5 comma-separated cues,
-		// so measuring clause count after resolve inflates the count and cuts real action beats.
-		const clampedVideoPrompt =
-			clampVideoPromptClauses(rawVideoPrompt, blueprint?.duration ?? 7) ?? rawVideoPrompt;
 
 		// Pass 1 — pre-resolution: strip abstract non-visual phrases
 		const cleanedImagePrompt = removeAbstractPhrases(rawImagePrompt);
-		const cleanedVideoPrompt = removeAbstractPhrases(clampedVideoPrompt);
+		const cleanedVideoPrompt = removeAbstractPhrases(rawVideoPrompt);
 
 		// Pass 2 — token resolution
-		const resolvedImagePrompt = resolveCharacterTokens(cleanedImagePrompt, sceneCharacterIds, opts.cast);
-		const resolvedVideoPrompt = resolveCharacterTokens(cleanedVideoPrompt, sceneCharacterIds, opts.cast);
+		const resolvedImagePrompt = resolveCharacterTokens(
+			cleanedImagePrompt,
+			sceneCharacterIds,
+			opts.cast,
+		);
+		const resolvedVideoPrompt = resolveCharacterTokens(
+			cleanedVideoPrompt,
+			sceneCharacterIds,
+			opts.cast,
+			{ missingCharacterFallback: "selective-video" },
+		);
 
 		// Pass 3 — post-resolution: fix body-part doubling introduced by POV token expansion
 		const finalImagePrompt = fixBodyPartDoubling(resolvedImagePrompt);
 		const finalVideoPrompt = fixBodyPartDoubling(resolvedVideoPrompt);
 
 		// Validate clause count — warn when below minimum for the scene duration
-		const clauseWarning = validateClauseCount(finalVideoPrompt, blueprint?.duration ?? 7);
+		const clauseWarning = validateClauseCount(
+			finalVideoPrompt,
+			blueprint?.duration ?? 7,
+		);
 		if (clauseWarning) {
-			console.warn(`[mediaPromptWriter] scene ${s.order} ${opts.traceGroupId}: ${clauseWarning}`);
+			console.warn(
+				`[mediaPromptWriter] scene ${s.order} ${opts.traceGroupId}: ${clauseWarning}`,
+			);
 		}
 
 		result.set(s.order, {

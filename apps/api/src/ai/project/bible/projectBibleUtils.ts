@@ -2,6 +2,7 @@ import type {
 	ProjectCharacterProfile,
 	ProjectContinuityBible,
 	ProjectLocationProfile,
+	ProjectVideoIdentityRisk,
 	ProjectSceneContract,
 	ProjectSceneDirective,
 	StoryboardSceneBrief,
@@ -18,6 +19,7 @@ export interface ParsedBibleCharacter {
 	renderIdentity?: string[];
 	relationshipNotes?: string[];
 	mustKeep?: string[];
+	videoIdentityRisk?: string | null;
 }
 
 export interface ParsedBibleScene {
@@ -240,6 +242,22 @@ function buildStableLocationId(params: {
 	return candidate;
 }
 
+function normalizeVideoIdentityRisk(params: {
+	value: unknown;
+	renderIdentity: string[];
+}): ProjectVideoIdentityRisk {
+	if (
+		params.renderIdentity[0]?.trim().toLowerCase().startsWith("pov")
+	) {
+		return "pov";
+	}
+	if (typeof params.value !== "string") return "normal";
+	const normalized = normalizeKey(params.value).replace(/\s+/g, "_");
+	return normalized === "fragile_form" || normalized === "pov"
+		? normalized
+		: "normal";
+}
+
 export function normalizeCharacterProfile(
 	character: ParsedBibleCharacter,
 	usedIds: Set<string>,
@@ -272,6 +290,10 @@ export function normalizeCharacterProfile(
 		renderIdentity,
 		relationshipNotes: normalizeStringList(character.relationshipNotes),
 		mustKeep,
+		videoIdentityRisk: normalizeVideoIdentityRisk({
+			value: character.videoIdentityRisk,
+			renderIdentity,
+		}),
 	};
 }
 

@@ -13,6 +13,7 @@ interface ProjectStepHeaderProps {
 	steps?: readonly string[];
 	onStepClick?: (index: number) => void;
 	isStepClickable?: (index: number) => boolean;
+	isStepUnlockedAfterReturn?: (index: number) => boolean;
 }
 
 export function ProjectStepHeader({
@@ -23,6 +24,7 @@ export function ProjectStepHeader({
 	steps,
 	onStepClick,
 	isStepClickable,
+	isStepUnlockedAfterReturn,
 }: ProjectStepHeaderProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
@@ -34,6 +36,7 @@ export function ProjectStepHeader({
 				activeIndex={activeIndex}
 				onStepClick={onStepClick}
 				isStepClickable={isStepClickable}
+				isStepUnlockedAfterReturn={isStepUnlockedAfterReturn}
 			/>
 			<Typography variant="h3" className="mt-1">
 				{title}

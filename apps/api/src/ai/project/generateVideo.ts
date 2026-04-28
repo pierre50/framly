@@ -73,6 +73,9 @@ export function sanitizePromptForModeration(prompt: string): string {
 const DEFAULT_VIDEO_PROMPT =
 	"Subtle cinematic camera move around the main subject, gentle push in with slight parallax, one clear readable action or reaction, cloth, hair, particles, or environmental elements moving naturally, preserve the subject identity and composition";
 
+const GROK_NO_AMBIENT_MUSIC_PROMPT =
+	"AUDIO CONSTRAINT: do not generate background music, ambient music, soundtrack, score, jingle, beat, musical bed, or added ambience audio. Keep any audio dry and natural only; if no spoken or diegetic source sound is requested, generate silent video.";
+
 interface KlingOutput {
 	video: { url: string };
 }
@@ -125,6 +128,7 @@ interface GenerateVideoOptions {
 	openaiApiKey?: string;
 	xaiApiKey?: string;
 	lowQuality?: boolean;
+	cancellationRequested?: () => Promise<boolean>;
 }
 
 async function fetchPexelsVideo(apiKey: string): Promise<string> {
@@ -156,6 +160,21 @@ async function fetchPexelsVideo(apiKey: string): Promise<string> {
 
 function sleep(ms: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+class VideoGenerationCancelledError extends Error {
+	constructor() {
+		super("Video generation cancelled");
+		this.name = "VideoGenerationCancelledError";
+	}
+}
+
+async function throwIfCancellationRequested(
+	cancellationRequested?: () => Promise<boolean>,
+) {
+	if (cancellationRequested && (await cancellationRequested())) {
+		throw new VideoGenerationCancelledError();
+	}
 }
 
 function mapOpenAIDuration(duration: SceneDurationOption): 8 | 12 {
@@ -246,10 +265,12 @@ async function createOpenAIVideoJob(
 async function pollOpenAIVideoJob(
 	apiKey: string,
 	jobId: string,
+	cancellationRequested?: () => Promise<boolean>,
 ): Promise<OpenAIVideoJob> {
 	const startedAt = Date.now();
 
 	while (Date.now() - startedAt < OPENAI_POLL_TIMEOUT_MS) {
+		await throwIfCancellationRequested(cancellationRequested);
 		const response = await fetch(`${OPENAI_VIDEO_API_URL}/${jobId}`, {
 			headers: {
 				Authorization: `Bearer ${apiKey}`,
@@ -356,9 +377,11 @@ async function createXAIVideoGeneration(
 async function pollXAIVideoGeneration(
 	apiKey: string,
 	requestId: string,
+	cancellationRequested?: () => Promise<boolean>,
 ): Promise<XAIVideoResponse> {
 	const startedAt = Date.now();
 	while (Date.now() - startedAt < XAI_VIDEO_POLL_TIMEOUT_MS) {
+		await throwIfCancellationRequested(cancellationRequested);
 		const response = await fetch(getXAIVideoStatusApiUrl(requestId), {
 			headers: {
 				Authorization: `Bearer ${apiKey}`,
@@ -400,10 +423,13 @@ async function generateXAIGrokVideo(
 	videoPrompt: string | undefined,
 	apiKey: string,
 	lowQuality = false,
+	cancellationRequested?: () => Promise<boolean>,
 ): Promise<GeneratedVideoAsset> {
-	const finalPrompt = videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT;
+	const basePrompt = videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT;
+	const finalPrompt = `${basePrompt} ${GROK_NO_AMBIENT_MUSIC_PROMPT}`;
 
 	async function run(prompt: string): Promise<GeneratedVideoAsset> {
+		await throwIfCancellationRequested(cancellationRequested);
 		const requestId = await createXAIVideoGeneration(
 			apiKey,
 			prompt,
@@ -411,7 +437,12 @@ async function generateXAIGrokVideo(
 			duration,
 			lowQuality,
 		);
-		const completedVideo = await pollXAIVideoGeneration(apiKey, requestId);
+		const completedVideo = await pollXAIVideoGeneration(
+			apiKey,
+			requestId,
+			cancellationRequested,
+		);
+		await throwIfCancellationRequested(cancellationRequested);
 		const videoUrl = completedVideo.video?.url;
 		if (!videoUrl) {
 			throw new Error("No video URL returned by xAI Grok");
@@ -479,10 +510,12 @@ async function generateOpenAIVideo(
 	videoPrompt: string | undefined,
 	apiKey: string,
 	lowQuality = false,
+	cancellationRequested?: () => Promise<boolean>,
 ): Promise<GeneratedVideoAsset> {
 	const finalPrompt = videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT;
 
 	async function run(prompt: string): Promise<GeneratedVideoAsset> {
+		await throwIfCancellationRequested(cancellationRequested);
 		const jobId = await createOpenAIVideoJob(
 			apiKey,
 			prompt,
@@ -490,7 +523,8 @@ async function generateOpenAIVideo(
 			duration,
 			lowQuality,
 		);
-		await pollOpenAIVideoJob(apiKey, jobId);
+		await pollOpenAIVideoJob(apiKey, jobId, cancellationRequested);
+		await throwIfCancellationRequested(cancellationRequested);
 		return downloadOpenAIVideo(apiKey, jobId);
 	}
 
@@ -511,6 +545,7 @@ export async function generateVideo({
 	openaiApiKey,
 	xaiApiKey,
 	lowQuality = false,
+	cancellationRequested,
 }: GenerateVideoOptions): Promise<GeneratedVideoAsset> {
 	if (isFakeMode(fakeData)) {
 		await new Promise((r) => setTimeout(r, 4000 + Math.random() * 3000));
@@ -540,6 +575,7 @@ export async function generateVideo({
 			videoPrompt,
 			openaiApiKey,
 			lowQuality,
+			cancellationRequested,
 		);
 	}
 
@@ -554,6 +590,7 @@ export async function generateVideo({
 			videoPrompt,
 			xaiApiKey,
 			lowQuality,
+			cancellationRequested,
 		);
 	}
 

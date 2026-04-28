@@ -1,11 +1,10 @@
 import {
-	SCENE_DURATION_OPTIONS,
 	normalizeVideoVisualStyle,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
 	type ProjectLanguage,
-	type SceneDurationOption,
 } from "@framly/shared";
+import { getViralSceneQualityWarnings } from "../decompose/viralGrammar";
 import {
 	hasStrongRenderIdentity,
 	promptHasSceneCharacterCoverage,
@@ -16,7 +15,6 @@ import {
 } from "./imagePromptResolver";
 import { findSceneContract, getSceneCastProfiles } from "./promptContext";
 import {
-	clampVideoPromptClauses,
 	cleanPrompt,
 	dedupeClauses,
 	isNarrationThin,
@@ -31,7 +29,7 @@ import {
 	resolveVideoPrompt,
 	VIDEO_VISUAL_OVERLOAD_PATTERN,
 } from "./videoPromptResolver";
-import { getViralSceneQualityWarnings } from "../decompose/viralGrammar";
+
 export type {
 	ScenePromptBlueprint,
 	ScenePromptInput,
@@ -53,21 +51,13 @@ export function finalizeScenePromptPackages(
 	},
 ): ScenePromptPackage[] {
 	const rawPackages = scenes.map((scene) => {
-		const duration: SceneDurationOption = SCENE_DURATION_OPTIONS.includes(
-			scene.duration as SceneDurationOption,
-		)
-			? (scene.duration as SceneDurationOption)
-			: 5;
 		return {
 			imagePrompt: scene.imagePrompt
 				? resolveImagePrompt(scene, options)
 				: buildImagePromptFromScene(scene, options),
-			videoPrompt: clampVideoPromptClauses(
-				scene.videoPrompt
-					? resolveVideoPrompt(scene, options)
-					: buildVideoPromptFromScene(scene, options),
-				duration,
-			) ?? "",
+			videoPrompt: scene.videoPrompt
+				? resolveVideoPrompt(scene, options)
+				: buildVideoPromptFromScene(scene, options),
 		};
 	});
 
@@ -103,12 +93,20 @@ export function finalizeScenePromptPackages(
 		const visualOverloadCount =
 			videoPrompt.match(new RegExp(VIDEO_VISUAL_OVERLOAD_PATTERN.source, "gi"))
 				?.length ?? 0;
-		const sceneDuration = scene.duration === 3 || scene.duration === 7 || scene.duration === 10 ? scene.duration : 5;
+		const sceneDuration =
+			scene.duration === 3 || scene.duration === 7 || scene.duration === 10
+				? scene.duration
+				: 5;
 		const maxClauses = VIDEO_PROMPT_MAX_CLAUSES[sceneDuration];
-		if (visualOverloadCount >= 3 || splitIntoClauses(videoPrompt).length > maxClauses) {
+		if (
+			visualOverloadCount >= 3 ||
+			splitIntoClauses(videoPrompt).length > maxClauses
+		) {
 			warnings.push("video_prompt_overloaded");
 		}
-		const normalizedVisualStyle = normalizeVideoVisualStyle(options?.visualStyle);
+		const normalizedVisualStyle = normalizeVideoVisualStyle(
+			options?.visualStyle,
+		);
 		warnings.push(
 			...getViralSceneQualityWarnings({
 				scene: {
@@ -192,7 +190,9 @@ export function finalizeScenePromptPackages(
 		if (
 			isNarrationThin(
 				scene.narration,
-				scene.duration === 3 || scene.duration === 7 || scene.duration === 10 ? scene.duration : 5,
+				scene.duration === 3 || scene.duration === 7 || scene.duration === 10
+					? scene.duration
+					: 5,
 			)
 		) {
 			warnings.push("thin_narration");

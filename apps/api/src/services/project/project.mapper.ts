@@ -1,7 +1,15 @@
 import { randomUUID } from "node:crypto";
 import {
 	normalizeNarrativeRole,
+	normalizeVideoVisualStyle,
 	type Project,
+	type ProjectBriefAnalysis,
+	type ProjectBriefCameraMode,
+	type ProjectBriefEnergy,
+	type ProjectBriefFormat,
+	type ProjectBriefIntent,
+	type ProjectBriefNarrativeDevice,
+	type ProjectBriefSubjectType,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
 	type ProjectOutputLanguage,
@@ -49,9 +57,123 @@ export function mapProjectRecord(data: Record<string, unknown>): Project {
 		outputLanguages,
 		voiceGender: mapped.voiceGender === "female" ? "female" : "male",
 		socialHashtags: normalizeSocialHashtags(mapped.socialHashtags),
+		briefAnalysis: normalizeProjectBriefAnalysis(mapped.briefAnalysis),
 		cast,
 		continuity,
 	};
+}
+
+export function normalizeProjectBriefAnalysis(
+	value: unknown,
+): ProjectBriefAnalysis | null {
+	if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+	const raw = value as Record<string, unknown>;
+	if (!raw.category || !raw.visualStyle) return null;
+
+	const productionHints =
+		raw.productionHints &&
+		typeof raw.productionHints === "object" &&
+		!Array.isArray(raw.productionHints)
+			? (raw.productionHints as Record<string, unknown>)
+			: {};
+
+	return {
+		category:
+			raw.category === "transformation" ||
+			raw.category === "speculative" ||
+			raw.category === "embodied" ||
+			raw.category === "atmospheric" ||
+			raw.category === "interview"
+				? raw.category
+				: "knowledge",
+		visualStyle: normalizeVideoVisualStyle(raw.visualStyle),
+		confidence:
+			typeof raw.confidence === "number"
+				? Math.min(Math.max(raw.confidence, 0), 1)
+				: 0.5,
+		intent: normalizeEnum<ProjectBriefIntent>(raw.intent, [
+			"explain",
+			"transform",
+			"interview",
+			"story",
+			"showcase",
+			"meme",
+			"atmosphere",
+		], "explain"),
+		format: normalizeEnum<ProjectBriefFormat>(raw.format, [
+			"narrated_short",
+			"street_interview",
+			"pov_discovery",
+			"before_after",
+			"found_footage",
+			"visual_story",
+			"vlog",
+		], "narrated_short"),
+		cameraMode: normalizeEnum<ProjectBriefCameraMode>(raw.cameraMode, [
+			"third_person",
+			"first_person_pov",
+			"phone_vlog",
+			"fixed_interview",
+			"macro_detail",
+			"surveillance",
+		], "third_person"),
+		narrativeDevice: normalizeEnum<ProjectBriefNarrativeDevice>(
+			raw.narrativeDevice,
+			["voiceover", "direct_address", "testimonial", "silent_visual", "dialogue"],
+			"voiceover",
+		),
+		subjectType: normalizeEnum<ProjectBriefSubjectType>(raw.subjectType, [
+			"person",
+			"place",
+			"object",
+			"process",
+			"concept",
+			"product",
+		], "concept"),
+		energy: normalizeEnum<ProjectBriefEnergy>(raw.energy, [
+			"calm",
+			"tense",
+			"fast",
+			"absurd",
+			"premium",
+			"eerie",
+		], "calm"),
+		safetyNotes: Array.isArray(raw.safetyNotes)
+			? raw.safetyNotes
+					.map((item) => (typeof item === "string" ? item.trim() : ""))
+					.filter(Boolean)
+					.slice(0, 8)
+			: [],
+		productionHints: {
+			likelyNeedsConsistentCharacter:
+				productionHints.likelyNeedsConsistentCharacter === true,
+			likelyNeedsContinuityBible:
+				productionHints.likelyNeedsContinuityBible !== false,
+			recommendedAudioMode:
+				productionHints.recommendedAudioMode === "none" ? "none" : "narration",
+			recommendedTemplate:
+				productionHints.recommendedTemplate === "educatif" ||
+				productionHints.recommendedTemplate === "anime"
+					? productionHints.recommendedTemplate
+					: "cinema",
+			recommendedDuration:
+				productionHints.recommendedDuration === 15 ||
+				productionHints.recommendedDuration === 45 ||
+				productionHints.recommendedDuration === 60
+					? productionHints.recommendedDuration
+					: 30,
+		},
+	};
+}
+
+function normalizeEnum<T extends string>(
+	value: unknown,
+	allowed: readonly T[],
+	fallback: T,
+): T {
+	return typeof value === "string" && allowed.includes(value as T)
+		? (value as T)
+		: fallback;
 }
 
 export function normalizeOutputLanguages(

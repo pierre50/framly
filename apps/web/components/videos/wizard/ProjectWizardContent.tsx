@@ -319,9 +319,7 @@ export function ProjectWizardContent() {
 					}}
 					onCancelGeneration={
 						!wizard.isReviewMode && wizard.isGeneratingMissingImages
-							? () => {
-									wizard.imageBatchCancelRequestedRef.current = true;
-								}
+							? wizard.handleCancelImageBatchGeneration
 							: !wizard.isReviewMode && wizard.hasQueuedImageGeneration
 								? wizard.handleCancelQueuedGeneration
 								: undefined
@@ -372,9 +370,7 @@ export function ProjectWizardContent() {
 					onContinue={wizard.handleVideoStepContinue}
 					onCancelGeneration={
 						!wizard.isReviewMode && wizard.isGeneratingMissingVideos
-							? () => {
-									wizard.videoBatchCancelRequestedRef.current = true;
-								}
+							? wizard.handleCancelVideoBatchGeneration
 							: !wizard.isReviewMode && wizard.hasQueuedVideoGeneration
 								? wizard.handleCancelQueuedGeneration
 								: undefined
@@ -437,6 +433,7 @@ export function ProjectWizardContent() {
 						subtitle={wizard.localizedStepMeta.subtitle}
 						onStepClick={handleWizardStepClick}
 						isStepClickable={isWizardStepClickable}
+						isStepUnlockedAfterReturn={wizard.isStepUnlockedAfterReturn}
 					/>
 				) : null}
 

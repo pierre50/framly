@@ -51,6 +51,7 @@ interface ProjectBriefFormProps {
 	stepperActiveIndex?: number;
 	stepperSteps?: readonly string[];
 	requireVibeSelection?: boolean;
+	hideDirectionSelection?: boolean;
 	creditLabel?: string;
 	secondaryAction?: ReactNode;
 	onSubmit: (values: ProjectBriefValues) => void | Promise<void>;
@@ -68,6 +69,7 @@ export function ProjectBriefForm({
 	stepperActiveIndex = 0,
 	stepperSteps,
 	requireVibeSelection = false,
+	hideDirectionSelection = false,
 	creditLabel,
 	secondaryAction,
 	onSubmit,
@@ -87,6 +89,7 @@ export function ProjectBriefForm({
 			getVisualStyleCategory(initialValues.visualStyle),
 		);
 	const [hasSelectedType, setHasSelectedType] = useState(
+		hideDirectionSelection ||
 		!requireVibeSelection ||
 			normalizeVideoVisualStyle(initialValues.visualStyle) !== "none",
 	);
@@ -133,10 +136,12 @@ export function ProjectBriefForm({
 		setTargetDurationSeconds(initialValues.targetDurationSeconds);
 		setSelectedCategory(getVisualStyleCategory(initialValues.visualStyle));
 		setHasSelectedType(
+			hideDirectionSelection ||
 			!requireVibeSelection ||
 				normalizeVideoVisualStyle(initialValues.visualStyle) !== "none",
 		);
 	}, [
+		hideDirectionSelection,
 		initialValues.language,
 		initialValues.prompt,
 		initialValues.targetDurationSeconds,
@@ -201,7 +206,7 @@ export function ProjectBriefForm({
 	}
 
 	const canSubmit =
-		(!requireVibeSelection || hasSelectedType) &&
+		(hideDirectionSelection || !requireVibeSelection || hasSelectedType) &&
 		trimmedPromptLength >= PROMPT_MIN_LENGTH &&
 		!promptIsSensitive &&
 		!isLoading &&
@@ -222,15 +227,19 @@ export function ProjectBriefForm({
 				</Typography>
 			</div>
 
-			<ProjectSetupCategorySection
-				copy={copy}
-				categoryOptions={categoryOptions}
-				selectedCategory={selectedCategory}
-				isReadOnly={isReadOnly}
-				onSelectCategory={handleCategorySelect}
-			/>
+			{hideDirectionSelection ? null : (
+				<ProjectSetupCategorySection
+					copy={copy}
+					categoryOptions={categoryOptions}
+					selectedCategory={selectedCategory}
+					isReadOnly={isReadOnly}
+					onSelectCategory={handleCategorySelect}
+				/>
+			)}
 
-			{selectedCategory && selectedCategory !== "interview" ? (
+			{!hideDirectionSelection &&
+			selectedCategory &&
+			selectedCategory !== "interview" ? (
 				<ProjectSetupTypeSection
 					copy={copy}
 					visualStyleOptions={visualStyleOptions}

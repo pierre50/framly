@@ -11,6 +11,7 @@ interface StepperProps {
 	activeIndex: number;
 	onStepClick?: (index: number) => void;
 	isStepClickable?: (index: number) => boolean;
+	isStepUnlockedAfterReturn?: (index: number) => boolean;
 }
 
 export function Stepper({
@@ -18,6 +19,7 @@ export function Stepper({
 	activeIndex,
 	onStepClick,
 	isStepClickable,
+	isStepUnlockedAfterReturn,
 }: StepperProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
@@ -31,13 +33,17 @@ export function Stepper({
 				{steps.map((label, i) => {
 					const isDone = allStepsCompleted || i <= lastCompletedIndex;
 					const isActive = !allStepsCompleted && i === currentIndex;
-					const isUpcoming = !isDone && !isActive;
+					const isUnlockedAfterReturn =
+						!isDone && !isActive && Boolean(isStepUnlockedAfterReturn?.(i));
+					const isUpcoming = !isDone && !isActive && !isUnlockedAfterReturn;
 					const canClick = Boolean(onStepClick && isStepClickable?.(i));
 					const status = isDone
 						? copy.stepper.completed
 						: isActive
 							? copy.stepper.current
-							: copy.stepper.upcoming;
+							: isUnlockedAfterReturn
+								? copy.stepper.unlockedAfterReturn
+								: copy.stepper.upcoming;
 
 					return (
 						<button
@@ -58,6 +64,8 @@ export function Stepper({
 											"border-success/25 bg-reward-soft text-success",
 										isActive &&
 											"border-primary/25 bg-primary text-primary-foreground shadow-sm shadow-primary/15",
+										isUnlockedAfterReturn &&
+											"border-warning/25 bg-caution-soft text-warning",
 										isUpcoming &&
 											"border-border bg-surface text-ink-muted",
 									)}
@@ -84,6 +92,7 @@ export function Stepper({
 									"leading-tight",
 									isDone && "text-success",
 									isActive && "text-foreground",
+									isUnlockedAfterReturn && "text-warning",
 									isUpcoming && "text-ink-muted",
 								)}
 							>
@@ -95,6 +104,7 @@ export function Stepper({
 									"uppercase tracking-[0.12em]",
 									isDone && "text-success/80",
 									isActive && "text-primary/80",
+									isUnlockedAfterReturn && "text-warning/85",
 									isUpcoming && "text-muted-foreground/80",
 								)}
 							>

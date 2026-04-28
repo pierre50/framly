@@ -82,7 +82,12 @@ export type VideoUiCopy = {
 			saveScenesError: string;
 		};
 	};
-	stepper: { completed: string; current: string; upcoming: string };
+	stepper: {
+		completed: string;
+		current: string;
+		upcoming: string;
+		unlockedAfterReturn: string;
+	};
 	favoriteButton: { add: string; remove: string };
 	sceneStatus: Record<SceneStatus, string>;
 	sceneItemHeader: { scenePrefix: string };
@@ -375,9 +380,9 @@ const fr: VideoUiCopy = {
 	page: {
 		newProjectTitle: "Nouveau projet",
 		newProjectSubtitle:
-			"Choisis une direction forte pour guider le rendu et l'ambiance.",
+			"Décris ton idée, Framly détecte automatiquement le format et la direction visuelle.",
 		createDraft: "Continuer",
-		creatingDraft: "Création du brouillon...",
+		creatingDraft: "Analyse du brief...",
 		generateScenes: "Créer le storyboard",
 		generatingScenes: "Création du storyboard...",
 		productionSettingsTitle: "Réglages de production",
@@ -449,7 +454,12 @@ const fr: VideoUiCopy = {
 			saveScenesError: "Impossible de sauvegarder les scènes.",
 		},
 	},
-	stepper: { completed: "Complété", current: "En cours", upcoming: "À venir" },
+	stepper: {
+		completed: "Complété",
+		current: "En cours",
+		upcoming: "À venir",
+		unlockedAfterReturn: "À reprendre",
+	},
 	favoriteButton: {
 		add: "Ajouter aux favoris",
 		remove: "Retirer des favoris",
@@ -1333,9 +1343,9 @@ const en: VideoUiCopy = {
 	page: {
 		newProjectTitle: "New project",
 		newProjectSubtitle:
-			"Choose a strong direction to guide the final look and atmosphere.",
+			"Describe your idea, Framly automatically detects the format and visual direction.",
 		createDraft: "Continue",
-		creatingDraft: "Creating draft...",
+		creatingDraft: "Analyzing brief...",
 		generateScenes: "Create storyboard",
 		generatingScenes: "Creating storyboard...",
 		productionSettingsTitle: "Production settings",
@@ -1409,6 +1419,7 @@ const en: VideoUiCopy = {
 		completed: "Completed",
 		current: "In progress",
 		upcoming: "Upcoming",
+		unlockedAfterReturn: "To revisit",
 	},
 	favoriteButton: { add: "Add to favorites", remove: "Remove from favorites" },
 	sceneStatus: {

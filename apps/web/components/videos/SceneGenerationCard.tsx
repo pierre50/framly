@@ -49,7 +49,12 @@ interface SceneGenerationCardProps {
 	onRegenerationStart: (index: number) => void;
 	onRegenerationEnd: () => void;
 	onAssetUploaded?: () => Promise<void> | void;
-	onPreview: (url: string, type: "image" | "video", label: string) => void;
+	onPreview: (
+		url: string,
+		type: "image" | "video",
+		label: string,
+		sceneIndex?: number,
+	) => void;
 }
 
 export function SceneGenerationCard({
@@ -141,6 +146,9 @@ export function SceneGenerationCard({
 	const currentAssetUrl = phase === "image" ? scene.imageUrl : scene.videoUrl;
 	const currentAssetDownloadName =
 		phase === "image" ? `scene-${index + 1}-image` : `scene-${index + 1}-video`;
+	const shouldShowSceneError =
+		Boolean(scene.errorMessage) &&
+		(phase === "video" || !scene.imageUrl || scene.imageStale);
 
 	async function handleRegenerate() {
 		if (isActionDisabled) return;
@@ -264,6 +272,7 @@ export function SceneGenerationCard({
 										previewTarget.url,
 										previewTarget.type,
 										`${copy.scenePreview.sceneLabelPrefix} ${index + 1}`,
+										index,
 									)
 								}
 								title={previewTarget.title}
@@ -340,7 +349,7 @@ export function SceneGenerationCard({
 						/>
 					) : null}
 
-					{scene.errorMessage ? (
+					{shouldShowSceneError ? (
 						<Typography variant="xs" className="text-destructive">
 							{scene.errorMessage}
 						</Typography>

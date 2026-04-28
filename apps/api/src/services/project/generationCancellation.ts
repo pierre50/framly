@@ -3,14 +3,6 @@ import { VIDEO_GENERATION_CANCEL_REQUESTED } from "@framly/shared";
 
 export type GenerationPhase = "audio" | "images" | "videos";
 
-const CANCELLED_MESSAGES: Record<GenerationPhase, string> = {
-	audio: "Generation audio annulee. Tu peux reprendre quand tu veux.",
-	images:
-		"Generation des images annulee. Tu peux relancer les scenes manquantes.",
-	videos:
-		"Generation des videos annulee. Tu peux relancer les scenes manquantes.",
-};
-
 export function isVideoGenerationCancelRequested(
 	errorMessage: string | null | undefined,
 ): boolean {
@@ -85,7 +77,7 @@ export function buildCancelledGenerationState(
 	phase: GenerationPhase,
 	scenes: VideoScene[],
 ): {
-	errorMessage: string;
+	errorMessage: string | null;
 	scenes: VideoScene[];
 	status: ProjectStatus;
 } {
@@ -113,7 +105,7 @@ export function buildCancelledGenerationState(
 				: getPostVideosStatus(nextScenes);
 
 	return {
-		errorMessage: CANCELLED_MESSAGES[phase],
+		errorMessage: null,
 		scenes: nextScenes,
 		status,
 	};

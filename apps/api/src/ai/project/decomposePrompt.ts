@@ -4,6 +4,7 @@ import {
 	type DecomposedScene,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
+	type ProjectBriefAnalysis,
 	type ProjectLanguage,
 	type SceneCountOption,
 	type StoryboardSceneBrief,
@@ -58,6 +59,7 @@ interface DecomposePromptOptions {
 	keepSourceAudioWhenAvailable?: boolean;
 	subtitleEnabled?: boolean;
 	ambienceTrackId?: string | null;
+	briefAnalysis?: ProjectBriefAnalysis | null;
 	cast?: ProjectCharacterProfile[];
 	continuity?: ProjectContinuityBible | null;
 	provider: TextGenerationProvider;
@@ -134,6 +136,7 @@ export async function decomposePrompt({
 	keepSourceAudioWhenAvailable = false,
 	subtitleEnabled = true,
 	ambienceTrackId,
+	briefAnalysis = null,
 	cast = [],
 	continuity = null,
 	provider,
@@ -193,6 +196,7 @@ export async function decomposePrompt({
 				keepSourceAudioWhenAvailable,
 				subtitleEnabled,
 				ambienceTrackId,
+				briefAnalysis,
 				provider,
 				openaiApiKey,
 				falApiKey,
@@ -217,6 +221,7 @@ export async function decomposePrompt({
 		keepSourceAudioWhenAvailable,
 		subtitleEnabled,
 		ambienceTrackId,
+		briefAnalysis,
 		cast,
 		continuity,
 		provider,

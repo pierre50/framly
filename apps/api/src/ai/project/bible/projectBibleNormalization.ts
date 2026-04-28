@@ -6,6 +6,7 @@ import type {
 	ProjectSceneContract,
 	ProjectSceneDirective,
 	ProjectSettingProfile,
+	ProjectVideoIdentityRisk,
 } from "@framly/shared";
 
 function normalizeText(field: unknown): string | null {
@@ -33,6 +34,28 @@ function dedupeNormalizedList(values: string[], max = 8): string[] {
 				.map((value) => [value.toLowerCase(), value]),
 		).values(),
 	).slice(0, max);
+}
+
+function normalizeVideoIdentityRisk(params: {
+	value: unknown;
+	renderIdentity: string[];
+}): ProjectVideoIdentityRisk {
+	if (
+		params.renderIdentity[0]?.trim().toLowerCase().startsWith("pov")
+	) {
+		return "pov";
+	}
+	if (typeof params.value !== "string") return "normal";
+	const normalized = params.value
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, " ")
+		.trim()
+		.replace(/\s+/g, "_");
+	return normalized === "fragile_form" || normalized === "pov"
+		? normalized
+		: "normal";
 }
 
 function normalizeLocation(item: unknown): ProjectLocationProfile | null {
@@ -161,6 +184,10 @@ export function normalizeCharacterProfile(
 		renderIdentity,
 		relationshipNotes: normalizeList(value.relationshipNotes),
 		mustKeep,
+		videoIdentityRisk: normalizeVideoIdentityRisk({
+			value: value.videoIdentityRisk,
+			renderIdentity,
+		}),
 	};
 }
 

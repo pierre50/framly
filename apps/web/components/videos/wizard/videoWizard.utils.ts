@@ -1,12 +1,13 @@
 "use client";
 
-import type {
-	DecomposedScene,
-	getVideoUiCopy,
-	TargetDurationOption,
-	Project,
-	ProjectDirtyStep,
-	ProjectStatus,
+import {
+	type DecomposedScene,
+	type getVideoUiCopy,
+	normalizeVideoVisualStyle,
+	type Project,
+	type ProjectDirtyStep,
+	type ProjectStatus,
+	type TargetDurationOption,
 } from "@framly/shared";
 
 export type VideoStep = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -44,7 +45,9 @@ export function getVisibleStep(step: VideoStep): VideoStep {
 	return step;
 }
 
-export function inferTargetDurationSeconds(project: Project): TargetDurationOption {
+export function inferTargetDurationSeconds(
+	project: Project,
+): TargetDurationOption {
 	const explicitDuration = project.targetDurationSeconds;
 	if (explicitDuration && TARGET_DURATION_PRESETS.includes(explicitDuration)) {
 		return explicitDuration;
@@ -137,6 +140,19 @@ export function getUnlockedStep(
 	hasNarration: boolean,
 	isScenesStepReady: boolean,
 ): Exclude<VideoStep, 0> {
+	const usesSingleImage =
+		normalizeVideoVisualStyle(project.visualStyle) === "street_interview";
+	const requiredImageScenes = usesSingleImage
+		? project.scenes.slice(0, 1)
+		: project.scenes;
+	const hasRequiredImagesReady =
+		requiredImageScenes.length > 0 &&
+		requiredImageScenes.every(
+			(scene) =>
+				(!!scene.imageUrl && !scene.imageStale) || scene.status === "error",
+		) &&
+		requiredImageScenes.some((scene) => !!scene.imageUrl && !scene.imageStale);
+
 	if (project.status === "setup_draft") return 1;
 	if (project.status === "done") return 6;
 	if (project.status === "assembling") return 6;
@@ -148,6 +164,15 @@ export function getUnlockedStep(
 		return 6;
 	}
 	if (
+		project.status === "error" &&
+		project.scenes.some(
+			(scene) =>
+				scene.status === "error" && !!scene.imageUrl && !scene.imageStale,
+		)
+	) {
+		return 5;
+	}
+	if (
 		project.status === "generating_videos" ||
 		project.scenes.some(
 			(scene) =>
@@ -156,6 +181,9 @@ export function getUnlockedStep(
 				!!scene.videoUrl,
 		)
 	) {
+		return 5;
+	}
+	if (hasRequiredImagesReady) {
 		return 5;
 	}
 	if (

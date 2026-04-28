@@ -61,6 +61,7 @@ Return strict JSON only with this shape:
       "physicalTraits": ["max 4 short visual traits"],
       "wardrobe": ["max 4 short wardrobe cues"],
       "renderIdentity": ["max 4 short concrete cues that should reliably appear when this character is visible"],
+      "videoIdentityRisk": "normal | fragile_form | pov",
       "relationshipNotes": ["max 4 short relationship facts"],
       "mustKeep": ["max 5 short non-negotiable continuity cues"]
     }
@@ -101,6 +102,7 @@ Rules:
 - 'renderIdentity' should contain the most reusable visible anchors for image generation, prioritized over lore or abstract notes.
 - The first renderIdentity item must be a compact subject handle or archetype, not a loose accessory. GOOD: "nervous male coder", "towering LED geek", "tattooed MMA champion". BAD: "black glasses", "laptop always in hand", "muscular arms".
 - For POV-only characters (first-person camera, only hand or gear is visible — no full body, no face): renderIdentity[0] MUST start with "POV" followed by a compact archetype (e.g. "POV diver in black wetsuit", "POV cyclist in yellow jersey", "POV surgeon in green scrubs"). renderIdentity[1] MUST be the RIGHT/dominant hand — a plain noun phrase that starts with "right". renderIdentity[2] MUST be the LEFT/supporting hand — a plain noun phrase that starts with "left". GOOD: renderIdentity[1]="right neoprene-gloved hand", renderIdentity[2]="left neoprene-gloved hand". BAD: "neoprene-gloved hand" (missing direction), "gloved right hand foreground" (framing word). The word "foreground" must never appear in renderIdentity.
+- Set videoIdentityRisk="pov" for POV-only characters. Set "fragile_form" when video generation must repeatedly preserve a non-standard body or silhouette: anthropomorphic animals, creatures, robots, giants, tiny people, mascots, puppets, hybrids, statues, skeletons, or unusual costumes/gear that could drift. Use "normal" for ordinary humans whose identity is already carried by the source image.
 - Prefer concrete render cues such as clothing pieces, accessories, silhouette, fur/skin/hair cues, signature props, or stable body-shape cues.
 - Prioritize recurring human characters over one-off extras.
 - Keep cast small and useful. Usually 1 to 6 characters max.
@@ -136,7 +138,7 @@ export function buildSceneDirectivePrompt(params: {
 			? params.cast
 					.map(
 						(character) =>
-							`- ${character.id}: ${character.label} (${character.role}) | renderIdentity=${character.renderIdentity.join("; ") || "none"} | traits=${character.physicalTraits.join("; ") || "none"} | mustKeep=${character.mustKeep.join("; ") || "none"}`,
+							`- ${character.id}: ${character.label} (${character.role}) | videoIdentityRisk=${character.videoIdentityRisk ?? "normal"} | renderIdentity=${character.renderIdentity.join("; ") || "none"} | traits=${character.physicalTraits.join("; ") || "none"} | mustKeep=${character.mustKeep.join("; ") || "none"}`,
 					)
 					.join("\n")
 			: "- none";

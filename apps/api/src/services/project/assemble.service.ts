@@ -18,9 +18,11 @@ const OUTPUT_FPS = 24;
 const SUBTITLE_AUDIO_TAIL_SECONDS = 0.06;
 const SUBTITLE_MIN_TIMELINE_SECONDS = 0.9;
 const SUBTITLE_SCENE_END_GAP_SECONDS = 0.06;
+// Delay before first subtitle beat when narration is embedded in the video (no separate TTS).
+// The video model always generates a brief intro action before the character starts speaking.
+const SUBTITLE_VIDEO_NARRATION_START_OFFSET_SECONDS = 0.6;
 
 interface AssemblyProfile {
-	sceneFadeSeconds: number;
 	subtitleMarginV: number;
 	subtitleMarginH: number;
 	subtitleFontSize: number;
@@ -38,7 +40,6 @@ interface AssemblyProfile {
 }
 
 const DEFAULT_PROFILE: AssemblyProfile = {
-	sceneFadeSeconds: 0.08,
 	subtitleMarginV: 170,
 	subtitleMarginH: 48,
 	subtitleFontSize: 52,
@@ -74,7 +75,6 @@ function getAssemblyProfile(visualStyle?: VideoVisualStyle): AssemblyProfile {
 		case "liminal":
 			return {
 				...DEFAULT_PROFILE,
-				sceneFadeSeconds: 0.18,
 				subtitleMarginV: 162,
 				ambienceVolumeWithNarration: 0.12,
 				ambienceVolumeWithoutNarration: 0.28,
@@ -83,7 +83,6 @@ function getAssemblyProfile(visualStyle?: VideoVisualStyle): AssemblyProfile {
 		case "archive_vhs":
 			return {
 				...DEFAULT_PROFILE,
-				sceneFadeSeconds: 0.04,
 				subtitleFontSize: 44,
 				subtitleMaxCharsPerLine: 24,
 				subtitleBorderStyle: 1,
@@ -94,7 +93,6 @@ function getAssemblyProfile(visualStyle?: VideoVisualStyle): AssemblyProfile {
 		case "disposable_film":
 			return {
 				...DEFAULT_PROFILE,
-				sceneFadeSeconds: 0.06,
 				subtitleMarginV: 142,
 				ambienceVolumeWithNarration: 0.16,
 				ambienceVolumeWithoutNarration: 0.34,
@@ -102,7 +100,6 @@ function getAssemblyProfile(visualStyle?: VideoVisualStyle): AssemblyProfile {
 		case "editorial":
 			return {
 				...DEFAULT_PROFILE,
-				sceneFadeSeconds: 0.1,
 				subtitleMarginV: 174,
 				subtitleFontSize: 46,
 				subtitleBorderStyle: 1,
@@ -492,12 +489,15 @@ function splitNarrationIntoSubtitleBeats(
 				startsWithWeakBoundary(beat.text.replace(/\n/g, " ").split(" "))) &&
 			countSubtitleWords(previous.text) <= 4
 		) {
-			previous.text = wrapSubtitleText(
-				`${previous.text.replace(/\n/g, " ")} ${beat.text.replace(/\n/g, " ")}`,
-				profile.subtitleMaxCharsPerLine,
-			);
-			previous.weight += beat.weight;
-			continue;
+			const combinedFlat = `${previous.text.replace(/\n/g, " ")} ${beat.text.replace(/\n/g, " ")}`;
+			const combinedWrapped = wrapSubtitleText(combinedFlat, profile.subtitleMaxCharsPerLine);
+			const wordsBefore = combinedFlat.split(" ").filter(Boolean).length;
+			const wordsAfter = combinedWrapped.replace(/\n/g, " ").split(" ").filter(Boolean).length;
+			if (wordsBefore === wordsAfter) {
+				previous.text = combinedWrapped;
+				previous.weight += beat.weight;
+				continue;
+			}
 		}
 
 		merged.push({ ...beat });
@@ -541,18 +541,25 @@ function buildAssContent(
 					: null;
 			const subtitleTimelineDuration =
 				audioDrivenDuration ?? sceneVisibleDuration;
-			const minBeatDuration = Math.min(
-				0.9,
-				subtitleTimelineDuration / beats.length,
+			// When narration is embedded in the video (no separate TTS audio), the actor
+			// always does a brief action before speaking. Offset the subtitle window so
+			// beats start when the voice actually begins instead of at the first frame.
+			const subtitleStartOffset = scene.audioUrl
+				? 0
+				: SUBTITLE_VIDEO_NARRATION_START_OFFSET_SECONDS;
+			const subtitleTimelineEnd = sceneStart + subtitleTimelineDuration;
+			const effectiveDuration = Math.max(
+				SUBTITLE_MIN_TIMELINE_SECONDS,
+				subtitleTimelineDuration - subtitleStartOffset,
 			);
+			const minBeatDuration = Math.min(0.9, effectiveDuration / beats.length);
 			const baseAllocatedDuration = minBeatDuration * beats.length;
 			const flexibleDuration = Math.max(
-				subtitleTimelineDuration - baseAllocatedDuration,
+				effectiveDuration - baseAllocatedDuration,
 				0,
 			);
 			const totalWeight = beats.reduce((sum, beat) => sum + beat.weight, 0);
-			let beatStart = sceneStart;
-			const subtitleTimelineEnd = sceneStart + subtitleTimelineDuration;
+			let beatStart = sceneStart + subtitleStartOffset;
 
 			beats.forEach((beat, beatIndex) => {
 				const extraDuration =
@@ -703,14 +710,8 @@ function finishSceneClip(params: {
 	output: string;
 	duration: number;
 	hasAudio: boolean;
-	profile: AssemblyProfile;
-	isFirst: boolean;
-	isLast: boolean;
 }): Promise<void> {
-	const { input, output, duration, hasAudio, profile, isFirst, isLast } =
-		params;
-	const fadeSeconds =
-		duration > profile.sceneFadeSeconds * 2 ? profile.sceneFadeSeconds : 0;
+	const { input, output, duration, hasAudio } = params;
 	const videoFilters = [
 		`scale=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT}:force_original_aspect_ratio=increase`,
 		`crop=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT}`,
@@ -718,16 +719,6 @@ function finishSceneClip(params: {
 		`tpad=stop_mode=clone:stop_duration=${duration}`,
 		"format=yuv420p",
 	];
-
-	if (fadeSeconds > 0 && !isFirst) {
-		videoFilters.push(`fade=t=in:st=0:d=${fadeSeconds}`);
-	}
-
-	if (fadeSeconds > 0 && !isLast) {
-		videoFilters.push(
-			`fade=t=out:st=${Math.max(duration - fadeSeconds, 0)}:d=${fadeSeconds}`,
-		);
-	}
 
 	return new Promise((resolve, reject) => {
 		const command = ffmpeg().input(input);
@@ -1080,9 +1071,6 @@ export async function assembleAndStore(
 					output: finishedPath,
 					duration: scenes[i]?.duration ?? 5,
 					hasAudio: clipHasAudio[i] ?? false,
-					profile,
-					isFirst: i === 0,
-					isLast: i === mergedClipPaths.length - 1,
 				});
 				fastify.log.info(`✅ Clip ${i} finished in ${Date.now() - start}ms`);
 				return finishedPath;

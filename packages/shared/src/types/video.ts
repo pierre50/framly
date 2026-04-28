@@ -45,6 +45,49 @@ export type VideoVisualStyle =
 	| LegacyVideoVisualStyle;
 export type VideoAudioMode = "narration" | "none";
 export type ProjectVoiceGender = "female" | "male";
+export type ProjectBriefIntent =
+	| "explain"
+	| "transform"
+	| "interview"
+	| "story"
+	| "showcase"
+	| "meme"
+	| "atmosphere";
+export type ProjectBriefFormat =
+	| "narrated_short"
+	| "street_interview"
+	| "pov_discovery"
+	| "before_after"
+	| "found_footage"
+	| "visual_story"
+	| "vlog";
+export type ProjectBriefCameraMode =
+	| "third_person"
+	| "first_person_pov"
+	| "phone_vlog"
+	| "fixed_interview"
+	| "macro_detail"
+	| "surveillance";
+export type ProjectBriefNarrativeDevice =
+	| "voiceover"
+	| "direct_address"
+	| "testimonial"
+	| "silent_visual"
+	| "dialogue";
+export type ProjectBriefSubjectType =
+	| "person"
+	| "place"
+	| "object"
+	| "process"
+	| "concept"
+	| "product";
+export type ProjectBriefEnergy =
+	| "calm"
+	| "tense"
+	| "fast"
+	| "absurd"
+	| "premium"
+	| "eerie";
 export type PublicationPlatform = "tiktok" | "youtube_short" | "youtube";
 export type PublicationSyncStatus = "pending" | "synced" | "error";
 export type ProjectAiCallStep =
@@ -106,6 +149,7 @@ export type SceneTransitionType =
 	| "reveal"
 	| "payoff";
 export type SceneSignalMap = Record<string, string | null>;
+export type ProjectVideoIdentityRisk = "normal" | "fragile_form" | "pov";
 
 export interface ProjectCharacterProfile {
 	id: string;
@@ -118,6 +162,7 @@ export interface ProjectCharacterProfile {
 	renderIdentity: string[];
 	relationshipNotes: string[];
 	mustKeep: string[];
+	videoIdentityRisk?: ProjectVideoIdentityRisk;
 }
 
 export interface ProjectLocationProfile {
@@ -183,6 +228,26 @@ export interface ProjectContinuityBible {
 	locations: ProjectLocationProfile[];
 	sceneDirectives: ProjectSceneDirective[];
 	sceneContracts: ProjectSceneContract[];
+}
+
+export interface ProjectBriefAnalysis {
+	category: VideoCategory;
+	visualStyle: VideoVisualStyle;
+	confidence: number;
+	intent: ProjectBriefIntent;
+	format: ProjectBriefFormat;
+	cameraMode: ProjectBriefCameraMode;
+	narrativeDevice: ProjectBriefNarrativeDevice;
+	subjectType: ProjectBriefSubjectType;
+	energy: ProjectBriefEnergy;
+	safetyNotes: string[];
+	productionHints: {
+		likelyNeedsConsistentCharacter: boolean;
+		likelyNeedsContinuityBible: boolean;
+		recommendedAudioMode: VideoAudioMode;
+		recommendedTemplate: VideoTemplate;
+		recommendedDuration: TargetDurationOption;
+	};
 }
 
 export interface DecomposedScene {
@@ -323,6 +388,7 @@ export interface Project {
 	targetDurationSeconds?: TargetDurationOption;
 	prompt: string;
 	socialHashtags: string[];
+	briefAnalysis: ProjectBriefAnalysis | null;
 	storyboardScenes: StoryboardSceneBrief[];
 	cast: ProjectCharacterProfile[];
 	continuity: ProjectContinuityBible | null;
@@ -377,6 +443,7 @@ export interface DecomposeProjectBody {
 	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
 	socialHashtags?: string[];
+	briefAnalysis?: ProjectBriefAnalysis | null;
 }
 
 export interface GenerateStoryboardBody {
@@ -395,6 +462,7 @@ export interface GenerateStoryboardBody {
 	subtitleEnabled?: boolean;
 	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
+	briefAnalysis?: ProjectBriefAnalysis | null;
 }
 
 export interface CreateProjectDraftBody {

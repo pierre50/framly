@@ -95,6 +95,8 @@ export function useProjectWizardController(projectId: string) {
 
 	const imageBatchCancelRequestedRef = useRef(false);
 	const videoBatchCancelRequestedRef = useRef(false);
+	const imageBatchAbortControllerRef = useRef<AbortController | null>(null);
+	const videoBatchAbortControllerRef = useRef<AbortController | null>(null);
 	const hydratedStepVideoIdRef = useRef<string | null>(null);
 	const persistedLastVisitedStepRef = useRef<ProjectLastVisitedStep | null>(
 		null,
@@ -119,6 +121,10 @@ export function useProjectWizardController(projectId: string) {
 	) {
 		scrollToWizardTop();
 		setRawDisplayStep(value);
+	}
+
+	function isAbortError(error: unknown) {
+		return error instanceof DOMException && error.name === "AbortError";
 	}
 
 	useEffect(() => {
@@ -770,6 +776,9 @@ export function useProjectWizardController(projectId: string) {
 			new Set(missingScenes.map(({ index }) => index)),
 		);
 		imageBatchCancelRequestedRef.current = false;
+		imageBatchAbortControllerRef.current?.abort();
+		const abortController = new AbortController();
+		imageBatchAbortControllerRef.current = abortController;
 
 		try {
 			if (hasLocalDraftChangesUpTo(2)) {
@@ -780,18 +789,22 @@ export function useProjectWizardController(projectId: string) {
 			}
 			await apiClient.post(`/projects/${currentProjectId}/generate-images`, {
 				sceneIds: missingScenes.map(({ scene }) => scene.id),
-			});
+			}, false, {}, { signal: abortController.signal });
 			triggerPollAfterSubmit();
-		} catch {
+		} catch (error) {
 			setOptimisticImageGeneratingIndexes(new Set());
-			toast.error(copy.page.toasts.generateMissingImagesError);
+			if (!isAbortError(error)) {
+				toast.error(copy.page.toasts.generateMissingImagesError);
+			}
 		} finally {
 			const wasCancelled = imageBatchCancelRequestedRef.current;
 			imageBatchCancelRequestedRef.current = false;
+			if (imageBatchAbortControllerRef.current === abortController) {
+				imageBatchAbortControllerRef.current = null;
+			}
 			setIsGeneratingMissingImages(false);
 			if (wasCancelled) {
 				setOptimisticImageGeneratingIndexes(new Set());
-				toast.success(copy.page.toasts.cancelImagesSuccess);
 			}
 		}
 	}
@@ -816,6 +829,9 @@ export function useProjectWizardController(projectId: string) {
 			new Set(missingScenes.map(({ index }) => index)),
 		);
 		videoBatchCancelRequestedRef.current = false;
+		videoBatchAbortControllerRef.current?.abort();
+		const abortController = new AbortController();
+		videoBatchAbortControllerRef.current = abortController;
 
 		try {
 			if (hasLocalDraftChangesUpTo(3)) {
@@ -826,18 +842,22 @@ export function useProjectWizardController(projectId: string) {
 			}
 			await apiClient.post(`/projects/${currentProjectId}/generate-videos`, {
 				sceneIds: missingScenes.map(({ scene }) => scene.id),
-			});
+			}, false, {}, { signal: abortController.signal });
 			triggerPollAfterSubmit();
-		} catch {
+		} catch (error) {
 			setOptimisticVideoGeneratingIndexes(new Set());
-			toast.error(copy.page.toasts.generateMissingVideosError);
+			if (!isAbortError(error)) {
+				toast.error(copy.page.toasts.generateMissingVideosError);
+			}
 		} finally {
 			const wasCancelled = videoBatchCancelRequestedRef.current;
 			videoBatchCancelRequestedRef.current = false;
+			if (videoBatchAbortControllerRef.current === abortController) {
+				videoBatchAbortControllerRef.current = null;
+			}
 			setIsGeneratingMissingVideos(false);
 			if (wasCancelled) {
 				setOptimisticVideoGeneratingIndexes(new Set());
-				toast.success(copy.page.toasts.cancelVideosSuccess);
 			}
 		}
 	}
@@ -916,13 +936,24 @@ export function useProjectWizardController(projectId: string) {
 				`/projects/${currentProjectId}/cancel-generation`,
 				{},
 			);
-			toast.success(copy.page.toasts.cancelGenerationSuccess);
 			triggerPoll();
 		} catch {
 			toast.error(copy.page.toasts.cancelGenerationError);
 		} finally {
 			setIsCancellingGeneration(false);
 		}
+	}
+
+	function handleCancelImageBatchGeneration() {
+		imageBatchCancelRequestedRef.current = true;
+		imageBatchAbortControllerRef.current?.abort();
+		void handleCancelQueuedGeneration();
+	}
+
+	function handleCancelVideoBatchGeneration() {
+		videoBatchCancelRequestedRef.current = true;
+		videoBatchAbortControllerRef.current?.abort();
+		void handleCancelQueuedGeneration();
 	}
 
 	async function handleAssemble() {
@@ -1059,9 +1090,7 @@ export function useProjectWizardController(projectId: string) {
 		? editableScenes.length > 0 &&
 			invalidPendingNarrationCount === 0 &&
 			editableScenes.every((scene) => !!scene.audioUrl && !scene.audioStale)
-		: editableScenes.length > 0 &&
-			missingPendingNarrationCount === 0 &&
-			invalidPendingNarrationCount === 0;
+		: editableScenes.length > 0 && invalidPendingNarrationCount === 0;
 	const unlockedStep = video
 		? getUnlockedStep(video, hasNarration, isPendingScenesStepReady)
 		: 1;
@@ -1279,6 +1308,24 @@ export function useProjectWizardController(projectId: string) {
 		...rawCurrentStepMeta,
 		activeIndex: normalizeStepperActiveIndex(rawCurrentStepMeta.activeIndex),
 	};
+	const maxUnlockedStepMeta = getStepMeta(
+		projectStep,
+		video?.status ?? "pending",
+		hasNarration,
+		copy,
+		{
+			audioReady,
+			imagesReady,
+			videosReady,
+			imageTotal,
+			videoTotal,
+		},
+	);
+	const maxUnlockedStepperIndex = normalizeStepperActiveIndex(
+		maxUnlockedStepMeta.activeIndex,
+	);
+	const isStepUnlockedAfterReturn = (index: number) =>
+		index > localizedStepMeta.activeIndex && index <= maxUnlockedStepperIndex;
 	const draftStepLabel =
 		effectiveDirtyFromStep && effectiveDirtyFromStep >= 1
 			? getDraftStepLabel(effectiveDirtyFromStep, hasNarration, copy)
@@ -1340,9 +1387,7 @@ export function useProjectWizardController(projectId: string) {
 
 	const isCancellationPending =
 		video?.errorMessage === VIDEO_GENERATION_CANCEL_REQUESTED;
-	const videoStatusMessage = isCancellationPending
-		? copy.page.cancellationPending
-		: video?.errorMessage;
+	const videoStatusMessage = isCancellationPending ? null : video?.errorMessage;
 	const hasQueuedAudioGeneration =
 		video?.status === "generating_audio" || audioGeneratingIds.size > 0;
 	const isAudioGenerationBusy =
@@ -1396,6 +1441,7 @@ export function useProjectWizardController(projectId: string) {
 		projectStep,
 		currentProjectStep,
 		currentStepMeta,
+		isStepUnlockedAfterReturn,
 		draftStepLabel,
 		localizedStepMeta,
 		hasNarration,
@@ -1450,7 +1496,9 @@ export function useProjectWizardController(projectId: string) {
 		handleGenerateAudio,
 		handleGenerateAllAudio,
 		handleGenerateMissingImages,
+		handleCancelImageBatchGeneration,
 		handleGenerateMissingVideos,
+		handleCancelVideoBatchGeneration,
 		handleVideoStepContinue,
 		handleCancelQueuedGeneration,
 		handleAssemble,

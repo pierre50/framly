@@ -37,7 +37,7 @@ export default function NewProjectPage() {
 					submitLabel={copy.page.createDraft}
 					submitLoadingLabel={copy.page.creatingDraft}
 					isLoading={isLoading}
-					requireVibeSelection
+					hideDirectionSelection
 					onSubmit={handleCreateDraft}
 				/>
 			</div>

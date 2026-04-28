@@ -39,12 +39,14 @@ import {
 	API_ERROR_CODES,
 	getDefaultToneForVisualStyle,
 	getAmbienceTrackById,
+	getVisualStyleCategory,
 	normalizeVideoVisualStyle,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
 	VIDEO_PROJECT_CREDIT_COST,
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import { ApiRouteError } from "@/utils/apiErrors";
+import { analyzeProjectBrief } from "../../ai/project/analyzeProjectBrief";
 import { generateProjectBible } from "../../ai/project/bible/projectBible";
 import {
 	normalizeCharacterProfile,
@@ -84,6 +86,7 @@ import {
 	extractPublicationExternalId as extractPublicationExternalIdValue,
 	mapProjectRecord as mapProjectRecordValue,
 	normalizeOutputLanguages,
+	normalizeProjectBriefAnalysis,
 	normalizeSocialHashtags,
 	normalizeStoryboardScenes as normalizeStoryboardScenesValue,
 } from "./project.mapper";
@@ -813,16 +816,22 @@ export class ProjectService {
 		let cast: ProjectCharacterProfile[] = [];
 		let continuity: ProjectContinuityBible | null = null;
 		let projectLowQuality: boolean | null = null;
+		let briefAnalysis = payload.briefAnalysis ?? null;
 		if (payload.projectId) {
 			await this.assertOwnedProject(payload.projectId, userId);
 			const { data: projectData } = await this.fastify.supabase
 				.from("projects")
-				.select("cast_bible, continuity_bible, storyboard_scenes, low_quality")
+				.select(
+					"cast_bible, continuity_bible, storyboard_scenes, low_quality, brief_analysis",
+				)
 				.eq("id", payload.projectId)
 				.eq("user_id", userId)
 				.single();
 			if (projectData) {
 				projectLowQuality = projectData.low_quality ?? null;
+				briefAnalysis =
+					normalizeProjectBriefAnalysis(projectData.brief_analysis) ??
+					briefAnalysis;
 				cast = Array.isArray(projectData.cast_bible)
 					? projectData.cast_bible
 							.map((profile) => this.normalizeCharacterProfile(profile))
@@ -900,6 +909,7 @@ export class ProjectService {
 			),
 			subtitleEnabled: payload.subtitleEnabled ?? true,
 			ambienceTrackId: payload.ambienceTrackId ?? null,
+			briefAnalysis,
 			cast,
 			continuity,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
@@ -952,6 +962,7 @@ export class ProjectService {
 			),
 			subtitleEnabled: payload.subtitleEnabled ?? true,
 			ambienceTrackId: payload.ambienceTrackId ?? null,
+			briefAnalysis: payload.briefAnalysis ?? null,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
 				this.fastify.config.DECOMPOSE_PROVIDER ||
 				"openai") as TextGenerationProvider,
@@ -974,10 +985,40 @@ export class ProjectService {
 		userId: string,
 		payload: CreateProjectDraftBody,
 	): Promise<Project> {
-		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
+		const analysisTraceGroupId = randomUUID();
+		const requestedVisualStyle = payload.visualStyle
+			? this.getNormalizedVisualStyle(payload.visualStyle)
+			: null;
+		let briefAnalysis = await analyzeProjectBrief({
+			prompt: payload.prompt,
+			language: payload.language,
+			provider: (this.fastify.config.TEXT_PROVIDER ||
+				this.fastify.config.DECOMPOSE_PROVIDER ||
+				"openai") as TextGenerationProvider,
+			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
+			falApiKey: this.fastify.config.FAL_KEY,
+			anthropicApiKey: this.fastify.config.ANTHROPIC_API_KEY,
+			fakeData: this.fastify.config.FAKE_DATA,
+			traceGroupId: analysisTraceGroupId,
+			onTextGenerationLog: (entry) => this.logTextGeneration(undefined, entry),
+		});
+		if (requestedVisualStyle && requestedVisualStyle !== "none") {
+			briefAnalysis = {
+				...briefAnalysis,
+				category: getVisualStyleCategory(requestedVisualStyle) ?? "knowledge",
+				visualStyle: requestedVisualStyle,
+			};
+		}
+		const visualStyle = this.getNormalizedVisualStyle(
+			briefAnalysis.visualStyle,
+		);
 		const tone = getDefaultToneForVisualStyle(visualStyle);
-		const template: VideoTemplate = "cinema";
+		const template: VideoTemplate =
+			briefAnalysis.productionHints.recommendedTemplate;
 		const language = payload.language;
+		const targetDurationSeconds =
+			payload.targetDurationSeconds ??
+			briefAnalysis.productionHints.recommendedDuration;
 
 		const { data, error } = await this.fastify.supabase
 			.from("projects")
@@ -997,9 +1038,12 @@ export class ProjectService {
 				voice_gender: "male",
 				last_visited_step: 1,
 				scene_count: 1,
-				target_duration_seconds: payload.targetDurationSeconds ?? 30,
+				target_duration_seconds: targetDurationSeconds,
 				visual_style: visualStyle,
-				audio_mode: this.resolveAudioMode(visualStyle, "narration"),
+				audio_mode: this.resolveAudioMode(
+					visualStyle,
+					briefAnalysis.productionHints.recommendedAudioMode,
+				),
 				keep_source_audio_when_available: this.resolveKeepSourceAudio(
 					visualStyle,
 					false,
@@ -1013,6 +1057,7 @@ export class ProjectService {
 				dirty_from_step: null,
 				cast_bible: [],
 				continuity_bible: null,
+				brief_analysis: briefAnalysis,
 				storyboard_scenes: [],
 				scenes: [],
 			})
@@ -1022,6 +1067,10 @@ export class ProjectService {
 		if (error) throw new Error(error.message);
 
 		const project = this.mapProjectRecord(data as Record<string, unknown>);
+		await attachProjectAiCallsToProject(this.fastify, {
+			projectId: project.id,
+			traceGroupId: analysisTraceGroupId,
+		});
 		return {
 			...project,
 			hasDraftChanges: false,
@@ -1093,7 +1142,7 @@ export class ProjectService {
 		const { data: projectData } = await this.fastify.supabase
 			.from("projects")
 			.select(
-				"id, prompt, template, language, output_languages, tone, visual_style, audio_mode, voice_gender, keep_source_audio_when_available, target_duration_seconds, subtitle_enabled, low_quality, ambience_track_id",
+				"id, prompt, template, language, output_languages, tone, visual_style, audio_mode, voice_gender, keep_source_audio_when_available, target_duration_seconds, subtitle_enabled, low_quality, ambience_track_id, brief_analysis",
 			)
 			.eq("id", id)
 			.eq("user_id", userId)
@@ -1131,6 +1180,7 @@ export class ProjectService {
 			subtitleEnabled: Boolean(projectData.subtitle_enabled),
 			lowQuality: this.resolveLowQuality(projectData.low_quality),
 			ambienceTrackId: projectData.ambience_track_id ?? null,
+			briefAnalysis: normalizeProjectBriefAnalysis(projectData.brief_analysis),
 		};
 		const { scenes, traceGroupId, videoTitle, socialHashtags } =
 			await this.generateStoryboard(payload);
@@ -2944,12 +2994,21 @@ export class ProjectService {
 			phase as PersistedProjectJobPhase,
 		);
 
+		const scenes = normalizeScenes(videoData.scenes);
+		const cancelled = buildCancelledGenerationState(phase, scenes);
+
+		await this.fastify.supabase
+			.from("projects")
+			.update({
+				error_message: VIDEO_GENERATION_CANCEL_REQUESTED,
+				scenes: cancelled.scenes,
+				status: cancelled.status,
+			})
+			.eq("id", id);
+
 		if (await hasActiveProjectJob(id)) {
 			return;
 		}
-
-		const scenes = normalizeScenes(videoData.scenes);
-		const cancelled = buildCancelledGenerationState(phase, scenes);
 
 		await this.fastify.supabase
 			.from("projects")

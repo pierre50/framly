@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
 	normalizeVideoVisualStyle,
+	type ProjectBriefAnalysis,
 	type ProjectLanguage,
 	type SceneCountOption,
 	type StoryboardSceneBrief,
@@ -38,6 +39,7 @@ import {
 	type TextGenerationProvider,
 } from "../textGeneration";
 import { buildViralStoryboardInstruction } from "./viralGrammar";
+import { buildBriefAnalysisDirectionInstruction } from "./briefAnalysisGuidance";
 
 export interface StoryboardPromptOptions {
 	prompt: string;
@@ -52,6 +54,7 @@ export interface StoryboardPromptOptions {
 	keepSourceAudioWhenAvailable?: boolean;
 	subtitleEnabled?: boolean;
 	ambienceTrackId?: string | null;
+	briefAnalysis?: ProjectBriefAnalysis | null;
 	provider: TextGenerationProvider;
 	openaiApiKey?: string;
 	falApiKey?: string;
@@ -94,6 +97,7 @@ export async function resolveCreativeDirectionPlan(
 		keepSourceAudioWhenAvailable = false,
 		subtitleEnabled = true,
 		ambienceTrackId,
+		briefAnalysis,
 		provider,
 		openaiApiKey,
 		falApiKey,
@@ -135,6 +139,8 @@ export async function resolveCreativeDirectionPlan(
 	const storyboardLanguageInstruction =
 		buildStoryboardLanguageInstruction(language);
 	const resolvedSceneCount = plannedScenes.length;
+	const briefAnalysisInstruction =
+		buildBriefAnalysisDirectionInstruction(briefAnalysis);
 
 	const creativeDirectionSystemPrompt = `You are a sharp TikTok creative director.
 
@@ -148,6 +154,7 @@ Scene count: ${resolvedSceneCount}
 ${outputSettingsInstruction}
 ${emotionalVisualInstruction}
 ${storyboardLanguageInstruction}
+${briefAnalysisInstruction}
 Target scene durations and rough roles:
 ${plannedScenes
 	.map(

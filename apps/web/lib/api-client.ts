@@ -3,6 +3,10 @@ import { STORAGE_KEYS } from "@framly/shared";
 const API_URL =
 	process.env.NEXT_PUBLIC_FASTIFY_API_URL || "http://localhost:3002/api";
 
+interface ApiRequestOptions {
+	signal?: AbortSignal;
+}
+
 async function getAuthHeaders(isFormData = false, hasBody = false) {
 	const token =
 		typeof window !== "undefined"
@@ -87,7 +91,8 @@ export const apiClient = {
 		endpoint: string,
 		data: Record<string, unknown> | FormData = {},
 		isFormData = false,
-		customHeaders = {},
+		customHeaders: Record<string, string> = {},
+		options: ApiRequestOptions = {},
 	) {
 		const defaultHeaders = await getAuthHeaders(isFormData, !isFormData);
 		const res = await fetch(`${API_URL}${endpoint}`, {
@@ -95,6 +100,7 @@ export const apiClient = {
 			headers: { ...defaultHeaders, ...customHeaders },
 			credentials: "include",
 			body: isFormData ? (data as FormData) : JSON.stringify(data),
+			signal: options.signal,
 		});
 		return handleResponse(res);
 	},

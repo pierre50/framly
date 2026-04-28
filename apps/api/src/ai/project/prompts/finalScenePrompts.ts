@@ -1,5 +1,6 @@
 import {
 	normalizeVideoVisualStyle,
+	type ProjectBriefAnalysis,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
 	type ProjectLanguage,
@@ -7,6 +8,7 @@ import {
 	type VideoVisualStyle,
 } from "@framly/shared";
 import { sanitizePromptForModeration } from "../generateVideo";
+import { isVlogBrief } from "../decompose/briefAnalysisGuidance";
 import { resolveVideoPrompt } from "./scenePrompts";
 
 function resolveStreetInterviewVoiceProfile(
@@ -34,6 +36,7 @@ export function resolveFinalVideoPrompt(params: {
 	visualStyle?: VideoVisualStyle | null;
 	sourcePrompt?: string | null;
 	language?: ProjectLanguage | null;
+	briefAnalysis?: ProjectBriefAnalysis | null;
 }): string {
 	const basePrompt = resolveVideoPrompt(params.scene, {
 		cast: params.cast,
@@ -67,10 +70,21 @@ export function resolveFinalVideoPrompt(params: {
 					.join(" ")
 			: basePrompt;
 
+	const withVlogOverride = isVlogBrief(params.briefAnalysis)
+		? [
+				withStreetInterviewOverride,
+				"VLOG OVERRIDE: if any earlier clause conflicts with the following rules, ignore the earlier clause and follow this override.",
+				"Keep the clip as vertical handheld phone-vlog footage from the same image, with casual creator-shot realism.",
+				"Allowed motion: arm-length selfie hold, mirror selfie hold, walking handheld follow, quick phone flip toward the object, hand entering frame to point, small reframing, natural autofocus breathing, subtle phone micro-shake.",
+				"If the creator/person is visible, they may look into the lens, talk naturally, react, point, smile, or move through the space like a real vlog.",
+				"No cinematic dolly, orbit, crane, drone, perfume-ad push-in, staged actor blocking, glossy studio light, cutaway montage, app UI, likes/comments, captions, subtitles, watermarks, or text stickers.",
+			].join(" ")
+		: withStreetInterviewOverride;
+
 	const hasModerationRisk =
 		params.scene.promptQualityWarnings?.includes("moderation_risk");
 
 	return hasModerationRisk
-		? sanitizePromptForModeration(withStreetInterviewOverride)
-		: withStreetInterviewOverride;
+		? sanitizePromptForModeration(withVlogOverride)
+		: withVlogOverride;
 }

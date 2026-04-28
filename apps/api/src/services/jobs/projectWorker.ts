@@ -52,6 +52,7 @@ import {
 } from "../project/generationCancellation";
 import { translateNarrationScenes } from "../project/narrationTranslation.service";
 import { createProjectAiCall } from "../project/projectAiCallStore";
+import { normalizeProjectBriefAnalysis } from "../project/project.mapper";
 import { normalizeScenes } from "../project/sceneNormalization";
 import {
 	finalizeProjectJob,
@@ -148,7 +149,9 @@ async function uploadGeneratedVideo(
 		.from("videos")
 		.getPublicUrl(storagePath);
 
-	return data.publicUrl;
+	// Keep a stable storage path for generated scene videos, but version the
+	// public URL so thumbnails and open previews reload after an upsert.
+	return `${data.publicUrl}?v=${Date.now()}`;
 }
 
 function resolveImageModel(provider: ImageGenerationProvider) {
@@ -655,6 +658,10 @@ async function runImagePhase(
 				xaiApiKey: fastify.config.XAI_API_KEY,
 				lowQuality,
 			});
+			if (await isCancellationRequested(fastify, videoId)) {
+				await finalizeCancellation(fastify, videoId, "images", scenes);
+				return;
+			}
 			const imageUrl = imageAsset.buffer
 				? await uploadGeneratedImage(
 						fastify,
@@ -714,6 +721,10 @@ async function runImagePhase(
 				await updateSceneInDb(fastify, videoId, scenes);
 			});
 		} catch (err) {
+			if (await isCancellationRequested(fastify, videoId)) {
+				await finalizeCancellation(fastify, videoId, "images", scenes);
+				return;
+			}
 			const message =
 				err instanceof Error ? err.message : "Image generation failed";
 			await logMediaAiCall(fastify, {
@@ -802,6 +813,7 @@ async function runImagePhase(
 					xaiApiKey: fastify.config.XAI_API_KEY,
 					lowQuality,
 				});
+				if (await isCancellationRequested(fastify, videoId)) return;
 				const imageUrl = imageAsset.buffer
 					? await uploadGeneratedImage(
 							fastify,
@@ -854,6 +866,7 @@ async function runImagePhase(
 				});
 				fastify.log.info(`🖼  Scene ${scene.id} image ready`);
 			} catch (err) {
+				if (await isCancellationRequested(fastify, videoId)) return;
 				const message =
 					err instanceof Error ? err.message : "Image generation failed";
 				await logMediaAiCall(fastify, {
@@ -907,7 +920,7 @@ async function runVideoPhase(
 ) {
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
-		.select("scenes, user_id, language, low_quality, visual_style")
+		.select("scenes, user_id, language, low_quality, visual_style, brief_analysis")
 		.eq("id", videoId)
 		.single();
 
@@ -918,6 +931,8 @@ async function runVideoPhase(
 	const lowQuality = resolveProjectLowQuality(videoData.low_quality);
 	const visualStyle =
 		(videoData.visual_style as VideoVisualStyle | null | undefined) ?? "none";
+	const briefAnalysis =
+		normalizeProjectBriefAnalysis(videoData.brief_analysis);
 
 	if (fastify.config.FAKE_DATA === "true") {
 		await setProjectStatus(fastify, videoId, "generating_videos");
@@ -943,6 +958,7 @@ async function runVideoPhase(
 			const resolvedVideoPrompt = resolveFinalVideoPrompt({
 				scene,
 				visualStyle,
+				briefAnalysis,
 				language:
 					(videoData.language as ProjectLanguage | null | undefined) ?? "fr",
 			});
@@ -955,7 +971,9 @@ async function runVideoPhase(
 				openaiApiKey: fastify.config.OPENAI_API_KEY,
 				xaiApiKey: fastify.config.XAI_API_KEY,
 				lowQuality,
+				cancellationRequested: () => isCancellationRequested(fastify, videoId),
 			});
+			if (await isCancellationRequested(fastify, videoId)) break;
 			const videoUrl = videoAsset.buffer
 				? await uploadGeneratedVideo(
 						fastify,
@@ -999,6 +1017,11 @@ async function runVideoPhase(
 			await updateSceneInDb(fastify, videoId, scenes);
 		}
 
+		if (await isCancellationRequested(fastify, videoId)) {
+			await finalizeCancellation(fastify, videoId, "videos", scenes);
+			return;
+		}
+
 		await syncVideoPhaseStatus(fastify, videoId, scenes);
 		return;
 	}
@@ -1037,6 +1060,7 @@ async function runVideoPhase(
 			const resolvedVideoPrompt = resolveFinalVideoPrompt({
 				scene,
 				visualStyle,
+				briefAnalysis,
 				language:
 					(videoData.language as ProjectLanguage | null | undefined) ?? "fr",
 			});
@@ -1055,7 +1079,10 @@ async function runVideoPhase(
 					openaiApiKey: fastify.config.OPENAI_API_KEY,
 					xaiApiKey: fastify.config.XAI_API_KEY,
 					lowQuality,
+					cancellationRequested: () =>
+						isCancellationRequested(fastify, videoId),
 				});
+				if (await isCancellationRequested(fastify, videoId)) return;
 				const videoUrl = videoAsset.buffer
 					? await uploadGeneratedVideo(
 							fastify,
@@ -1101,6 +1128,7 @@ async function runVideoPhase(
 				});
 				fastify.log.info(`🎥 Scene ${scene.id} video ready`);
 			} catch (err) {
+				if (await isCancellationRequested(fastify, videoId)) return;
 				const message = isModerationError(err)
 					? getModerationErrorMessage(videoData.language ?? "en")
 					: err instanceof Error

@@ -16,6 +16,7 @@ Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - hero marketing remanie autour d'un bloc trailer video avec overlays courts plutot qu'un cluster de cartes textuelles
 - auth + dashboard utilisateur
 - creation d'un projet video en 2 temps: brief leger puis reglages de production
+- la creation initiale masque maintenant `categorie/type`: `/projects/new` demande surtout le prompt et la duree cible, puis l'API analyse le brief pour deduire `visualStyle`, format, camera, intention, energie et hints de production dans `brief_analysis`; ces infos sont reinjectees ensuite dans les prompts de storyboard, scene writing, media prompts et generation video quand elles apportent du signal
 - flow guide `Brief -> Storyboard -> Script -> Images -> Videos -> Finale`
 - generation optionnelle de narration
 - generation d'images puis de clips video
@@ -26,7 +27,7 @@ Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - le telechargement des videos finales ne fetch plus directement l'URL publique depuis le navigateur: il passe maintenant par l'API authentifiee, qui recupere le fichier cote serveur puis renvoie un vrai attachment pour eviter les erreurs reseau/CORS du storage distant
 - les prompts image et video composent maintenant plus deterministement l'identite des personnages visibles cote backend: cues de cast (`renderIdentity`, `physicalTraits`, `wardrobe`, `mustKeep`) reinjectes avec priorite aux ancres visuelles stables / tenue, renfort cible des identites manquantes, preservation des `characterIds` de scene quand ils existent deja, ordre de lisibilite scene (`foreground` / `background`) derive des contrats de scene, et nouveaux warnings qualite quand l'identite renderable ou le staging multi-personnages restent trop faibles
 - le pipeline IA applique maintenant une couche generique de grammaires virales par famille de type (`absurd`, speculation, transformation, interview, evidence, etc.) pour guider le storyboard, la narration, les prompts media et les warnings qualite vers des videos TikTok/Shorts plus lisibles: hook immediat, progression, escalation et payoff
-- la resolution des personnages dans les prompts media conserve des cues d'identite denses pour la coherence inter-scenes, mais les compose autour d'un handle personnage stable afin que l'identite reste au service du beat visuel au lieu de remplacer l'action
+- la resolution des personnages dans les prompts media conserve des cues d'identite denses pour la coherence inter-scenes, mais les compose autour d'un handle personnage stable afin que l'identite reste au service du beat visuel au lieu de remplacer l'action; la bible cast expose maintenant `videoIdentityRisk` (`normal`, `fragile_form`, `pov`) et, cote video, le backend ne prefixe plus automatiquement toute identite manquante: il reserve le renfort aux tokens explicites, formes fragiles/non standard, POV, personnages ordinaires uniques ou mentions deja presentes mais trop peu ancrees
 - le telechargement de la video finale reprend le titre du projet comme nom de fichier quand il est disponible
 - edition retroactive des etapes avec invalidation differee des assets impactes
 - historique des rendus finaux par projet
@@ -44,7 +45,7 @@ Transformer une idee en video courte prete a partager.
 
 Flow principal:
 1. l'utilisateur ouvre `/projects/new`
-2. il choisit une categorie, un type, une duree cible, puis redige son brief
+2. il redige son brief et choisit une duree cible
 3. Framly cree un projet brouillon et redirige vers `/projects/[id]`
 4. l'utilisateur regle narration / voix / langues / ambience / template / duree cible
 5. Framly propose un storyboard initial
@@ -54,9 +55,11 @@ Flow principal:
 ### Ce que l'utilisateur configure aujourd'hui
 - template: `educatif`, `cinema`, `anime`
 - duree cible: `15`, `30`, `45`, `60` secondes
-- categorie UI: `knowledge`, `transformation`, `speculative`, `embodied`, `atmospheric`, `interview`
-- type persiste via `visualStyle`, avec notamment:
+- categorie/type ne sont plus demandes dans le formulaire initial `/projects/new`; ils sont deduits cote API depuis le prompt
+- type persiste via `visualStyle`, toujours utilise par le pipeline, avec notamment:
   `none`, `historical`, `science`, `documentary`, `construction`, `before_after`, `restoration`, `makeover`, `what_if`, `mashup`, `absurd`, `body`, `mental`, `pov`, `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `street_interview`, `editorial`
+- `brief_analysis` stocke aussi des indications derivees: `category`, `format`, `cameraMode`, `narrativeDevice`, `subjectType`, `energy`, notes de securite et `productionHints`
+- le format detecte `vlog` / `cameraMode=phone_vlog` est traite comme une grammaire de realisation transversale: image, video et prompt final privilegient du footage vertical smartphone, selfie/mirror/handheld, micro-shake naturel, reactions face camera et camera flip, en evitant dolly/orbit/drone/cutaway cinema et overlays sociaux generes
 - mode audio: `narration` ou `none`
 - voix de narration: `female` ou `male` quand `audioMode = narration`, avec `male` par defaut
 - sous-titres: actifs par defaut, stockes en base, incrustes a l'assemblage si actives
@@ -69,7 +72,7 @@ Flow principal:
 - le type special `street_interview` force `audioMode = none`, conserve le son source quand disponible, masque la selection de langues de sortie et reste sur la langue source/native
 
 Points structurants:
-- l'ancien concept de "vibe" a ete remplace par `categorie -> type`
+- l'ancien concept de "vibe" a ete remplace par `categorie -> type`, puis ce choix a ete deplace cote API pour la creation initiale
 - le ton (`humor`, `serious`, `dramatic`) existe encore cote pipeline mais n'est plus un choix principal du setup
 - le personnage central legacy est retire des flux actifs; les valeurs legacy sont surtout normalisees pour compat
 - les medias regeneres sur un chemin stable renvoient des URLs publiques versionnees pour eviter les problemes de cache
@@ -83,7 +86,7 @@ Le wizard video est semi-guide:
 5. `Vidéos`
 6. `Finale`
 
-Le `brief` initial (`categorie/type/prompt`) vit maintenant avant la creation du projet, dans un `InitForm` leger sur `/projects/new`, puis le projet ouvre un vrai wizard persistant a partir de `Setup`.
+Le `brief` initial (`prompt` + duree cible, avec `categorie/type` deduits par l'API) vit maintenant avant la creation du projet, dans un `InitForm` leger sur `/projects/new`, puis le projet ouvre un vrai wizard persistant a partir de `Setup`.
 
 Comportement important:
 - le storyboard est une vraie etape persistante avant la decomposition finale
@@ -91,21 +94,25 @@ Comportement important:
 - en mode sans narration avec sous-titres actifs, l'etape `Script` reste explicitement presente pour valider le texte qui alimentera les sous-titres avant les images
 - les etapes aval sont lancees explicitement par l'utilisateur
 - revenir sur une etape precedente cree un draft et ne supprime pas agressivement les assets existants
+- dans le stepper du wizard, les etapes deja debloquees mais situees apres l'etape affichee apres un retour en arriere ne sont plus affichees comme simplement "A venir": elles prennent un statut orange "A reprendre"
 - les images / videos deja generees restent visibles tant qu'elles ne sont pas remplacees, mais peuvent etre marquees obsoletes
+- une erreur de generation ou regeneration video garde maintenant l'utilisateur dans l'etape `Vidéos` et l'erreur de scene n'est plus repetee sur l'etape `Images` quand l'image source est deja disponible
 - dans `Images` et `Vidéos`, chaque scene peut aussi recevoir un media importe manuellement; le fichier part dans Supabase Storage puis son URL est enregistree dans la scene
 - le projet memorise la derniere etape consultee pour la reprise
 
 ### Setup actuel
 Le setup est maintenant decoupe en 2 surfaces:
-- `/projects/new`: brief minimal avec `categorie -> type -> duree cible -> prompt`
+- `/projects/new`: brief minimal avec prompt et duree cible; le backend lance une analyse LLM du brief, categorise automatiquement le projet et persiste `brief_analysis`
 - `/projects/[id]` avant storyboard: etape `reglages de production` pour `template`, narration / voix, langues de sortie et ambience
 - la premiere validation du brief cree un projet `setup_draft` sans storyboard ni scenes
 - le credit n'est consomme qu'au moment ou le projet brouillon materialise son storyboard / pipeline
 - quand les reglages de production sont modifies apres coup, le projet reutilise la logique `hasDraftChanges + dirtyFromStep` avec un impact plus fin; par exemple l'ambience ne force pas une regeneration images/videos mais invalide la finale
-- le brief initial (`categorie`, `type`, `duree cible`, `prompt`) reste consultable a tout moment via l'onglet projet read-only `Brief`
+- le brief initial (`duree cible`, `prompt`, categorie/type deduits) reste consultable a tout moment via l'onglet projet read-only `Brief`
 
 Le setup guide donc deja fortement la creation:
-- categorie puis type en premier
+- le prompt utilisateur devient l'entree principale; `visualStyle` reste le champ interne de routage pour compatibilite pipeline
+- l'analyse initiale peut recommander `template`, `audioMode`, duree, besoin de personnage coherent / bible de continuite, et signale les formats `street_interview`, `pov` ou `vlog` via `format` / `cameraMode`
+- `brief_analysis` reste normalise au mapping projet et dispose d'un fallback heuristique, afin que les anciens projets ou les analyses vides ne cassent pas la lecture ni les generations
 - `interview` est une categorie speciale a type unique: la selection de categorie active directement le preset `street_interview`
 - pour `street_interview`, le storyboard reste utilise en interne pour planifier les scenes mais n'apparait pas dans le wizard; la creation materialise directement les scenes et ouvre le projet sur `Script`
 - pour `street_interview`, le plan de scenes privilegie des beats de `10s` (ex: `30s = 3x10s`, `60s = 6x10s`) afin de mieux coller au format interview fixe et parle; les durees proposees par le modele sont verrouillees cote backend pour eviter les retours a des clips de `5s`
@@ -114,6 +121,7 @@ Le setup guide donc deja fortement la creation:
 - les durees decidees par le planner sont maintenant traitees comme verrouillees tout au long du pipeline de storyboard / scene writing; le modele n'est plus cense redecouper librement le runtime scene par scene
 - en `street_interview`, l'anecdote racontee peut se passer le soir, dans la rue ou le metro, mais le visuel d'interview reste un micro-trottoir calme de jour; ce n'est pas une reconstitution de l'incident
 - en generation video `street_interview`, le prompt envoye au provider est enrichi avec la ligne de `narration` a prononcer, la langue source du projet a parler nativement (`fr` ou `en`), un profil vocal stable pour garder la meme voix entre clips, et des contraintes strictes: plan interview telephone fixe en plan poitrine, angle legerement 3/4, micro tenu par l'interviewer depuis le bord du cadre, personne plantee face/interviewer, micro-mouvements visage/bouche, pas de marche, pas de push-in/orbit/cutaway/vue de dos, et interdiction des sous-titres/text overlays generes par le provider
+- en generation video Grok, le backend ajoute systematiquement une contrainte audio au prompt pour eviter les musiques d'ambience / soundtracks generes par le provider; seules les sources sonores naturelles explicitement demandees restent attendues
 - reveal progressif des reglages
 - prompt jusqu'a `5000` caracteres
 - garde locale sur certains contenus sensibles frequemment bloques par les providers
@@ -347,6 +355,7 @@ Implementation:
 
 ### 6. Polling, drafts et reprise
 Le front poll tant qu'une generation active est detectee.
+Quand une generation image/video/audio est annulee, le backend remet immediatement les scenes en cours dans un etat relancable sans message utilisateur persistant; un marqueur interne empeche le worker encore actif d'ecrire une nouvelle URL de media quand le provider finit apres l'annulation. Cote front, annuler pendant la soumission initiale images/videos interrompt aussi le `POST` en cours et envoie quand meme une annulation backend pour couvrir la fenetre ou le job vient juste d'etre cree. Cote video OpenAI/xAI, le polling provider verifie ce marqueur et sort rapidement apres annulation au lieu d'attendre la fin du job distant.
 
 Le wizard sait:
 - reprendre la derniere etape consultee
