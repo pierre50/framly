@@ -17,14 +17,14 @@ function resolveStreetInterviewVoiceProfile(
 	if (language === "en") {
 		return [
 			"VOICE CONTINUITY: use the same interviewee voice across every clip.",
-			"Native English woman speaking naturally, late-20s energy, calm and charismatic, slightly breathy but clear, conversational pace, emotionally composed.",
+			"Native English speaker matching the source person/cast identity, natural and charismatic, clear conversational pace, emotionally composed.",
 			"Keep short breath groups and soft pauses; do not make the delivery theatrical, robotic, rushed, or a different voice between scenes.",
 		].join(" ");
 	}
 
 	return [
 		"VOICE CONTINUITY: use the same interviewee voice across every clip.",
-		"Native French woman speaking naturally, late-20s energy, calm and charismatic, slightly breathy but clear, conversational French rhythm, emotionally composed.",
+		"Native French speaker matching the source person/cast identity, natural and charismatic, clear conversational French rhythm, emotionally composed.",
 		"Keep short breath groups and soft pauses; do not make the delivery theatrical, robotic, rushed, anglicized, or a different voice between scenes.",
 	].join(" ");
 }
@@ -77,13 +77,17 @@ export function resolveFinalVideoPrompt(params: {
 				"Keep the clip as vertical handheld phone-vlog footage from the same image, with casual creator-shot realism.",
 				"The creator is the central on-camera subject when visible: they face the lens, speak to the audience, and react to nearby people, objects, or interruptions in real time.",
 				"Allowed motion: arm-length selfie hold, mirror selfie hold, walking handheld follow, quick phone flip toward the object, hand entering frame to point, small reframing, natural autofocus breathing, subtle phone micro-shake.",
+				"In selfie/handheld vlog footage, the phone is the camera lens and should not appear as a visible object in the creator's hand. Only show a physical phone in mirror shots, third-person shots, or scenes where another character physically interacts with the device.",
 				"If the creator/person is visible, they look into the lens, talk naturally, react, point, smile, or move through the space like a real vlog.",
 				params.language === "en"
 					? "The creator speaks in native English with natural conversational mouth movement."
 					: "The creator speaks in native French with natural conversational mouth movement.",
+				"VOICE CONTINUITY: preserve the same creator voice across every vlog clip, matching the source person/cast identity and not defaulting to a specific gender.",
 				params.scene.narration?.trim()
 					? `The creator visibly speaks this exact spoken line on camera: "${params.scene.narration.trim()}".`
 					: null,
+				"Other characters may respond only in language, sound, gesture, or behavior plausible for their world and era; do not make non-modern characters speak modern French or English unless the brief explicitly supports it.",
+				"Do not introduce objects, occupations, slang, social behavior, dialogue, or background events from another context; preserve only what follows from the brief, storyboard, location, era, and continuity bible.",
 				"No cinematic dolly, orbit, crane, drone, perfume-ad push-in, staged actor blocking, glossy studio light, cutaway montage, app UI, likes/comments, captions, subtitles, watermarks, or text stickers.",
 			]
 				.filter(Boolean)

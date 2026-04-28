@@ -113,6 +113,7 @@ Rules:
 - If the user asks for a street interview, micro-trottoir, stranger answering a question, or interviewee speaking to an off-camera interviewer, pick street_interview.
 - If the user says POV or first-person, prefer visualStyle pov unless another aesthetic is more important; still set cameraMode first_person_pov.
 - If the user asks for vlog, talking-to-camera, day in my life, follow me, handheld creator footage, set format vlog and cameraMode phone_vlog. For now pick the closest visualStyle, usually documentary, disposable_film, pov, or none.
+- For vlog / phone_vlog, set productionHints.recommendedAudioMode to "none": the creator should speak inside the generated clips, not use separate voice-over narration.
 - Do not invent unsafe content. Put any safety concern in safetyNotes.
 - category is derived server-side from visualStyle, so do not return category.
 
@@ -284,7 +285,9 @@ function normalizeBriefAnalysis(
 				hints.likelyNeedsConsistentCharacter === true,
 			likelyNeedsContinuityBible: hints.likelyNeedsContinuityBible !== false,
 			recommendedAudioMode: pick(
-				hints.recommendedAudioMode,
+				raw.format === "vlog" || raw.cameraMode === "phone_vlog"
+					? "none"
+					: hints.recommendedAudioMode,
 				["narration", "none"],
 				fallback.productionHints.recommendedAudioMode,
 			) as VideoAudioMode,
@@ -393,7 +396,7 @@ function buildFallbackBriefAnalysis(
 		productionHints: {
 			likelyNeedsConsistentCharacter: isInterview || isVlog,
 			likelyNeedsContinuityBible: true,
-			recommendedAudioMode: isInterview ? "none" : "narration",
+			recommendedAudioMode: isInterview || isVlog ? "none" : "narration",
 			recommendedTemplate: "cinema",
 			recommendedDuration: 30,
 		},

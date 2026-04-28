@@ -59,6 +59,9 @@ export function ProjectWizardContent() {
 	}
 
 	const project = wizard.project;
+	const isVlogFormat =
+		project.briefAnalysis?.format === "vlog" ||
+		project.briefAnalysis?.cameraMode === "phone_vlog";
 	const isReadOnlyBrief = wizard.isPromptReviewMode;
 	const maxNavigableStep = wizard.projectStep;
 	const isWizardStepClickable = (index: number) => index + 1 <= maxNavigableStep;
@@ -74,10 +77,10 @@ export function ProjectWizardContent() {
 		outputLanguages: project.outputLanguages?.length
 			? project.outputLanguages
 			: [project.language || "fr"],
-		audioMode: project.audioMode || "narration",
+		audioMode: isVlogFormat ? "none" : project.audioMode || "narration",
 		voiceGender: project.voiceGender || "male",
 		keepSourceAudioWhenAvailable:
-			project.keepSourceAudioWhenAvailable ?? false,
+			isVlogFormat ? true : project.keepSourceAudioWhenAvailable ?? false,
 		subtitleEnabled: project.subtitleEnabled ?? true,
 		lowQuality: project.lowQuality ?? false,
 		ambienceTrackId: project.ambienceTrackId ?? null,
@@ -96,10 +99,10 @@ export function ProjectWizardContent() {
 			visualStyle: normalizeVideoVisualStyle(values.visualStyle),
 			tone:
 				project.tone || getDefaultToneForVisualStyle(values.visualStyle),
-			audioMode: project.audioMode || "narration",
+			audioMode: isVlogFormat ? "none" : project.audioMode || "narration",
 			voiceGender: project.voiceGender || "male",
 			keepSourceAudioWhenAvailable:
-				project.keepSourceAudioWhenAvailable ?? false,
+				isVlogFormat ? true : project.keepSourceAudioWhenAvailable ?? false,
 			subtitleEnabled: project.subtitleEnabled ?? true,
 			lowQuality: project.lowQuality ?? false,
 			ambienceTrackId: project.ambienceTrackId ?? null,
@@ -203,6 +206,7 @@ export function ProjectWizardContent() {
 					prompt={project.prompt}
 					tone={project.tone}
 					visualStyle={project.briefAnalysis?.visualStyle ?? 'none'}
+					preferNoNarration={isVlogFormat}
 					stepperActiveIndex={0}
 					stepperSteps={wizard.stepperSteps}
 					creditLabel={

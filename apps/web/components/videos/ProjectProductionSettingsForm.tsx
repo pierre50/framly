@@ -50,6 +50,7 @@ interface ProjectProductionSettingsFormProps {
 	prompt: string;
 	tone: VideoTone;
 	visualStyle: VideoVisualStyle;
+	preferNoNarration?: boolean;
 	isReadOnly?: boolean;
 	stepperActiveIndex?: number;
 	stepperSteps?: readonly string[];
@@ -71,6 +72,7 @@ export function ProjectProductionSettingsForm({
 	prompt,
 	tone,
 	visualStyle,
+	preferNoNarration = false,
 	isReadOnly = false,
 	stepperActiveIndex = 0,
 	stepperSteps,
@@ -89,13 +91,18 @@ export function ProjectProductionSettingsForm({
 		initialValues.outputLanguages,
 	);
 	const [audioMode, setAudioMode] = useState<VideoAudioMode>(
-		initialValues.audioMode,
+		preferNoNarration ? "none" : initialValues.audioMode,
 	);
+	const shouldPreferNativeClipAudio = preferNoNarration;
 	const [voiceGender, setVoiceGender] = useState<ProjectVoiceGender>(
 		initialValues.voiceGender,
 	);
 	const [keepSourceAudioWhenAvailable, setKeepSourceAudioWhenAvailable] =
-		useState(initialValues.keepSourceAudioWhenAvailable);
+		useState(
+			shouldPreferNativeClipAudio
+				? true
+				: initialValues.keepSourceAudioWhenAvailable,
+		);
 	const [subtitleEnabled, setSubtitleEnabled] = useState(
 		initialValues.subtitleEnabled,
 	);
@@ -152,9 +159,13 @@ export function ProjectProductionSettingsForm({
 		setTemplate(initialValues.template);
 		setLanguage(initialValues.language);
 		setOutputLanguages(initialValues.outputLanguages);
-		setAudioMode(initialValues.audioMode);
+		setAudioMode(preferNoNarration ? "none" : initialValues.audioMode);
 		setVoiceGender(initialValues.voiceGender);
-		setKeepSourceAudioWhenAvailable(initialValues.keepSourceAudioWhenAvailable);
+		setKeepSourceAudioWhenAvailable(
+			shouldPreferNativeClipAudio
+				? true
+				: initialValues.keepSourceAudioWhenAvailable,
+		);
 		setSubtitleEnabled(initialValues.subtitleEnabled);
 		setLowQuality(initialValues.lowQuality);
 		setAmbienceTrackId(initialValues.ambienceTrackId);
@@ -171,6 +182,8 @@ export function ProjectProductionSettingsForm({
 		initialValues.subtitleEnabled,
 		initialValues.template,
 		initialValues.voiceGender,
+		preferNoNarration,
+		shouldPreferNativeClipAudio,
 	]);
 
 	useEffect(

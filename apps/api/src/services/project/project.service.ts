@@ -10,6 +10,7 @@ import type {
 	GenerateStoryboardBody,
 	Project,
 	ProjectAiCall,
+	ProjectBriefAnalysis,
 	ProjectCharacterProfile,
 	ProjectContinuityBible,
 	ProjectDirtyStep,
@@ -45,6 +46,7 @@ import {
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import { ApiRouteError } from "@/utils/apiErrors";
+import { analyzeProjectBrief } from "../../ai/project/analyzeProjectBrief";
 import { generateProjectBible } from "../../ai/project/bible/projectBible";
 import {
 	normalizeCharacterProfile,
@@ -83,6 +85,7 @@ import {
 	buildProjectTitle as buildProjectTitleValue,
 	extractPublicationExternalId as extractPublicationExternalIdValue,
 	mapProjectRecord as mapProjectRecordValue,
+	normalizeProjectBriefAnalysis,
 	normalizeOutputLanguages,
 	normalizeSocialHashtags,
 	normalizeStoryboardScenes as normalizeStoryboardScenesValue,
@@ -238,6 +241,15 @@ export class ProjectService {
 		visualStyle: VideoVisualStyle | null | undefined,
 	): boolean {
 		return this.getNormalizedVisualStyle(visualStyle) === "street_interview";
+	}
+
+	private isVlogBriefAnalysis(
+		briefAnalysis: ProjectBriefAnalysis | null | undefined,
+	): boolean {
+		return (
+			briefAnalysis?.format === "vlog" ||
+			briefAnalysis?.cameraMode === "phone_vlog"
+		);
 	}
 
 	private resolveProjectOutputLanguages(
@@ -952,6 +964,7 @@ export class ProjectService {
 			),
 			subtitleEnabled: payload.subtitleEnabled ?? true,
 			ambienceTrackId: payload.ambienceTrackId ?? null,
+			briefAnalysis: payload.briefAnalysis ?? null,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
 				this.fastify.config.DECOMPOSE_PROVIDER ||
 				"openai") as TextGenerationProvider,
@@ -974,10 +987,46 @@ export class ProjectService {
 		userId: string,
 		payload: CreateProjectDraftBody,
 	): Promise<Project> {
-		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
+		const traceGroupId = randomUUID();
+		const briefAnalysisResult = await analyzeProjectBrief({
+			prompt: payload.prompt,
+			language: payload.language,
+			provider: (this.fastify.config.TEXT_PROVIDER ||
+				this.fastify.config.DECOMPOSE_PROVIDER ||
+				"openai") as TextGenerationProvider,
+			openaiApiKey: this.fastify.config.OPENAI_API_KEY,
+			falApiKey: this.fastify.config.FAL_KEY,
+			anthropicApiKey: this.fastify.config.ANTHROPIC_API_KEY,
+			fakeData: this.fastify.config.FAKE_DATA,
+			traceGroupId,
+			onTextGenerationLog: (entry) => this.logTextGeneration(undefined, entry),
+		});
+
+		if (!briefAnalysisResult.isVideoBrief) {
+			throw new ApiRouteError(
+				API_ERROR_CODES.invalidVideoBrief,
+				422,
+				briefAnalysisResult.rejectionReason ?? undefined,
+			);
+		}
+
+		const briefAnalysis = briefAnalysisResult.analysis;
+		const visualStyle = this.getNormalizedVisualStyle(
+			payload.visualStyle && payload.visualStyle !== "none"
+				? payload.visualStyle
+				: briefAnalysis.visualStyle,
+		);
 		const tone = getDefaultToneForVisualStyle(visualStyle);
 		const template: VideoTemplate = "cinema";
 		const language = payload.language;
+		const isVlog = this.isVlogBriefAnalysis(briefAnalysis);
+		const initialAudioMode: VideoAudioMode =
+			briefAnalysis.productionHints.recommendedAudioMode === "none"
+				? "none"
+				: "narration";
+		const initialKeepSourceAudio = isVlog
+			? true
+			: this.resolveKeepSourceAudio(visualStyle, false);
 
 		const { data, error } = await this.fastify.supabase
 			.from("projects")
@@ -999,11 +1048,9 @@ export class ProjectService {
 				scene_count: 1,
 				target_duration_seconds: payload.targetDurationSeconds ?? 30,
 				visual_style: visualStyle,
-				audio_mode: this.resolveAudioMode(visualStyle, "narration"),
-				keep_source_audio_when_available: this.resolveKeepSourceAudio(
-					visualStyle,
-					false,
-				),
+				brief_analysis: { ...briefAnalysis, visualStyle },
+				audio_mode: this.resolveAudioMode(visualStyle, initialAudioMode),
+				keep_source_audio_when_available: initialKeepSourceAudio,
 				subtitle_enabled: true,
 				low_quality: false,
 				ambience_track_id: null,
@@ -1093,7 +1140,7 @@ export class ProjectService {
 		const { data: projectData } = await this.fastify.supabase
 			.from("projects")
 			.select(
-				"id, prompt, template, language, output_languages, tone, visual_style, audio_mode, voice_gender, keep_source_audio_when_available, target_duration_seconds, subtitle_enabled, low_quality, ambience_track_id",
+				"id, prompt, template, language, output_languages, tone, visual_style, audio_mode, voice_gender, keep_source_audio_when_available, target_duration_seconds, subtitle_enabled, low_quality, ambience_track_id, brief_analysis",
 			)
 			.eq("id", id)
 			.eq("user_id", userId)
@@ -1104,6 +1151,7 @@ export class ProjectService {
 		}
 
 		const visualStyle = this.getNormalizedVisualStyle(projectData.visual_style);
+		const briefAnalysis = normalizeProjectBriefAnalysis(projectData.brief_analysis);
 		const payload: GenerateStoryboardBody = {
 			prompt: projectData.prompt,
 			template: projectData.template as VideoTemplate,
@@ -1131,6 +1179,7 @@ export class ProjectService {
 			subtitleEnabled: Boolean(projectData.subtitle_enabled),
 			lowQuality: this.resolveLowQuality(projectData.low_quality),
 			ambienceTrackId: projectData.ambience_track_id ?? null,
+			briefAnalysis,
 		};
 		const { scenes, traceGroupId, videoTitle, socialHashtags } =
 			await this.generateStoryboard(payload);

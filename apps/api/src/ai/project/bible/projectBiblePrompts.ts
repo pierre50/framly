@@ -101,6 +101,8 @@ Rules:
 - If the user did not describe appearance, invent grounded, concise physical continuity details that fit the story.
 - 'renderIdentity' should contain the most reusable visible anchors for image generation, prioritized over lore or abstract notes.
 - The first renderIdentity item must be a compact subject handle or archetype, not a loose accessory. GOOD: "nervous male coder", "towering LED geek", "tattooed MMA champion". BAD: "black glasses", "laptop always in hand", "muscular arms".
+- For creator vlog / selfie / phone-vlog briefs, the phone is normally the camera viewpoint, not a visible carried prop. Do not put "smartphone in hand", "holding phone", "camera in hand", or "always holding smartphone" in renderIdentity, wardrobe, or mustKeep unless the shot is explicitly a mirror shot, a third-person shot, or another character is physically reacting to the phone. Prefer visible identity anchors such as age, hair, face, outfit, posture, and natural creator expression.
+- For creator vlog / selfie / phone-vlog briefs, do not write continuity rules that force the phone to be visible in every scene. Use "speaks to the phone lens" or "phone-vlog viewpoint" as filming grammar, not as a visible object requirement.
 - For POV-only characters (first-person camera, only hand or gear is visible — no full body, no face): renderIdentity[0] MUST start with "POV" followed by a compact archetype (e.g. "POV diver in black wetsuit", "POV cyclist in yellow jersey", "POV surgeon in green scrubs"). renderIdentity[1] MUST be the RIGHT/dominant hand — a plain noun phrase that starts with "right". renderIdentity[2] MUST be the LEFT/supporting hand — a plain noun phrase that starts with "left". GOOD: renderIdentity[1]="right neoprene-gloved hand", renderIdentity[2]="left neoprene-gloved hand". BAD: "neoprene-gloved hand" (missing direction), "gloved right hand foreground" (framing word). The word "foreground" must never appear in renderIdentity.
 - Set videoIdentityRisk="pov" for POV-only characters. Set "fragile_form" when video generation must repeatedly preserve a non-standard body or silhouette: anthropomorphic animals, creatures, robots, giants, tiny people, mascots, puppets, hybrids, statues, skeletons, or unusual costumes/gear that could drift. Use "normal" for ordinary humans whose identity is already carried by the source image.
 - Prefer concrete render cues such as clothing pieces, accessories, silhouette, fur/skin/hair cues, signature props, or stable body-shape cues.
@@ -143,15 +145,14 @@ export function buildSceneDirectivePrompt(params: {
 					.join("\n")
 			: "- none";
 
-	const locationLines =
-		params.continuity?.locations.length
-			? params.continuity.locations
-					.map(
-						(location) =>
-							`- ${location.id}: ${location.label} (${location.kind ?? "none"}) | anchors=${location.anchorDetails.join("; ") || "none"} | mustKeep=${location.mustKeep.join("; ") || "none"}`,
-					)
-					.join("\n")
-			: "- none";
+	const locationLines = params.continuity?.locations.length
+		? params.continuity.locations
+				.map(
+					(location) =>
+						`- ${location.id}: ${location.label} (${location.kind ?? "none"}) | anchors=${location.anchorDetails.join("; ") || "none"} | mustKeep=${location.mustKeep.join("; ") || "none"}`,
+				)
+				.join("\n")
+		: "- none";
 
 	return {
 		systemPrompt: `You build only scene directives for a short-form video production bible.

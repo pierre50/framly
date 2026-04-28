@@ -267,6 +267,82 @@ videoPrompt: ${s.videoPrompt}`;
 	return result;
 }
 
+async function rewriteVlogNarrationsAsSpeech(
+	scenes: SceneBlueprint[],
+	opts: {
+		sourcePrompt: string;
+		language: ProjectLanguage;
+		provider: TextGenerationProvider;
+		traceGroupId: string;
+		openaiApiKey?: string;
+		falApiKey?: string;
+		anthropicApiKey?: string;
+		lowQuality?: boolean;
+		onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
+	},
+): Promise<Map<number, string>> {
+	const languageLabel = opts.language === "en" ? "English" : "French";
+	const systemPrompt = `You are a dialogue rewrite editor for creator vlog scenes.
+
+Rewrite ONLY the narration field so it becomes the exact spoken line the visible creator says into the phone lens during that clip.
+
+Rules:
+- The creator speaks in ${languageLabel}, matching the project language.
+- Keep the same scene event, location, chronology, and emotional beat.
+- Do not write documentary captions, location cards, or third-person descriptions.
+- Do not describe the creator from outside. The line must sound like the creator speaking live.
+- Do not make the phone a visible prop. In a selfie vlog, the viewer is the phone lens.
+- If the creator asks or reacts to another person, include only the creator's line here. Other characters' replies belong in videoPrompt, not narration.
+- Other characters belong to their own world/era; do not make them speak modern ${languageLabel} unless the brief makes that plausible.
+- Do not import props, slang, social behavior, or ideas from another context.
+- Preserve named places, dates, and concrete reveals when useful, but make them conversational.
+- Keep each line short enough to speak naturally in the scene duration.
+
+Return strict JSON only:
+{ "scenes": [{ "order": number, "narration": string }] }`;
+
+	const userPrompt = `SOURCE BRIEF:
+${opts.sourcePrompt}
+
+SCENES:
+${scenes
+	.map(
+		(scene) => `- Scene ${scene.order} (${scene.duration}s):
+  currentNarration="${scene.narration}"
+  storyboard="${scene.storyboardBrief ?? scene.goal}"
+  subject="${scene.visualSubject ?? ""}"
+  discovery="${scene.discoveryPoint ?? ""}"
+  motion="${scene.motionBeat ?? ""}"
+  location="${scene.locationAnchor ?? ""}"
+  ending="${scene.endingFrame ?? ""}"`,
+	)
+	.join("\n")}`;
+
+	const raw = await generateJsonText({
+		systemPrompt,
+		userPrompt,
+		provider: opts.provider,
+		traceGroupId: opts.traceGroupId,
+		requestKind: "quality_retry",
+		openaiApiKey: opts.openaiApiKey,
+		falApiKey: opts.falApiKey,
+		anthropicApiKey: opts.anthropicApiKey,
+		temperature: 0.35,
+		lowQuality: opts.lowQuality ?? false,
+		onLog: opts.onLog,
+	});
+	const parsed = tryParseJson<{
+		scenes?: Array<{ order?: number; narration?: string }>;
+	}>(raw);
+	const result = new Map<number, string>();
+	for (const scene of parsed?.scenes ?? []) {
+		if (typeof scene.order === "number" && scene.narration?.trim()) {
+			result.set(scene.order, scene.narration.trim().replace(/\s+/g, " "));
+		}
+	}
+	return result;
+}
+
 export async function generateSceneBlueprints(
 	options: SceneWriterOptions,
 ): Promise<{ result?: SceneWriterResult; userError?: string }> {
@@ -298,6 +374,7 @@ export async function generateSceneBlueprints(
 	} = options;
 
 	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
+	const isVlog = isVlogBrief(briefAnalysis);
 	const langInstruction = LANGUAGE_INSTRUCTION[language];
 	const toneInstruction = TONE_INSTRUCTION[tone];
 	const audioModeInstruction = AUDIO_MODE_INSTRUCTION[audioMode];
@@ -311,7 +388,7 @@ export async function generateSceneBlueprints(
 			normalizedVisualStyle,
 			targetDurationSeconds as never,
 			sceneCount as never,
-			{ isVlog: isVlogBrief(briefAnalysis) },
+			{ isVlog },
 		);
 	const manualStoryboardInstruction =
 		formatManualStoryboardInstruction(sceneBriefs);
@@ -328,7 +405,7 @@ export async function generateSceneBlueprints(
 	const characterInstruction =
 		creativePlan?.characterInstruction ??
 		buildCharacterInstruction(prompt, character, tone, normalizedVisualStyle, {
-			isVlog: isVlogBrief(briefAnalysis),
+			isVlog,
 		});
 	const outputSettingsInstruction =
 		creativePlan?.outputSettingsInstruction ??
@@ -388,13 +465,22 @@ If your narration is over the hard max: cut sentences, not characters. Remove th
 - Keep the same speaker personality across scenes: same age, confidence, emotional restraint, and casual rhythm.`
 			: "";
 	const vlogSpeechInstruction =
-		isVlogBrief(briefAnalysis) && normalizedVisualStyle !== "street_interview"
+		isVlog && normalizedVisualStyle !== "street_interview"
 			? `VLOG SPEECH OVERRIDE:
 - In this format, the JSON field named "narration" means: the on-camera creator's spoken words / subtitle transcript.
 - Write exactly what the visible creator says to the audience in that clip. The line must be speakable while the action happens.
-- Use first person and direct address whenever possible. The creator is not being described from outside; they are performing the vlog.
-- Forbidden third-person caption openings: "la jeune femme", "la vlogueuse", "elle marche", "elle tente", "she walks", "the vlogger films", "the young woman tries".
+- Use first person, live reaction, and direct address whenever possible. The creator is not being described from outside; they are performing the vlog.
+- Never write a location card, documentary caption, or third-person summary as narration. If the line sounds like a narrator describing the creator, rewrite it as the creator speaking naturally into the phone.
+- The creator may be any gender or presentation implied by the source brief/cast. Do not default to a woman, man, or beauty profile unless the source brief/cast says so.
+- GOOD spoken French: "Ok, je suis devant Notre-Dame… sauf qu'ils sont encore en train de la construire, et l'ouvrier vient de me crier dessus."
+- GOOD spoken French with interaction: "Attendez, il me bloque avec sa hallebarde. Monsieur, je peux juste passer ?"
 - Every narration must include either a live reaction, a decision, a direct audience aside, or an interaction attempt with someone/something nearby.
+- Across the full scene list, avoid a sequence of pure face-camera monologues. Mix speech with physical action: fleeing/backing away, opening or blocking a door, grabbing an object, hiding, asking someone a question, reacting to an answer, or trying something that visibly fails.
+- Do not make "I film / I show / I zoom / I put the phone down" the core action unless the phone itself causes the problem. The phone is the viewpoint; the scene action is the interruption, refusal, warning, object contact, blocked path, failed attempt, or decision happening during the vlog.
+- If a locked storyboard beat only says someone watches or stares, upgrade the generated scene into plausible visible friction without changing the premise: a short refusal, warning gesture, hand reaching toward the phone, spear/door/body blocking the path, crowd shifting around the creator, or object pushed into their hands.
+- Dialogue is welcome when the storyboard implies another person, voice, object, or obstacle can respond. Use short spoken exchanges or direct questions, but only where the interaction feels motivated.
+- If another person answers the creator, keep the narration as the creator's line only; put the other person's answer in videoPrompt later as visible spoken dialogue.
+- The creator speaks in the project language. Other people or creatures respond only in a language, sound, gesture, or nonverbal behavior plausible for their diegetic world. If a modern language would break the world, use gestures, confusion, refusal sounds, invented/local speech, or body language instead of modern dialogue.
 - For scenes longer than 3s, give the creator enough spoken rhythm to fill the clip: two short breath groups usually work better than one caption.
 - If the creator speaks in the videoPrompt, the spoken content must match this narration text exactly.`
 			: "";
@@ -471,8 +557,7 @@ CAUSE -> MECHANISM -> CONSEQUENCE`
 			// the final beat should land the payoff while handing a specific question or
 			// dilemma to the viewer, instead of ending as a closed summary.
 			const storyPhase =
-				isLastScene &&
-				(usesNarrativeArc(normalizedVisualStyle) || isVlogBrief(briefAnalysis))
+				isLastScene && (usesNarrativeArc(normalizedVisualStyle) || isVlog)
 					? "cta"
 					: rawStoryPhase;
 			const contrastHint = contrastBeatScenes.has(scene.order)
@@ -512,6 +597,7 @@ CRITICAL CREATIVE PRIORITY:
 - If the user asks for emotion, vulnerable people, abandonment, separation, or loss, preserve those details in the scene action and blocking, not only through atmosphere.
 - The selected type should guide filming grammar, pacing, and mood only.
 - Do not add a competing reveal, monster, object, location, or character that steals focus from the user's idea.
+- Do not import elements from another context just to make a scene busier. Any added prop, reply, gesture, crowd behavior, or obstacle must be a direct implication of the source brief, locked storyboard, location, era, social situation, or continuity bible.
 
 ${characterInstruction}
 
@@ -569,7 +655,7 @@ Additional rules:
 
 ${narrativeStructureInstruction}
 
-${usesNarrativeArc(normalizedVisualStyle) || isVlogBrief(briefAnalysis) ? buildCtaNarrationRule(normalizedVisualStyle, { isVlog: isVlogBrief(briefAnalysis) }) : ""}
+${usesNarrativeArc(normalizedVisualStyle) || isVlog ? buildCtaNarrationRule(normalizedVisualStyle, { isVlog }) : ""}
 
 ${toneSpecificNarrationRules}
 ${buildNarrationStyleGuide(normalizedVisualStyle, tone)}
@@ -609,6 +695,7 @@ POV CONSTRAINT — when the scene contains a POV character (renderIdentity[0] st
 - No full sentences, no meta instructions, no style prose
 - Do not invent props, gestures, or mini-events that are not present in the user's prompt, storyboard brief, or obvious immediate implication of the beat
 - Use these fields to express scene grammar, not to create new story content
+${isVlog ? "- VLOG STRUCTURED FIELDS: turn the locked storyboard interaction into physical clip mechanics. motionBeat, turningPoint, and endingFrame should show what the creator does or what responds to them: hand on object, step back, failed opening, blocked path, off-camera answer, chase/escape movement, or direct reaction. Avoid static fields where the creator only 'shows' or 'looks at' something." : ""}
 
 CLIP BOUNDARY MODEL — each clip runs from startingFrame → turningPoint → endingFrame:
 - startingFrame is T=0 of THIS clip. The transition/arrival from the previous scene is already complete. Approach and entry belong to the PREVIOUS clip's endingFrame and last action.
@@ -766,8 +853,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 							directorScenePlan.length,
 						);
 					return isLastScene &&
-						(usesNarrativeArc(normalizedVisualStyle) ||
-							isVlogBrief(briefAnalysis))
+						(usesNarrativeArc(normalizedVisualStyle) || isVlog)
 						? "cta"
 						: raw;
 				})(),
@@ -945,6 +1031,29 @@ Return strictly valid JSON only.`,
 		return {
 			userError: `Scene ${structurallyBrokenScene.order} from decomposition was too weak or incomplete after retry.`,
 		};
+	}
+
+	if (isVlog && sceneBlueprints.length) {
+		const rewrittenNarrations = await rewriteVlogNarrationsAsSpeech(
+			sceneBlueprints,
+			{
+				sourcePrompt: prompt,
+				language,
+				provider,
+				traceGroupId,
+				openaiApiKey,
+				falApiKey,
+				anthropicApiKey,
+				lowQuality,
+				onLog: onTextGenerationLog,
+			},
+		);
+		if (rewrittenNarrations.size > 0) {
+			sceneBlueprints = sceneBlueprints.map((scene) => ({
+				...scene,
+				narration: rewrittenNarrations.get(scene.order) ?? scene.narration,
+			}));
+		}
 	}
 
 	// Phase 1.5 — visual consistency bible (shared palette + lighting thread for Phase 2).

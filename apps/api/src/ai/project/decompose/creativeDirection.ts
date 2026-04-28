@@ -113,7 +113,10 @@ export async function resolveCreativeDirectionPlan(
 	const style =
 		normalizedVisualStyle === "street_interview"
 			? VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle]
-			: [VIDEO_TEMPLATE_STYLES[template], VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle]]
+			: [
+					VIDEO_TEMPLATE_STYLES[template],
+					VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle],
+				]
 					.filter(Boolean)
 					.join(", ");
 	const continuityPack = buildPromptContinuityPack(
@@ -205,6 +208,14 @@ NO CONSECUTIVE SAME-INTENT — no two adjacent scenes may share the same intent 
 PAYOFF CAP — the payoff block (all scenes with intent=payoff) must not exceed 30% of total video duration in seconds. Count the seconds. If payoff scenes total more than 30% of the video, either merge two into one or inject a narrative turn into the longest one so it earns its duration.
 
 MIDDLE TWIST — for any run of 3+ consecutive non-escalation scenes (intent=observe, discover, or develop), at least one must include a concrete TWIST — something that changes how the viewer reads all previous scenes. Not "more of the same but bigger". BAD: observe shadows → discover stalactite → reveal full chamber (same "wow" logic three times). GOOD: observe shadows → realize the "rock formation" is actually a wreck hull → reveal the full wreck scale (each scene recontextualizes the one before it).
+
+VLOG INTERACTION FLOOR — when the brief analysis marks format=vlog or cameraMode=phone_vlog, the storyboard cannot be mostly observation or scenery. Every scene should contain a live incident unless the user explicitly asked for a static monologue. At minimum, 70% of scenes must contain a concrete interaction beat: the creator asks or answers someone, gets interrupted, touches/grabs/opens/pushes an object, dodges or backs away, hides, runs/flees, is blocked by a door/person/sound/object, or makes a visible decision under pressure. Use dialogue only when it is plausible in the moment; do not force dialogue into every scene. The storyboardBrief and userBeat must name the interaction, not just the place. BAD: "she shows the corridor to camera". GOOD: "she whispers to camera, pushes the stairwell door, a voice behind it answers 'not that way', and she backs up fast."
+
+VLOG PHONE IS VIEWPOINT — for vlog storyboards, do not treat the phone as the story event. Avoid making scene briefs about "filming", "showing", "zooming", "holding the phone", "setting the phone down", or "camera turns" unless another person/object reacts to the phone itself. The audience already understands the camera is a handheld phone. Spend the brief on what happens in front of it: a monk mistakes the phone for a relic and reaches for it, a guard lowers a spear across the path, a worker shoves a stone basket past her, a child copies her speech, a bell starts and the crowd changes direction.
+
+VLOG PHONE VISIBILITY — in normal selfie/handheld phone-vlog shots, the viewer is the phone lens, so the phone itself is not visible. Do not write "smartphone in hand", "phone raised", or "holding the phone" as a visible element in storyboardBrief, userBeat, visualBeat, or reveal unless the shot is explicitly mirror/third-person or another character physically interacts with the phone. Use "speaks to the lens" or "arm-length selfie framing" instead of visible-phone wording.
+
+VLOG SOCIAL FRICTION — "people stare", "guards watch", "a worker looks suspicious", or "she walks and talks" are not complete vlog interactions. Upgrade passive attention into a visible response: someone blocks, warns, bargains, refuses, laughs, follows, imitates, crosses themselves, reaches for an object, interrupts her sentence, or forces her to choose a next move. The reveal field should name the changed situation caused by that response, not only the atmosphere.
 
 POV STORYBOARD BRIEFS — for scenes with a POV character (first-person camera), the storyboard brief, userBeat, visualBeat, and reveal must NEVER describe what is worn on the character's head (mask, diving mask, helmet, goggles, visor, fog on mask, breathing apparatus). These elements are BEHIND the lens — the camera IS the character's eyes. Describe only what the eyes see: environment, hands in the foreground, torch beam, water, rock surface. Translate head-gear references to their observable equivalent:
   BAD: "buée sur le masque" → GOOD: "légère brume dans l'eau devant"

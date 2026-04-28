@@ -458,6 +458,7 @@ export interface GenerateStoryboardBody {
 	subtitleEnabled?: boolean;
 	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
+	briefAnalysis?: ProjectBriefAnalysis | null;
 }
 
 export interface CreateProjectDraftBody {

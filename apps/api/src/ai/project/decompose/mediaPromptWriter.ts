@@ -49,7 +49,7 @@ function isPovOnlyCharacter(character: ProjectCharacterProfile): boolean {
 
 function buildResolvedCharacterDescription(
 	character: ProjectCharacterProfile,
-	options?: { compact?: boolean },
+	options?: { compact?: boolean; isVlog?: boolean },
 ): string {
 	const cues = getCharacterPriorityVisualCues(character);
 
@@ -63,7 +63,7 @@ function buildResolvedCharacterDescription(
 
 	const label = character.label || cues[0] || character.id;
 	const detailCues = cues.filter((cue) => cue !== label);
-	const maxDetails = options?.compact ? 1 : 4;
+	const maxDetails = options?.compact || options?.isVlog ? 1 : 4;
 	const details = detailCues.slice(0, maxDetails);
 	return details.length ? `${label}, ${details.join(", ")}` : label;
 }
@@ -96,7 +96,9 @@ function buildSelectiveVideoCharacterFallback(params: {
 	}
 
 	if (promptMentionsCharacter(params.prompt, params.character)) {
-		return buildResolvedCharacterDescription(params.character, { compact: true });
+		return buildResolvedCharacterDescription(params.character, {
+			compact: true,
+		});
 	}
 
 	if (params.visibleCharacterCount === 1) {
@@ -117,6 +119,7 @@ function resolveCharacterTokens(
 	cast: ProjectCharacterProfile[],
 	options?: {
 		missingCharacterFallback?: "all" | "selective-video";
+		isVlog?: boolean;
 	},
 ): string {
 	if (!sceneCharacterIds.length || !cast.length) return prompt;
@@ -183,7 +186,7 @@ function resolveCharacterTokens(
 		// First occurrence: stable character handle + a few visual anchors. Repeat:
 		// character handle only, so dense identity stays subordinate to the scene action.
 		return count === 1
-			? buildResolvedCharacterDescription(char)
+			? buildResolvedCharacterDescription(char, { isVlog: options?.isVlog })
 			: buildResolvedCharacterDescription(char, { compact: true });
 	});
 
@@ -301,7 +304,10 @@ const STYLE_CAMERA_VOCABULARY: Partial<Record<string, string>> = {
 
 // ─── Context builders ─────────────────────────────────────────────────────────
 
-function buildCastDescription(cast: ProjectCharacterProfile[]): string {
+function buildCastDescription(
+	cast: ProjectCharacterProfile[],
+	options?: { isVlog?: boolean },
+): string {
 	if (!cast.length) return "No named characters.";
 	return cast
 		.map((c) => {
@@ -312,7 +318,9 @@ function buildCastDescription(cast: ProjectCharacterProfile[]): string {
 			// write descriptions like "never show face or body grips the boat edge".
 			const cues = isPovOnlyCharacter(c)
 				? c.renderIdentity.filter((t) => t !== label)
-				: getCharacterPriorityVisualCues(c).filter((t) => t !== label);
+				: getCharacterPriorityVisualCues(c)
+						.filter((t) => t !== label)
+						.slice(0, options?.isVlog ? 3 : undefined);
 			const traits = cues.join(", ");
 			const risk =
 				c.videoIdentityRisk && c.videoIdentityRisk !== "normal"
@@ -367,6 +375,8 @@ function buildSceneInput(
 	next: SceneBlueprint | undefined,
 	visualStyle: VideoVisualStyle,
 	cast: ProjectCharacterProfile[],
+	language: ProjectLanguage,
+	isVlog: boolean,
 ): string {
 	const isStreetInterview =
 		normalizeVideoVisualStyle(visualStyle) === "street_interview";
@@ -379,6 +389,14 @@ function buildSceneInput(
 	];
 	if (scene.storyboardBrief) lines.push(`Story beat: ${scene.storyboardBrief}`);
 	if (scene.narration) lines.push(`Narration: "${scene.narration}"`);
+	if (isVlog && scene.narration) {
+		lines.push(
+			`Vlog spoken line: creator says this exact line in ${language === "en" ? "English" : "French"}: "${scene.narration}"`,
+		);
+		lines.push(
+			"Diegetic replies: nearby people respond only in a language, sound, gesture, or behavior plausible for this world and era; do not make non-modern people speak modern French/English unless the brief makes that plausible",
+		);
+	}
 	if (scene.visualSubject) lines.push(`Subject: ${scene.visualSubject}`);
 	if (scene.discoveryPoint) lines.push(`Discovery: ${scene.discoveryPoint}`);
 	if (scene.motionBeat) lines.push(`Motion beat: ${scene.motionBeat}`);
@@ -521,7 +539,7 @@ export async function generateSceneMediaPrompts(
 	const styleCameraVocabulary =
 		STYLE_CAMERA_VOCABULARY[normalizedStyle] ?? null;
 
-	const castDescription = buildCastDescription(opts.cast);
+	const castDescription = buildCastDescription(opts.cast, { isVlog });
 	const continuityDescription = buildContinuityDescription(opts.continuity);
 
 	// Scene context is shared between both LLM calls
@@ -533,6 +551,8 @@ export async function generateSceneMediaPrompts(
 				opts.sceneBlueprints[i + 1],
 				opts.visualStyle,
 				opts.cast,
+				opts.language,
+				isVlog,
 			),
 		)
 		.join("\n\n");
@@ -646,15 +666,17 @@ ${
 - STREET INTERVIEW: do not use cinematic, dramatic, golden-hour, night street, cold thriller lighting, frightened face, film still, wide tableau, rear view, or walking-away imagery.`
 		: ""
 }
-${
-	isVlog
-		? `- VLOG IMAGE: first frame must feel like a real vertical phone-vlog frame: selfie, mirror, handheld follow, phone held low/high, quick reframe, or camera flipped toward the object being shown.
+	${
+		isVlog
+			? `- VLOG IMAGE: first frame must feel like a real vertical phone-vlog frame: arm-length selfie lens, handheld follow, quick reframe, or camera flipped toward the object being shown.
 - VLOG IMAGE: if a creator/person is visible, make them the central readable subject facing or near-facing the phone lens, not a detached actor in a scenic tableau.
 - VLOG IMAGE: include the local thing they are reacting to when possible: nearby person interrupting, object being pointed at, ignored interaction, awkward social distance, or visible threat/anomaly.
 - VLOG IMAGE: use natural indoor/daylight/store/street/car/desk light, casual framing, imperfect crop, and real creator proximity.
+- VLOG IMAGE: in selfie/handheld vlog, the phone is the camera viewpoint and should not appear in the frame. Do not show a smartphone in the creator's hand unless this specific scene is a mirror shot, a third-person shot, or another character physically touches/reacts to the device.
+- VLOG IMAGE: if cast or source text says the creator "holds a smartphone", interpret that as filming grammar, not a visible prop requirement.
 - VLOG IMAGE: do not make it a cinematic still, staged commercial tableau, drone/wide establishing shot, glossy studio setup, or text-overlay social UI.`
-		: ""
-}
+			: ""
+	}
 
 For each character in 'Characters visible', place CHARACTER[id] in imagePrompt. If 'Characters visible' is empty, use no tokens.
 
@@ -664,7 +686,7 @@ Return valid JSON only:
 	// ── VIDEO SYSTEM PROMPT ────────────────────────────────────────────────────
 	const videoSystemPrompt = `You are a sequential video prompt writer for an AI short-form video generator. Your only output is videoPrompt — a comma-separated sequence of motion clauses per scene.
 
-LANGUAGE: videoPrompt must ALWAYS be written in English — strictly comma-separated clauses, no capital letters mid-stream, no periods, no complete sentences.
+	LANGUAGE: videoPrompt motion clauses must be written in English. Spoken dialogue is the only exception: quote the creator's exact Narration in the project language, and quote other characters only in diegetically plausible language/sounds for their world. Keep the prompt comma-separated.
 ${styleCameraVocabulary ? `\nCAMERA VOCABULARY FOR THIS STYLE — Apply this movement grammar to every videoPrompt:\n${styleCameraVocabulary}\n` : ""}
 ${castBlock}
 ${continuityBlock}
@@ -715,7 +737,8 @@ STORY PHASE DIRECTION — camera energy per storyPhase:
 - payoff: CONSEQUENCE — one decisive move settling to stillness; DISCOVERY — slow push in on object then pull back revealing scale
 
 videoPrompt rules:
-- English only — strictly comma-separated clauses, no capital letters mid-stream, no periods
+- Motion/action clauses in English; quoted spoken dialogue may use the project language for the creator and diegetically plausible speech/sounds for other characters.
+- Keep the prompt as comma-separated motion clauses. Do not ask for generated subtitles, captions, labels, social UI, or text overlays.
 
 TEMPORAL SEQUENCE — the most important rule:
 Each clause is approximately one second of visible change. Clauses are SEQUENTIAL, not simultaneous. Before each clause: "What NEW thing has changed that was not true one second ago?"
@@ -783,9 +806,10 @@ When "Leads into scene N — opens on: [state]" is present, write the LAST claus
 - Next scene opens inside room/cave → last clause: character crosses threshold, or opening fills the frame
 Exception: absurd style — do NOT write a bridge. Hard cuts are intentional.
 
-CHARACTER PRESENCE:
+	CHARACTER PRESENCE:
 - Use CHARACTER[id] in videoPrompt when that character physically acts, reacts, speaks, touches something, or drives the visible motion.
 - Do not spend videoPrompt clauses restating ordinary character appearance when the image already shows the person.
+- For ordinary vlog creators, use CHARACTER[id] for the first creator action/speaking clause, then use concise pronouns or "the creator" for later ordinary actions so identity does not overpower the motion.
 - Always use CHARACTER[id] for characters marked videoIdentityRisk=pov or videoIdentityRisk=fragile_form, and for obvious non-standard bodies (POV hands, anthropomorphic animals, giants, robots, hybrids, creatures, mascots) whenever they act, so the backend can preserve the form.
 - If 'Characters visible' is empty, do not use any CHARACTER[id] tokens.
 
@@ -801,16 +825,21 @@ ${
 - STREET INTERVIEW: never ask for captions, subtitles, text overlays, or burned-in text.`
 		: ""
 }
-${
-	isVlog
-		? `- VLOG VIDEO: first clause must establish handheld phone-vlog camera mode from the image state: "arm-length selfie hold", "handheld phone follow", "mirror selfie hold", "quick phone flip toward...", or "walking handheld hold".
+	${
+		isVlog
+			? `- VLOG VIDEO: first clause must establish handheld phone-vlog camera mode from the image state: "arm-length selfie hold", "handheld phone follow", "mirror selfie hold", "quick phone flip toward...", or "walking handheld hold".
 - VLOG VIDEO: use creator-realistic motion only: small steps, lens flip, hand entering frame, pointing, quick reframing, imperfect autofocus, natural micro-shake, casual talking-to-camera mouth movement when relevant.
 - VLOG VIDEO: if the scene shows the creator, they look into the lens, speak to the audience, smile, react, point, or move through the space naturally.
 - VLOG VIDEO: at least one clause after the camera clause must be a real-time interaction or reaction, not just walking or showing scenery.
-- VLOG VIDEO: when Narration is present and the creator is visible, include realistic mouth movement for the creator speaking that line while the action continues.
+- VLOG VIDEO: when Narration is present and the creator is visible, include one clause where the creator turns/looks toward the phone and says the exact quoted Narration while the action continues.
+- VLOG VIDEO: in selfie/handheld vlog, the phone is the lens and is not visible. Do not write the creator holding, raising, lowering, pointing, gripping, or protecting a visible smartphone unless the scene is explicitly mirror/third-person or another character physically interacts with the device.
+- VLOG VIDEO: if cast or source text says the creator "holds a smartphone", interpret that as filming grammar, not a visible prop requirement.
+- VLOG VIDEO: if another person answers, add their reply as a short visible response only when it fits the scene; for historical, prehistoric, fantasy, or non-modern contexts, prefer period-plausible speech, confused sounds, gestures, refusal, pointing, or body language over modern French/English.
+- VLOG VIDEO: do not introduce objects, occupations, slang, social behavior, or dialogue from another context. Add only what is directly implied by the original brief, locked storyboard beat, location, era, social situation, or continuity bible.
+- GOOD (French project language, local response): "arm-length selfie hold in the muddy street, CHARACTER[creator] turns to the phone and says in French: \\"Ok, je suis vraiment à Paris en 1163…\\", a nearby vendor recoils and answers in rough period speech while pushing the coin back, the creator steps away as the crowd closes in"
 - VLOG VIDEO: no cinematic dolly, orbit, drone, crane, slow perfume-ad push-in, staged actor blocking, cutaway montage, text overlays, app UI, likes/comments, or subtitles generated by the provider.`
-		: ""
-}
+			: ""
+	}
 
 Return valid JSON only:
 { "scenes": [{ "order": number, "videoPrompt": string }] }`;
@@ -901,12 +930,13 @@ Return valid JSON only:
 			cleanedImagePrompt,
 			sceneCharacterIds,
 			opts.cast,
+			{ isVlog },
 		);
 		const resolvedVideoPrompt = resolveCharacterTokens(
 			cleanedVideoPrompt,
 			sceneCharacterIds,
 			opts.cast,
-			{ missingCharacterFallback: "selective-video" },
+			{ missingCharacterFallback: "selective-video", isVlog },
 		);
 
 		// Pass 3 — post-resolution: fix body-part doubling introduced by POV token expansion
