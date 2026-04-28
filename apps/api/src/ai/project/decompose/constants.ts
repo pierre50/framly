@@ -829,11 +829,18 @@ const CTA_HINT_BY_STYLE: Partial<Record<CanonicalVisualStyle, string>> = {
 	archive_vhs: "Ask if they believe it, or what they would do if they found this recording",
 };
 
-export function buildCtaNarrationRule(visualStyle: CanonicalVisualStyle): string {
+export function buildCtaNarrationRule(
+	visualStyle: CanonicalVisualStyle,
+	options?: { isVlog?: boolean },
+): string {
 	const hint = CTA_HINT_BY_STYLE[visualStyle] ?? "Ask a question tied directly to the core premise of the video";
-	return `CTA SCENE RULE — For any scene where storyPhase=cta:
-- The narration must be a question or open loop that makes the viewer want to comment
+	const delivery = options?.isVlog
+		? "For vlog, the creator should deliver this face-camera as a natural reaction to what just happened, not as a marketing CTA."
+		: "It should feel like the final thought of the video, not a platform CTA.";
+	return `FINAL ENGAGEMENT RULE — For any scene where storyPhase=cta:
+- The narration must combine the visual payoff with a specific comment trigger: a choice, dilemma, contradiction, open question, or "what would you do?" moment.
 - ${hint}
+- ${delivery}
 - Forbidden: "Abonne-toi", "Like si", "Partage si", "Commente si" — no explicit platform mechanics
 - NO preamble, NO setup, NO recap — drop straight into the question or statement
   → ≤5s scene: one line only, no filler whatsoever
@@ -841,11 +848,13 @@ export function buildCtaNarrationRule(visualStyle: CanonicalVisualStyle): string
 - Tone must match the rest of the video (deadpan for absurd, emotional for mental, factual for documentary)
 - BAD: "N'oublie pas de t'abonner pour plus de contenu !" ← platform ask, kills the vibe
 - BAD: "C'était incroyable, non ?" ← generic, no specificity
+- BAD: "La menace arrive." ← payoff only, no social trigger
 - BAD (7s): "Ce qui vient de se passer est assez incroyable. Beaucoup de choses ont eu lieu. Et toi qu'est-ce que tu en penses ?" ← 3 filler sentences before a generic question
 - GOOD (absurd 5s): "Et toi t'aurais vu qui gagner ?"
 - GOOD (absurd 7s): "Dix essais. Zéro victoire. Et toi t'aurais vu qui gagner ?"
 - GOOD (what_if 5s): "Et si c'était les loyers à la place ?"
 - GOOD (body 5s): "T'as déjà ressenti ça avant de dormir ?"
+- GOOD (vlog 5s): "Ok, là je cours ou je continue de filmer ?"
 - GOOD (historical 10s): "7 000 défenseurs contre 80 000. T'aurais tenu jusqu'au bout ou t'aurais fui ?"`;
 }
 

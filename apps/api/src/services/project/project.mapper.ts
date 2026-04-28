@@ -15,6 +15,7 @@ import {
 	type ProjectOutputLanguage,
 	type PublicationPlatform,
 	type StoryboardSceneBrief,
+	type VideoVisualStyle,
 } from "@framly/shared";
 import { mapToCamel } from "../../utils/mapping";
 import {
@@ -22,15 +23,22 @@ import {
 	normalizeContinuityBible,
 } from "../../ai/project/bible/projectBibleNormalization";
 
+const STRUCTURAL_LINE_RE =
+	/^(description\s|hook\b|scène?\s*\d|scene\s*\d|personnage|cast\s*bible|character|---)/i;
+
 export function buildProjectTitle(input: string | null | undefined) {
-	const normalized = (input ?? "")
+	const lines = (input ?? "")
 		.split(/\r?\n/)
 		.map((line) => line.trim())
-		.find(Boolean)
-		?.replace(/\s+/g, " ");
-	if (!normalized) return null;
-	if (normalized.length <= 80) return normalized;
+		.filter(Boolean);
 
+	const candidate = lines.find(
+		(line) => !STRUCTURAL_LINE_RE.test(line) && !line.endsWith(":"),
+	) ?? lines[0];
+
+	if (!candidate) return null;
+	const normalized = candidate.replace(/\s+/g, " ");
+	if (normalized.length <= 80) return normalized;
 	const trimmed = normalized.slice(0, 77).trimEnd();
 	return `${trimmed}...`;
 }
@@ -51,13 +59,25 @@ export function mapProjectRecord(data: Record<string, unknown>): Project {
 		mapped.continuityBible,
 	) as ProjectContinuityBible | null;
 
+	// Extract visualStyle from mapped so it doesn't leak into the spread.
+	// Sync briefAnalysis.visualStyle with the DB visual_style value so the
+	// effective style (which the user may have overridden) is always authoritative.
+	const { visualStyle: dbVisualStyle, ...mappedWithoutVisualStyle } = mapped;
+	const effectiveVisualStyle = normalizeVideoVisualStyle(
+		(dbVisualStyle as VideoVisualStyle | null | undefined) ?? "none",
+	);
+	const rawBriefAnalysis = normalizeProjectBriefAnalysis(mapped.briefAnalysis);
+	const briefAnalysis = rawBriefAnalysis
+		? { ...rawBriefAnalysis, visualStyle: effectiveVisualStyle }
+		: null;
+
 	return {
-		...(mapped as unknown as Project),
+		...(mappedWithoutVisualStyle as unknown as Project),
 		character: "none",
 		outputLanguages,
 		voiceGender: mapped.voiceGender === "female" ? "female" : "male",
 		socialHashtags: normalizeSocialHashtags(mapped.socialHashtags),
-		briefAnalysis: normalizeProjectBriefAnalysis(mapped.briefAnalysis),
+		briefAnalysis,
 		cast,
 		continuity,
 	};
@@ -86,7 +106,7 @@ export function normalizeProjectBriefAnalysis(
 			raw.category === "interview"
 				? raw.category
 				: "knowledge",
-		visualStyle: normalizeVideoVisualStyle(raw.visualStyle),
+		visualStyle: normalizeVideoVisualStyle(raw.visualStyle as VideoVisualStyle | null | undefined),
 		confidence:
 			typeof raw.confidence === "number"
 				? Math.min(Math.max(raw.confidence, 0), 1)

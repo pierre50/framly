@@ -143,7 +143,7 @@ export function ProjectWizardContent() {
 					initialValues={{
 						prompt: project.prompt,
 						language: project.language || "fr",
-						visualStyle: normalizeVideoVisualStyle(project.visualStyle),
+						visualStyle: normalizeVideoVisualStyle(project.briefAnalysis?.visualStyle ?? 'none'),
 						targetDurationSeconds: inferTargetDurationSeconds(project),
 					}}
 					title={wizard.copy.page.editBriefTitle}
@@ -202,7 +202,7 @@ export function ProjectWizardContent() {
 					isLoading={isSubmittingProductionSettings}
 					prompt={project.prompt}
 					tone={project.tone}
-					visualStyle={project.visualStyle}
+					visualStyle={project.briefAnalysis?.visualStyle ?? 'none'}
 					stepperActiveIndex={0}
 					stepperSteps={wizard.stepperSteps}
 					creditLabel={
@@ -319,7 +319,9 @@ export function ProjectWizardContent() {
 					}}
 					onCancelGeneration={
 						!wizard.isReviewMode && wizard.isGeneratingMissingImages
-							? wizard.handleCancelImageBatchGeneration
+							? () => {
+									wizard.imageBatchCancelRequestedRef.current = true;
+								}
 							: !wizard.isReviewMode && wizard.hasQueuedImageGeneration
 								? wizard.handleCancelQueuedGeneration
 								: undefined
@@ -370,7 +372,9 @@ export function ProjectWizardContent() {
 					onContinue={wizard.handleVideoStepContinue}
 					onCancelGeneration={
 						!wizard.isReviewMode && wizard.isGeneratingMissingVideos
-							? wizard.handleCancelVideoBatchGeneration
+							? () => {
+									wizard.videoBatchCancelRequestedRef.current = true;
+								}
 							: !wizard.isReviewMode && wizard.hasQueuedVideoGeneration
 								? wizard.handleCancelQueuedGeneration
 								: undefined
@@ -433,7 +437,6 @@ export function ProjectWizardContent() {
 						subtitle={wizard.localizedStepMeta.subtitle}
 						onStepClick={handleWizardStepClick}
 						isStepClickable={isWizardStepClickable}
-						isStepUnlockedAfterReturn={wizard.isStepUnlockedAfterReturn}
 					/>
 				) : null}
 

@@ -19,6 +19,7 @@ export const API_ERROR_CODES = {
 	ambienceNotFound: "AMBIENCE_NOT_FOUND",
 	profileNotFound: "PROFILE_NOT_FOUND",
 	decomposeFailed: "DECOMPOSE_FAILED",
+	invalidVideoBrief: "INVALID_VIDEO_BRIEF",
 	uploadMissingFile: "UPLOAD_MISSING_FILE",
 	uploadInvalidFileType: "UPLOAD_INVALID_FILE_TYPE",
 } as const;
@@ -50,6 +51,8 @@ const fr: ApiErrorCopy = {
 	PROFILE_NOT_FOUND: "Profil introuvable",
 	DECOMPOSE_FAILED:
 		"Impossible de transformer ce storyboard en scènes assez claires. Essaie de préciser un peu plus les scènes ou relance une génération.",
+	INVALID_VIDEO_BRIEF:
+		"Ton brief ne décrit pas encore un vrai scénario vidéo. Ajoute un sujet visible, une action ou une transformation à générer.",
 	UPLOAD_MISSING_FILE: "Aucun fichier n'a été envoyé.",
 	UPLOAD_INVALID_FILE_TYPE:
 		"Le type de fichier envoyé n'est pas pris en charge.",
@@ -77,6 +80,8 @@ const en: ApiErrorCopy = {
 	PROFILE_NOT_FOUND: "Profile not found",
 	DECOMPOSE_FAILED:
 		"Unable to turn this storyboard into clear enough scenes. Try making the scenes a bit more specific or run the generation again.",
+	INVALID_VIDEO_BRIEF:
+		"Your brief does not describe a real video scenario yet. Add a visible subject, an action, or a transformation to generate.",
 	UPLOAD_MISSING_FILE: "No file was uploaded.",
 	UPLOAD_INVALID_FILE_TYPE: "This file type is not supported.",
 };

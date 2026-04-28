@@ -14,12 +14,20 @@ import type {
 } from "./index";
 import { getNarrativeRoleFamily, getNarrativeRoleSet } from "./narrativeRoles";
 
+interface ScenePlanOptions {
+	isVlog?: boolean;
+}
+
 export function buildCharacterInstruction(
 	_prompt: string,
 	_character: VideoCharacter,
 	_tone: VideoTone,
 	visualStyle?: CanonicalVisualStyle,
+	options?: { isVlog?: boolean },
 ): string {
+	if (options?.isVlog) {
+		return "VLOG CENTRAL CREATOR: when the brief contains a creator/vlogger/person, keep that visible person as the recurring central subject. They should face the phone lens, speak to the audience, react in real time, and interact with the nearby world. Do not turn the vlog into empty locations, scenic cutaways, or detached third-person coverage.";
+	}
 	if (visualStyle === "street_interview") {
 		return "STREET INTERVIEW SUBJECT: keep one believable human interviewee as the central subject across scenes. Do not invent a presenter or narrator; the visible person is the source speaker.";
 	}
@@ -231,6 +239,13 @@ const STREET_INTERVIEW_PRESET_DURATIONS: Record<
 	60: [10, 10, 10, 10, 10, 10],
 };
 
+const VLOG_PRESET_DURATIONS: Record<TargetDurationOption, SceneDurationOption[]> = {
+	15: [5, 5, 5],
+	30: [5, 5, 5, 5, 5, 5],
+	45: [5, 5, 5, 5, 5, 5, 5, 5, 5],
+	60: [5, 5, 5, 5, 5, 7, 7, 7, 7, 7],
+};
+
 function resolveTransformScenePlan(
 	visualStyle: "construction" | "before_after" | "restoration" | "makeover",
 	targetDurationSeconds?: TargetDurationOption,
@@ -287,6 +302,7 @@ export function resolveScenePlan(
 	visualStyle: CanonicalVisualStyle,
 	targetDurationSeconds?: TargetDurationOption,
 	sceneCount?: SceneCountOption,
+	options?: ScenePlanOptions,
 ): PlannedScene[] {
 	if (visualStyle === "street_interview") {
 		const durations =
@@ -325,14 +341,16 @@ export function resolveScenePlan(
 		return resolveTransformScenePlan(visualStyle, targetDurationSeconds, sceneCount);
 	}
 
-	const presetDurations = resolveDefaultPresetDurations(visualStyle);
+	const presetDurations = options?.isVlog
+		? VLOG_PRESET_DURATIONS
+		: resolveDefaultPresetDurations(visualStyle);
 	const fallbackCount = sceneCount ?? 4;
 	const durations =
 		(targetDurationSeconds ? presetDurations[targetDurationSeconds] : null) ??
 		Array.from(
 			{ length: fallbackCount },
 			(_, index) =>
-				(index === 0 ? 3 : 5) as SceneDurationOption,
+				(options?.isVlog ? 5 : index === 0 ? 3 : 5) as SceneDurationOption,
 		);
 	const goals = getNarrativeRoleSet(visualStyle, durations.length);
 

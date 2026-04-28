@@ -1,7 +1,8 @@
 "use client";
 
-import { getVideoUiCopy } from "@framly/shared";
+import { API_ERROR_CODES, getVideoUiCopy } from "@framly/shared";
 import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { useCreateProject } from "@/components/dashboard/hooks/useCreateProject";
 import {
 	ProjectBriefForm,
@@ -14,6 +15,9 @@ export default function NewProjectPage() {
 	const copy = getVideoUiCopy(language);
 	const searchParams = useSearchParams();
 	const { createProjectDraft, isCreating: isLoading } = useCreateProject();
+	const [promptErrorMessage, setPromptErrorMessage] = useState<string | null>(
+		null,
+	);
 
 	const initialValues: ProjectBriefValues = {
 		prompt: searchParams.get("prompt") ?? "",
@@ -23,7 +27,20 @@ export default function NewProjectPage() {
 	};
 
 	async function handleCreateDraft(values: ProjectBriefValues) {
-		await createProjectDraft(values);
+		setPromptErrorMessage(null);
+		try {
+			await createProjectDraft(values);
+		} catch (error) {
+			const errorCode =
+				error instanceof Error && "code" in error
+					? (error as Error & { code?: string }).code
+					: undefined;
+			if (errorCode === API_ERROR_CODES.invalidVideoBrief) {
+				setPromptErrorMessage(
+					error instanceof Error ? error.message : copy.page.creatingDraft,
+				);
+			}
+		}
 	}
 
 	return (
@@ -38,6 +55,8 @@ export default function NewProjectPage() {
 					submitLoadingLabel={copy.page.creatingDraft}
 					isLoading={isLoading}
 					hideDirectionSelection
+					promptErrorMessage={promptErrorMessage}
+					onPromptEdited={() => setPromptErrorMessage(null)}
 					onSubmit={handleCreateDraft}
 				/>
 			</div>

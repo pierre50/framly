@@ -43,6 +43,8 @@ const VISUAL_STYLES: readonly VideoVisualStyle[] = [
 ];
 
 interface RawBriefAnalysis {
+	isVideoBrief?: unknown;
+	rejectionReason?: unknown;
 	visualStyle?: string;
 	confidence?: number;
 	intent?: string;
@@ -61,6 +63,12 @@ interface RawBriefAnalysis {
 	};
 }
 
+export interface ProjectBriefAnalysisResult {
+	analysis: ProjectBriefAnalysis;
+	isVideoBrief: boolean;
+	rejectionReason: string | null;
+}
+
 export async function analyzeProjectBrief(params: {
 	prompt: string;
 	language: ProjectLanguage;
@@ -71,9 +79,22 @@ export async function analyzeProjectBrief(params: {
 	fakeData?: string;
 	traceGroupId: string;
 	onTextGenerationLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
-}): Promise<ProjectBriefAnalysis> {
+}): Promise<ProjectBriefAnalysisResult> {
+	const localInvalidReason = getLocallyInvalidBriefReason(params.prompt);
+	if (localInvalidReason) {
+		return {
+			analysis: buildFallbackBriefAnalysis(params.prompt),
+			isVideoBrief: false,
+			rejectionReason: localInvalidReason,
+		};
+	}
+
 	if (isFakeMode(params.fakeData)) {
-		return buildFallbackBriefAnalysis(params.prompt);
+		return {
+			analysis: buildFallbackBriefAnalysis(params.prompt),
+			isVideoBrief: true,
+			rejectionReason: null,
+		};
 	}
 
 	const systemPrompt = `You classify short-form AI video briefs for Framly.
@@ -83,6 +104,11 @@ Choose exactly one visualStyle from:
 ${VISUAL_STYLES.join(", ")}
 
 Rules:
+- First decide whether the user brief can become a concrete short video scenario.
+- Set isVideoBrief to false only when the brief is too vague, meta-only, a greeting/test, unrelated text, or lacks any filmable subject/action/process/story after a reasonable interpretation.
+- Accept compact ideas if they contain a visible subject with an action, transformation, process, place, product showcase, interview premise, atmosphere, or story seed.
+- Do not reject just because the idea is broad, surreal, funny, simple, or needs creative expansion.
+- If isVideoBrief is false, write a short rejectionReason explaining what is missing.
 - visualStyle is the existing internal routing style. Pick the closest useful one.
 - If the user asks for a street interview, micro-trottoir, stranger answering a question, or interviewee speaking to an off-camera interviewer, pick street_interview.
 - If the user says POV or first-person, prefer visualStyle pov unless another aesthetic is more important; still set cameraMode first_person_pov.
@@ -92,6 +118,8 @@ Rules:
 
 JSON shape:
 {
+  "isVideoBrief": true,
+  "rejectionReason": null,
   "visualStyle": "science",
   "confidence": 0.82,
   "intent": "explain" | "transform" | "interview" | "story" | "showcase" | "meme" | "atmosphere",
@@ -135,13 +163,43 @@ ${params.prompt}`;
 					},
 				}),
 		});
-		return normalizeBriefAnalysis(tryParseJson<RawBriefAnalysis>(response));
+		return normalizeBriefAnalysisResult(
+			tryParseJson<RawBriefAnalysis>(response),
+			params.prompt,
+		);
 	} catch {
-		return buildFallbackBriefAnalysis(params.prompt);
+		return {
+			analysis: buildFallbackBriefAnalysis(params.prompt),
+			isVideoBrief: true,
+			rejectionReason: null,
+		};
 	}
 }
 
-function normalizeBriefAnalysis(raw: RawBriefAnalysis | null): ProjectBriefAnalysis {
+function normalizeBriefAnalysisResult(
+	raw: RawBriefAnalysis | null,
+	prompt: string,
+): ProjectBriefAnalysisResult {
+	const fallbackInvalidReason = getLocallyInvalidBriefReason(prompt);
+	const analysis = normalizeBriefAnalysis(raw);
+	const isVideoBrief =
+		fallbackInvalidReason === null && raw?.isVideoBrief !== false;
+	const rejectionReason =
+		fallbackInvalidReason ??
+		(typeof raw?.rejectionReason === "string"
+			? raw.rejectionReason.trim() || null
+			: null);
+
+	return {
+		analysis,
+		isVideoBrief,
+		rejectionReason: isVideoBrief ? null : rejectionReason,
+	};
+}
+
+function normalizeBriefAnalysis(
+	raw: RawBriefAnalysis | null,
+): ProjectBriefAnalysis {
 	if (!raw) return buildFallbackBriefAnalysis("");
 
 	const visualStyle = normalizeVideoVisualStyle(raw.visualStyle);
@@ -156,55 +214,65 @@ function normalizeBriefAnalysis(raw: RawBriefAnalysis | null): ProjectBriefAnaly
 			typeof raw.confidence === "number"
 				? Math.min(Math.max(raw.confidence, 0), 1)
 				: fallback.confidence,
-		intent: pick(raw.intent, [
-			"explain",
-			"transform",
-			"interview",
-			"story",
-			"showcase",
-			"meme",
-			"atmosphere",
-		], fallback.intent),
-		format: pick(raw.format, [
-			"narrated_short",
-			"street_interview",
-			"pov_discovery",
-			"before_after",
-			"found_footage",
-			"visual_story",
-			"vlog",
-		], fallback.format),
-		cameraMode: pick(raw.cameraMode, [
-			"third_person",
-			"first_person_pov",
-			"phone_vlog",
-			"fixed_interview",
-			"macro_detail",
-			"surveillance",
-		], fallback.cameraMode),
-		narrativeDevice: pick(raw.narrativeDevice, [
-			"voiceover",
-			"direct_address",
-			"testimonial",
-			"silent_visual",
-			"dialogue",
-		], fallback.narrativeDevice),
-		subjectType: pick(raw.subjectType, [
-			"person",
-			"place",
-			"object",
-			"process",
-			"concept",
-			"product",
-		], fallback.subjectType),
-		energy: pick(raw.energy, [
-			"calm",
-			"tense",
-			"fast",
-			"absurd",
-			"premium",
-			"eerie",
-		], fallback.energy),
+		intent: pick(
+			raw.intent,
+			[
+				"explain",
+				"transform",
+				"interview",
+				"story",
+				"showcase",
+				"meme",
+				"atmosphere",
+			],
+			fallback.intent,
+		),
+		format: pick(
+			raw.format,
+			[
+				"narrated_short",
+				"street_interview",
+				"pov_discovery",
+				"before_after",
+				"found_footage",
+				"visual_story",
+				"vlog",
+			],
+			fallback.format,
+		),
+		cameraMode: pick(
+			raw.cameraMode,
+			[
+				"third_person",
+				"first_person_pov",
+				"phone_vlog",
+				"fixed_interview",
+				"macro_detail",
+				"surveillance",
+			],
+			fallback.cameraMode,
+		),
+		narrativeDevice: pick(
+			raw.narrativeDevice,
+			[
+				"voiceover",
+				"direct_address",
+				"testimonial",
+				"silent_visual",
+				"dialogue",
+			],
+			fallback.narrativeDevice,
+		),
+		subjectType: pick(
+			raw.subjectType,
+			["person", "place", "object", "process", "concept", "product"],
+			fallback.subjectType,
+		),
+		energy: pick(
+			raw.energy,
+			["calm", "tense", "fast", "absurd", "premium", "eerie"],
+			fallback.energy,
+		),
 		safetyNotes: Array.isArray(raw.safetyNotes)
 			? raw.safetyNotes
 					.map((item) => (typeof item === "string" ? item.trim() : ""))
@@ -214,8 +282,7 @@ function normalizeBriefAnalysis(raw: RawBriefAnalysis | null): ProjectBriefAnaly
 		productionHints: {
 			likelyNeedsConsistentCharacter:
 				hints.likelyNeedsConsistentCharacter === true,
-			likelyNeedsContinuityBible:
-				hints.likelyNeedsContinuityBible !== false,
+			likelyNeedsContinuityBible: hints.likelyNeedsContinuityBible !== false,
 			recommendedAudioMode: pick(
 				hints.recommendedAudioMode,
 				["narration", "none"],
@@ -232,6 +299,39 @@ function normalizeBriefAnalysis(raw: RawBriefAnalysis | null): ProjectBriefAnaly
 			),
 		},
 	};
+}
+
+function getLocallyInvalidBriefReason(prompt: string): string | null {
+	const normalizedPrompt = prompt
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.toLowerCase()
+		.replace(/[^a-z0-9\s]/g, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+	if (!normalizedPrompt) return "empty_prompt";
+
+	const genericPrompts = new Set([
+		"test",
+		"hello",
+		"hi",
+		"salut",
+		"bonjour",
+		"coucou",
+		"prompt",
+		"video",
+		"fais une video",
+		"faire une video",
+		"cree une video",
+		"creer une video",
+		"make a video",
+		"create a video",
+		"viral video",
+		"video virale",
+	]);
+	if (genericPrompts.has(normalizedPrompt)) return "generic_prompt";
+
+	return null;
 }
 
 function buildFallbackBriefAnalysis(
@@ -263,7 +363,11 @@ function buildFallbackBriefAnalysis(
 		category,
 		visualStyle,
 		confidence: forcedVisualStyle ? 0.6 : 0.45,
-		intent: isInterview ? "interview" : category === "transformation" ? "transform" : "explain",
+		intent: isInterview
+			? "interview"
+			: category === "transformation"
+				? "transform"
+				: "explain",
 		format: isInterview
 			? "street_interview"
 			: isVlog
@@ -278,7 +382,11 @@ function buildFallbackBriefAnalysis(
 				: isPov
 					? "first_person_pov"
 					: "third_person",
-		narrativeDevice: isInterview ? "testimonial" : isVlog ? "direct_address" : "voiceover",
+		narrativeDevice: isInterview
+			? "testimonial"
+			: isVlog
+				? "direct_address"
+				: "voiceover",
 		subjectType: "concept",
 		energy: category === "atmospheric" ? "eerie" : "calm",
 		safetyNotes: [],

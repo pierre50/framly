@@ -31,10 +31,15 @@ export function buildVlogDirectionInstruction(
 	if (!isVlogBrief(briefAnalysis)) return "";
 
 	return `VLOG FORMAT OVERRIDE:
-- Treat this as creator-shot vertical phone footage, not a polished commercial, music video, cinematic montage, or documentary reenactment.
+- Treat this as a real creator vlog, not "a person holding a phone" inside cinematic coverage.
+- The visible creator/person is the central subject whenever the brief contains a central person. They look into the lens, speak directly to the audience, and drive the scene through their decisions and reactions.
+- The JSON field named "narration" means the creator's spoken line / subtitle transcript for that clip. Write exactly what the creator says on camera, in first person or direct address. Do not write detached third-person captions like "la jeune femme marche", "she discovers", "the vlogger films".
+- The subtitles and generated voice are expected to match this narration text exactly, so write natural spoken phrasing that can be performed aloud by the on-camera creator.
+- Every scene needs a vlog micro-event: the creator notices something, asks someone something, gets ignored/interrupted, reacts to a social friction, points at an object, flips the camera, backs away, laughs, panics, or makes a decision.
+- Vlog anecdotes should feel specific and local to the premise: named places, concrete people, awkward interruptions, failed attempts to interact, sensory details, and real-time consequences.
+- Prefer 5-7s beats for spoken vlog scenes. 3s is only for a quick hook/reaction with very short speech; 10s is only for one uninterrupted high-stakes event. Avoid over-splitting a talking clip into many tiny scenes.
 - The camera language is handheld phone-vlog: arm's-length selfie framing, mirror shot, walking handheld follow, quick reframing, natural micro-shake, imperfect autofocus, casual room/street/store/car/desk environments.
-- The creator/person is allowed to look into the lens, talk while moving, react in real time, point at objects, flip the camera toward what they are showing, then return to face-camera.
-- Preserve first-person immediacy: "I show / I walk / I notice / I react" energy. Avoid third-person detached narration unless the user's prompt explicitly asks for it.
+- Preserve first-person immediacy: "I am here / wait, what is that / I am going to try / okay, that went badly" energy.
 - Keep cuts and scene transitions plausible as short creator clips: hard cuts, quick whip-turns, camera flip, hand covering lens, step into a new room, phone lowering/raising.
 - Do not use cinematic dolly, orbit, crane, drone, slow perfume-ad push-in, impossible camera paths, staged actor blocking, film still language, or glossy studio lighting.
 - Do not add generated captions, subtitles, UI overlays, likes/comments, app interface, watermarks, or text stickers unless the user explicitly asks for visible social UI.`;

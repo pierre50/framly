@@ -3,7 +3,7 @@
 import { getVideoUiCopy } from "@framly/shared";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
-import { Stepper } from "./Stepper";
+import { Stepper, type StepperStepStatus } from "./Stepper";
 
 interface ProjectStepHeaderProps {
 	activeIndex: number;
@@ -13,7 +13,7 @@ interface ProjectStepHeaderProps {
 	steps?: readonly string[];
 	onStepClick?: (index: number) => void;
 	isStepClickable?: (index: number) => boolean;
-	isStepUnlockedAfterReturn?: (index: number) => boolean;
+	stepStatuses?: readonly StepperStepStatus[];
 }
 
 export function ProjectStepHeader({
@@ -24,7 +24,7 @@ export function ProjectStepHeader({
 	steps,
 	onStepClick,
 	isStepClickable,
-	isStepUnlockedAfterReturn,
+	stepStatuses,
 }: ProjectStepHeaderProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
@@ -36,7 +36,7 @@ export function ProjectStepHeader({
 				activeIndex={activeIndex}
 				onStepClick={onStepClick}
 				isStepClickable={isStepClickable}
-				isStepUnlockedAfterReturn={isStepUnlockedAfterReturn}
+				stepStatuses={stepStatuses}
 			/>
 			<Typography variant="h3" className="mt-1">
 				{title}

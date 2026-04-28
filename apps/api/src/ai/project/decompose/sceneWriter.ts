@@ -59,7 +59,10 @@ import {
 	TONE_INSTRUCTION,
 	usesNarrativeArc,
 } from "./index";
-import { buildBriefAnalysisDirectionInstruction } from "./briefAnalysisGuidance";
+import {
+	buildBriefAnalysisDirectionInstruction,
+	isVlogBrief,
+} from "./briefAnalysisGuidance";
 import { generateSceneMediaPrompts } from "./mediaPromptWriter";
 import {
 	findHighRiskSceneBlueprints,
@@ -308,6 +311,7 @@ export async function generateSceneBlueprints(
 			normalizedVisualStyle,
 			targetDurationSeconds as never,
 			sceneCount as never,
+			{ isVlog: isVlogBrief(briefAnalysis) },
 		);
 	const manualStoryboardInstruction =
 		formatManualStoryboardInstruction(sceneBriefs);
@@ -323,7 +327,9 @@ export async function generateSceneBlueprints(
 		buildPromptContinuityPack(prompt, normalizedVisualStyle);
 	const characterInstruction =
 		creativePlan?.characterInstruction ??
-		buildCharacterInstruction(prompt, character, tone, normalizedVisualStyle);
+		buildCharacterInstruction(prompt, character, tone, normalizedVisualStyle, {
+			isVlog: isVlogBrief(briefAnalysis),
+		});
 	const outputSettingsInstruction =
 		creativePlan?.outputSettingsInstruction ??
 		buildOutputSettingsInstruction({
@@ -380,6 +386,17 @@ If your narration is over the hard max: cut sentences, not characters. Remove th
 - Write for spoken rhythm, not formal narration: short breath groups, natural pauses with the ellipsis character (…), and occasional native conversational markers only when they sound real.
 - Avoid long comma chains and overpacked sentences because the generated voice may rush or swallow words.
 - Keep the same speaker personality across scenes: same age, confidence, emotional restraint, and casual rhythm.`
+			: "";
+	const vlogSpeechInstruction =
+		isVlogBrief(briefAnalysis) && normalizedVisualStyle !== "street_interview"
+			? `VLOG SPEECH OVERRIDE:
+- In this format, the JSON field named "narration" means: the on-camera creator's spoken words / subtitle transcript.
+- Write exactly what the visible creator says to the audience in that clip. The line must be speakable while the action happens.
+- Use first person and direct address whenever possible. The creator is not being described from outside; they are performing the vlog.
+- Forbidden third-person caption openings: "la jeune femme", "la vlogueuse", "elle marche", "elle tente", "she walks", "the vlogger films", "the young woman tries".
+- Every narration must include either a live reaction, a decision, a direct audience aside, or an interaction attempt with someone/something nearby.
+- For scenes longer than 3s, give the creator enough spoken rhythm to fill the clip: two short breath groups usually work better than one caption.
+- If the creator speaks in the videoPrompt, the spoken content must match this narration text exactly.`
 			: "";
 	const narrativeStructureInstruction = usesNarrativeArc(normalizedVisualStyle)
 		? `STRUCTURE:
@@ -450,10 +467,12 @@ CAUSE -> MECHANISM -> CONSEQUENCE`
 			const isLastScene = idx === directorScenePlan.length - 1;
 			const rawStoryPhase =
 				(scene as { storyPhase?: string }).storyPhase ?? "build";
-			// Force the last scene to cta for narrative-arc styles — this ensures the CTA
-			// narration rule fires and the video ends with an engagement question, not a payoff summary.
+			// Force the last scene to cta for narrative-arc styles and creator/vlog formats:
+			// the final beat should land the payoff while handing a specific question or
+			// dilemma to the viewer, instead of ending as a closed summary.
 			const storyPhase =
-				isLastScene && usesNarrativeArc(normalizedVisualStyle)
+				isLastScene &&
+				(usesNarrativeArc(normalizedVisualStyle) || isVlogBrief(briefAnalysis))
 					? "cta"
 					: rawStoryPhase;
 			const contrastHint = contrastBeatScenes.has(scene.order)
@@ -513,7 +532,7 @@ ${directorPlanInstructions}
 - Respect the locked duration for each scene. Do not change any duration.
 - Do not change the story, order, reveal, or payoff from the locked plan
 - Each scene's locked user beat must appear in that scene's narration or media prompts when it is not "none"
-- The final scene must resolve the locked final reveal from the director plan, even if there is also a visual discovery before it
+- The final scene must resolve the locked final reveal from the director plan AND turn it into a specific social question, dilemma, contradiction, or open loop. Do not end on a closed summary.
 - Early scenes should hook fast, middle scenes should explain or escalate, final scene should land clearly
 - Treat intent, energy, and ambience as mandatory directing constraints, not optional inspiration
 - Keep the same world logic across scenes while letting the intensity progress
@@ -524,6 +543,7 @@ STEP 2 — NARRATION:
 ${narrationLengthInstruction}
 ${narrationDeliveryInstruction}
 ${streetInterviewSpeechInstruction}
+${vlogSpeechInstruction}
 ${INTENT_NARRATION_EXAMPLES}
 ${NARRATION_FEW_SHOT}
 
@@ -549,7 +569,7 @@ Additional rules:
 
 ${narrativeStructureInstruction}
 
-${usesNarrativeArc(normalizedVisualStyle) ? buildCtaNarrationRule(normalizedVisualStyle) : ""}
+${usesNarrativeArc(normalizedVisualStyle) || isVlogBrief(briefAnalysis) ? buildCtaNarrationRule(normalizedVisualStyle, { isVlog: isVlogBrief(briefAnalysis) }) : ""}
 
 ${toneSpecificNarrationRules}
 ${buildNarrationStyleGuide(normalizedVisualStyle, tone)}
@@ -745,7 +765,9 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 							plannedScene.order,
 							directorScenePlan.length,
 						);
-					return isLastScene && usesNarrativeArc(normalizedVisualStyle)
+					return isLastScene &&
+						(usesNarrativeArc(normalizedVisualStyle) ||
+							isVlogBrief(briefAnalysis))
 						? "cta"
 						: raw;
 				})(),

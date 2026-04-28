@@ -16,6 +16,7 @@ interface ProjectSetupPromptSectionProps {
 	promptMinLength: number;
 	promptIsTooShort: boolean;
 	promptIsSensitive: boolean;
+	promptErrorMessage?: string | null;
 	remainingPromptCharacters: number;
 	trimmedPromptLength: number;
 	onCopyPrompt: () => void;
@@ -31,6 +32,7 @@ export function ProjectSetupPromptSection({
 	promptMinLength,
 	promptIsTooShort,
 	promptIsSensitive,
+	promptErrorMessage,
 	remainingPromptCharacters,
 	trimmedPromptLength,
 	onCopyPrompt,
@@ -54,7 +56,10 @@ export function ProjectSetupPromptSection({
 						<Copy />
 					</Button>
 					<span className="text-xs text-muted-foreground">
-						{copy.videoSetup.promptCharacterCount(prompt.length, promptMaxLength)}
+						{copy.videoSetup.promptCharacterCount(
+							prompt.length,
+							promptMaxLength,
+						)}
 					</span>
 				</div>
 			}
@@ -67,12 +72,16 @@ export function ProjectSetupPromptSection({
 				maxLength={promptMaxLength}
 				value={prompt}
 				disabled={isReadOnly}
-				error={promptIsSensitive}
+				error={promptIsSensitive || Boolean(promptErrorMessage)}
 				onChange={(event) => onPromptChange(event.target.value)}
 			/>
 			{promptIsSensitive ? (
 				<Typography variant="sm" color="muted" className="mt-2">
 					{copy.videoSetup.sensitivePromptHint}
+				</Typography>
+			) : promptErrorMessage ? (
+				<Typography variant="sm" color="muted" className="mt-2">
+					{promptErrorMessage}
 				</Typography>
 			) : promptIsTooShort ? (
 				<Typography variant="sm" color="muted" className="mt-2">

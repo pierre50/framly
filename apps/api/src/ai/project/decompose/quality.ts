@@ -153,6 +153,46 @@ function hasAnyTerm(text: string, terms: string[]): boolean {
 	return terms.some((term) => text.includes(term));
 }
 
+function hasFinalEngagementTrigger(scene: SceneBlueprint): boolean {
+	const narration = normalizeForNarrationCheck(scene.narration);
+	const rawNarration = scene.narration ?? "";
+	if (rawNarration.includes("?")) return true;
+
+	return hasAnyTerm(narration, [
+		// French direct address / choice / dilemma / open-loop cues
+		"toi",
+		"vous",
+		"votre",
+		"aurais",
+		"ferais",
+		"choisis",
+		"choisir",
+		"courir",
+		"filme",
+		"continuer",
+		"rester",
+		"fuir",
+		"dites moi",
+		"selon vous",
+		"a votre place",
+		"vous faites quoi",
+		"je fais quoi",
+		// English equivalents
+		"you",
+		"your",
+		"would",
+		"choose",
+		"run",
+		"film",
+		"keep filming",
+		"stay",
+		"leave",
+		"what would",
+		"what do i",
+		"in my place",
+	]);
+}
+
 function getNarrativeRole(scene: SceneBlueprint): string | null {
 	const role = scene.sceneSignals?.narrativeRole ?? scene.sceneSignals?.creatorArcRole;
 	if (!role) return null;
@@ -238,16 +278,25 @@ function narrationLooksLikePlainCaption(scene: SceneBlueprint): boolean {
 
 function getNarrativeRoleNarrationReasons(scene: SceneBlueprint): string[] {
 	const role = getNarrativeRole(scene);
-	if (!role) return [];
-
-	const narration = normalizeForNarrationCheck(scene.narration);
 	const reasons: string[] = [];
 
 	if (narrationLooksLikePlainCaption(scene)) {
 		reasons.push(
-			`the narration reads like a visual caption; rewrite it so it performs narrativeRole=${role} with meaning, stakes, contrast, explanation, emotion, or a reframe`,
+			role
+				? `the narration reads like a visual caption; rewrite it so it performs narrativeRole=${role} with meaning, stakes, contrast, explanation, emotion, or a reframe`
+				: "the narration reads like a visual caption; rewrite it with meaning, stakes, contrast, explanation, emotion, or a reframe",
 		);
 	}
+
+	if (scene.storyPhase === "cta" && !hasFinalEngagementTrigger(scene)) {
+		reasons.push(
+			"final cta narration must land the payoff as a specific comment trigger: a question, choice, dilemma, contradiction, or open loop tied to this video's premise",
+		);
+	}
+
+	if (!role) return reasons;
+
+	const narration = normalizeForNarrationCheck(scene.narration);
 
 	if (!SPECULATIVE_ARC_ROLES.has(role)) return reasons;
 

@@ -149,7 +149,6 @@ export type SceneTransitionType =
 	| "reveal"
 	| "payoff";
 export type SceneSignalMap = Record<string, string | null>;
-export type ProjectVideoIdentityRisk = "normal" | "fragile_form" | "pov";
 
 export interface ProjectCharacterProfile {
 	id: string;
@@ -162,7 +161,6 @@ export interface ProjectCharacterProfile {
 	renderIdentity: string[];
 	relationshipNotes: string[];
 	mustKeep: string[];
-	videoIdentityRisk?: ProjectVideoIdentityRisk;
 }
 
 export interface ProjectLocationProfile {
@@ -377,7 +375,6 @@ export interface Project {
 	outputLanguages: ProjectOutputLanguage[];
 	character: VideoCharacter;
 	tone: VideoTone;
-	visualStyle: VideoVisualStyle;
 	audioMode: VideoAudioMode;
 	voiceGender: ProjectVoiceGender;
 	keepSourceAudioWhenAvailable: boolean;
@@ -443,7 +440,6 @@ export interface DecomposeProjectBody {
 	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
 	socialHashtags?: string[];
-	briefAnalysis?: ProjectBriefAnalysis | null;
 }
 
 export interface GenerateStoryboardBody {
@@ -462,7 +458,6 @@ export interface GenerateStoryboardBody {
 	subtitleEnabled?: boolean;
 	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
-	briefAnalysis?: ProjectBriefAnalysis | null;
 }
 
 export interface CreateProjectDraftBody {

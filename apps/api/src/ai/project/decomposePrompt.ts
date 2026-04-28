@@ -31,6 +31,7 @@ import {
 	critiqueDecomposedScenes,
 } from "./decompose/directorCritic";
 import { resolveScenePlan } from "./decompose";
+import { isVlogBrief } from "./decompose/briefAnalysisGuidance";
 import { generateSceneBlueprints } from "./decompose/sceneWriter";
 import type {
 	TextGenerationLogEntry,
@@ -87,6 +88,7 @@ export async function generateStoryboardPrompt(
 			normalizedVisualStyle,
 			params.targetDurationSeconds,
 			params.sceneCount,
+			{ isVlog: isVlogBrief(params.briefAnalysis) },
 		);
 		const style = buildFallbackVisualStyleLabel(
 			params.template,
@@ -160,11 +162,12 @@ export async function decomposePrompt({
 					energy: "medium",
 					ambience: "clear",
 				}))
-			: resolveScenePlan(
+				: resolveScenePlan(
 					prompt,
 					normalizedVisualStyle,
 					targetDurationSeconds,
 					sceneCount,
+					{ isVlog: isVlogBrief(briefAnalysis) },
 				);
 		const fakeScenes = buildFakeDecomposition({
 			prompt,

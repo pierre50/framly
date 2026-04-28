@@ -75,10 +75,19 @@ export function resolveFinalVideoPrompt(params: {
 				withStreetInterviewOverride,
 				"VLOG OVERRIDE: if any earlier clause conflicts with the following rules, ignore the earlier clause and follow this override.",
 				"Keep the clip as vertical handheld phone-vlog footage from the same image, with casual creator-shot realism.",
+				"The creator is the central on-camera subject when visible: they face the lens, speak to the audience, and react to nearby people, objects, or interruptions in real time.",
 				"Allowed motion: arm-length selfie hold, mirror selfie hold, walking handheld follow, quick phone flip toward the object, hand entering frame to point, small reframing, natural autofocus breathing, subtle phone micro-shake.",
-				"If the creator/person is visible, they may look into the lens, talk naturally, react, point, smile, or move through the space like a real vlog.",
+				"If the creator/person is visible, they look into the lens, talk naturally, react, point, smile, or move through the space like a real vlog.",
+				params.language === "en"
+					? "The creator speaks in native English with natural conversational mouth movement."
+					: "The creator speaks in native French with natural conversational mouth movement.",
+				params.scene.narration?.trim()
+					? `The creator visibly speaks this exact spoken line on camera: "${params.scene.narration.trim()}".`
+					: null,
 				"No cinematic dolly, orbit, crane, drone, perfume-ad push-in, staged actor blocking, glossy studio light, cutaway montage, app UI, likes/comments, captions, subtitles, watermarks, or text stickers.",
-			].join(" ")
+			]
+				.filter(Boolean)
+				.join(" ")
 		: withStreetInterviewOverride;
 
 	const hasModerationRisk =

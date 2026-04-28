@@ -39,7 +39,10 @@ import {
 	type TextGenerationProvider,
 } from "../textGeneration";
 import { buildViralStoryboardInstruction } from "./viralGrammar";
-import { buildBriefAnalysisDirectionInstruction } from "./briefAnalysisGuidance";
+import {
+	buildBriefAnalysisDirectionInstruction,
+	isVlogBrief,
+} from "./briefAnalysisGuidance";
 
 export interface StoryboardPromptOptions {
 	prompt: string;
@@ -117,11 +120,13 @@ export async function resolveCreativeDirectionPlan(
 		prompt,
 		normalizedVisualStyle,
 	);
+	const isVlog = isVlogBrief(briefAnalysis);
 	const plannedScenes = resolveScenePlan(
 		prompt,
 		normalizedVisualStyle,
 		targetDurationSeconds,
 		sceneCount,
+		{ isVlog },
 	);
 	const outputSettingsInstruction = buildOutputSettingsInstruction({
 		plannedScenes,
@@ -301,6 +306,7 @@ Return valid JSON only with:
 			character,
 			tone,
 			normalizedVisualStyle,
+			{ isVlog },
 		),
 	};
 }

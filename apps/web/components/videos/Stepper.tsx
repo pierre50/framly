@@ -6,12 +6,14 @@ import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 
+export type StepperStepStatus = "completed" | "current" | "revisit" | "upcoming";
+
 interface StepperProps {
 	steps: readonly string[];
 	activeIndex: number;
 	onStepClick?: (index: number) => void;
 	isStepClickable?: (index: number) => boolean;
-	isStepUnlockedAfterReturn?: (index: number) => boolean;
+	stepStatuses?: readonly StepperStepStatus[];
 }
 
 export function Stepper({
@@ -19,7 +21,7 @@ export function Stepper({
 	activeIndex,
 	onStepClick,
 	isStepClickable,
-	isStepUnlockedAfterReturn,
+	stepStatuses,
 }: StepperProps) {
 	const { language } = useLanguage();
 	const copy = getVideoUiCopy(language);
@@ -31,17 +33,23 @@ export function Stepper({
 		<div className="w-full overflow-x-auto pb-1">
 			<div className="flex min-w-max items-start gap-3">
 				{steps.map((label, i) => {
-					const isDone = allStepsCompleted || i <= lastCompletedIndex;
-					const isActive = !allStepsCompleted && i === currentIndex;
-					const isUnlockedAfterReturn =
-						!isDone && !isActive && Boolean(isStepUnlockedAfterReturn?.(i));
-					const isUpcoming = !isDone && !isActive && !isUnlockedAfterReturn;
+					const defaultStatus: StepperStepStatus =
+						allStepsCompleted || i <= lastCompletedIndex
+							? "completed"
+							: !allStepsCompleted && i === currentIndex
+								? "current"
+								: "upcoming";
+					const stepStatus = stepStatuses?.[i] ?? defaultStatus;
+					const isDone = stepStatus === "completed";
+					const isActive = stepStatus === "current";
+					const isRevisit = stepStatus === "revisit";
+					const isUpcoming = stepStatus === "upcoming";
 					const canClick = Boolean(onStepClick && isStepClickable?.(i));
 					const status = isDone
 						? copy.stepper.completed
 						: isActive
 							? copy.stepper.current
-							: isUnlockedAfterReturn
+							: isRevisit
 								? copy.stepper.unlockedAfterReturn
 								: copy.stepper.upcoming;
 
@@ -64,7 +72,7 @@ export function Stepper({
 											"border-success/25 bg-reward-soft text-success",
 										isActive &&
 											"border-primary/25 bg-primary text-primary-foreground shadow-sm shadow-primary/15",
-										isUnlockedAfterReturn &&
+										isRevisit &&
 											"border-warning/25 bg-caution-soft text-warning",
 										isUpcoming &&
 											"border-border bg-surface text-ink-muted",
@@ -92,7 +100,7 @@ export function Stepper({
 									"leading-tight",
 									isDone && "text-success",
 									isActive && "text-foreground",
-									isUnlockedAfterReturn && "text-warning",
+									isRevisit && "text-warning",
 									isUpcoming && "text-ink-muted",
 								)}
 							>
@@ -104,7 +112,7 @@ export function Stepper({
 									"uppercase tracking-[0.12em]",
 									isDone && "text-success/80",
 									isActive && "text-primary/80",
-									isUnlockedAfterReturn && "text-warning/85",
+									isRevisit && "text-warning/85",
 									isUpcoming && "text-muted-foreground/80",
 								)}
 							>

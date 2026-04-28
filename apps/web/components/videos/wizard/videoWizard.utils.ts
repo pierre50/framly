@@ -45,9 +45,7 @@ export function getVisibleStep(step: VideoStep): VideoStep {
 	return step;
 }
 
-export function inferTargetDurationSeconds(
-	project: Project,
-): TargetDurationOption {
+export function inferTargetDurationSeconds(project: Project): TargetDurationOption {
 	const explicitDuration = project.targetDurationSeconds;
 	if (explicitDuration && TARGET_DURATION_PRESETS.includes(explicitDuration)) {
 		return explicitDuration;
@@ -141,7 +139,7 @@ export function getUnlockedStep(
 	isScenesStepReady: boolean,
 ): Exclude<VideoStep, 0> {
 	const usesSingleImage =
-		normalizeVideoVisualStyle(project.visualStyle) === "street_interview";
+		normalizeVideoVisualStyle(project.briefAnalysis?.visualStyle ?? "none") === "street_interview";
 	const requiredImageScenes = usesSingleImage
 		? project.scenes.slice(0, 1)
 		: project.scenes;

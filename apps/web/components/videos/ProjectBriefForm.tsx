@@ -52,6 +52,8 @@ interface ProjectBriefFormProps {
 	stepperSteps?: readonly string[];
 	requireVibeSelection?: boolean;
 	hideDirectionSelection?: boolean;
+	promptErrorMessage?: string | null;
+	onPromptEdited?: () => void;
 	creditLabel?: string;
 	secondaryAction?: ReactNode;
 	onSubmit: (values: ProjectBriefValues) => void | Promise<void>;
@@ -70,6 +72,8 @@ export function ProjectBriefForm({
 	stepperSteps,
 	requireVibeSelection = false,
 	hideDirectionSelection = false,
+	promptErrorMessage,
+	onPromptEdited,
 	creditLabel,
 	secondaryAction,
 	onSubmit,
@@ -90,7 +94,7 @@ export function ProjectBriefForm({
 		);
 	const [hasSelectedType, setHasSelectedType] = useState(
 		hideDirectionSelection ||
-		!requireVibeSelection ||
+			!requireVibeSelection ||
 			normalizeVideoVisualStyle(initialValues.visualStyle) !== "none",
 	);
 	const postTypeFieldsRef = useRef<HTMLDivElement | null>(null);
@@ -136,12 +140,10 @@ export function ProjectBriefForm({
 		setTargetDurationSeconds(initialValues.targetDurationSeconds);
 		setSelectedCategory(getVisualStyleCategory(initialValues.visualStyle));
 		setHasSelectedType(
-			hideDirectionSelection ||
 			!requireVibeSelection ||
 				normalizeVideoVisualStyle(initialValues.visualStyle) !== "none",
 		);
 	}, [
-		hideDirectionSelection,
 		initialValues.language,
 		initialValues.prompt,
 		initialValues.targetDurationSeconds,
@@ -206,7 +208,7 @@ export function ProjectBriefForm({
 	}
 
 	const canSubmit =
-		(hideDirectionSelection || !requireVibeSelection || hasSelectedType) &&
+		(!requireVibeSelection || hasSelectedType) &&
 		trimmedPromptLength >= PROMPT_MIN_LENGTH &&
 		!promptIsSensitive &&
 		!isLoading &&
@@ -227,7 +229,7 @@ export function ProjectBriefForm({
 				</Typography>
 			</div>
 
-			{hideDirectionSelection ? null : (
+			{!hideDirectionSelection && (
 				<ProjectSetupCategorySection
 					copy={copy}
 					categoryOptions={categoryOptions}
@@ -237,9 +239,7 @@ export function ProjectBriefForm({
 				/>
 			)}
 
-			{!hideDirectionSelection &&
-			selectedCategory &&
-			selectedCategory !== "interview" ? (
+			{!hideDirectionSelection && selectedCategory && selectedCategory !== "interview" ? (
 				<ProjectSetupTypeSection
 					copy={copy}
 					visualStyleOptions={visualStyleOptions}
@@ -266,7 +266,7 @@ export function ProjectBriefForm({
 						remainingPromptCharacters={remainingPromptCharacters}
 						trimmedPromptLength={trimmedPromptLength}
 						onCopyPrompt={handleCopyPrompt}
-						onPromptChange={setPrompt}
+						onPromptChange={(v) => { setPrompt(v); onPromptEdited?.(); }}
 					/>
 
 					<ProjectSetupDurationSection
@@ -281,6 +281,10 @@ export function ProjectBriefForm({
 						}
 					/>
 				</div>
+			) : null}
+
+			{promptErrorMessage ? (
+				<p className="text-sm text-destructive">{promptErrorMessage}</p>
 			) : null}
 
 			<ProjectSetupFooter

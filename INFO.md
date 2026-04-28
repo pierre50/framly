@@ -59,7 +59,7 @@ Flow principal:
 - type persiste via `visualStyle`, toujours utilise par le pipeline, avec notamment:
   `none`, `historical`, `science`, `documentary`, `construction`, `before_after`, `restoration`, `makeover`, `what_if`, `mashup`, `absurd`, `body`, `mental`, `pov`, `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `street_interview`, `editorial`
 - `brief_analysis` stocke aussi des indications derivees: `category`, `format`, `cameraMode`, `narrativeDevice`, `subjectType`, `energy`, notes de securite et `productionHints`
-- le format detecte `vlog` / `cameraMode=phone_vlog` est traite comme une grammaire de realisation transversale: image, video et prompt final privilegient du footage vertical smartphone, selfie/mirror/handheld, micro-shake naturel, reactions face camera et camera flip, en evitant dolly/orbit/drone/cutaway cinema et overlays sociaux generes
+- le format detecte `vlog` / `cameraMode=phone_vlog` est traite comme une grammaire de realisation transversale: image, video et prompt final privilegient du footage vertical smartphone, selfie/mirror/handheld, micro-shake naturel, reactions face camera et camera flip, en evitant dolly/orbit/drone/cutaway cinema et overlays sociaux generes; la decomposition traite aussi `narration` comme la phrase prononcee par le createur visible, pousse des micro-evenements/interactions en temps reel et prefere des beats parles de `5-7s` plutot que beaucoup de clips de `3s`
 - mode audio: `narration` ou `none`
 - voix de narration: `female` ou `male` quand `audioMode = narration`, avec `male` par defaut
 - sous-titres: actifs par defaut, stockes en base, incrustes a l'assemblage si actives
@@ -105,6 +105,7 @@ Le setup est maintenant decoupe en 2 surfaces:
 - `/projects/new`: brief minimal avec prompt et duree cible; le backend lance une analyse LLM du brief, categorise automatiquement le projet et persiste `brief_analysis`
 - `/projects/[id]` avant storyboard: etape `reglages de production` pour `template`, narration / voix, langues de sortie et ambience
 - la premiere validation du brief cree un projet `setup_draft` sans storyboard ni scenes
+- l'analyse LLM du brief applique maintenant aussi un garde-fou de viabilite: si le prompt est trop vague, meta ou ne contient pas de sujet/action/processus filmable pour produire un vrai scenario video, l'API renvoie une erreur traduite au front au lieu de creer un brouillon
 - le credit n'est consomme qu'au moment ou le projet brouillon materialise son storyboard / pipeline
 - quand les reglages de production sont modifies apres coup, le projet reutilise la logique `hasDraftChanges + dirtyFromStep` avec un impact plus fin; par exemple l'ambience ne force pas une regeneration images/videos mais invalide la finale
 - le brief initial (`duree cible`, `prompt`, categorie/type deduits) reste consultable a tout moment via l'onglet projet read-only `Brief`
@@ -116,7 +117,7 @@ Le setup guide donc deja fortement la creation:
 - `interview` est une categorie speciale a type unique: la selection de categorie active directement le preset `street_interview`
 - pour `street_interview`, le storyboard reste utilise en interne pour planifier les scenes mais n'apparait pas dans le wizard; la creation materialise directement les scenes et ouvre le projet sur `Script`
 - pour `street_interview`, le plan de scenes privilegie des beats de `10s` (ex: `30s = 3x10s`, `60s = 6x10s`) afin de mieux coller au format interview fixe et parle; les durees proposees par le modele sont verrouillees cote backend pour eviter les retours a des clips de `5s`
-- hors `street_interview`, le planner privilegie maintenant des beats plus courts et plus percutants; les `10s` sont devenus rares par defaut et surtout reserves aux formats plus lents / atmospheriques ou aux formats longs
+- hors `street_interview`, le planner privilegie maintenant des beats plus courts et plus percutants; les `10s` sont devenus rares par defaut et surtout reserves aux formats plus lents / atmospheriques ou aux formats longs; pour les briefs detectes en `vlog`, il privilegie des scenes de `5s` puis `7s` afin de laisser respirer la parole face camera sans basculer en plans longs fixes
 - le plafond produit passe maintenant jusqu'a `10` scenes, ce qui permet des rythmes plus denses sur `30/45/60s` sans forcer autant de gros blocs de `10s`
 - les durees decidees par le planner sont maintenant traitees comme verrouillees tout au long du pipeline de storyboard / scene writing; le modele n'est plus cense redecouper librement le runtime scene par scene
 - en `street_interview`, l'anecdote racontee peut se passer le soir, dans la rue ou le metro, mais le visuel d'interview reste un micro-trottoir calme de jour; ce n'est pas une reconstitution de l'incident
@@ -244,6 +245,7 @@ Comportement cle:
 - les types courts conceptuels (`what_if`, `mashup`, `absurd`) gardent une sequence narrative speculative explicite: setup/stakes -> unexpected hook -> explanation/escalation -> twist/punchline -> CTA/aftertaste, avec compat `creatorArcRole` dans `sceneSignals`
 - le storyboard porte aussi un `narrativeRole` optionnel, transmis au scene writer puis reinjecte dans `sceneSignals.narrativeRole` et `sceneSignals.creatorArcRole` pour compat, afin d'eviter que la narration aplatisse une scene en simple description visuelle
 - la qualite de decomposition verifie aussi que les narrations remplissent leur fonction rhetorique; une simple legende visuelle type "la guide pointe son laser" doit etre retry quand elle ne joue pas son `narrativeRole`
+- la derniere scene des formats narratifs et des vlogs est traitee comme un payoff social (`storyPhase=cta`): elle doit resoudre le reveal final tout en ouvrant une question, un dilemme, une contradiction ou une boucle de commentaire specifique au concept; les fins qui restent de simples summaries/payoffs fermes sont retry par la qualite de decomposition
 - le pipeline texte injecte maintenant des guides creatifs partages par `visualStyle` pour le storyboard et la narration, afin de mieux verrouiller hook, type d'ouverture, logique de progression et registre par style
 - `absurd` recoit un guidage dedie plus ferme: pas d'ouverture en carton/date/chapitre, monde impossible traite comme normal, deadpan, escalation par logique sociale plutot que par chaos aleatoire, sortie en punchline / aftertaste
 - les familles `historical`, `science` et `documentary` ont aussi un guidage plus serre sur le storyboard, la narration et les prompts media: hooks plus factuels, progression par mecanisme / preuve / consequence, et images plus documentees que theatrales
