@@ -242,8 +242,8 @@ const STREET_INTERVIEW_PRESET_DURATIONS: Record<
 const VLOG_PRESET_DURATIONS: Record<TargetDurationOption, SceneDurationOption[]> = {
 	15: [5, 5, 5],
 	30: [5, 5, 5, 5, 5, 5],
-	45: [5, 5, 5, 5, 5, 5, 5, 5, 5],
-	60: [5, 5, 5, 5, 5, 7, 7, 7, 7, 7],
+	45: [5, 5, 5, 5, 5, 10, 10],
+	60: [5, 5, 10, 10, 10, 10, 10],
 };
 
 function resolveTransformScenePlan(
@@ -374,43 +374,6 @@ export function resolveScenePlan(
 	return rebalancePlannedSceneDurations(scenes, targetDurationSeconds);
 }
 
-export function getPlanningBiasInstruction(
-	visualStyle: CanonicalVisualStyle,
-): string {
-	switch (visualStyle) {
-		case "historical":
-			return "For historical explainers, prefer short, punchy beats: actor -> cause -> escalation -> consequence -> takeaway. Reserve longer beats for one major turning point only.";
-		case "science":
-			return "For science explainers, prefer short, punchy beats: symptom or hook -> mechanism -> consequence -> takeaway. Keep explanations compact and visual.";
-		case "documentary":
-			return "For documentary topics, prefer short, readable beats: real-world observation -> process -> proof -> payoff. Do not let scenes linger without new information.";
-		case "construction":
-			return "For construction topics, show the site or object before the work starts, then concrete build phases matching the actual prompt subject, then the finished reveal. Let the prompt determine what is being built — do not impose a generic build scenario.";
-		case "before_after":
-			return "For before/after topics, establish the clear starting state first, then show the transformation beats that match the actual subject of the prompt, then the final high-contrast reveal.";
-		case "restoration":
-			return "For restoration topics, show the damaged or worn state first, then concrete repair or renewal steps that match the actual subject, then the fully restored reveal.";
-		case "makeover":
-			return "For makeover topics, show the original ordinary state first, then the upgrade or styling steps that match the actual subject, then the polished final reveal.";
-		case "what_if":
-			return "For what-if topics, use a speculative short-form sequence with fast beat turnover: set up the alternate world's stakes, then show one unexpected normal action, explain or escalate the world logic, land a twist or punchline, then leave an aftertaste/question rather than a generic ending.";
-		case "mashup":
-			return "For mashups, use a speculative short-form sequence with fast beat turnover: set up the collision's stakes, then show one unexpected normal action from that collision, explain or escalate the logic, land a twist or punchline, then leave an aftertaste/question rather than a generic ending.";
-		case "absurd":
-			return "For absurd topics, use a speculative short-form sequence with very compact beats: setup with stakes -> unexpected action hook -> escalation -> punchline/twist -> aftertaste. Keep the joke logical, not random.";
-		case "body":
-			return "For body-feeling topics, move through concrete physical symptoms and visible bodily consequences.";
-		case "mental":
-			return "For mental-state topics, move through perception shifts, isolation, emotional escalation, or dissociation.";
-		case "pov":
-			return "For POV topics, make each beat feel immediate, sensory, and directly experienced by the viewer.";
-		case "street_interview":
-			return "For street interviews, keep one speaker and one recurring interview frame. Prefer 10-second beats because the shot is fixed and spoken. Structure the narration like native-language spoken testimony: hook quote -> life context -> turning point -> hard truth -> lesson.";
-		default:
-			return "Prefer a punchy short-form progression with compact beats and clear progression. Treat 10-second scenes as exceptional, not default.";
-	}
-}
-
 export function getNarrativeRoleDurationGuidance(
 	narrativeRole: string | null | undefined,
 ): string {
@@ -528,6 +491,7 @@ function rebalancePlannedSceneDurations(
 	if (!targetDurationSeconds || scenes.length === 0) {
 		return scenes;
 	}
+	const targetDuration = targetDurationSeconds;
 
 	const currentTotal = scenes.reduce((sum, scene) => sum + scene.duration, 0);
 	if (currentTotal === targetDurationSeconds) {
@@ -539,8 +503,10 @@ function rebalancePlannedSceneDurations(
 	const maxRemaining = new Array<number>(scenes.length + 1).fill(0);
 
 	for (let index = scenes.length - 1; index >= 0; index -= 1) {
-		minRemaining[index] = minRemaining[index + 1] + Math.min(...options);
-		maxRemaining[index] = maxRemaining[index + 1] + Math.max(...options);
+		minRemaining[index] =
+			(minRemaining[index + 1] ?? 0) + Math.min(...options);
+		maxRemaining[index] =
+			(maxRemaining[index + 1] ?? 0) + Math.max(...options);
 	}
 
 	let bestPlan: SceneDurationOption[] | null = null;
@@ -548,12 +514,12 @@ function rebalancePlannedSceneDurations(
 	const currentPlan = new Array<SceneDurationOption>(scenes.length);
 
 	function search(index: number, total: number, score: number) {
-		if (total + minRemaining[index] > targetDurationSeconds) return;
-		if (total + maxRemaining[index] < targetDurationSeconds) return;
+		if (total + (minRemaining[index] ?? 0) > targetDuration) return;
+		if (total + (maxRemaining[index] ?? 0) < targetDuration) return;
 		if (score >= bestScore) return;
 
 		if (index === scenes.length) {
-			if (total !== targetDurationSeconds) return;
+			if (total !== targetDuration) return;
 			bestPlan = [...currentPlan];
 			bestScore = score;
 			return;
@@ -650,7 +616,6 @@ export function buildSceneContinuityContext(
 		`Current ambience: ${current.ambience}.`,
 		previousGoal ? `Previous scene: ${previousGoal}.` : null,
 		nextGoal ? `Next scene: ${nextGoal}.` : null,
-		`Type progression bias: ${getPlanningBiasInstruction(visualStyle)}`,
 	]
 		.filter(Boolean)
 		.join(" ");

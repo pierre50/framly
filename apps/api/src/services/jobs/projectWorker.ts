@@ -546,7 +546,7 @@ async function runImagePhase(
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
 		.select(
-			"scenes, character, user_id, prompt, template, visual_style, cast_bible, continuity_bible, low_quality",
+			"scenes, character, user_id, prompt, template, visual_style, cast, continuity, low_quality",
 		)
 		.eq("id", videoId)
 		.single();
@@ -563,14 +563,14 @@ async function runImagePhase(
 		(videoData.template as VideoTemplate | null | undefined) ?? undefined;
 	const visualStyle =
 		(videoData.visual_style as VideoVisualStyle | null | undefined) ?? "none";
-	const cast = Array.isArray(videoData.cast_bible)
-		? videoData.cast_bible
+	const cast = Array.isArray(videoData.cast)
+		? videoData.cast
 				.map((profile) => normalizeCharacterProfile(profile))
 				.filter((profile): profile is ProjectCharacterProfile =>
 					Boolean(profile),
 				)
 		: [];
-	const continuity = normalizeContinuityBible(videoData.continuity_bible);
+	const continuity = normalizeContinuityBible(videoData.continuity);
 	if (character !== "none") {
 		fastify.log.info(`👤 Using character LoRA: ${character}`);
 	}

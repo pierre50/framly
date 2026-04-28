@@ -10,10 +10,6 @@ import {
 	normalizeSceneKeyword,
 	normalizeSceneNarration,
 } from "./validation";
-import {
-	describeViralWarning,
-	getViralSceneQualityWarnings,
-} from "./viralGrammar";
 
 const SPECULATIVE_ARC_ROLES = new Set([
 	"setup_stakes",
@@ -124,17 +120,6 @@ export function getWeakSceneReasons(params: {
 		);
 	}
 	reasons.push(...getNarrativeRoleNarrationReasons(params.scene));
-	if (params.visualStyle) {
-		reasons.push(
-			...getViralSceneQualityWarnings({
-				scene: params.scene,
-				index: params.sceneIndex ?? Math.max(0, params.scene.order - 1),
-				sceneCount: params.sceneCount ?? 1,
-				visualStyle: params.visualStyle,
-				language: params.language,
-			}).map(describeViralWarning),
-		);
-	}
 	return reasons;
 }
 
@@ -199,94 +184,9 @@ function getNarrativeRole(scene: SceneBlueprint): string | null {
 	return normalizeNarrativeRole(String(role));
 }
 
-function narrationLooksLikePlainCaption(scene: SceneBlueprint): boolean {
-	const narration = normalizeForNarrationCheck(scene.narration);
-	if (!narration) return true;
-
-	const wordCount = narration.split(/\s+/).filter(Boolean).length;
-	if (wordCount <= 5) return true;
-
-	const semanticTerms = [
-		// French
-		"mais",
-		"car",
-		"parce",
-		"donc",
-		"pourtant",
-		"alors",
-		"desormais",
-		"personne",
-		"plus",
-		"jamais",
-		"semble",
-		"comprend",
-		"revele",
-		"etrange",
-		"normal",
-		"regle",
-		"systeme",
-		"monde",
-		"cage",
-		"sortir",
-		"prison",
-		"habitat",
-		"exposition",
-		// English
-		"but",
-		"because",
-		"so",
-		"yet",
-		"now",
-		"nobody",
-		"never",
-		"seems",
-		"understands",
-		"reveals",
-		"strange",
-		"normal",
-		"rule",
-		"system",
-		"world",
-		"cage",
-		"exit",
-		"prison",
-		"habitat",
-		"exhibit",
-	];
-
-	if (hasAnyTerm(narration, semanticTerms)) return false;
-
-	const visibleFields = [
-		scene.visualSubject,
-		scene.discoveryPoint,
-		scene.motionBeat,
-		scene.locationAnchor,
-	]
-		.map(normalizeForNarrationCheck)
-		.join(" ");
-	const visibleWords = new Set(
-		visibleFields.split(/\s+/).filter((word) => word.length >= 5),
-	);
-	if (!visibleWords.size) return false;
-
-	const narrationWords = narration
-		.split(/\s+/)
-		.filter((word) => word.length >= 5);
-	const overlap = narrationWords.filter((word) => visibleWords.has(word)).length;
-	return overlap >= Math.max(2, Math.ceil(narrationWords.length * 0.45));
-}
-
 function getNarrativeRoleNarrationReasons(scene: SceneBlueprint): string[] {
 	const role = getNarrativeRole(scene);
 	const reasons: string[] = [];
-
-	if (narrationLooksLikePlainCaption(scene)) {
-		reasons.push(
-			role
-				? `the narration reads like a visual caption; rewrite it so it performs narrativeRole=${role} with meaning, stakes, contrast, explanation, emotion, or a reframe`
-				: "the narration reads like a visual caption; rewrite it with meaning, stakes, contrast, explanation, emotion, or a reframe",
-		);
-	}
 
 	if (scene.storyPhase === "cta" && !hasFinalEngagementTrigger(scene)) {
 		reasons.push(

@@ -54,6 +54,14 @@ interface RawBriefAnalysis {
 	subjectType?: string;
 	energy?: string;
 	safetyNotes?: unknown;
+	productionContract?: {
+		bibleRules?: unknown;
+		storyboardRules?: unknown;
+		narrationRules?: unknown;
+		imagePromptRules?: unknown;
+		videoPromptRules?: unknown;
+		negativeRules?: unknown;
+	};
 	productionHints?: {
 		likelyNeedsConsistentCharacter?: unknown;
 		likelyNeedsContinuityBible?: unknown;
@@ -114,6 +122,8 @@ Rules:
 - If the user says POV or first-person, prefer visualStyle pov unless another aesthetic is more important; still set cameraMode first_person_pov.
 - If the user asks for vlog, talking-to-camera, day in my life, follow me, handheld creator footage, set format vlog and cameraMode phone_vlog. For now pick the closest visualStyle, usually documentary, disposable_film, pov, or none.
 - For vlog / phone_vlog, set productionHints.recommendedAudioMode to "none": the creator should speak inside the generated clips, not use separate voice-over narration.
+- productionContract is the creative contract for every later LLM call. Put format-specific rules there instead of relying on hidden backend style grammars. Rules must be concrete, short, and derived from the user brief + detected format/camera/style.
+- Use productionContract to encode decisions such as "phone is the camera viewpoint", "POV only shows hands", "historical bystanders should not speak modern French/English", "image prompt should feel like raw vertical phone footage", or "video prompt must quote creator speech in the project language".
 - Do not invent unsafe content. Put any safety concern in safetyNotes.
 - category is derived server-side from visualStyle, so do not return category.
 
@@ -130,6 +140,14 @@ JSON shape:
   "subjectType": "person" | "place" | "object" | "process" | "concept" | "product",
   "energy": "calm" | "tense" | "fast" | "absurd" | "premium" | "eerie",
   "safetyNotes": [],
+  "productionContract": {
+    "bibleRules": ["0-6 rules for cast and continuity bible generation"],
+    "storyboardRules": ["0-8 rules for storyboard structure, scene count/pacing, and interactions"],
+    "narrationRules": ["0-8 rules for narration or spoken dialogue"],
+    "imagePromptRules": ["0-8 rules for image prompt LLM"],
+    "videoPromptRules": ["0-8 rules for video prompt LLM"],
+    "negativeRules": ["0-8 things later LLMs must avoid"]
+  },
   "productionHints": {
     "likelyNeedsConsistentCharacter": false,
     "likelyNeedsContinuityBible": true,
@@ -203,10 +221,21 @@ function normalizeBriefAnalysis(
 ): ProjectBriefAnalysis {
 	if (!raw) return buildFallbackBriefAnalysis("");
 
-	const visualStyle = normalizeVideoVisualStyle(raw.visualStyle);
+	const visualStyle = normalizeVideoVisualStyle(
+		raw.visualStyle as VideoVisualStyle | null | undefined,
+	);
 	const fallback = buildFallbackBriefAnalysis("", visualStyle);
 	const category = getVisualStyleCategory(visualStyle) ?? "knowledge";
 	const hints = raw.productionHints ?? {};
+	const contract = raw.productionContract ?? {};
+	const fallbackContract = buildFallbackProductionContract({
+		isInterview:
+			visualStyle === "street_interview" ||
+			raw.format === "street_interview" ||
+			raw.cameraMode === "fixed_interview",
+		isPov: visualStyle === "pov" || raw.cameraMode === "first_person_pov",
+		isVlog: raw.format === "vlog" || raw.cameraMode === "phone_vlog",
+	});
 
 	return {
 		category,
@@ -280,6 +309,32 @@ function normalizeBriefAnalysis(
 					.filter(Boolean)
 					.slice(0, 8)
 			: [],
+		productionContract: {
+			bibleRules: normalizeRuleList(
+				contract.bibleRules,
+				fallbackContract.bibleRules,
+			),
+			storyboardRules: normalizeRuleList(
+				contract.storyboardRules,
+				fallbackContract.storyboardRules,
+			),
+			narrationRules: normalizeRuleList(
+				contract.narrationRules,
+				fallbackContract.narrationRules,
+			),
+			imagePromptRules: normalizeRuleList(
+				contract.imagePromptRules,
+				fallbackContract.imagePromptRules,
+			),
+			videoPromptRules: normalizeRuleList(
+				contract.videoPromptRules,
+				fallbackContract.videoPromptRules,
+			),
+			negativeRules: normalizeRuleList(
+				contract.negativeRules,
+				fallbackContract.negativeRules,
+			),
+		},
 		productionHints: {
 			likelyNeedsConsistentCharacter:
 				hints.likelyNeedsConsistentCharacter === true,
@@ -361,6 +416,11 @@ function buildFallbackBriefAnalysis(
 	const isInterview = visualStyle === "street_interview";
 	const isPov = visualStyle === "pov";
 	const isVlog = normalizedPrompt.includes("vlog");
+	const productionContract = buildFallbackProductionContract({
+		isInterview,
+		isPov,
+		isVlog,
+	});
 
 	return {
 		category,
@@ -393,6 +453,7 @@ function buildFallbackBriefAnalysis(
 		subjectType: "concept",
 		energy: category === "atmospheric" ? "eerie" : "calm",
 		safetyNotes: [],
+		productionContract,
 		productionHints: {
 			likelyNeedsConsistentCharacter: isInterview || isVlog,
 			likelyNeedsContinuityBible: true,
@@ -400,6 +461,104 @@ function buildFallbackBriefAnalysis(
 			recommendedTemplate: "cinema",
 			recommendedDuration: 30,
 		},
+	};
+}
+
+function normalizeRuleList(value: unknown, fallback: string[]): string[] {
+	const source = Array.isArray(value) ? value : fallback;
+	return source
+		.map((item) => (typeof item === "string" ? item.trim() : ""))
+		.filter(Boolean)
+		.slice(0, 8);
+}
+
+function buildFallbackProductionContract(params: {
+	isInterview: boolean;
+	isPov: boolean;
+	isVlog: boolean;
+}): ProjectBriefAnalysis["productionContract"] {
+	if (params.isInterview) {
+		return {
+			bibleRules: [
+				"Keep one recurring interviewee identity unless the brief clearly asks for multiple speakers.",
+			],
+			storyboardRules: [
+				"Structure scenes as spoken testimony beats rather than reenactment.",
+				"Prefer fewer, longer beats so the speaker has room to talk.",
+			],
+			narrationRules: [
+				"Write first-person spoken testimony in the project language.",
+			],
+			imagePromptRules: [
+				"Use raw vertical daytime street-interview framing with interviewer-held microphone.",
+			],
+			videoPromptRules: [
+				"Keep the shot mostly static with natural mouth movement and no reenactment cutaways.",
+			],
+			negativeRules: [
+				"No cinematic reenactment, generated captions, app UI, or dramatic camera moves.",
+			],
+		};
+	}
+
+	if (params.isVlog) {
+		return {
+			bibleRules: [
+				"Treat the phone as the camera viewpoint, not a visible carried prop.",
+				"Keep the recurring creator identity focused on visible face, outfit, posture, and expression.",
+			],
+			storyboardRules: [
+				"Every scene should contain a live interaction, obstacle, reaction, or decision, not only scenery.",
+				"Prefer fewer spoken beats of about 5-7 seconds over many tiny cuts.",
+			],
+			narrationRules: [
+				"Narration is the creator's exact spoken line to the phone lens in the project language.",
+				"Use first-person live reaction or direct address; avoid third-person captions.",
+			],
+			imagePromptRules: [
+				"First frame should feel like real vertical phone-vlog footage.",
+				"Do not show a smartphone in the creator's hand unless it is a mirror/third-person shot or another character interacts with it.",
+			],
+			videoPromptRules: [
+				"Use handheld phone-vlog motion and quote the creator's exact spoken line when present.",
+				"Other people respond only in language, sounds, or gestures plausible for their world and era.",
+			],
+			negativeRules: [
+				"No dolly, orbit, drone, glossy cinematic tableau, generated captions, social UI, or visible phone-as-prop repetition.",
+			],
+		};
+	}
+
+	if (params.isPov) {
+		return {
+			bibleRules: [
+				"Represent POV characters through hands, gear, and viewpoint only when the camera is first-person.",
+			],
+			storyboardRules: [
+				"Keep each beat directly experienced from the viewer's position.",
+			],
+			narrationRules: [
+				"Keep narration immediate and sensory; avoid external camera descriptions.",
+			],
+			imagePromptRules: [
+				"Show what the viewer sees, with hands or tools only when they are actually in front of the lens.",
+			],
+			videoPromptRules: [
+				"Animate first-person movement from the image state; do not describe the POV character as a full body.",
+			],
+			negativeRules: [
+				"No visible camera, helmet, mask, full-body POV character, or impossible external angle.",
+			],
+		};
+	}
+
+	return {
+		bibleRules: [],
+		storyboardRules: [],
+		narrationRules: [],
+		imagePromptRules: [],
+		videoPromptRules: [],
+		negativeRules: [],
 	};
 }
 

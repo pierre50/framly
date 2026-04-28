@@ -32,13 +32,11 @@ import {
 	buildTitleRules,
 	resolveScenePlan,
 } from "./index";
-import { buildStoryboardStyleGuide } from "./styleGuides";
 import {
 	generateJsonText,
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
 } from "../textGeneration";
-import { buildViralStoryboardInstruction } from "./viralGrammar";
 import {
 	buildBriefAnalysisDirectionInstruction,
 	isVlogBrief,
@@ -174,10 +172,6 @@ ${plannedScenes
 ${buildTitleRules(normalizedVisualStyle)}
 
 ${buildNarrativeRoleInstruction(normalizedVisualStyle)}
-
-${buildViralStoryboardInstruction(normalizedVisualStyle)}
-
-${buildStoryboardStyleGuide(normalizedVisualStyle, tone)}
 
 Rules:
 - The user's prompt has priority over all style defaults.

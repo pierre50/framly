@@ -141,8 +141,9 @@ function buildExpandedRoleSet(baseRoles: string[], count: number): string[] {
 	const tail = baseRoles.slice(-tailSize);
 	const insertionCount = count - baseRoles.length;
 	const expansionSeed =
-		head
-			.findLast((role) =>
+		[...head]
+			.reverse()
+			.find((role: string) =>
 				/(detail|progress|escalation|shift|deepening|evidence|process|advice|reveal)/i.test(
 					role,
 				),

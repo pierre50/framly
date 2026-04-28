@@ -51,7 +51,6 @@ export {
 	buildPromptContinuityPack,
 	buildSceneContinuityContext,
 	getNarrativeRoleDurationGuidance,
-	getPlanningBiasInstruction,
 	inferStoryPhase,
 	resolveScenePlan,
 	usesNarrativeArc,

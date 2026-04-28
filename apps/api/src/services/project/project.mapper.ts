@@ -50,19 +50,25 @@ export function mapProjectRecord(data: Record<string, unknown>): Project {
 		mapped.outputLanguages,
 		language,
 	);
-	const cast = Array.isArray(mapped.castBible)
-		? mapped.castBible
+	const cast = Array.isArray(mapped.cast)
+		? mapped.cast
 				.map((profile) => normalizeCharacterProfile(profile))
 				.filter((profile): profile is ProjectCharacterProfile => Boolean(profile))
 		: [];
 	const continuity = normalizeContinuityBible(
-		mapped.continuityBible,
+		mapped.continuity,
 	) as ProjectContinuityBible | null;
 
-	// Extract visualStyle from mapped so it doesn't leak into the spread.
+	// Extract raw JSON fields so the returned project exposes only normalized
+	// `cast` and `continuity` values.
 	// Sync briefAnalysis.visualStyle with the DB visual_style value so the
 	// effective style (which the user may have overridden) is always authoritative.
-	const { visualStyle: dbVisualStyle, ...mappedWithoutVisualStyle } = mapped;
+	const {
+		visualStyle: dbVisualStyle,
+		cast: _cast,
+		continuity: _continuity,
+		...mappedWithoutStorageFields
+	} = mapped;
 	const effectiveVisualStyle = normalizeVideoVisualStyle(
 		(dbVisualStyle as VideoVisualStyle | null | undefined) ?? "none",
 	);
@@ -72,7 +78,7 @@ export function mapProjectRecord(data: Record<string, unknown>): Project {
 		: null;
 
 	return {
-		...(mappedWithoutVisualStyle as unknown as Project),
+		...(mappedWithoutStorageFields as unknown as Project),
 		character: "none",
 		outputLanguages,
 		voiceGender: mapped.voiceGender === "female" ? "female" : "male",
@@ -164,6 +170,7 @@ export function normalizeProjectBriefAnalysis(
 					.filter(Boolean)
 					.slice(0, 8)
 			: [],
+		productionContract: normalizeProductionContract(raw.productionContract),
 		productionHints: {
 			likelyNeedsConsistentCharacter:
 				productionHints.likelyNeedsConsistentCharacter === true,
@@ -184,6 +191,32 @@ export function normalizeProjectBriefAnalysis(
 					: 30,
 		},
 	};
+}
+
+function normalizeProductionContract(
+	value: unknown,
+): ProjectBriefAnalysis["productionContract"] {
+	const raw =
+		value && typeof value === "object" && !Array.isArray(value)
+			? (value as Record<string, unknown>)
+			: {};
+	return {
+		bibleRules: normalizeStringList(raw.bibleRules, 8),
+		storyboardRules: normalizeStringList(raw.storyboardRules, 8),
+		narrationRules: normalizeStringList(raw.narrationRules, 8),
+		imagePromptRules: normalizeStringList(raw.imagePromptRules, 8),
+		videoPromptRules: normalizeStringList(raw.videoPromptRules, 8),
+		negativeRules: normalizeStringList(raw.negativeRules, 8),
+	};
+}
+
+function normalizeStringList(value: unknown, limit: number): string[] {
+	return Array.isArray(value)
+		? value
+				.map((item) => (typeof item === "string" ? item.trim() : ""))
+				.filter(Boolean)
+				.slice(0, limit)
+		: [];
 }
 
 function normalizeEnum<T extends string>(

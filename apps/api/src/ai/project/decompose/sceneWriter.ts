@@ -49,7 +49,6 @@ import {
 	buildSceneContinuityContext,
 	GLOBAL_NARRATION_RULES,
 	getNarrativeRoleDurationGuidance,
-	getPlanningBiasInstruction,
 	INTENT_NARRATION_EXAMPLES,
 	inferStoryPhase,
 	LANGUAGE_INSTRUCTION,
@@ -63,7 +62,10 @@ import {
 	buildBriefAnalysisDirectionInstruction,
 	isVlogBrief,
 } from "./briefAnalysisGuidance";
-import { generateSceneMediaPrompts } from "./mediaPromptWriter";
+import {
+	generateSceneImagePrompts,
+	generateSceneVideoPrompts,
+} from "./mediaPromptWriter";
 import {
 	findHighRiskSceneBlueprints,
 	findWeakSceneBlueprints,
@@ -73,19 +75,11 @@ import {
 	type SceneBlueprint,
 	type StoryPhase,
 } from "./quality";
-import { buildExpectedSceneSignalFieldsInstruction } from "./signalFields";
-import { buildNarrationStyleGuide } from "./styleGuides";
 import {
 	normalizeSceneKeyword,
 	normalizeSceneNarration,
 	violatesTypeQuality,
 } from "./validation";
-import {
-	buildViralQualityInstruction,
-	buildViralStoryboardInstruction,
-	describeViralWarning,
-	getViralSceneQualityWarnings,
-} from "./viralGrammar";
 
 interface ParsedDecomposeResponse {
 	scenes?: ParsedScene[];
@@ -502,9 +496,6 @@ CAUSE -> MECHANISM -> CONSEQUENCE`
 - For atmospheric presets, prefer visual precision and emotional coherence over explanation
 - Serious tone does NOT mean minimal narration — still hit the character target range`
 			: "";
-	const expectedSceneSignalFieldsInstruction =
-		buildExpectedSceneSignalFieldsInstruction(normalizedVisualStyle);
-
 	const directorScenePlan =
 		creativePlan?.directorScenePlan ??
 		plannedScenes.map((scene) => ({
@@ -602,13 +593,10 @@ CRITICAL CREATIVE PRIORITY:
 ${characterInstruction}
 
 TYPE-SPECIFIC DIRECTION:
-- ${getPlanningBiasInstruction(normalizedVisualStyle)}
 - Continuity focus: ${continuityPack.continuityFocus}
 - Required elements: ${continuityPack.requiredElements.join("; ")}
 - Forbidden elements: ${continuityPack.forbiddenElements.join("; ")}
 ${buildNarrativeRoleInstruction(normalizedVisualStyle)}
-
-${buildViralStoryboardInstruction(normalizedVisualStyle)}
 
 ---
 
@@ -658,9 +646,7 @@ ${narrativeStructureInstruction}
 ${usesNarrativeArc(normalizedVisualStyle) || isVlog ? buildCtaNarrationRule(normalizedVisualStyle, { isVlog }) : ""}
 
 ${toneSpecificNarrationRules}
-${buildNarrationStyleGuide(normalizedVisualStyle, tone)}
 ${buildNarrationStyleRules(normalizedVisualStyle)}
-${buildViralQualityInstruction(normalizedVisualStyle)}
 
 ---
 
@@ -705,7 +691,7 @@ GOOD (scene already underwater): startingFrame="gloved hand below surface, bubbl
 BAD (scene entering chamber): startingFrame="emerging slowly through crack into vast chamber", motionBeat="slow emergence, statues revealed from darkness"
 GOOD (scene inside chamber): startingFrame="inside stone chamber, torch beam cutting darkness, statue silhouette ahead", motionBeat="torch sweeps left, colossal carved face fills the beam, dust drifts"
 Exception — historical, documentary, science styles: when a camera move IS the scene content (a measured pan toward ruins, a deliberate push in on a mechanism), the approach is valid in startingFrame and motionBeat. The post-arrival rule applies to spatial location transitions (entering a building, going underwater), not to camera movements within an already-established location.
-${expectedSceneSignalFieldsInstruction}
+- sceneSignals: optional object with compact keys only when the briefAnalysis production contract or scene itself makes them useful. Prefer narrativeRole, contentWarning, or one short scene-specific signal over style-family boilerplate.
 
 CHARACTER PRESENCE:
 - Character presence is a narrative choice — not every scene requires characters.
@@ -1002,26 +988,6 @@ Return strictly valid JSON only.`,
 		}
 	}
 
-	sceneBlueprints = sceneBlueprints.map((scene, index) => {
-		const viralWarnings = getViralSceneQualityWarnings({
-			scene,
-			index,
-			sceneCount: sceneBlueprints.length,
-			visualStyle: normalizedVisualStyle,
-			language,
-		});
-		if (!viralWarnings.length) return scene;
-		return {
-			...scene,
-			sceneSignals: {
-				...(scene.sceneSignals ?? {}),
-				viralQualityWarnings: viralWarnings
-					.map(describeViralWarning)
-					.join("; "),
-			},
-		};
-	});
-
 	// Only structural issues (missing fields, useFallbackForQuality) cause a hard fail.
 	// Thin narration passes through — it's flagged as a warning so users can fix it.
 	const structurallyBrokenScene = weakSceneBlueprints.find(
@@ -1075,9 +1041,9 @@ Return strictly valid JSON only.`,
 				onLog: onTextGenerationLog,
 			});
 
-	// Phase 2 — generate media prompts from the finalised structure.
-	// The model now has a focused task (visual only) and full cast + continuity context.
-	const mediaResults = await generateSceneMediaPrompts({
+	// Phase 2 — generate image and video prompts from the finalised structure.
+	// These are separate LLM calls so each model task stays focused.
+	const mediaPromptOptions = {
 		sceneBlueprints,
 		sourcePrompt: prompt,
 		visualStyle,
@@ -1094,29 +1060,38 @@ Return strictly valid JSON only.`,
 		lowQuality,
 		traceGroupId,
 		onLog: onTextGenerationLog,
-	});
+	};
+	const [imageResults, videoResults] = await Promise.all([
+		generateSceneImagePrompts(mediaPromptOptions),
+		generateSceneVideoPrompts(mediaPromptOptions),
+	]);
 
-	if (mediaResults) {
+	if (imageResults || videoResults) {
 		sceneBlueprints = sceneBlueprints.map((scene) => {
-			const media = mediaResults.get(scene.order);
-			if (!media) return scene;
-			const rawVideo = normalizeMediaPrompt(media.videoPrompt);
+			const image = imageResults?.get(scene.order);
+			const video = videoResults?.get(scene.order);
+			if (!image && !video) return scene;
+			const generatedCharacterIds = image?.characterIds ?? video?.characterIds;
+			const rawVideo = video
+				? normalizeMediaPrompt(video.videoPrompt)
+				: undefined;
 			return {
 				...scene,
-				imagePrompt:
-					normalizeMediaPrompt(media.imagePrompt) ?? scene.imagePrompt,
+				imagePrompt: image
+					? normalizeMediaPrompt(image.imagePrompt) ?? scene.imagePrompt
+					: scene.imagePrompt,
 				imagePromptReady:
-					normalizeMediaPrompt(media.imagePrompt) != null
+					image && normalizeMediaPrompt(image.imagePrompt) != null
 						? true
 						: scene.imagePromptReady,
-				// Clause clamp is applied pre-resolve inside generateSceneMediaPrompts —
+				// Clause clamp is applied pre-resolve inside generateSceneVideoPrompts —
 				// do not re-clamp here or the post-resolution comma count (inflated by
 				// CHARACTER[id] expansions) will truncate real action beats.
 				videoPrompt: rawVideo ?? scene.videoPrompt,
 				characterIds: scene.characterIds?.length
 					? scene.characterIds
-					: media.characterIds !== undefined
-						? media.characterIds
+					: generatedCharacterIds !== undefined
+						? generatedCharacterIds
 						: scene.characterIds,
 			};
 		});

@@ -1,10 +1,8 @@
-import {
-	normalizeVideoVisualStyle,
-	type ProjectCharacterProfile,
-	type ProjectContinuityBible,
-	type ProjectLanguage,
+import type {
+	ProjectCharacterProfile,
+	ProjectContinuityBible,
+	ProjectLanguage,
 } from "@framly/shared";
-import { getViralSceneQualityWarnings } from "../decompose/viralGrammar";
 import {
 	hasStrongRenderIdentity,
 	promptHasSceneCharacterCoverage,
@@ -104,24 +102,6 @@ export function finalizeScenePromptPackages(
 		) {
 			warnings.push("video_prompt_overloaded");
 		}
-		const normalizedVisualStyle = normalizeVideoVisualStyle(
-			options?.visualStyle,
-		);
-		warnings.push(
-			...getViralSceneQualityWarnings({
-				scene: {
-					...scene,
-					imagePrompt,
-					videoPrompt,
-					duration: scene.duration ?? undefined,
-				},
-				index,
-				sceneCount: scenes.length,
-				visualStyle: normalizedVisualStyle,
-				language: options?.language ?? "fr",
-			}),
-		);
-
 		if (scene.sceneSignals?.contentWarning != null) {
 			warnings.push("moderation_risk");
 		}

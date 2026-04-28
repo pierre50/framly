@@ -19,14 +19,7 @@ import {
 	type TextGenerationProvider,
 } from "../textGeneration";
 import { normalizeMediaPrompt, tryParseJson } from "./helpers";
-import {
-	fixBodyPartDoubling,
-	removeAbstractPhrases,
-	validateClauseCount,
-} from "./mediaPromptPostProcess";
 import type { SceneBlueprint } from "./quality";
-import { VISUAL_STYLE_IMAGE_GRAMMAR } from "./styleGrammar";
-import { HYPERREAL_VISUAL_BASELINE } from "./styleGuides";
 import {
 	buildBriefAnalysisDirectionInstruction,
 	isVlogBrief,
@@ -37,6 +30,29 @@ import {
 const CHARACTER_TOKEN_RE = /CHARACTER\[([^\]]+)\]/g;
 const NON_STANDARD_CHARACTER_RE =
 	/\b(anthropomorphic|animal|tiger|lion|bear|wolf|fox|cat|dog|horse|shark|dinosaur|dragon|creature|monster|alien|robot|android|cyborg|giant|tiny|miniature|hybrid|mutant|mascot|puppet|skeleton|statue|pov)\b/i;
+const DURATION_MIN_CLAUSES: Partial<Record<number, number>> = {
+	3: 3,
+	5: 5,
+	7: 7,
+	10: 9,
+};
+const HYPERREAL_VISUAL_BASELINE = [
+	"Prefer hyperreal captured realism over cinematic polish.",
+	"The image should feel captured in the real world, not staged like a film still.",
+	"Favor neutral or natural light, believable smartphone-style color, real material texture, ordinary exposure, and lived-in imperfections.",
+	"Let the briefAnalysis production contract decide format-specific style rules.",
+].join("\n- ");
+
+function validateClauseCount(
+	videoPrompt: string,
+	duration: number,
+): string | null {
+	const clauseCount = videoPrompt.split(",").length;
+	const minClauses = DURATION_MIN_CLAUSES[duration] ?? 5;
+	return clauseCount < minClauses
+		? `videoPrompt clause undercount: ${clauseCount}/${minClauses} for ${duration}s — renderer will freeze last frame`
+		: null;
+}
 
 // A POV-only character's renderIdentity[0] starts with "POV" — only a hand/gear is visible.
 // Using the character label as the subject ("Plongeur, POV diver... grips the boat") produces
@@ -217,11 +233,6 @@ function resolveCharacterTokens(
 
 // ─── Framing hints ────────────────────────────────────────────────────────────
 
-// Camera grammar is owned by STYLE_CAMERA_VOCABULARY (style-level) and cameraFeel
-// (scene-level, from the sceneWriter). No per-transition camera maps — they conflict
-// with the style vocabulary and over-prescribe at the wrong granularity.
-// Framing is driven by storyPhase so the LLM knows the narrative energy of each scene.
-
 function buildStoryPhaseFramingHint(
 	storyPhase: string | undefined,
 	intent: string,
@@ -248,59 +259,6 @@ function buildStoryPhaseFramingHint(
 			return "medium shot";
 	}
 }
-
-const STYLE_CAMERA_VOCABULARY: Partial<Record<string, string>> = {
-	// ── Grounded / observational ──────────────────────────────────────────────
-	historical:
-		"slow witnessed pan or measured hold — camera observes without dramatizing, static depth-rich compositions, period environment and material culture fill the frame",
-	science:
-		"deliberate push in toward the mechanism or subject — rack focus reveals process detail, controlled clinical movement, nothing decorative",
-	documentary:
-		"grounded observational — tripod or gentle handheld, follow the action without adding drama",
-	construction:
-		"grounded wide hold then purposeful push in toward the material — camera moves with the work, not around it, industrial and direct",
-
-	// ── Transformation / reveal ───────────────────────────────────────────────
-	before_after:
-		"fixed anchor frame held through the transition — minimal camera movement so the state contrast reads clearly",
-	restoration:
-		"slow intimate push in on the object — gentle rack focus between worn surface and repaired detail, close and unhurried",
-	makeover:
-		"controlled lateral reveal moving toward the after state — clean deliberate movement, confident hold that lets the transformation land",
-
-	// ── Speculative / conceptual ──────────────────────────────────────────────
-	what_if:
-		"slow exploratory drift through the impossible space — wide lateral, the camera moves as if discovering what shouldn't exist",
-	mashup:
-		"energetic lateral passes capturing the collision — fast enough to feel the clash, slow enough to read both registers",
-	absurd:
-		"flat static observational hold — the absurdity plays out inside the frame, the camera does not react, no dramatic push or tilt",
-
-	// ── Body / mind ───────────────────────────────────────────────────────────
-	body: "slow deliberate push in on physical detail — handheld intimacy, close to texture and muscle, visceral and direct",
-	mental:
-		"slow unmotivated drift through subjective space — gravity feels optional, gentle disorientation without vertigo",
-	pov: "first-person direct — the camera IS the viewer, no detachment, immediate and visceral",
-
-	// ── Aesthetic / atmospheric ───────────────────────────────────────────────
-	dreamcore:
-		"extremely slow drift — barely perceptible parallax, the world floats",
-	liminal:
-		"slow uneasy glide — fluorescent stillness, no rush, spatial disorientation emphasized",
-	weirdcore:
-		"unstable framing — symbolic background motion, the world feels wrong but internally coherent",
-	ps2: "simple readable drift through foggy 3D space — nostalgic emptiness, uncanny level geometry",
-	editorial:
-		"controlled intentional reveal around the subject — premium pacing, sculpt the frame like a fashion film",
-	disposable_film:
-		"loose handheld energy — slight shake, natural reframe, authentic candid movement",
-	street_interview:
-		"locked handheld smartphone interview recorded in daytime — chest-up medium close-up, eye-level, slight three-quarter angle, interviewer-held microphone entering near the mouth from the lower edge or side of frame, interviewee never holds the microphone, only tiny phone micro-shake, blinking, breathing, small head movement and mouth movement, no push in, no dolly, no orbit, no cutaway, no walking, no rear view, no nighttime reenactment",
-	analog_horror:
-		"static holds and micro-glitch movements — surveillance stillness, dread through inaction",
-	archive_vhs:
-		"recovered-tape energy — slight broadcast imperfection, documentary authenticity, real archived feel",
-};
 
 // ─── Context builders ─────────────────────────────────────────────────────────
 
@@ -433,8 +391,6 @@ function buildSceneInput(
 	if (scene.shotIntent) lines.push(`Shot intent: ${scene.shotIntent}`);
 	if (scene.cameraFeel) lines.push(`Camera feel: ${scene.cameraFeel}`);
 	if (scene.dramaticFocus) lines.push(`Dramatic focus: ${scene.dramaticFocus}`);
-	// street_interview locks the camera frame hard — all other styles own their
-	// camera grammar through STYLE_CAMERA_VOCABULARY in the system prompt.
 	if (isStreetInterview) {
 		lines.push(
 			`Image camera: eye-level daytime vertical smartphone frame, chest-up medium close-up, interviewee slightly turned in three-quarter angle, interviewer-held microphone entering from the lower side or edge of frame, interviewee hands away from the microphone`,
@@ -494,12 +450,17 @@ function buildSceneInput(
 
 // ─── Public export ────────────────────────────────────────────────────────────
 
-export interface MediaPromptResult {
+export interface SceneImagePromptResult {
 	order: number;
 	imagePrompt: string;
-	videoPrompt: string;
 	characterIds?: string[];
 	imagePromptReady: true;
+}
+
+export interface SceneVideoPromptResult {
+	order: number;
+	videoPrompt: string;
+	characterIds?: string[];
 }
 
 export interface SceneMediaPromptsOptions {
@@ -521,23 +482,21 @@ export interface SceneMediaPromptsOptions {
 	onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
 }
 
-export async function generateSceneMediaPrompts(
+type MediaPromptGenerationMode = "image" | "video";
+
+async function generateSceneMediaPromptParts(
 	opts: SceneMediaPromptsOptions,
-): Promise<Map<number, MediaPromptResult> | null> {
+	mode: MediaPromptGenerationMode,
+): Promise<{
+	imageResults?: Map<number, SceneImagePromptResult>;
+	videoResults?: Map<number, SceneVideoPromptResult>;
+} | null> {
 	const normalizedStyle = normalizeVideoVisualStyle(opts.visualStyle);
 	const isStreetInterview = normalizedStyle === "street_interview";
 	const isVlog = isVlogBrief(opts.briefAnalysis);
 	const briefAnalysisInstruction = buildBriefAnalysisDirectionInstruction(
 		opts.briefAnalysis,
 	);
-	const styleGrammar =
-		VISUAL_STYLE_IMAGE_GRAMMAR[
-			normalizedStyle as keyof typeof VISUAL_STYLE_IMAGE_GRAMMAR
-		] ??
-		VISUAL_STYLE_IMAGE_GRAMMAR.none ??
-		"Hyperreal everyday capture. Natural light, believable color, grounded texture.";
-	const styleCameraVocabulary =
-		STYLE_CAMERA_VOCABULARY[normalizedStyle] ?? null;
 
 	const castDescription = buildCastDescription(opts.cast, { isVlog });
 	const continuityDescription = buildContinuityDescription(opts.continuity);
@@ -581,9 +540,7 @@ ${castDescription}`;
 
 LANGUAGE: imagePrompt must ALWAYS be written in English — mandatory regardless of narration language. Never use French or any non-English words. When referencing characters, translate non-English labels to English (e.g. "Père" → "Father", "Mère" → "Mother", "Grand frère" → "older brother").
 
-VISUAL REGISTER — This grammar establishes the visual baseline. Do NOT copy or repeat it verbatim — add specific scene content on top.
-${styleGrammar}
-GLOBAL VISUAL BASELINE:
+VISUAL BASELINE — generic only. The briefAnalysis production contract below is more specific and wins over this baseline:
 ${HYPERREAL_VISUAL_BASELINE}
 
 ${castBlock}
@@ -687,7 +644,6 @@ Return valid JSON only:
 	const videoSystemPrompt = `You are a sequential video prompt writer for an AI short-form video generator. Your only output is videoPrompt — a comma-separated sequence of motion clauses per scene.
 
 	LANGUAGE: videoPrompt motion clauses must be written in English. Spoken dialogue is the only exception: quote the creator's exact Narration in the project language, and quote other characters only in diegetically plausible language/sounds for their world. Keep the prompt comma-separated.
-${styleCameraVocabulary ? `\nCAMERA VOCABULARY FOR THIS STYLE — Apply this movement grammar to every videoPrompt:\n${styleCameraVocabulary}\n` : ""}
 ${castBlock}
 ${continuityBlock}
 ${briefAnalysisInstruction}
@@ -879,7 +835,6 @@ Return valid JSON only:
 		return parsed;
 	}
 
-	// ── Run both calls in parallel ─────────────────────────────────────────────
 	type ImagePayload = {
 		scenes?: Array<{ order?: number; imagePrompt?: string }>;
 	};
@@ -887,51 +842,52 @@ Return valid JSON only:
 		scenes?: Array<{ order?: number; videoPrompt?: string }>;
 	};
 
-	const [imageParsed, videoParsed] = await Promise.all([
-		callWithRetry<ImagePayload>(imageSystemPrompt),
-		callWithRetry<VideoPayload>(videoSystemPrompt),
-	]);
-
-	if (!imageParsed?.scenes?.length || !videoParsed?.scenes?.length) return null;
-
-	// Index video results by scene order for O(1) merge
-	const videoByOrder = new Map(
-		videoParsed.scenes
-			.filter(
-				(s): s is { order: number; videoPrompt?: string } =>
-					typeof s.order === "number",
-			)
-			.map((s) => [s.order, s.videoPrompt ?? ""]),
-	);
-
 	// Blueprint is the authoritative source for characterIds
 	const blueprintByOrder = new Map(
 		opts.sceneBlueprints.map((b) => [b.order, b]),
 	);
 
-	const result = new Map<number, MediaPromptResult>();
-	for (const s of imageParsed.scenes) {
-		if (typeof s?.order !== "number" || !s.imagePrompt) continue;
-		const videoPrompt = videoByOrder.get(s.order);
-		if (!videoPrompt) continue;
+	if (mode === "image") {
+		const imageParsed = await callWithRetry<ImagePayload>(imageSystemPrompt);
+		if (!imageParsed?.scenes?.length) return null;
+
+		const imageResults = new Map<number, SceneImagePromptResult>();
+		for (const s of imageParsed.scenes) {
+			if (typeof s?.order !== "number" || !s.imagePrompt) continue;
+
+			const blueprint = blueprintByOrder.get(s.order);
+			const sceneCharacterIds = blueprint?.characterIds ?? [];
+			const cleanedImagePrompt =
+				normalizeMediaPrompt(s.imagePrompt) ?? s.imagePrompt;
+			const resolvedImagePrompt = resolveCharacterTokens(
+				cleanedImagePrompt,
+				sceneCharacterIds,
+				opts.cast,
+				{ isVlog },
+			);
+
+			imageResults.set(s.order, {
+				order: s.order,
+				imagePrompt: resolvedImagePrompt,
+				characterIds:
+					sceneCharacterIds.length > 0 ? sceneCharacterIds : undefined,
+				imagePromptReady: true,
+			});
+		}
+		return imageResults.size > 0 ? { imageResults } : null;
+	}
+
+	const videoParsed = await callWithRetry<VideoPayload>(videoSystemPrompt);
+	if (!videoParsed?.scenes?.length) return null;
+
+	const videoResults = new Map<number, SceneVideoPromptResult>();
+	for (const s of videoParsed.scenes) {
+		if (typeof s?.order !== "number" || !s.videoPrompt) continue;
 
 		const blueprint = blueprintByOrder.get(s.order);
 		const sceneCharacterIds = blueprint?.characterIds ?? [];
-
-		const rawImagePrompt = normalizeMediaPrompt(s.imagePrompt) ?? s.imagePrompt;
-		const rawVideoPrompt = normalizeMediaPrompt(videoPrompt) ?? videoPrompt;
-
-		// Pass 1 — pre-resolution: strip abstract non-visual phrases
-		const cleanedImagePrompt = removeAbstractPhrases(rawImagePrompt);
-		const cleanedVideoPrompt = removeAbstractPhrases(rawVideoPrompt);
-
-		// Pass 2 — token resolution
-		const resolvedImagePrompt = resolveCharacterTokens(
-			cleanedImagePrompt,
-			sceneCharacterIds,
-			opts.cast,
-			{ isVlog },
-		);
+		const cleanedVideoPrompt =
+			normalizeMediaPrompt(s.videoPrompt) ?? s.videoPrompt;
 		const resolvedVideoPrompt = resolveCharacterTokens(
 			cleanedVideoPrompt,
 			sceneCharacterIds,
@@ -939,13 +895,8 @@ Return valid JSON only:
 			{ missingCharacterFallback: "selective-video", isVlog },
 		);
 
-		// Pass 3 — post-resolution: fix body-part doubling introduced by POV token expansion
-		const finalImagePrompt = fixBodyPartDoubling(resolvedImagePrompt);
-		const finalVideoPrompt = fixBodyPartDoubling(resolvedVideoPrompt);
-
-		// Validate clause count — warn when below minimum for the scene duration
 		const clauseWarning = validateClauseCount(
-			finalVideoPrompt,
+			resolvedVideoPrompt,
 			blueprint?.duration ?? 7,
 		);
 		if (clauseWarning) {
@@ -954,14 +905,26 @@ Return valid JSON only:
 			);
 		}
 
-		result.set(s.order, {
+		videoResults.set(s.order, {
 			order: s.order,
-			imagePrompt: finalImagePrompt,
-			videoPrompt: finalVideoPrompt,
+			videoPrompt: resolvedVideoPrompt,
 			characterIds:
 				sceneCharacterIds.length > 0 ? sceneCharacterIds : undefined,
-			imagePromptReady: true,
 		});
 	}
-	return result.size > 0 ? result : null;
+	return videoResults.size > 0 ? { videoResults } : null;
+}
+
+export async function generateSceneImagePrompts(
+	opts: SceneMediaPromptsOptions,
+): Promise<Map<number, SceneImagePromptResult> | null> {
+	const result = await generateSceneMediaPromptParts(opts, "image");
+	return result?.imageResults ?? null;
+}
+
+export async function generateSceneVideoPrompts(
+	opts: SceneMediaPromptsOptions,
+): Promise<Map<number, SceneVideoPromptResult> | null> {
+	const result = await generateSceneMediaPromptParts(opts, "video");
+	return result?.videoResults ?? null;
 }

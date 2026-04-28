@@ -1,5 +1,6 @@
 import type {
 	ProjectCharacterProfile,
+	ProjectBriefAnalysis,
 	ProjectLanguage,
 	ProjectSceneDirective,
 	StoryboardSceneBrief,
@@ -46,6 +47,7 @@ export async function generateProjectBible(params: {
 	tone: VideoTone;
 	visualStyle: VideoVisualStyle;
 	character: VideoCharacter;
+	briefAnalysis?: ProjectBriefAnalysis | null;
 	provider: TextGenerationProvider;
 	openaiApiKey?: string;
 	falApiKey?: string;

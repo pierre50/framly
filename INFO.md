@@ -16,7 +16,7 @@ Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - hero marketing remanie autour d'un bloc trailer video avec overlays courts plutot qu'un cluster de cartes textuelles
 - auth + dashboard utilisateur
 - creation d'un projet video en 2 temps: brief leger puis reglages de production
-- la creation initiale masque maintenant `categorie/type`: `/projects/new` demande surtout le prompt et la duree cible, puis l'API analyse le brief pour deduire `visualStyle`, format, camera, intention, energie et hints de production dans `brief_analysis`; ces infos sont reinjectees ensuite dans les prompts de storyboard, scene writing, media prompts et generation video quand elles apportent du signal
+- la creation initiale masque maintenant `categorie/type`: `/projects/new` demande surtout le prompt et la duree cible, puis l'API analyse le brief pour deduire `visualStyle`, format, camera, intention, energie, hints de production et un `productionContract` dans `brief_analysis`; ce contrat devient la source prioritaire des regles transmises aux LLM aval
 - flow guide `Brief -> Storyboard -> Script -> Images -> Videos -> Finale`
 - generation optionnelle de narration
 - generation d'images puis de clips video
@@ -26,7 +26,7 @@ Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - les actions de telechargement des medias de scene (image, video, audio) forcent maintenant un vrai download navigateur via blob au lieu d'ouvrir l'asset distant dans un autre onglet quand le storage ignore l'attribut `download`
 - le telechargement des videos finales ne fetch plus directement l'URL publique depuis le navigateur: il passe maintenant par l'API authentifiee, qui recupere le fichier cote serveur puis renvoie un vrai attachment pour eviter les erreurs reseau/CORS du storage distant
 - les prompts image et video composent maintenant plus deterministement l'identite des personnages visibles cote backend: cues de cast (`renderIdentity`, `physicalTraits`, `wardrobe`, `mustKeep`) reinjectes avec priorite aux ancres visuelles stables / tenue, renfort cible des identites manquantes, preservation des `characterIds` de scene quand ils existent deja, ordre de lisibilite scene (`foreground` / `background`) derive des contrats de scene, et nouveaux warnings qualite quand l'identite renderable ou le staging multi-personnages restent trop faibles
-- le pipeline IA applique maintenant une couche generique de grammaires virales par famille de type (`absurd`, speculation, transformation, interview, evidence, etc.) pour guider le storyboard, la narration, les prompts media et les warnings qualite vers des videos TikTok/Shorts plus lisibles: hook immediat, progression, escalation et payoff
+- le pipeline IA commence a se simplifier autour de `brief_analysis.productionContract`: la premiere analyse LLM produit des regles courtes pour la bible, le storyboard, la narration, les prompts image/video et les interdits; les anciennes grammaires virales locales ne pilotent plus les retries qualite ni les warnings actifs du pipeline
 - la resolution des personnages dans les prompts media conserve des cues d'identite denses pour la coherence inter-scenes, mais les compose autour d'un handle personnage stable afin que l'identite reste au service du beat visuel au lieu de remplacer l'action; la bible cast expose maintenant `videoIdentityRisk` (`normal`, `fragile_form`, `pov`) et, cote video, le backend ne prefixe plus automatiquement toute identite manquante: il reserve le renfort aux tokens explicites, formes fragiles/non standard, POV, personnages ordinaires uniques ou mentions deja presentes mais trop peu ancrees
 - le telechargement de la video finale reprend le titre du projet comme nom de fichier quand il est disponible
 - edition retroactive des etapes avec invalidation differee des assets impactes
@@ -58,7 +58,7 @@ Flow principal:
 - categorie/type ne sont plus demandes dans le formulaire initial `/projects/new`; ils sont deduits cote API depuis le prompt
 - type persiste via `visualStyle`, toujours utilise par le pipeline, avec notamment:
   `none`, `historical`, `science`, `documentary`, `construction`, `before_after`, `restoration`, `makeover`, `what_if`, `mashup`, `absurd`, `body`, `mental`, `pov`, `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `street_interview`, `editorial`
-- `brief_analysis` stocke aussi des indications derivees: `category`, `format`, `cameraMode`, `narrativeDevice`, `subjectType`, `energy`, notes de securite et `productionHints`
+- `brief_analysis` stocke aussi des indications derivees: `category`, `format`, `cameraMode`, `narrativeDevice`, `subjectType`, `energy`, notes de securite, `productionHints` et `productionContract`
 - le format detecte `vlog` / `cameraMode=phone_vlog` est traite comme une grammaire de realisation transversale: image, video et prompt final privilegient du footage vertical smartphone, selfie/mirror/handheld, micro-shake naturel, reactions face camera et camera flip, en evitant dolly/orbit/drone/cutaway cinema et overlays sociaux generes; la configuration de production passe par defaut en `audioMode = none` et `keepSourceAudioWhenAvailable = true` pour eviter une voix off separee et conserver le son natif du clip quand il existe, tandis que la decomposition traite toujours `narration` comme la phrase prononcee par le createur visible dans la langue du projet, applique une passe dediee de reecriture des narrations en parole naturelle de vlog, l'injecte explicitement comme dialogue parle dans le prompt video, impose davantage d'interactions concretes dans le storyboard (questions/reponses, interruptions, contact avec objets, blocage, recul/fuite/cachette quand le premise s'y prete), limite les reponses des personnages au langage/gestes/sons plausibles dans leur monde, pousse des micro-evenements en temps reel, traite le telephone comme point de vue plutot que comme accessoire visible/action repetee sauf en miroir/tiers ou interaction physique avec l'objet, et prefere des beats parles de `5-7s` plutot que beaucoup de clips de `3s`
 - mode audio: `narration` ou `none`
 - voix de narration: `female` ou `male` quand `audioMode = narration`, avec `male` par defaut
@@ -112,7 +112,7 @@ Le setup est maintenant decoupe en 2 surfaces:
 
 Le setup guide donc deja fortement la creation:
 - le prompt utilisateur devient l'entree principale; `visualStyle` reste le champ interne de routage pour compatibilite pipeline
-- l'analyse initiale peut recommander `template`, `audioMode`, duree, besoin de personnage coherent / bible de continuite, et signale les formats `street_interview`, `pov` ou `vlog` via `format` / `cameraMode`
+- l'analyse initiale peut recommander `template`, `audioMode`, duree, besoin de personnage coherent / bible de continuite, signale les formats `street_interview`, `pov` ou `vlog` via `format` / `cameraMode`, et fournit un `productionContract` que les prompts aval reprennent au lieu de reconstituer toutes les regles par heuristiques backend
 - `brief_analysis` reste normalise au mapping projet et dispose d'un fallback heuristique, afin que les anciens projets ou les analyses vides ne cassent pas la lecture ni les generations
 - `interview` est une categorie speciale a type unique: la selection de categorie active directement le preset `street_interview`
 - pour `street_interview`, le storyboard reste utilise en interne pour planifier les scenes mais n'apparait pas dans le wizard; la creation materialise directement les scenes et ouvre le projet sur `Script`
@@ -211,7 +211,7 @@ Le pipeline IA projet a ete fortement refactorise et vit maintenant clairement s
 
 Flux reel:
 1. le setup demande d'abord un storyboard
-2. `decomposePrompt.ts` peut lancer une passe `creative direction` qui construit un plan borne de scenes (`goal`, `intent`, `energy`, `ambience`, `narrativeRole`, durees `3/5/7/10`) et propose des hashtags sociaux pertinents pour la future publication; la repartition privilegie des scenes plus courtes et plus nombreuses pour les styles narratifs / dynamiques, avec des plans plus lents surtout pour `street_interview` et les styles atmospheriques
+2. `decomposePrompt.ts` peut lancer une passe `creative direction` qui construit un plan borne de scenes (`goal`, `intent`, `energy`, `ambience`, `narrativeRole`, durees `3/5/7/10`) et propose des hashtags sociaux pertinents pour la future publication; la repartition reste bornee cote backend mais les regles de realisation viennent de plus en plus du `productionContract` genere dans `brief_analysis`
 3. si un storyboard manuel existe, il devient la source de verite
 4. `decompose/sceneWriter.ts` ecrit ensuite les scenes finales avec narration, champs compacts de pilotage (`visualSubject`, `discoveryPoint`, `motionBeat`, `locationAnchor`, `transitionType`, `sceneSignals`) et prompts media
 5. `decompose/sceneAssembler.ts` normalise les `DecomposedScene`
@@ -220,22 +220,21 @@ Flux reel:
 Architecture actuelle:
 - `decomposePrompt.ts`: orchestrateur fin
 - `decompose/creativeDirection.ts`: planification creative et proposition storyboard
-- `decompose/viralGrammar.ts`: contrats generiques de formats viraux par famille de type, utilises pour guider storyboard / media prompts et produire des warnings qualite orientes video finale
 - `decompose/narrativeRoles.ts`: roles narratifs par famille de `visualStyle`, pour garder un rythme de short coherent sans enfermer tous les types dans la meme structure
 - `decompose/sceneWriter.ts`: ecriture JSON des scenes et retries
 - `decompose/sceneAssembler.ts`: assemblage final des scenes
-- `decompose/signalFields.ts`: champs `sceneSignals` attendus selon le `visualStyle`
-- `decompose/quality.ts`: evaluation de la solidite des scenes
+- `decompose/quality.ts`: evaluation structurelle des scenes; les heuristiques creatives lourdes et la detection locale de narration-caption ont ete retirees du chemin actif
 - `decompose/fakeData.ts`: faux data de dev; en `FAKE_DATA=true`, le storyboard, la decomposition, la bible projet, les traductions de narration, les images et les videos evitent les providers IA externes autant que possible pour permettre un test end-to-end local
 
 Observabilite:
 - `textGeneration.ts` centralise les providers texte (`openai`, `fal`, `anthropic`)
-- `project_ai_calls` journalise maintenant les appels texte de decomposition / bible projet / prompts media, ainsi que les generations audio, image et video avec `trace_group_id`, scene, provider, modele, prompts, latence, tokens quand disponibles, payload reponse et erreur
+- `project_ai_calls` journalise maintenant les appels texte de brief analysis, decomposition, bible projet, prompts media, ainsi que les generations audio, image et video avec `trace_group_id`, scene, provider, modele, prompts, latence, tokens quand disponibles, payload reponse et erreur; les appels lances avant la creation d'un brouillon `/projects/new` sont rattaches au projet apres insertion via leur `trace_group_id`
 - l'onglet projet `Journal` (`/projects/:id/journal`, avec redirection depuis l'ancien `/ai`) affiche un recapitulatif couts/tokens/latence/erreurs en haut, puis un cout USD approximatif par generation, en utilisant `cost_usd` si renseigne puis une estimation selon provider, modele, tokens, taille image, duree video ou longueur audio; Grok/xAI est couvert pour image, TTS et video, avec clips video estimes a la seconde
 - `project_ai_calls.scene_id` est stocke en texte, car les scenes finales peuvent utiliser des ids applicatifs du type `scene-<traceGroupId>-<index>` et pas uniquement des UUID
 
 Memoire projet:
 - `bible/projectBible.ts` genere une `project bible` en deux temps: `cast + continuity + locations`, puis `sceneDirectives`
+- en base, les colonnes projet canoniques sont maintenant `cast` et `continuity`; les anciens noms `cast_bible` / `continuity_bible` sont retires par migration pour eviter le doublon mental avec les noms runtime
 - si cette bible echoue, le fallback n'invente plus de continuite: `cast = []`, `continuity = null`
 - les prompts media s'appuient ensuite prioritairement sur cette continuite structuree plutot que sur des heuristiques texte legacy
 
@@ -244,14 +243,9 @@ Comportement cle:
 - chaque famille de `visualStyle` dispose maintenant d'une progression narrative courte adaptee (`knowledge`, `documentary`, `transformation`, `speculative`, `embodied`, `atmospheric`, etc.) au lieu d'une timeline unique pour tous les shorts
 - les types courts conceptuels (`what_if`, `mashup`, `absurd`) gardent une sequence narrative speculative explicite: setup/stakes -> unexpected hook -> explanation/escalation -> twist/punchline -> CTA/aftertaste, avec compat `creatorArcRole` dans `sceneSignals`
 - le storyboard porte aussi un `narrativeRole` optionnel, transmis au scene writer puis reinjecte dans `sceneSignals.narrativeRole` et `sceneSignals.creatorArcRole` pour compat, afin d'eviter que la narration aplatisse une scene en simple description visuelle
-- la qualite de decomposition verifie aussi que les narrations remplissent leur fonction rhetorique; une simple legende visuelle type "la guide pointe son laser" doit etre retry quand elle ne joue pas son `narrativeRole`
-- la derniere scene des formats narratifs et des vlogs est traitee comme un payoff social (`storyPhase=cta`): elle doit resoudre le reveal final tout en ouvrant une question, un dilemme, une contradiction ou une boucle de commentaire specifique au concept; les fins qui restent de simples summaries/payoffs fermes sont retry par la qualite de decomposition
-- le pipeline texte injecte maintenant des guides creatifs partages par `visualStyle` pour le storyboard et la narration, afin de mieux verrouiller hook, type d'ouverture, logique de progression et registre par style
-- `absurd` recoit un guidage dedie plus ferme: pas d'ouverture en carton/date/chapitre, monde impossible traite comme normal, deadpan, escalation par logique sociale plutot que par chaos aleatoire, sortie en punchline / aftertaste
-- les familles `historical`, `science` et `documentary` ont aussi un guidage plus serre sur le storyboard, la narration et les prompts media: hooks plus factuels, progression par mecanisme / preuve / consequence, et images plus documentees que theatrales
-- `what_if` et `mashup` poussent maintenant davantage un rendu de monde impossible mais credible: consequences visibles dans la vie ordinaire, collision de logiques lisible dans un decor reel, et escalation par effets du meme principe plutot que par accumulation d'idees
-- `body`, `mental` et `pov` ont ete raffermis autour d'un registre plus incarne et realiste: symptomes physiques lisibles, comportements observables, perception / mouvement a l'echelle du corps, et prompts media moins theatrals
-- les styles atmospheriques et media-specifiques (`dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `editorial`) ont aussi recu un guidage plus net: details concrets plutot que vibes generiques, logique de support media plus credibles, et prompts image/video moins "faux cinema IA"
+- la qualite de decomposition se concentre maintenant sur la solidite structurelle; les heuristiques creatives locales de type "viral warning" ou "narration caption" ont ete retirees du chemin actif
+- la derniere scene des formats narratifs et des vlogs reste traitee comme un payoff social (`storyPhase=cta`): elle doit resoudre le reveal final tout en ouvrant une question, un dilemme, une contradiction ou une boucle de commentaire specifique au concept
+- les guides creatifs fixes par `visualStyle` ont ete retires du chemin actif au profit des regles courtes generees dans `brief_analysis.productionContract`
 - les prompts image/video ecrits par l'IA sont preferes quand ils sont exploitables; le backend agit surtout comme filet de securite
 - en cas d'echec decompose, l'API remonte un `DECOMPOSE_FAILED` propre plutot qu'un message provider brut
 
@@ -288,7 +282,7 @@ Chaque scene produit une image verticale a partir d'un prompt reconstruit, pas s
 Pipeline actuel:
 - `prompts/imagePromptResolver.ts` reconstruit le prompt image a partir de la scene, du `visualStyle`, du template, du cast, de la continuity bible, des directives de scene et du `transitionType`
 - `prompts/promptContext.ts` factorise le contexte partage
-- `decompose/mediaPromptWriter.ts` reinjecte aussi le brief creatif source dans la passe `media_prompts` pour mieux preserver les details etrangement specifiques du prompt utilisateur au lieu de ne dependra que des champs resumes
+- `decompose/mediaPromptWriter.ts` reinjecte aussi le brief creatif source dans deux passes explicites `generateSceneImagePrompts` et `generateSceneVideoPrompts`, afin de separer le travail image du travail video tout en preservant les details etrangement specifiques du prompt utilisateur
 - en `street_interview`, la phase Images utilise une seule image pivot: une image existante non obsolete est repliquee sur les scenes sans image, sinon une seule image est generee puis appliquee aux autres scenes
 - l'UI Images de `street_interview` expose une seule carte image uploadable/generable et les compteurs/actions de generation ne comptent que cette image pivot, meme si le script contient plusieurs scenes
 - les prompts image `street_interview` utilisent un registre dedie et ignorent le style template `cinema`: smartphone vertical de jour, plan poitrine/medium close-up, angle legerement 3/4, micro tenu par l'interviewer depuis le bord du cadre, fond public ordinaire, lumiere naturelle calme, personne naturelle/charismatique, sans filtre beaute ni rendu cinematographique/IA poli

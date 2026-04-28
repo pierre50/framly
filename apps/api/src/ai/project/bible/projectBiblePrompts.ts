@@ -1,6 +1,7 @@
 import type {
 	ProjectCharacterProfile,
 	ProjectContinuityBible,
+	ProjectBriefAnalysis,
 	ProjectLanguage,
 	StoryboardSceneBrief,
 	VideoCharacter,
@@ -8,6 +9,7 @@ import type {
 	VideoTone,
 	VideoVisualStyle,
 } from "@framly/shared";
+import { formatBriefAnalysisForPrompt } from "../decompose/briefAnalysisGuidance";
 
 export interface ProjectBibleResult {
 	cast: ProjectCharacterProfile[];
@@ -44,8 +46,12 @@ export function buildGlobalBiblePrompt(params: {
 	tone: VideoTone;
 	visualStyle: VideoVisualStyle;
 	character: VideoCharacter;
+	briefAnalysis?: ProjectBriefAnalysis | null;
 }): { systemPrompt: string; userPrompt: string } {
 	const sceneLines = formatStoryboardSceneLines(params.storyboardScenes);
+	const briefAnalysisInstruction = formatBriefAnalysisForPrompt(
+		params.briefAnalysis,
+	);
 
 	return {
 		systemPrompt: `You build the global production bible for short-form video generation.
@@ -112,6 +118,7 @@ Rules:
 - Fill setting/materialCulture/forbiddenAnachronisms only when the brief or storyboard supports them; otherwise return null/empty arrays.
 - Infer persistent reusable locations when useful.
 - If the story strongly implies dinner at night, keep it night unless the storyboard explicitly changes time.
+- Apply the production contract from briefAnalysis when present. It is more specific than generic style defaults and should decide format-specific continuity rules.
 - Write all values in English — they feed directly into AI image and video generation prompts.
 - Avoid prose outside JSON.`,
 		userPrompt: `PROJECT PROMPT:
@@ -122,6 +129,7 @@ SETTINGS:
 - template=${params.template}
 - tone=${params.tone}
 - visualStyle=${params.visualStyle}
+${briefAnalysisInstruction ? `\n${briefAnalysisInstruction}` : ""}
 
 STORYBOARD:
 ${sceneLines}`,

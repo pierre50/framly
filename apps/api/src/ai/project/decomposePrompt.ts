@@ -26,10 +26,6 @@ import {
 	finalizeDecomposedScenes,
 	mapFakeScenesToDecomposedScenes,
 } from "./decompose/sceneAssembler";
-import {
-	applyDirectorCritiqueToScenes,
-	critiqueDecomposedScenes,
-} from "./decompose/directorCritic";
 import { resolveScenePlan } from "./decompose";
 import { isVlogBrief } from "./decompose/briefAnalysisGuidance";
 import { generateSceneBlueprints } from "./decompose/sceneWriter";
@@ -257,16 +253,8 @@ export async function decomposePrompt({
 		sourcePrompt: prompt,
 		continuityTemplate: sceneWriting.result.continuityPack.videoTemplate,
 	});
-	const critique = critiqueDecomposedScenes({
-		scenes: finalizedScenes,
-		visualStyle,
-		language,
-	});
 
 	return {
-		scenes: applyDirectorCritiqueToScenes({
-			scenes: finalizedScenes,
-			critique,
-		}),
+		scenes: finalizedScenes,
 	};
 }

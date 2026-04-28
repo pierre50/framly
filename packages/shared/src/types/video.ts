@@ -131,6 +131,7 @@ export type ProjectLanguage = "fr" | "en";
 export type ProjectOutputLanguage = ProjectLanguage;
 export type ProjectLastVisitedStep = 1 | 2 | 3 | 4 | 5 | 6;
 export type ProjectDirtyStep = 1 | 2 | 3 | 4;
+export type ProjectVideoIdentityRisk = "normal" | "fragile_form" | "pov";
 export type SceneStatus =
 	| "pending"
 	| "generating_audio"
@@ -159,6 +160,7 @@ export interface ProjectCharacterProfile {
 	physicalTraits: string[];
 	wardrobe: string[];
 	renderIdentity: string[];
+	videoIdentityRisk?: ProjectVideoIdentityRisk;
 	relationshipNotes: string[];
 	mustKeep: string[];
 }
@@ -239,6 +241,14 @@ export interface ProjectBriefAnalysis {
 	subjectType: ProjectBriefSubjectType;
 	energy: ProjectBriefEnergy;
 	safetyNotes: string[];
+	productionContract: {
+		bibleRules: string[];
+		storyboardRules: string[];
+		narrationRules: string[];
+		imagePromptRules: string[];
+		videoPromptRules: string[];
+		negativeRules: string[];
+	};
 	productionHints: {
 		likelyNeedsConsistentCharacter: boolean;
 		likelyNeedsContinuityBible: boolean;
@@ -440,6 +450,7 @@ export interface DecomposeProjectBody {
 	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
 	socialHashtags?: string[];
+	briefAnalysis?: ProjectBriefAnalysis | null;
 }
 
 export interface GenerateStoryboardBody {
@@ -486,6 +497,7 @@ export interface CreateProjectBody {
 	ambienceTrackId?: string | null;
 	socialHashtags?: string[];
 	decomposeTraceGroupId?: string;
+	briefAnalysis?: ProjectBriefAnalysis | null;
 }
 
 export interface CreateStoryboardProjectBody {
@@ -507,6 +519,7 @@ export interface CreateStoryboardProjectBody {
 	storyboardScenes: StoryboardSceneBrief[];
 	videoTitle?: string;
 	socialHashtags?: string[];
+	briefAnalysis?: ProjectBriefAnalysis | null;
 }
 
 export interface UpdateStoryboardProjectBody {
