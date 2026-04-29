@@ -99,7 +99,7 @@ export type ProjectAiCallStep =
 export type ProjectAiCallRequestKind =
 	| "initial"
 	| "json_retry"
-	| "quality_retry"
+	| "speech_rewrite"
 	| "safety_rewrite"
 	| "media_prompts"
 	| "visual_bible";
@@ -267,6 +267,7 @@ export interface ProjectBriefAnalysis {
 		likelyNeedsContinuityBible: boolean;
 		recommendedAudioMode: VideoAudioMode;
 		recommendedTemplate: VideoTemplate;
+		recommendedTone: VideoTone;
 		recommendedDuration: TargetDurationOption;
 	};
 }
@@ -287,9 +288,6 @@ export interface DecomposedScene {
 	imagePrompt: string;
 	videoPrompt: string;
 	duration: SceneDurationOption;
-	promptQualityScore?: number | null;
-	promptQualityWarnings?: string[] | null;
-	promptRepairApplied?: boolean | null;
 	imagePromptReady?: boolean;
 	audioUrl?: string | null;
 	audioDurationSeconds?: number | null;

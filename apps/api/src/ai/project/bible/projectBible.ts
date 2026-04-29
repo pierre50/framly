@@ -9,8 +9,8 @@ import type {
 	VideoTone,
 	VideoVisualStyle,
 } from "@framly/shared";
-import { isFakeMode } from "../decompose/fakeData";
-import { tryParseJson } from "../decompose/helpers";
+import { isFakeMode } from "../decompose/dev/fakeData";
+import { tryParseJson } from "../decompose/utils/helpers";
 import {
 	generateJsonText,
 	type TextGenerationLogEntry,

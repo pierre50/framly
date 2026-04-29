@@ -82,9 +82,6 @@ export function toDecomposedScene(
 		imagePrompt: scene.imagePrompt,
 		videoPrompt: scene.videoPrompt,
 		duration: scene.duration ?? 5,
-		promptQualityScore: scene.promptQualityScore ?? null,
-		promptQualityWarnings: scene.promptQualityWarnings ?? null,
-		promptRepairApplied: scene.promptRepairApplied ?? null,
 		audioUrl: scene.audioUrl ?? null,
 		audioDurationSeconds: scene.audioDurationSeconds ?? null,
 		narrationFitStatus: scene.narrationFitStatus ?? null,
@@ -118,9 +115,6 @@ export function buildSceneDraftPayload(
 		imagePrompt: imagePrompts[index] ?? scene.imagePrompt,
 		videoPrompt: videoPrompts[index] ?? scene.videoPrompt,
 		duration: scene.duration ?? 5,
-		promptQualityScore: scene.promptQualityScore ?? null,
-		promptQualityWarnings: scene.promptQualityWarnings ?? null,
-		promptRepairApplied: scene.promptRepairApplied ?? null,
 		audioUrl: scene.audioUrl ?? null,
 		audioDurationSeconds: scene.audioDurationSeconds ?? null,
 		narrationFitStatus: scene.narrationFitStatus ?? null,
@@ -144,12 +138,16 @@ export function getUnlockedStep(
 		? project.scenes.slice(0, 1)
 		: project.scenes;
 	const hasRequiredImagesReady =
-		requiredImageScenes.length > 0 &&
-		requiredImageScenes.every(
-			(scene) =>
-				(!!scene.imageUrl && !scene.imageStale) || scene.status === "error",
-		) &&
-		requiredImageScenes.some((scene) => !!scene.imageUrl && !scene.imageStale);
+		usesSingleImage
+			? requiredImageScenes.length > 0 &&
+				requiredImageScenes.every(
+					(scene) =>
+						(!!scene.imageUrl && !scene.imageStale) || scene.status === "error",
+				) &&
+				requiredImageScenes.some((scene) => !!scene.imageUrl && !scene.imageStale)
+			: project.scenes.some(
+					(scene) => !!scene.imageUrl && !scene.imageStale,
+				);
 
 	if (project.status === "setup_draft") return 1;
 	if (project.status === "done") return 6;

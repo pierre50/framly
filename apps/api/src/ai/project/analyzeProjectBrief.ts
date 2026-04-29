@@ -6,10 +6,11 @@ import {
 	type TargetDurationOption,
 	type VideoAudioMode,
 	type VideoTemplate,
+	type VideoTone,
 	type VideoVisualStyle,
 } from "@framly/shared";
-import { isFakeMode } from "./decompose/fakeData";
-import { tryParseJson } from "./decompose/helpers";
+import { isFakeMode } from "./decompose/dev/fakeData";
+import { tryParseJson } from "./decompose/utils/helpers";
 import {
 	generateJsonText,
 	type TextGenerationLogEntry,
@@ -80,6 +81,7 @@ interface RawBriefAnalysis {
 		likelyNeedsContinuityBible?: unknown;
 		recommendedAudioMode?: unknown;
 		recommendedTemplate?: unknown;
+		recommendedTone?: unknown;
 		recommendedDuration?: unknown;
 	};
 }
@@ -190,6 +192,7 @@ JSON shape:
     "likelyNeedsContinuityBible": true,
     "recommendedAudioMode": "narration" | "none",
     "recommendedTemplate": "cinema" | "educatif" | "anime",
+    "recommendedTone": "humor" | "serious" | "dramatic",
     "recommendedDuration": 15 | 30 | 45 | 60
   }
 }`;
@@ -403,6 +406,11 @@ function normalizeBriefAnalysis(
 				["cinema", "educatif", "anime"],
 				fallback.productionHints.recommendedTemplate,
 			) as VideoTemplate,
+			recommendedTone: pick(
+				hints.recommendedTone,
+				["humor", "serious", "dramatic"],
+				fallback.productionHints.recommendedTone,
+			) as VideoTone,
 			recommendedDuration: pickDuration(
 				hints.recommendedDuration,
 				fallback.productionHints.recommendedDuration,
@@ -517,6 +525,7 @@ function buildFallbackBriefAnalysis(
 			likelyNeedsContinuityBible: true,
 			recommendedAudioMode: isInterview || isVlog ? "none" : "narration",
 			recommendedTemplate: "cinema",
+			recommendedTone: isPov || category === "atmospheric" ? "dramatic" : "serious",
 			recommendedDuration: 30,
 		},
 	};
@@ -698,15 +707,17 @@ function buildFallbackProductionContract(params: {
 				"Use first-person live reaction or direct address; avoid third-person captions.",
 			],
 			imagePromptRules: [
+				'Start every image prompt with "Vertical 9:16 vlog POV,".',
 				"First frame should feel like real vertical phone-vlog footage.",
 				"Do not show a smartphone in the creator's hand unless it is a mirror/third-person shot or another character interacts with it.",
+				"Avoid detached outside-observer camera angles such as low-angle feet shots, overhead shots, or wide establishing shots unless the brief explicitly asks for them.",
 			],
 			videoPromptRules: [
 				"Use handheld phone-vlog motion and quote the creator's exact spoken line when present.",
 				"Other people respond only in language, sounds, or gestures plausible for their world and era.",
 			],
 			negativeRules: [
-				"No dolly, orbit, drone, glossy cinematic tableau, generated captions, social UI, or visible phone-as-prop repetition.",
+				"No dolly, orbit, drone, glossy cinematic tableau, generated captions, social UI, visible phone-as-prop repetition, or detached cinematic low-angle/overhead vlog framing.",
 			],
 		};
 	}

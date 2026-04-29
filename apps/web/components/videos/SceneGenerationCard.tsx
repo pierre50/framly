@@ -38,14 +38,17 @@ import {
 interface SceneGenerationCardProps {
 	scene: VideoScene;
 	index: number;
+	sceneCount: number;
 	projectId: string;
 	phase: "image" | "video";
 	promptValue: string;
+	previousScene?: VideoScene | null;
 	isReadOnly?: boolean;
 	disableGeneration?: boolean;
 	isGeneratingOverride?: boolean;
 	onPromptChange: (value: string) => void;
 	onPromptBlur?: () => void;
+	onMoveScene?: (index: number, direction: "up" | "down") => void;
 	onRegenerationStart: (index: number) => void;
 	onRegenerationEnd: () => void;
 	onAssetUploaded?: () => Promise<void> | void;
@@ -60,14 +63,17 @@ interface SceneGenerationCardProps {
 export function SceneGenerationCard({
 	scene,
 	index,
+	sceneCount,
 	projectId,
 	phase,
 	promptValue,
+	previousScene = null,
 	isReadOnly = false,
 	disableGeneration = false,
 	isGeneratingOverride = false,
 	onPromptChange,
 	onPromptBlur,
+	onMoveScene,
 	onRegenerationStart,
 	onRegenerationEnd,
 	onAssetUploaded,
@@ -146,6 +152,10 @@ export function SceneGenerationCard({
 	const currentAssetUrl = phase === "image" ? scene.imageUrl : scene.videoUrl;
 	const currentAssetDownloadName =
 		phase === "image" ? `scene-${index + 1}-image` : `scene-${index + 1}-video`;
+	const shouldShowPreviousVideoLastFrameAction =
+		phase === "image" && index > 0;
+	const canUsePreviousVideoLastFrame =
+		shouldShowPreviousVideoLastFrameAction && Boolean(previousScene?.videoUrl);
 	const shouldShowSceneError =
 		Boolean(scene.errorMessage) &&
 		(phase === "video" || !scene.imageUrl || scene.imageStale);
@@ -258,6 +268,24 @@ export function SceneGenerationCard({
 		}
 	}
 
+	async function handleUsePreviousVideoLastFrame() {
+		if (!canUsePreviousVideoLastFrame || isUploadDisabled) return;
+
+		setIsUploading(true);
+
+		try {
+			await apiClient.post(
+				`/projects/${projectId}/scenes/${index}/download-last-frame`,
+				{},
+			);
+			await onAssetUploaded?.();
+		} catch {
+			toast.error(copy.sceneGenerationCard.downloadLastFrameError);
+		} finally {
+			setIsUploading(false);
+		}
+	}
+
 	return (
 		<SceneCardFrame
 			tone={isActive ? "active" : getVideoToneFromSceneStatus(effectiveStatus)}
@@ -311,7 +339,22 @@ export function SceneGenerationCard({
 					)}
 				</SceneThumbnailPanel>
 			}
-			header={<SceneItemHeader index={index} status={effectiveStatus} />}
+			header={
+				<SceneItemHeader
+					index={index}
+					status={effectiveStatus}
+					duration={scene.duration}
+					canMoveUp={index > 0}
+					canMoveDown={index < sceneCount - 1}
+					moveDisabled={isReadOnly || disableGeneration || isSubmitting || isUploading}
+					onMoveUp={
+						onMoveScene ? () => onMoveScene(index, "up") : undefined
+					}
+					onMoveDown={
+						onMoveScene ? () => onMoveScene(index, "down") : undefined
+					}
+				/>
+			}
 			footer={
 				<div className="flex flex-col gap-2">
 					<input
@@ -415,6 +458,18 @@ export function SceneGenerationCard({
 										? copy.sceneGenerationCard.downloadImage
 										: copy.sceneGenerationCard.downloadVideo}
 								</DropdownMenuItem>
+								{shouldShowPreviousVideoLastFrameAction ? (
+									<DropdownMenuItem
+										disabled={isUploadDisabled || !canUsePreviousVideoLastFrame}
+										onSelect={(event) => {
+											event.preventDefault();
+											void handleUsePreviousVideoLastFrame();
+										}}
+									>
+										<Download />
+										{copy.sceneGenerationCard.downloadLastFrame}
+									</DropdownMenuItem>
+								) : null}
 							</DropdownMenuContent>
 						</DropdownMenu>
 					</div>

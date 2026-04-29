@@ -39,9 +39,6 @@ export interface ScenePromptBlueprint extends ScenePromptInput {
 export interface ScenePromptPackage {
 	imagePrompt: string;
 	videoPrompt: string;
-	promptQualityScore: number;
-	promptQualityWarnings: string[];
-	promptRepairApplied: boolean;
 }
 
 export type CanonicalVisualStyle = Exclude<

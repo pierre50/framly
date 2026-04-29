@@ -152,7 +152,13 @@ export function SceneCard({
 					)}
 				</SceneThumbnailPanel>
 			}
-			header={<SceneItemHeader index={index} status={effectiveStatus} />}
+			header={
+				<SceneItemHeader
+					index={index}
+					status={effectiveStatus}
+					duration={scene.duration}
+				/>
+			}
 			footer={
 				<>
 					{scene.errorMessage && (

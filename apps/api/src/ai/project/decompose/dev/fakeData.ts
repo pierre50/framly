@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { DecomposedScene } from "@framly/shared";
-import type { CanonicalVisualStyle, PlannedScene } from "./index";
+import type { CanonicalVisualStyle, PlannedScene } from "../index";
 
 export interface FakeSceneContent {
 	narration: string;

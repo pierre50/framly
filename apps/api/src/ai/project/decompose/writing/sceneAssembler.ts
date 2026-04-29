@@ -14,19 +14,33 @@ import {
 } from "@framly/shared";
 import {
 	finalizeScenePromptPackages,
-} from "../prompts/scenePrompts";
-import type { buildFakeDecomposition } from "./fakeData";
+} from "../../prompts/scenePrompts";
+import type { buildFakeDecomposition } from "../dev/fakeData";
 import {
 	enforceNarrationCharacterLimit,
 	normalizeCompactPromptField,
 	normalizeTransitionType,
-} from "./helpers";
-import type { SceneBlueprint } from "./quality";
+} from "../utils/helpers";
+import type { SceneBlueprint } from "../quality/sceneQuality";
 
 export function buildFallbackVisualStyleLabel(
 	template: VideoTemplate,
 	visualStyle: VideoVisualStyle,
+	briefAnalysis?: ProjectBriefAnalysis | null,
 ): string {
+	const profile = briefAnalysis?.productionProfile;
+	const generatedStyle = [
+		profile?.formatGrammar,
+		...(profile?.cameraGrammar ?? []).slice(0, 2),
+	]
+		.map((value) => value?.trim())
+		.filter(Boolean)
+		.join(", ");
+	if (generatedStyle) {
+		return [VIDEO_TEMPLATE_STYLES[template], generatedStyle]
+			.filter(Boolean)
+			.join(", ");
+	}
 	const normalizedStyle = normalizeVideoVisualStyle(visualStyle);
 	if (normalizedStyle === "street_interview") {
 		return VIDEO_VISUAL_STYLE_STYLES[normalizedStyle];
@@ -145,9 +159,6 @@ export function finalizeDecomposedScenes(params: {
 		imagePrompt: promptPackages[index]?.imagePrompt ?? scene.imagePrompt ?? "",
 		videoPrompt: promptPackages[index]?.videoPrompt ?? scene.videoPrompt ?? "",
 		duration: scene.duration,
-		promptQualityScore: promptPackages[index]?.promptQualityScore ?? null,
-		promptQualityWarnings: promptPackages[index]?.promptQualityWarnings ?? null,
-		promptRepairApplied: promptPackages[index]?.promptRepairApplied ?? null,
 		imagePromptReady: scene.imagePromptReady ?? false,
 	}));
 }

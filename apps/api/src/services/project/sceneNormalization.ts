@@ -21,9 +21,6 @@ type LegacyScene = Partial<VideoScene> & {
 	location_anchor?: string | null;
 	transition_type?: VideoScene["transitionType"] | null;
 	scene_signals?: VideoScene["sceneSignals"] | null;
-	prompt_quality_score?: number | null;
-	prompt_quality_warnings?: string[] | null;
-	prompt_repair_applied?: boolean | null;
 	audio_stale?: boolean | null;
 	image_stale?: boolean | null;
 	video_stale?: boolean | null;
@@ -53,12 +50,6 @@ export function normalizeScene(scene: LegacyScene): VideoScene {
 		imagePrompt: rawImagePrompt ?? narration,
 		videoPrompt: rawVideoPrompt ?? narration,
 		duration: scene.duration ?? 5,
-		promptQualityScore:
-			scene.promptQualityScore ?? scene.prompt_quality_score ?? null,
-		promptQualityWarnings:
-			scene.promptQualityWarnings ?? scene.prompt_quality_warnings ?? null,
-		promptRepairApplied:
-			scene.promptRepairApplied ?? scene.prompt_repair_applied ?? null,
 		audioUrl: scene.audioUrl ?? scene.audio_url ?? null,
 		audioDurationSeconds:
 			scene.audioDurationSeconds ?? scene.audio_duration_seconds ?? null,

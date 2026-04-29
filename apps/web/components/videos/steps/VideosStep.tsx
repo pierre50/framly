@@ -30,6 +30,7 @@ interface VideosStepProps {
 	onResumeCurrentStep: () => void;
 	onVideoPromptChange: (index: number, value: string) => void;
 	onVideoPromptBlur?: () => void;
+	onMoveScene: (index: number, direction: "up" | "down") => void;
 	onRegenerationStart: (index: number) => void;
 	onRegenerationEnd: () => void;
 	onAssetUploaded?: () => Promise<void> | void;
@@ -62,6 +63,7 @@ export function VideosStep({
 	onResumeCurrentStep,
 	onVideoPromptChange,
 	onVideoPromptBlur,
+	onMoveScene,
 	onRegenerationStart,
 	onRegenerationEnd,
 	onAssetUploaded,
@@ -106,20 +108,20 @@ export function VideosStep({
 						key={scene.id}
 						scene={scene}
 						index={index}
+						sceneCount={scenes.length}
 						projectId={projectId}
 						phase="video"
 						promptValue={videoPrompts[index] ?? scene.videoPrompt}
 						isReadOnly={false}
 						disableGeneration={
 							isCancellingGeneration ||
-							isGenerationBusy ||
-							regeneratingCount > 0 ||
 							optimisticGeneratingIndexes.has(index) ||
 							scene.status === "generating_video"
 						}
 						isGeneratingOverride={optimisticGeneratingIndexes.has(index)}
 						onPromptChange={(value) => onVideoPromptChange(index, value)}
 						onPromptBlur={onVideoPromptBlur}
+						onMoveScene={onMoveScene}
 						onRegenerationStart={onRegenerationStart}
 						onRegenerationEnd={onRegenerationEnd}
 						onAssetUploaded={onAssetUploaded}
@@ -135,7 +137,7 @@ export function VideosStep({
 							variant="outline"
 							onClick={onGenerateMissingVideos}
 							loading={isGeneratingMissingVideos}
-							disabled={isGenerationBusy}
+							disabled={isCancellingGeneration}
 						>
 							{copy.videosStep.generatePending(pendingVideoGenerationCount)}
 						</Button>

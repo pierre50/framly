@@ -135,6 +135,8 @@ export type VideoUiCopy = {
 		uploadVideoHint: string;
 		uploadImageError: string;
 		uploadVideoError: string;
+		downloadLastFrame: string;
+		downloadLastFrameError: string;
 		narrationLabel: string;
 		downloadImage: string;
 		downloadVideo: string;
@@ -518,6 +520,9 @@ const fr: VideoUiCopy = {
 		uploadVideoHint: "MP4, MOV ou WebM. Le fichier sera stocké dans Supabase.",
 		uploadImageError: "Impossible d'importer cette image.",
 		uploadVideoError: "Impossible d'importer cette vidéo.",
+		downloadLastFrame: "Utiliser la dernière frame",
+		downloadLastFrameError:
+			"Impossible d'utiliser la dernière frame de la vidéo précédente.",
 		narrationLabel: "Narration",
 		downloadImage: "Télécharger l'image",
 		downloadVideo: "Télécharger la vidéo",
@@ -1475,6 +1480,9 @@ const en: VideoUiCopy = {
 		uploadVideoHint: "MP4, MOV, or WebM. The file will be stored in Supabase.",
 		uploadImageError: "Unable to upload this image.",
 		uploadVideoError: "Unable to upload this video.",
+		downloadLastFrame: "Use last frame",
+		downloadLastFrameError:
+			"Unable to use the last frame from the previous video.",
 		narrationLabel: "Narration",
 		downloadImage: "Download image",
 		downloadVideo: "Download video",

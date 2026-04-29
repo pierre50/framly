@@ -57,7 +57,7 @@ export default function ProjectBriefPage({
 
 			<ProjectInitSummaryCard
 				prompt={project.prompt}
-				visualStyle={project.visualStyle}
+				visualStyle={project.briefAnalysis?.visualStyle ?? "none"}
 				targetDurationSeconds={inferTargetDurationSeconds(project)}
 			/>
 		</div>

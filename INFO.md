@@ -23,9 +23,13 @@ Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - assemblage final en MP4 avec sous-titres et ambience optionnels, avec exports finaux multi-langues FR/EN quand demandes
 - suggestions de hashtags sociaux generees avec le storyboard puis affichees a l'etape Finale avec une action copier
 - dans les scene cards Images/Videos, chaque champ de prompt dispose maintenant d'un bouton icone pour copier rapidement son contenu
+- les scenes peuvent maintenant etre reordonnees avec les fleches directement depuis les etapes Narration, Images et Videos, pas seulement dans le storyboard; un changement d'ordre preserve les assets existants mais marque correctement le rendu final comme a regenerer
+- dans les scene cards Images, le menu d'actions peut maintenant reutiliser la derniere frame de la video de la scene precedente comme nouvelle image source, afin d'enchainer une video a partir de la precedente
+- l'etape Images ne bloque plus entierement la progression si certaines images manquent: on peut ouvrir l'etape Videos des qu'au moins une image exploitable existe, tandis que la generation video reste desactivee scene par scene tant qu'aucune image source valide n'est disponible
+- les scene cards affichent maintenant la duree de chaque scene directement dans leur en-tete, y compris sur les cartes Video
 - les actions de telechargement des medias de scene (image, video, audio) forcent maintenant un vrai download navigateur via blob au lieu d'ouvrir l'asset distant dans un autre onglet quand le storage ignore l'attribut `download`
 - le telechargement des videos finales ne fetch plus directement l'URL publique depuis le navigateur: il passe maintenant par l'API authentifiee, qui recupere le fichier cote serveur puis renvoie un vrai attachment pour eviter les erreurs reseau/CORS du storage distant
-- les prompts image et video composent maintenant plus deterministement l'identite des personnages visibles cote backend: cues de casting (`renderIdentity`, `physicalTraits`, `wardrobe`, `mustKeep`) reinjectes avec priorite aux ancres visuelles stables / tenue, renfort cible des identites manquantes, preservation des `characterIds` de scene quand ils existent deja, ordre de lisibilite scene (`foreground` / `background`) derive des contrats de scene, et nouveaux warnings qualite quand l'identite renderable ou le staging multi-personnages restent trop faibles
+- les prompts image et video composent maintenant plus deterministement l'identite des personnages visibles cote backend: cues de casting (`renderIdentity`, `physicalTraits`, `wardrobe`, `mustKeep`) reinjectes avec priorite aux ancres visuelles stables / tenue, renfort cible des identites manquantes, preservation des `characterIds` de scene quand ils existent deja, ordre de lisibilite scene (`foreground` / `background`) derive des contrats de scene
 - le pipeline IA commence a se simplifier autour de `brief_analysis.productionProfile`: la premiere analyse LLM produit une grammaire structuree de format, camera, cadence, narration, image, video et interdits; `productionContract` reste en compatibilite courte, mais les anciennes grammaires virales locales et les grosses maps `visualStyle` ne pilotent plus les prompts media
 - la resolution des personnages dans les prompts media conserve des cues d'identite denses pour la coherence inter-scenes, mais les compose autour d'un handle personnage stable afin que l'identite reste au service du beat visuel au lieu de remplacer l'action; la bible casting expose maintenant `videoIdentityRisk` (`normal`, `fragile_form`, `pov`) et, cote video, le backend ne prefixe plus automatiquement toute identite manquante: il reserve le renfort aux tokens explicites, formes fragiles/non standard, POV, personnages ordinaires uniques ou mentions deja presentes mais trop peu ancrees
 - le telechargement de la video finale reprend le titre du projet comme nom de fichier quand il est disponible
@@ -34,6 +38,7 @@ Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - archivage / restauration de projets
 - suivi de publications externes (`TikTok`, `YouTube Shorts`, `YouTube`)
 - polling, reprise du wizard, regeneration scene par scene et annulation des jobs
+- les generations d'images et de videos ne sont plus verrouillees globalement par projet: plusieurs scenes d'un meme projet peuvent maintenant etre lancees/regenerees en parallele tant qu'il ne s'agit pas de relancer exactement la meme scene deja en cours; le front n'immobilise plus toute l'etape `Images`/`Videos` lorsqu'une autre scene tourne deja
 - billing centre sur des credits avec recharge Stripe one-shot
 
 ---
@@ -59,7 +64,8 @@ Flow principal:
 - type persiste via `visualStyle`, toujours utilise par le pipeline, avec notamment:
   `none`, `historical`, `science`, `documentary`, `construction`, `before_after`, `restoration`, `makeover`, `what_if`, `mashup`, `absurd`, `body`, `mental`, `pov`, `dreamcore`, `liminal`, `weirdcore`, `analog_horror`, `archive_vhs`, `ps2`, `disposable_film`, `street_interview`, `editorial`
 - `brief_analysis` stocke aussi des indications derivees: `category`, `format`, `cameraMode`, `narrativeDevice`, `subjectType`, `energy`, notes de securite, `productionHints`, `productionContract` et `productionProfile`
-- le format detecte `vlog` / `cameraMode=phone_vlog` est traite comme une grammaire de realisation transversale: image, video et prompt final privilegient du footage vertical smartphone, selfie/mirror/handheld, micro-shake naturel, reactions face camera et camera flip, en evitant dolly/orbit/drone/cutaway cinema et overlays sociaux generes; la configuration de production passe par defaut en `audioMode = none` et `keepSourceAudioWhenAvailable = true` pour eviter une voix off separee et conserver le son natif du clip quand il existe, tandis que la decomposition traite toujours `narration` comme la phrase prononcee par le createur visible dans la langue du projet, applique une passe dediee de reecriture des narrations en parole naturelle de vlog, l'injecte explicitement comme dialogue parle dans le prompt video, impose davantage d'interactions concretes dans le storyboard (questions/reponses, interruptions, contact avec objets, blocage, recul/fuite/cachette quand le premise s'y prete), limite les reponses des personnages au langage/gestes/sons plausibles dans leur monde, pousse des micro-evenements en temps reel, traite le telephone comme point de vue plutot que comme accessoire visible/action repetee sauf en miroir/tiers ou interaction physique avec l'objet; la cadence de scenes vient maintenant de `brief_analysis.productionProfile.sceneCadence`
+- le format detecte `vlog` / `cameraMode=phone_vlog` est traite comme une grammaire de realisation transversale: image, video et prompt final privilegient du footage vertical smartphone, selfie/mirror/handheld, micro-shake naturel, reactions face camera et camera flip, en evitant dolly/orbit/drone/cutaway cinema et overlays sociaux generes; cote image, le backend prefixe maintenant deterministicquement chaque `imagePrompt` vlog par `Vertical 9:16 vlog POV,` tandis que les consignes LLM renforcent l'interdiction des angles detachés / faux plans cine incompatibles avec un rendu phone-vlog; cote video, les consignes LLM insistent maintenant davantage pour que le createur ne "perde" pas la camera pendant le clip sauf reframe motive (miroir, tiers, flip explicite vers un objet) et pour eviter les derives vers du B-roll detache; l'injection backend des identites reste dense pour les formes fragiles / non standard / hors-ancrage image, mais elle se simplifie au minimum pour les humains ordinaires deja visibles dans l'image source afin que le `videoPrompt` privilegie l'action plutot qu'une redescription physique; ces regles media specifiques sont maintenant sorties du writer et centralisees sous `decompose/rules/media/`, avec une arborescence lisible par propriete (`format/`, `camera/`, `visualStyle/`, `template/`, `character/`): par exemple `format/vlog.ts`, `camera/pov.ts`, `visualStyle/historical.ts`, `visualStyle/science.ts`, `visualStyle/absurd.ts`, tandis que les contraintes de tokens personnage comme l'ancien bloc `POV-ONLY CHARACTERS` vivent maintenant dans `character/tokenRules.ts`; la configuration de production passe par defaut en `audioMode = none` et `keepSourceAudioWhenAvailable = true` pour eviter une voix off separee et conserver le son natif du clip quand il existe, tandis que la decomposition traite toujours `narration` comme la phrase prononcee par le createur visible dans la langue du projet, applique une passe dediee de reecriture des narrations en parole naturelle de vlog, l'injecte explicitement comme dialogue parle dans le prompt video, impose davantage d'interactions concretes dans le storyboard (questions/reponses, interruptions, contact avec objets, blocage, recul/fuite/cachette quand le premise s'y prete), limite les reponses des personnages au langage/gestes/sons plausibles dans leur monde, pousse des micro-evenements en temps reel, traite le telephone comme point de vue plutot que comme accessoire visible/action repetee sauf en miroir/tiers ou interaction physique avec l'objet; la cadence de scenes vient maintenant de `brief_analysis.productionProfile.sceneCadence`
+- la grammaire camera media se centralise maintenant elle aussi sous `decompose/rules/media/camera/` avec un switch unique par `briefAnalysis.cameraMode`: `pov`, `fixed_interview`, `macro_detail` et `surveillance` y exposent a la fois des regles LLM image/video et des hints de scene reutilises par `mediaPromptWriter`, ce qui retire le dernier hardcode de cadre interview du writer et aligne mieux les comportements camera transverses
 - mode audio: `narration` ou `none`
 - voix de narration: `female` ou `male` quand `audioMode = narration`, avec `male` par defaut
 - sous-titres: actifs par defaut, stockes en base, incrustes a l'assemblage si actives
@@ -73,7 +79,7 @@ Flow principal:
 
 Points structurants:
 - l'ancien concept de "vibe" a ete remplace par `categorie -> type`, puis ce choix a ete deplace cote API pour la creation initiale
-- le ton (`humor`, `serious`, `dramatic`) existe encore cote pipeline mais n'est plus un choix principal du setup
+- le ton (`humor`, `serious`, `dramatic`) existe encore cote pipeline mais la creation initiale le prend maintenant depuis `brief_analysis.productionHints.recommendedTone`, pas depuis un preset `visualStyle`
 - le personnage central legacy est retire des flux actifs; les valeurs legacy sont surtout normalisees pour compat
 - les medias regeneres sur un chemin stable renvoient des URLs publiques versionnees pour eviter les problemes de cache
 
@@ -109,20 +115,22 @@ Le setup est maintenant decoupe en 2 surfaces:
 - le credit n'est consomme qu'au moment ou le projet brouillon materialise son storyboard / pipeline
 - quand les reglages de production sont modifies apres coup, le projet reutilise la logique `hasDraftChanges + dirtyFromStep` avec un impact plus fin; par exemple l'ambience ne force pas une regeneration images/videos mais invalide la finale
 - le brief initial (`duree cible`, `prompt`, categorie/type deduits) reste consultable a tout moment via l'onglet projet read-only `Brief`
+- quand une duree de scene est modifiee dans le storyboard, cette duree est maintenant repercutee aussi sur les scenes materialisees du projet afin que Script / Images / Videos restent alignes sur le runtime choisi
 
 Le setup guide donc deja fortement la creation:
 - le prompt utilisateur devient l'entree principale; `visualStyle` reste le champ interne de routage pour compatibilite pipeline
-- l'analyse initiale peut recommander `template`, `audioMode`, duree, besoin de personnage coherent / bible de continuite, signale les formats `street_interview`, `pov` ou `vlog` via `format` / `cameraMode`, et fournit un `productionProfile` que les prompts aval reprennent au lieu de reconstituer toutes les regles par heuristiques backend
+- l'analyse initiale peut recommander `template`, `tone`, `audioMode`, duree, besoin de personnage coherent / bible de continuite, signale les formats `street_interview`, `pov` ou `vlog` via `format` / `cameraMode`, et fournit un `productionProfile` que les prompts aval reprennent au lieu de reconstituer toutes les regles par heuristiques backend
 - `brief_analysis` reste normalise au mapping projet et dispose d'un fallback heuristique, afin que les anciens projets ou les analyses vides ne cassent pas la lecture ni les generations
 - `interview` est une categorie speciale a type unique: la selection de categorie active directement le preset `street_interview`
 - pour `street_interview`, le storyboard reste utilise en interne pour planifier les scenes mais n'apparait pas dans le wizard; la creation materialise directement les scenes et ouvre le projet sur `Script`
-- la cadence du planner vient prioritairement de `brief_analysis.productionProfile.sceneCadence`: le premier LLM peut fournir un nombre de scenes par duree cible (`15/30/45/60`) et des durees preferees, par exemple `60s = 7 scenes` pour un vlog ou `60s = 6 scenes` pour un micro-trottoir
-- les anciens presets backend par `visualStyle` ont ete retires du chemin actif; le backend ne garde qu'un fallback produit minimal par duree cible pour les anciens projets ou analyses incompletes
+- la cadence du planner vient prioritairement de `brief_analysis.productionProfile.sceneCadence`: le premier LLM peut fournir un nombre de scenes par duree cible (`15/30/45/60`) et des durees preferees, par exemple `60s = 7 scenes` pour un vlog ou `60s = 6 scenes` pour un micro-trottoir; le rebalancing de duree ne lit plus des mots de `narrativeRole`, il preserve autant que possible les durees deja choisies
+- les anciens presets backend par `visualStyle` ont ete retires du chemin actif; le backend ne garde qu'un fallback produit minimal par duree cible et ordre de scene pour les anciens projets ou analyses incompletes
 - le plafond produit reste a `10` scenes, ce qui permet des rythmes plus denses sur `30/45/60s` quand la cadence generee le demande
 - les durees decidees par le planner sont maintenant traitees comme verrouillees tout au long du pipeline de storyboard / scene writing; le modele n'est plus cense redecouper librement le runtime scene par scene
 - en `street_interview`, l'anecdote racontee peut se passer le soir, dans la rue ou le metro, mais le visuel d'interview reste un micro-trottoir calme de jour; ce n'est pas une reconstitution de l'incident
 - en generation video `street_interview`, ces contraintes provider (ligne de `narration` a prononcer, langue native `fr`/`en`, profil vocal stable, cadre telephone fixe plan poitrine 3/4, micro tenu par l'interviewer, sujet plante, micro-mouvements visage/bouche, interdiction des marches/push-in/orbit/cutaway/vue de dos et des text overlays) doivent etre produites pendant la decomposition et persistees directement dans `scene.videoPrompt`; le worker n'ajoute plus d'override cache avant l'appel provider
 - en generation video Grok, le backend n'ajoute plus de contrainte audio cachee au prompt juste avant l'appel provider; si un format doit interdire musique, ambience ou overlays, cette regle doit venir de `brief_analysis.productionProfile` puis etre visible dans `scene.videoPrompt`
+- en generation video Grok, la resolution envoyee au provider est aujourd'hui explicitement fixee a `480p` par defaut; le produit privilegie pour l'instant la vitesse/cout et journalise aussi cette resolution dans les appels IA pour garder les estimations coherentes avec le comportement reel
 - reveal progressif des reglages
 - prompt jusqu'a `5000` caracteres
 - garde locale sur certains contenus sensibles frequemment bloques par les providers
@@ -179,6 +187,7 @@ Pages majeures:
 - Fastify
 - routes auth, profiles, billing, contact, projects
 - orchestration des jobs video via queue
+- le worker de queue accepte maintenant plusieurs jobs media concurrents et serialize seulement les ecritures critiques par projet, afin de permettre des generations image/video paralleles sur un meme projet sans ecraser le tableau `scenes`
 - `projects` est la table canonique de travail; `videos` sert a l'historique des rendus finaux
 - le sous-systeme IA projet vit surtout dans `apps/api/src/ai/project`, avec trois couches lisibles: `decompose/`, `bible/`, `prompts/`
 
@@ -213,19 +222,20 @@ Flux reel:
 1. le setup demande d'abord un storyboard
 2. `decomposePrompt.ts` peut lancer une passe `creative direction` qui construit un plan borne de scenes (`goal`, `intent`, `energy`, `ambience`, `narrativeRole`, durees `3/5/7/10`) et propose des hashtags sociaux pertinents pour la future publication; la repartition utilise d'abord `productionProfile.sceneCadence` genere dans `brief_analysis`, puis seulement un fallback produit minimal si cette cadence manque
 3. si un storyboard manuel existe, il devient la source de verite
-4. `decompose/sceneWriter.ts` ecrit ensuite les scenes finales avec narration, champs compacts de pilotage (`visualSubject`, `discoveryPoint`, `motionBeat`, `locationAnchor`, `transitionType`, `sceneSignals`) et prompts media
-5. `decompose/sceneAssembler.ts` normalise les `DecomposedScene`
-6. `decompose/quality.ts` et `decompose/validation.ts` appliquent les garde-fous avant retry ou echec propre
+4. `decompose/writing/sceneWriter.ts` ecrit ensuite les scenes finales avec narration, champs compacts de pilotage (`visualSubject`, `discoveryPoint`, `motionBeat`, `locationAnchor`, `transitionType`, `sceneSignals`) et prompts media
+5. `decompose/writing/sceneAssembler.ts` normalise les `DecomposedScene`
+6. `decompose/quality/sceneQuality.ts` et `decompose/quality/validation.ts` appliquent les garde-fous avant retry ou echec propre
 
 Architecture actuelle:
 - `decomposePrompt.ts`: orchestrateur fin
-- `decompose/creativeDirection.ts`: planification creative et proposition storyboard
-- `decompose/rules/briefProductionRules.ts`: point d'injection explicite des regles LLM derivees du brief (`productionProfile` / `productionContract`) vers la bible, le storyboard, la narration et les prompts media
-- `decompose/narrativeRoles.ts`: roles narratifs par famille de `visualStyle`, pour garder un rythme de short coherent sans enfermer tous les types dans la meme structure
-- `decompose/sceneWriter.ts`: ecriture JSON des scenes et retries
-- `decompose/sceneAssembler.ts`: assemblage final des scenes
-- `decompose/quality.ts`: evaluation structurelle des scenes; les heuristiques creatives lourdes et la detection locale de narration-caption ont ete retirees du chemin actif
-- `decompose/fakeData.ts`: faux data de dev; en `FAKE_DATA=true`, le storyboard, la decomposition, la bible projet, les traductions de narration, les images et les videos evitent les providers IA externes autant que possible pour permettre un test end-to-end local
+- `decompose/rules/`: point d'injection explicite des regles LLM derivees du brief (`briefProductionRules.ts`), des regles script globales minimales (`scriptRules.ts`) et d'un sous-dossier `media/` dedie aux regles prompts media groupees par propriete (`format/`, `camera/`, `visualStyle/`, `template/`, `character/`)
+- `decompose/planning/`: cadence, plan de scenes et contrat narratif generique (`scenePlan.ts`, `narrativeRoles.ts`)
+- `decompose/storyboard/`: planification creative et proposition storyboard (`creativeDirection.ts`)
+- `decompose/writing/`: ecriture JSON des scenes, retries et assemblage final (`sceneWriter.ts`, `sceneAssembler.ts`)
+- `decompose/media/`: appels LLM separes pour prompts image et prompts video (`mediaPromptWriter.ts`)
+- `decompose/quality/`: evaluation structurelle et validation (`sceneQuality.ts`, `validation.ts`)
+- `decompose/utils/`: parsing, normalisation et formatage de prompts partages (`helpers.ts`)
+- `decompose/dev/`: faux data de dev; en `FAKE_DATA=true`, le storyboard, la decomposition, la bible projet, les traductions de narration, les images et les videos evitent les providers IA externes autant que possible pour permettre un test end-to-end local
 
 Observabilite:
 - `textGeneration.ts` centralise les providers texte (`openai`, `fal`, `anthropic`)
@@ -241,11 +251,16 @@ Memoire projet:
 
 Comportement cle:
 - la decompose est maintenant pilotee par un plan verrouille plutot que par un seul gros prompt
-- chaque famille de `visualStyle` dispose maintenant d'une progression narrative courte adaptee (`knowledge`, `documentary`, `transformation`, `speculative`, `embodied`, `atmospheric`, etc.) au lieu d'une timeline unique pour tous les shorts
-- les types courts conceptuels (`what_if`, `mashup`, `absurd`) gardent une sequence narrative speculative explicite: setup/stakes -> unexpected hook -> explanation/escalation -> twist/punchline -> CTA/aftertaste, avec compat `creatorArcRole` dans `sceneSignals`
+- les anciennes progressions narratives locales par famille de `visualStyle` ont ete retirees du chemin actif; le backend conserve seulement un ordre generique de secours minimal (`hook -> development/escalation -> payoff`) et demande aux LLM de produire des `narrativeRole` specifiques au brief
+- les types courts conceptuels (`what_if`, `mashup`, `absurd`) ne sont plus forces par une sequence speculative locale; cette structure doit venir de `brief_analysis.productionContract.storyboardRules` ou du storyboard genere
+- les anciennes regles de narration locales par `visualStyle` et les templates de repair narratif specifiques ont ete retires; le scene writer utilise les regles globales, les contraintes produit de base et surtout `brief_analysis.productionProfile.narrationGrammar`, sans passe cachee de repair qualite
+- les anciennes extensions de continuite locales par `visualStyle` ont ete retirees; la continuite specifique doit venir de `brief_analysis.productionProfile`, du storyboard ou de la bible projet, tandis que le backend garde seulement des regles generales de progression
+- le label de style transmis aux LLM aval privilegie maintenant `productionProfile.formatGrammar` et `cameraGrammar` quand ils existent, au lieu de reconstruire une direction creative depuis les labels `visualStyle`
+- la bible visuelle intermediaire n'est plus desactivee par exceptions locales `absurd` / `mashup`; si un format doit eviter une palette commune ou des transitions, cette contrainte doit etre visible dans le profil de production
 - le storyboard porte aussi un `narrativeRole` optionnel, transmis au scene writer puis reinjecte dans `sceneSignals.narrativeRole` et `sceneSignals.creatorArcRole` pour compat, afin d'eviter que la narration aplatisse une scene en simple description visuelle
-- la qualite de decomposition se concentre maintenant sur la solidite structurelle; les heuristiques creatives locales de type "viral warning" ou "narration caption" ont ete retirees du chemin actif
-- la derniere scene des formats narratifs et des vlogs reste traitee comme un payoff social (`storyPhase=cta`): elle doit resoudre le reveal final tout en ouvrant une question, un dilemme, une contradiction ou une boucle de commentaire specifique au concept
+- la qualite de decomposition se concentre maintenant sur la solidite structurelle; les heuristiques creatives locales de type "viral warning", "narration caption" ou repair narratif ont ete retirees du chemin actif
+- le backend ne force plus la derniere scene en payoff social (`storyPhase=cta`); si une fin doit etre sociale, ouverte ou orientee commentaire, cela doit venir du storyboard, de `brief_analysis.productionProfile` ou du `productionContract`
+- les anciens `promptQualityScore`, `promptQualityWarnings` et `promptRepairApplied` ont ete retires des scenes; le risque moderation utile au worker passe par `sceneSignals.contentWarning`
 - les guides creatifs fixes par `visualStyle` ont ete retires du chemin actif au profit des regles structurees generees dans `brief_analysis.productionProfile`; les resolvers image/video n'utilisent plus de grosses maps locales `visualStyle -> prompt`
 - les prompts image/video ecrits par l'IA sont preferes quand ils sont exploitables; le backend agit surtout comme filet de securite
 - en cas d'echec decompose, l'API remonte un `DECOMPOSE_FAILED` propre plutot qu'un message provider brut
@@ -282,11 +297,11 @@ Chaque scene produit une image verticale a partir du `imagePrompt` final persist
 
 Pipeline actuel:
 - `prompts/promptContext.ts` factorise le contexte partage
-- `decompose/mediaPromptWriter.ts` reinjecte aussi le brief creatif source dans deux passes explicites `generateSceneImagePrompts` et `generateSceneVideoPrompts`, afin de separer le travail image du travail video tout en preservant les details etrangement specifiques du prompt utilisateur
+- `decompose/media/mediaPromptWriter.ts` reinjecte aussi le brief creatif source dans deux passes explicites `generateSceneImagePrompts` et `generateSceneVideoPrompts`, afin de separer le travail image du travail video tout en preservant les details etrangement specifiques du prompt utilisateur
 - en `street_interview`, la phase Images utilise une seule image pivot: une image existante non obsolete est repliquee sur les scenes sans image, sinon une seule image est generee puis appliquee aux autres scenes
 - l'UI Images de `street_interview` expose une seule carte image uploadable/generable et les compteurs/actions de generation ne comptent que cette image pivot, meme si le script contient plusieurs scenes
 - les prompts image `street_interview` utilisent un registre dedie et ignorent le style template `cinema`: smartphone vertical de jour, plan poitrine/medium close-up, angle legerement 3/4, micro tenu par l'interviewer depuis le bord du cadre, fond public ordinaire, lumiere naturelle calme, personne naturelle/charismatique, sans filtre beaute ni rendu cinematographique/IA poli
-- `prompts/scenePrompts.ts` ne genere plus de prompt cache: il score les `imagePrompt` / `videoPrompt` deja persistés et produit les warnings qualite; les prompts definitifs viennent de la decomposition ou de l'edition utilisateur
+- `prompts/scenePrompts.ts` ne genere plus de prompt cache et ne score plus les scenes: il normalise seulement les `imagePrompt` / `videoPrompt` deja persistés; les prompts definitifs viennent de la decomposition ou de l'edition utilisateur
 - `prompts/scenePromptCamera.ts` gere la direction de cadrage partagee image/video
 - `generateImage.ts` appelle ensuite le provider image
 
@@ -309,7 +324,7 @@ Chaque image sert de base a un clip video par scene.
 
 Pipeline actuel:
 - `scene.videoPrompt` est le prompt final visible/editable utilise par le worker video; il n'est plus recompose par un resolver backend juste avant l'appel provider
-- `prompts/scenePrompts.ts` applique uniquement les warnings/score qualite sur les prompts persistés
+- `prompts/scenePrompts.ts` normalise uniquement les prompts persistés; le worker video utilise directement `scene.videoPrompt`
 - `scenePromptCamera.ts` ajoute une direction de cadrage quand le prompt oublie de preciser comment filmer un reveal ou un payoff
 - `generateVideo.ts` appelle le provider video
 
@@ -351,7 +366,7 @@ Implementation:
 
 ### 6. Polling, drafts et reprise
 Le front poll tant qu'une generation active est detectee.
-Quand une generation image/video/audio est annulee, le backend remet immediatement les scenes en cours dans un etat relancable sans message utilisateur persistant; un marqueur interne empeche le worker encore actif d'ecrire une nouvelle URL de media quand le provider finit apres l'annulation. Cote front, annuler pendant la soumission initiale images/videos interrompt aussi le `POST` en cours et envoie quand meme une annulation backend pour couvrir la fenetre ou le job vient juste d'etre cree. Cote video OpenAI/xAI, le polling provider verifie ce marqueur et sort rapidement apres annulation au lieu d'attendre la fin du job distant.
+Quand une generation image/video/audio est annulee, le backend remet immediatement les scenes en cours dans un etat relancable sans message utilisateur persistant; un marqueur interne empeche le worker encore actif d'ecrire une nouvelle URL de media quand le provider finit apres l'annulation. Cote front, annuler pendant la soumission initiale images/videos interrompt aussi le `POST` en cours et envoie quand meme une annulation backend pour couvrir la fenetre ou le job vient juste d'etre cree. Cote video OpenAI/xAI, le polling provider verifie ce marqueur et sort rapidement apres annulation au lieu d'attendre la fin du job distant. Avec les nouveaux jobs media concurrents sur un meme projet, les ecritures worker sont maintenant serializees par projet pour eviter qu'une regeneration de scene en cours n'efface les mises a jour d'une autre scene.
 
 Le wizard sait:
 - reprendre la derniere etape consultee

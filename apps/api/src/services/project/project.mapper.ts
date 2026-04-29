@@ -206,6 +206,11 @@ export function normalizeProjectBriefAnalysis(
 				productionHints.recommendedTemplate === "anime"
 					? productionHints.recommendedTemplate
 					: "cinema",
+			recommendedTone:
+				productionHints.recommendedTone === "humor" ||
+				productionHints.recommendedTone === "dramatic"
+					? productionHints.recommendedTone
+					: "serious",
 			recommendedDuration:
 				productionHints.recommendedDuration === 15 ||
 				productionHints.recommendedDuration === 45 ||

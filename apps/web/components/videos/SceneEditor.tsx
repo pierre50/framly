@@ -26,6 +26,7 @@ import {
 interface SceneEditorProps {
 	scene: DecomposedScene;
 	index: number;
+	sceneCount: number;
 	projectId: string;
 	isGeneratingAudio: boolean;
 	readOnly?: boolean;
@@ -37,12 +38,14 @@ interface SceneEditorProps {
 	narrationLanguage?: ProjectLanguage;
 	onChange: (updated: DecomposedScene) => void;
 	onBlur?: () => void;
+	onMoveScene?: (index: number, direction: "up" | "down") => void;
 	onGenerateAudio: () => void;
 }
 
 export function SceneEditor({
 	scene,
 	index,
+	sceneCount,
 	projectId,
 	isGeneratingAudio,
 	readOnly = false,
@@ -54,6 +57,7 @@ export function SceneEditor({
 	narrationLanguage = "fr",
 	onChange,
 	onBlur,
+	onMoveScene,
 	onGenerateAudio,
 }: SceneEditorProps) {
 	const { language } = useLanguage();
@@ -192,7 +196,22 @@ export function SceneEditor({
 					)}
 				</SceneThumbnailPanel>
 			}
-			header={<SceneItemHeader index={index} status={effectiveStatus} />}
+			header={
+				<SceneItemHeader
+					index={index}
+					status={effectiveStatus}
+					duration={scene.duration}
+					canMoveUp={index > 0}
+					canMoveDown={index < sceneCount - 1}
+					moveDisabled={isInteractionLocked}
+					onMoveUp={
+						onMoveScene ? () => onMoveScene(index, "up") : undefined
+					}
+					onMoveDown={
+						onMoveScene ? () => onMoveScene(index, "down") : undefined
+					}
+				/>
+			}
 			footer={
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<div>

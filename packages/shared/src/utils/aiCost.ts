@@ -34,7 +34,7 @@ const TEXT_MODEL_PRICES: { pattern: RegExp; price: TokenPrice }[] = [
 ];
 const XAI_GROK_IMAGE_USD_PER_IMAGE = 0.07;
 const XAI_TTS_USD_PER_MILLION_CHARACTERS = 4.2;
-const REPLICATE_GROK_VIDEO_USD_PER_SECOND = 0.05;
+const XAI_GROK_VIDEO_ESTIMATED_USD_PER_SECOND = 0.05;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -122,7 +122,10 @@ function estimateVideoCost(call: ProjectAiCall): number | null {
 	}
 
 	if (provider === "grok" || model.includes("xai/grok-imagine-video")) {
-		return requestedDuration * REPLICATE_GROK_VIDEO_USD_PER_SECOND;
+		// We currently log Grok video generations as explicit 480p requests, but
+		// keep a single per-second estimate until we track a reliable public price
+		// delta by resolution in the product cost model.
+		return requestedDuration * XAI_GROK_VIDEO_ESTIMATED_USD_PER_SECOND;
 	}
 
 	if (provider === "openai") {

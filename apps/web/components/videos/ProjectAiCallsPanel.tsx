@@ -80,8 +80,8 @@ function getRequestKindLabel(
 			return labels.initial;
 		case "json_retry":
 			return labels.jsonRetry;
-		case "quality_retry":
-			return labels.qualityRetry;
+		case "speech_rewrite":
+			return labels.speechRewrite;
 		case "safety_rewrite":
 			return labels.safetyRewrite;
 		case "media_prompts":

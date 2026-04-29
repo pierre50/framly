@@ -7,7 +7,7 @@ import type {
 import { getNarrationCharacterLimit } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
 import OpenAI from "openai";
-import { isFakeMode } from "../../ai/project/decompose/fakeData";
+import { isFakeMode } from "../../ai/project/decompose/dev/fakeData";
 import { createProjectAiCall } from "./projectAiCallStore";
 
 interface TranslatableNarrationScene {

@@ -1,11 +1,11 @@
 import { fal } from "@fal-ai/client";
 import type { SceneDurationOption } from "@framly/shared";
 import sharp from "sharp";
-import { isFakeMode } from "./decompose/fakeData";
+import { isFakeMode } from "./decompose/dev/fakeData";
 import {
+	XAI_DEFAULT_VIDEO_RESOLUTION,
 	getXAIVideoStatusApiUrl,
 	mapXAIVideoDuration,
-	resolveXAIVideoResolution,
 	XAI_VIDEO_GENERATIONS_API_URL,
 	XAI_VIDEO_MODEL,
 	XAI_VIDEO_POLL_INTERVAL_MS,
@@ -336,7 +336,7 @@ async function createXAIVideoGeneration(
 	finalPrompt: string,
 	imageUrl: string,
 	duration: SceneDurationOption,
-	lowQuality: boolean,
+	_lowQuality: boolean,
 ): Promise<string> {
 	const response = await fetch(XAI_VIDEO_GENERATIONS_API_URL, {
 		method: "POST",
@@ -350,7 +350,9 @@ async function createXAIVideoGeneration(
 			image: { url: imageUrl },
 			duration: mapXAIVideoDuration(duration),
 			aspect_ratio: "9:16",
-			resolution: resolveXAIVideoResolution(lowQuality),
+			// Grok video stays on 480p by default for now: it is faster, cheaper,
+			// and the product currently does not rely on a visible quality jump.
+			resolution: XAI_DEFAULT_VIDEO_RESOLUTION,
 		}),
 	});
 

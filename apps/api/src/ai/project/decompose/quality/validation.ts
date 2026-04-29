@@ -1,4 +1,4 @@
-import type { CanonicalVisualStyle } from "./index";
+import type { CanonicalVisualStyle } from "../index";
 
 interface SceneLike {
 	narration?: string | null;

@@ -31,6 +31,7 @@ interface ScenesStepProps {
 	onGenerateAllAudio: () => void;
 	onResumeCurrentStep: () => void;
 	onChangeScene: (index: number, scene: DecomposedScene) => void;
+	onMoveScene: (index: number, direction: "up" | "down") => void;
 	onBlurScene?: () => void;
 	onGenerateAudio: (index: number) => void;
 }
@@ -57,6 +58,7 @@ export function ScenesStep({
 	onGenerateAllAudio,
 	onResumeCurrentStep,
 	onChangeScene,
+	onMoveScene,
 	onBlurScene,
 	onGenerateAudio,
 }: ScenesStepProps) {
@@ -72,6 +74,7 @@ export function ScenesStep({
 						<SceneEditor
 							scene={scene}
 							index={index}
+							sceneCount={scenes.length}
 							projectId={projectId}
 							isGeneratingAudio={generatingIds.has(scene.id)}
 							readOnly={!isEditable}
@@ -93,6 +96,7 @@ export function ScenesStep({
 							narrationLanguage={narrationLanguage}
 							onChange={(updated) => onChangeScene(index, updated)}
 							onBlur={onBlurScene}
+							onMoveScene={onMoveScene}
 							onGenerateAudio={() => onGenerateAudio(index)}
 						/>
 					</div>

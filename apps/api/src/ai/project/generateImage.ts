@@ -1,7 +1,7 @@
 import { fal } from "@fal-ai/client";
 import type { VideoCharacter } from "@framly/shared";
 import OpenAI from "openai";
-import { isFakeMode } from "./decompose/fakeData";
+import { isFakeMode } from "./decompose/dev/fakeData";
 import {
 	resolveXAIImageResolution,
 	XAI_IMAGE_GENERATIONS_API_URL,

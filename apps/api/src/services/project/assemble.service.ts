@@ -8,7 +8,7 @@ import { execa } from "execa";
 import type { FastifyInstance } from "fastify";
 import ffmpegStatic from "ffmpeg-static";
 import ffmpeg from "fluent-ffmpeg";
-import { isFakeMode } from "../../ai/project/decompose/fakeData";
+import { isFakeMode } from "../../ai/project/decompose/dev/fakeData";
 
 if (ffmpegStatic) ffmpeg.setFfmpegPath(ffmpegStatic);
 

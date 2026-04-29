@@ -16,12 +16,12 @@ import {
 	generateJsonText,
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
-} from "../textGeneration";
+} from "../../textGeneration";
 import {
 	buildBriefAnalysisDirectionInstruction,
 	isVlogBrief,
-} from "./rules/briefProductionRules";
-import type { ResolvedCreativeDirectionPlan } from "./creativeDirection";
+} from "../rules/briefProductionRules";
+import type { ResolvedCreativeDirectionPlan } from "../storyboard/creativeDirection";
 import {
 	buildEmotionalVisualInstruction,
 	buildOutputSettingsInstruction,
@@ -39,14 +39,12 @@ import {
 	type ParsedCreativeDirection,
 	resolveManualStoryboardPlan,
 	tryParseJson,
-} from "./helpers";
+} from "../utils/helpers";
 import {
 	AUDIO_MODE_INSTRUCTION,
 	buildCharacterInstruction,
 	buildContinuityRule,
 	buildCtaNarrationRule,
-	buildNarrationRepairTemplate,
-	buildNarrationStyleRules,
 	buildNarrativeRoleInstruction,
 	buildPromptContinuityPack,
 	buildScene1HookRule,
@@ -58,26 +56,23 @@ import {
 	LANGUAGE_INSTRUCTION,
 	NARRATION_FEW_SHOT,
 	resolveScenePlan,
-	usesNarrativeArc,
-} from "./index";
+} from "../index";
 import {
 	generateSceneImagePrompts,
 	generateSceneVideoPrompts,
-} from "./mediaPromptWriter";
+} from "../media/mediaPromptWriter";
 import {
 	findHighRiskSceneBlueprints,
-	findWeakSceneBlueprints,
-	getWeakSceneReasons,
 	hasUsableStructuredScene,
 	type ParsedScene,
 	type SceneBlueprint,
 	type StoryPhase,
-} from "./quality";
+} from "../quality/sceneQuality";
 import {
 	normalizeSceneKeyword,
 	normalizeSceneNarration,
 	violatesTypeQuality,
-} from "./validation";
+} from "../quality/validation";
 
 interface ParsedDecomposeResponse {
 	scenes?: ParsedScene[];
@@ -315,7 +310,7 @@ ${scenes
 		userPrompt,
 		provider: opts.provider,
 		traceGroupId: opts.traceGroupId,
-		requestKind: "quality_retry",
+		requestKind: "speech_rewrite",
 		openaiApiKey: opts.openaiApiKey,
 		falApiKey: opts.falApiKey,
 		anthropicApiKey: opts.anthropicApiKey,
@@ -389,9 +384,16 @@ export async function generateSceneBlueprints(
 		casting,
 		continuity,
 	});
+	const generatedStyle = [
+		briefAnalysis?.productionProfile.formatGrammar,
+		...(briefAnalysis?.productionProfile.cameraGrammar ?? []).slice(0, 2),
+	]
+		.map((value) => value?.trim())
+		.filter(Boolean)
+		.join(", ");
 	const style =
 		creativePlan?.style ??
-		[template, normalizedVisualStyle].filter(Boolean).join(", ");
+		[template, generatedStyle || normalizedVisualStyle].filter(Boolean).join(", ");
 	const continuityPack =
 		creativePlan?.continuityPack ??
 		buildPromptContinuityPack(prompt, normalizedVisualStyle);
@@ -399,6 +401,7 @@ export async function generateSceneBlueprints(
 		creativePlan?.characterInstruction ??
 		buildCharacterInstruction(prompt, character, tone, normalizedVisualStyle, {
 			isVlog,
+			briefAnalysis,
 		});
 	const outputSettingsInstruction =
 		creativePlan?.outputSettingsInstruction ??
@@ -477,22 +480,15 @@ If your narration is over the hard max: cut sentences, not characters. Remove th
 - For scenes longer than 3s, give the creator enough spoken rhythm to fill the clip: two short breath groups usually work better than one caption.
 - If the creator speaks in the videoPrompt, the spoken content must match this narration text exactly.`
 			: "";
-	const narrativeStructureInstruction = usesNarrativeArc(normalizedVisualStyle)
-		? `STRUCTURE:
-CAUSE -> MECHANISM -> CONSEQUENCE`
-		: "";
+	const narrativeStructureInstruction = `STRUCTURE:
+- Use the storyboard, productionProfile, and project bible as the source of the scene arc.
+- Each scene must add one new beat and preserve the locked reveal/payoff order.`;
 	const toneSpecificNarrationRules =
 		tone === "serious" || tone === "dramatic"
-			? usesNarrativeArc(normalizedVisualStyle)
-				? `If tone is serious or dramatic:
+			? `If tone is serious or dramatic:
 - No modern references
 - Stay grounded
-- For historical topics, avoid vague abstract decline language; use specific actors, places, institutions, and mechanisms
-- Serious tone does NOT mean minimal narration — still hit the character target range`
-				: `If tone is serious or dramatic:
-- No modern references unless the user's prompt explicitly asks for them
-- Stay grounded in concrete sensory detail
-- For atmospheric presets, prefer visual precision and emotional coherence over explanation
+- Use the briefAnalysis narrationGrammar for factual, testimonial, atmospheric, or dialogue-specific constraints
 - Serious tone does NOT mean minimal narration — still hit the character target range`
 			: "";
 	const directorScenePlan =
@@ -514,46 +510,17 @@ CAUSE -> MECHANISM -> CONSEQUENCE`
 	const creativeDirectionPrompt =
 		creativePlan?.creativeDirectionPrompt ??
 		formatCreativeDirectionForPrompt(creativeDirection);
-	const contrastBeatScenes = new Set<number>();
-	let consecutiveEscalations = 0;
-	for (let i = 0; i < directorScenePlan.length; i++) {
-		const scene = directorScenePlan[i];
-		if (!scene) continue;
-		const phase = (scene as { storyPhase?: string }).storyPhase ?? "build";
-		const isEscalation =
-			scene.intent === "escalation" ||
-			scene.intent === "escalate" ||
-			(phase === "build" &&
-				scene.intent !== "hook" &&
-				scene.intent !== "setup");
-		if (isEscalation) {
-			consecutiveEscalations++;
-			if (consecutiveEscalations >= 3) {
-				const next = directorScenePlan[i + 1];
-				if (next && (next as { storyPhase?: string }).storyPhase !== "climax") {
-					contrastBeatScenes.add(next.order);
-				}
-			}
-		} else {
-			consecutiveEscalations = 0;
-		}
-	}
+	const hasCtaScene = directorScenePlan.some(
+		(scene) => ((scene as { storyPhase?: string }).storyPhase ?? "build") === "cta",
+	);
+	const finalResolutionInstruction = hasCtaScene
+		? "- Scenes marked storyPhase=cta must resolve the locked reveal while opening a specific social question, dilemma, contradiction, or comment loop."
+		: "- The final scene must respect the locked final reveal, payoff, or ending beat from the director plan.";
 	const directorPlanInstructions = directorScenePlan
-		.map((scene, idx) => {
-			const isLastScene = idx === directorScenePlan.length - 1;
+		.map((scene) => {
 			const rawStoryPhase =
 				(scene as { storyPhase?: string }).storyPhase ?? "build";
-			// Force the last scene to cta for narrative-arc styles and creator/vlog formats:
-			// the final beat should land the payoff while handing a specific question or
-			// dilemma to the viewer, instead of ending as a closed summary.
-			const storyPhase =
-				isLastScene && (usesNarrativeArc(normalizedVisualStyle) || isVlog)
-					? "cta"
-					: rawStoryPhase;
-			const contrastHint = contrastBeatScenes.has(scene.order)
-				? "; CONTRAST BEAT — insert one brief pause, reaction shot, or static moment here before the next escalation to make the climax land harder"
-				: "";
-			return `- Scene ${scene.order}: ${scene.goal}; narrativeRole=${scene.narrativeRole || "none"}; storyPhase=${storyPhase}; locked user beat=${scene.userBeat || "none"}; visual beat=${scene.visualBeat || scene.goal}; reveal=${scene.reveal || scene.goal}; LOCKED duration ${scene.duration}s; duration guidance=${getNarrativeRoleDurationGuidance(scene.narrativeRole || scene.goal)}; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${scene.forbidden.join("; ") || "None"}${contrastHint}`;
+			return `- Scene ${scene.order}: ${scene.goal}; narrativeRole=${scene.narrativeRole || "none"}; storyPhase=${rawStoryPhase}; locked user beat=${scene.userBeat || "none"}; visual beat=${scene.visualBeat || scene.goal}; reveal=${scene.reveal || scene.goal}; LOCKED duration ${scene.duration}s; duration guidance=${getNarrativeRoleDurationGuidance(scene.narrativeRole || scene.goal)}; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${scene.forbidden.join("; ") || "None"}`;
 		})
 		.join("\n");
 
@@ -591,7 +558,7 @@ TYPE-SPECIFIC DIRECTION:
 - Continuity focus: ${continuityPack.continuityFocus}
 - Required elements: ${continuityPack.requiredElements.join("; ")}
 - Forbidden elements: ${continuityPack.forbiddenElements.join("; ")}
-${buildNarrativeRoleInstruction(normalizedVisualStyle)}
+${buildNarrativeRoleInstruction(normalizedVisualStyle, briefAnalysis)}
 
 ---
 
@@ -601,7 +568,7 @@ ${directorPlanInstructions}
 - Respect the locked duration for each scene. Do not change any duration.
 - Do not change the story, order, reveal, or payoff from the locked plan
 - Each scene's locked user beat must appear in that scene's narration or media prompts when it is not "none"
-- The final scene must resolve the locked final reveal from the director plan AND turn it into a specific social question, dilemma, contradiction, or open loop. Do not end on a closed summary.
+${finalResolutionInstruction}
 - Early scenes should hook fast, middle scenes should explain or escalate, final scene should land clearly
 - Treat intent, energy, and ambience as mandatory directing constraints, not optional inspiration
 - Keep the same world logic across scenes while letting the intensity progress
@@ -629,7 +596,7 @@ Additional rules:
 - Make the first line of scene 1 feel immediately scroll-stopping
 - Do not write narration as a plain visual caption. The narration must add meaning, stakes, irony, explanation, or a reframe that the image alone does not already provide.
 - Prefer direct statements over intro phrases or throat-clearing
-- OPEN LOOP — For build and escalation scenes, end the narration on something unresolved: an action mid-way, a consequence still arriving, a tension not yet broken. Do NOT summarize what just happened — make the viewer feel the next scene is inevitable. BAD: "Le gorille a esquivé." ← closes the loop. GOOD: "Le gorille recule. Pas assez." ← the next scene is already implied. EXCEPTION for ABSURD style: escalation scenes must close the loop with the deadpan result — the joke requires stating the flat failure immediately. BAD (absurd escalation): "Il fonce. L'adversaire attend." GOOD (absurd escalation): "Il fonce. Résultat : le sol."
+- OPEN LOOP — For build and escalation scenes, end the narration on something unresolved unless the briefAnalysis production rules explicitly ask for a closed joke/result beat. Do NOT summarize what just happened — make the viewer feel the next scene is inevitable. BAD: "Le gorille a esquivé." ← closes the loop. GOOD: "Le gorille recule. Pas assez." ← the next scene is already implied.
 - Avoid generic openings like "Voici", "Imagine", "Dans cette scène", "On voit"
 - NARRATION FROM BEAT — the narration must reference the specific named object, place, or action from the locked user beat for that scene. If the user beat mentions a photograph with a child's face, the narration must name it — not write "l'humidité imprègne la combinaison". Thin atmospheric captions are forbidden when the user beat contains a concrete named detail. BAD user beat: "Je touche l'or" → thin narration acceptable. GOOD user beat: "Je retourne le lingot — REICHSBANK · 1944 · 12,5 KG gravé sur la face" → narration MUST name the engraving, the weight, or the year.
 - REVEAL/PAYOFF NARRATION — for scenes with intent=reveal, intent=payoff, or storyPhase=payoff: physical transition descriptions ("l'eau se calme", "le courant retombe", "la pression diminue") are NOT narration — they are at most a subordinate clause. The FIRST main clause must name what IS there. The viewer can see the transition happen — they need the narration to tell them what they are SEEING. BAD: "Le courant faiblit, la pression retombe sur mes épaules." for a gold discovery scene — the gold is not mentioned. GOOD: "Des lingots. Des dizaines. Alignés dans des caisses ouvertes, intacts depuis 1944." GOOD: "Il y en a partout. De l'or. Des caisses du sol au plafond." BAD: "Le lingot pèse lourd dans ma main, la surface glacée glisse sous mes doigts." for a scene where the REICHSBANK engraving is the payoff. GOOD: "REICHSBANK. 1944. Douze kilos cinq. La croix gammée gravée dans l'or."
@@ -638,10 +605,9 @@ Additional rules:
 
 ${narrativeStructureInstruction}
 
-${usesNarrativeArc(normalizedVisualStyle) || isVlog ? buildCtaNarrationRule(normalizedVisualStyle, { isVlog }) : ""}
+${hasCtaScene ? buildCtaNarrationRule(normalizedVisualStyle, { isVlog }) : ""}
 
 ${toneSpecificNarrationRules}
-${buildNarrationStyleRules(normalizedVisualStyle)}
 
 ---
 
@@ -763,7 +729,6 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 			);
 			const order = typeof s?.order === "number" ? s.order : plannedScene.order;
 			const duration: SceneDurationOption = plannedScene.duration;
-			const isLastScene = index === directorScenePlan.length - 1;
 			const useFallbackForQuality =
 				violatesTypeQuality(normalizedVisualStyle, s) ||
 				!hasUsableStructuredScene(s);
@@ -833,10 +798,7 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 							plannedScene.order,
 							directorScenePlan.length,
 						);
-					return isLastScene &&
-						(usesNarrativeArc(normalizedVisualStyle) || isVlog)
-						? "cta"
-						: raw;
+					return raw;
 				})(),
 				energy: plannedScene.energy,
 				ambience: plannedScene.ambience,
@@ -875,122 +837,12 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 		});
 
 	let sceneBlueprints = buildSceneBlueprints(parsed);
-	let weakSceneBlueprints = findWeakSceneBlueprints(
-		sceneBlueprints,
-		language,
-		normalizedVisualStyle,
-	);
-
-	for (
-		let repairAttempt = 1;
-		repairAttempt <= 3 && weakSceneBlueprints.length;
-		repairAttempt += 1
-	) {
-		const weakOrders = new Set(weakSceneBlueprints.map((s) => s.order));
-		const qualityRetryRaw = await generateJsonText({
-			systemPrompt,
-			userPrompt: `Prompt: ${prompt}
-
-The previous decomposition had weak scenes. Repair ONLY the scenes listed below.
-Keep the same story, chronology, and durations. Do not invent a new story.
-Repair attempt ${repairAttempt}/3. If a scene is listed again, the previous repair was still rejected.
-
-Full scene plan for context:
-${directorScenePlan.map((s) => `- Scene ${s.order}: ${s.storyboardBrief}`).join("\n")}
-
-Scenes to repair (return ONLY these in your response):
-${weakSceneBlueprints
-	.map((scene) => {
-		const index = Math.max(0, scene.order - 1);
-		const brief =
-			sceneBriefs?.[index]?.brief ?? directorScenePlan[index]?.storyboardBrief;
-		const reasons = getWeakSceneReasons({
-			scene,
-			language,
-			visualStyle: normalizedVisualStyle,
-			sceneIndex: index,
-			sceneCount: sceneBlueprints.length,
-		}).join("; ");
-		const range = getNarrationCharacterTargetRange(scene.duration, language);
-		const currentLen = scene.narration?.length ?? 0;
-		const isThinNarration = currentLen < range.min;
-		const avgWordLen = language === "fr" ? 5.5 : 4.5;
-		const minWords = Math.round(range.min / avgWordLen);
-		const repairTemplate = buildNarrationRepairTemplate(normalizedVisualStyle);
-		const narrationNote = isThinNarration
-			? `
-  ⚠ NARRATION TOO SHORT — ${currentLen} chars written, need ${range.min}–${range.ideal} chars (≈${minWords}+ words).
-  Current (rejected): "${scene.narration}"
-  Required fix: write at least ${minWords} words using this structure:
-  ${repairTemplate}
-  Do NOT add padding words — add new concrete information about what the viewer sees, hears, or registers in this exact beat.
-  Every sentence must add information. Forbidden: repeating the same information in different words.`
-			: "";
-		return `- Scene ${scene.order}: ${brief}
-  Current narration: "${scene.narration}"
-  Current visualSubject: ${scene.visualSubject ?? "missing"}
-  Current discoveryPoint: ${scene.discoveryPoint ?? "missing"}
-  Current motionBeat: ${scene.motionBeat ?? "missing"}
-  Issues: ${reasons}${narrationNote}`;
-	})
-	.join("\n")}
-
-Return JSON with ONLY the repaired scenes: { "scenes": [...] }
-Each scene must include all fields: order, narration, sceneKeyword, visualSubject, discoveryPoint, motionBeat, locationAnchor, transitionType, shotIntent, startingFrame, turningPoint, endingFrame, cameraFeel, dramaticFocus, sceneSignals, duration, characterIds. Do NOT include imagePrompt or videoPrompt.
-For humor/absurd scenes, every attempt scene must include a visible failed result in narration or discoveryPoint: no effect, ignored, fails, stuck, collapses, champion unmoved, or equivalent in the project language.
-Return strictly valid JSON only.`,
-			provider,
-			traceGroupId,
-			requestKind: "quality_retry",
-			openaiApiKey,
-			falApiKey,
-			anthropicApiKey,
-			temperature: 0.4,
-			lowQuality,
-			onLog: onTextGenerationLog,
-		});
-		const qualityRetryParsed =
-			tryParseJson<ParsedDecomposeResponse>(qualityRetryRaw);
-		if (qualityRetryParsed?.scenes?.length) {
-			const repairedByOrder = new Map<number, ParsedScene>(
-				qualityRetryParsed.scenes
-					.filter(
-						(s): s is ParsedScene & { order: number } =>
-							typeof s?.order === "number" && weakOrders.has(s.order),
-					)
-					.map((s) => [s.order, s]),
-			);
-			if (repairedByOrder.size > 0) {
-				const mergedParsed: ParsedDecomposeResponse = {
-					scenes: (parsed.scenes ?? []).map((s) => {
-						if (typeof s?.order !== "number" || !repairedByOrder.has(s.order))
-							return s;
-						const repaired = repairedByOrder.get(s.order) ?? s;
-						return {
-							...repaired,
-							// preserve original characterIds if repair didn't output them
-							characterIds: repaired.characterIds ?? s.characterIds,
-						};
-					}),
-				};
-				sceneBlueprints = buildSceneBlueprints(mergedParsed);
-				weakSceneBlueprints = findWeakSceneBlueprints(
-					sceneBlueprints,
-					language,
-					normalizedVisualStyle,
-				);
-			}
-		}
-	}
-
-	// Only structural issues (missing fields, useFallbackForQuality) cause a hard fail.
-	// Thin narration passes through — it's flagged as a warning so users can fix it.
-	const structurallyBrokenScene = weakSceneBlueprints.find(
-		(s) => s.useFallbackForQuality,
+	const structurallyBrokenScene = sceneBlueprints.find(
+		(scene) => scene.useFallbackForQuality,
 	);
 	if (structurallyBrokenScene) {
 		return {
-			userError: `Scene ${structurallyBrokenScene.order} from decomposition was too weak or incomplete after retry.`,
+			userError: `Scene ${structurallyBrokenScene.order} from decomposition is missing the structured visual fields required for generation.`,
 		};
 	}
 
@@ -1018,23 +870,17 @@ Return strictly valid JSON only.`,
 	}
 
 	// Phase 1.5 — visual consistency bible (shared palette + lighting thread for Phase 2).
-	// Skipped for styles where each scene is intentionally a standalone visual beat and a shared
-	// palette would homogenize what must stay disconnected (absurd) or over-constrain the
-	// energy of the mashup collision (mashup).
-	const SKIP_CONSISTENCY_BIBLE = new Set(["absurd", "mashup"]);
-	const consistencyBible = SKIP_CONSISTENCY_BIBLE.has(normalizedVisualStyle)
-		? null
-		: await generateVisualConsistencyBible(sceneBlueprints, {
-				casting,
-				continuity,
-				provider,
-				traceGroupId,
-				openaiApiKey,
-				falApiKey,
-				anthropicApiKey,
-				lowQuality,
-				onLog: onTextGenerationLog,
-			});
+	const consistencyBible = await generateVisualConsistencyBible(sceneBlueprints, {
+		casting,
+		continuity,
+		provider,
+		traceGroupId,
+		openaiApiKey,
+		falApiKey,
+		anthropicApiKey,
+		lowQuality,
+		onLog: onTextGenerationLog,
+	});
 
 	// Phase 2 — generate image and video prompts from the finalised structure.
 	// These are separate LLM calls so each model task stays focused.

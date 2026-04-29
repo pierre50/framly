@@ -271,6 +271,7 @@ export function ProjectWizardContent() {
 						wizard.setDisplayStep(wizard.currentProjectStep);
 					}}
 					onChangeScene={wizard.updatePendingScene}
+					onMoveScene={wizard.moveEditableScene}
 					onBlurScene={() => {
 						if (wizard.pendingScenes && wizard.hasLocalDraftChangesUpTo(1)) {
 							wizard
@@ -335,6 +336,7 @@ export function ProjectWizardContent() {
 						wizard.setDisplayStep(wizard.currentProjectStep)
 					}
 					onImagePromptChange={wizard.handleImagePromptChange}
+					onMoveScene={wizard.moveEditableScene}
 					onImagePromptBlur={() => {
 						if (wizard.hasLocalDraftChangesUpTo(2)) {
 							wizard
@@ -388,6 +390,7 @@ export function ProjectWizardContent() {
 						wizard.setDisplayStep(wizard.currentProjectStep)
 					}
 					onVideoPromptChange={wizard.handleVideoPromptChange}
+					onMoveScene={wizard.moveEditableScene}
 					onVideoPromptBlur={() => {
 						if (wizard.hasLocalDraftChangesUpTo(3)) {
 							wizard

@@ -21,14 +21,14 @@ import {
 	mapStoryboardScenesFromPlan,
 	resolveCreativeDirectionPlan,
 	type StoryboardPromptOptions,
-} from "./decompose/creativeDirection";
-import { buildFakeDecomposition, isFakeMode } from "./decompose/fakeData";
+} from "./decompose/storyboard/creativeDirection";
+import { buildFakeDecomposition, isFakeMode } from "./decompose/dev/fakeData";
 import {
 	buildFallbackVisualStyleLabel,
 	finalizeDecomposedScenes,
 	mapFakeScenesToDecomposedScenes,
-} from "./decompose/sceneAssembler";
-import { generateSceneBlueprints } from "./decompose/sceneWriter";
+} from "./decompose/writing/sceneAssembler";
+import { generateSceneBlueprints } from "./decompose/writing/sceneWriter";
 import type {
 	TextGenerationProvider as BaseTextGenerationProvider,
 	TextGenerationLogEntry,
@@ -92,6 +92,7 @@ export async function generateStoryboardPrompt(
 		const style = buildFallbackVisualStyleLabel(
 			params.template,
 			params.visualStyle,
+			params.briefAnalysis,
 		);
 		return {
 			traceGroupId: params.traceGroupId ?? randomUUID(),
@@ -161,7 +162,7 @@ export async function decomposePrompt({
 						? "hook"
 						: scene.order === sceneBriefs.length
 							? "payoff"
-							: "build") as import("./decompose/quality").StoryPhase,
+							: "build") as import("./decompose/quality/sceneQuality").StoryPhase,
 					energy: "medium",
 					ambience: "clear",
 				}))
@@ -177,7 +178,7 @@ export async function decomposePrompt({
 				);
 		const fakeScenes = buildFakeDecomposition({
 			prompt,
-			style: buildFallbackVisualStyleLabel(template, visualStyle),
+			style: buildFallbackVisualStyleLabel(template, visualStyle, briefAnalysis),
 			plannedScenes,
 			visualStyle: normalizedVisualStyle,
 		});

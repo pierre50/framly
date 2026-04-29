@@ -378,7 +378,7 @@ const frCopy = {
 				requestKinds: {
 					initial: "Appel initial",
 					jsonRetry: "Retry JSON",
-					qualityRetry: "Retry qualité",
+					speechRewrite: "Réécriture parole",
 					safetyRewrite: "Réécriture sécurité",
 					mediaPrompts: "Prompts média",
 					visualBible: "Bible visuelle",
@@ -1939,7 +1939,7 @@ const enOverrides = {
 				requestKinds: {
 					initial: "Initial call",
 					jsonRetry: "JSON retry",
-					qualityRetry: "Quality retry",
+					speechRewrite: "Speech rewrite",
 					safetyRewrite: "Safety rewrite",
 					mediaPrompts: "Media prompts",
 					visualBible: "Visual bible",

@@ -202,12 +202,6 @@ const sceneSchema = z.object({
 	imagePrompt: z.string().trim().max(5000),
 	videoPrompt: z.string().trim().max(5000),
 	duration: sceneDurationSchema,
-	promptQualityScore: z.number().min(0).max(100).nullable().optional(),
-	promptQualityWarnings: z
-		.array(z.string().trim().max(500))
-		.nullable()
-		.optional(),
-	promptRepairApplied: z.boolean().nullable().optional(),
 	audioUrl: z.string().url().nullable().optional(),
 	audioDurationSeconds: z.number().positive().max(300).nullable().optional(),
 	narrationFitStatus: z
@@ -1060,6 +1054,25 @@ export async function projectRoutes(fastify: FastifyInstance) {
 				buffer,
 				file.mimetype,
 				file.filename,
+			);
+			return { data: { ok: true } };
+		} catch (error: unknown) {
+			return sendRouteError(fastify, reply, error);
+		}
+	});
+
+	fastify.post<{
+		Params: { id: string; index: string };
+	}>("/:id/scenes/:index/download-last-frame", async (request, reply) => {
+		const params = parseOrReply(reply, sceneIndexParamsSchema, request.params);
+		if (!params) return;
+
+		try {
+			const { userId } = guardProjectAuthenticated(request, reply);
+			await projectService.usePreviousSceneLastFrame(
+				params.id,
+				userId,
+				params.index,
 			);
 			return { data: { ok: true } };
 		} catch (error: unknown) {

@@ -12,18 +12,23 @@ import {
 	getCharacterPriorityVisualCues,
 	promptHasSceneCharacterCoverage,
 	promptMentionsCharacter,
-} from "../prompts/characterPrompting";
+} from "../../prompts/characterPrompting";
 import {
 	generateJsonText,
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
-} from "../textGeneration";
+} from "../../textGeneration";
 import {
 	buildBriefAnalysisDirectionInstruction,
 	isVlogBrief,
-} from "./rules/briefProductionRules";
-import { normalizeMediaPrompt, tryParseJson } from "./helpers";
-import type { SceneBlueprint } from "./quality";
+} from "../rules/briefProductionRules";
+import {
+	buildCameraSceneHints,
+	resolveMediaCameraMode,
+} from "../rules/media/camera";
+import { buildMediaPromptRuleBlock } from "../rules/media";
+import { normalizeMediaPrompt, tryParseJson } from "../utils/helpers";
+import type { SceneBlueprint } from "../quality/sceneQuality";
 
 // ─── Character token resolution ────────────────────────────────────────────────
 
@@ -42,6 +47,7 @@ const HYPERREAL_VISUAL_BASELINE = [
 	"Favor neutral or natural light, believable smartphone-style color, real material texture, ordinary exposure, and lived-in imperfections.",
 	"Let the briefAnalysis production contract decide format-specific style rules.",
 ].join("\n- ");
+const VLOG_IMAGE_PREFIX = "Vertical 9:16 vlog POV";
 
 function validateClauseCount(
 	videoPrompt: string,
@@ -52,6 +58,14 @@ function validateClauseCount(
 	return clauseCount < minClauses
 		? `videoPrompt clause undercount: ${clauseCount}/${minClauses} for ${duration}s — renderer will freeze last frame`
 		: null;
+}
+
+function enforceVlogImagePromptPrefix(prompt: string): string {
+	const cleaned = normalizeMediaPrompt(prompt) ?? prompt.trim();
+	if (cleaned.toLowerCase().startsWith(VLOG_IMAGE_PREFIX.toLowerCase())) {
+		return cleaned;
+	}
+	return `${VLOG_IMAGE_PREFIX}, ${cleaned}`;
 }
 
 // A POV-only character's renderIdentity[0] starts with "POV" — only a hand/gear is visible.
@@ -65,7 +79,11 @@ function isPovOnlyCharacter(character: ProjectCharacterProfile): boolean {
 
 function buildResolvedCharacterDescription(
 	character: ProjectCharacterProfile,
-	options?: { compact?: boolean; isVlog?: boolean },
+	options?: {
+		compact?: boolean;
+		isVlog?: boolean;
+		mode?: "image" | "video";
+	},
 ): string {
 	const cues = getCharacterPriorityVisualCues(character);
 
@@ -79,6 +97,13 @@ function buildResolvedCharacterDescription(
 
 	const label = character.label || cues[0] || character.id;
 	const detailCues = cues.filter((cue) => cue !== label);
+	if (
+		options?.mode === "video" &&
+		!options?.compact &&
+		!isNonStandardVideoCharacter(character)
+	) {
+		return label;
+	}
 	const maxDetails = options?.compact || options?.isVlog ? 1 : 4;
 	const details = detailCues.slice(0, maxDetails);
 	return details.length ? `${label}, ${details.join(", ")}` : label;
@@ -108,12 +133,15 @@ function buildSelectiveVideoCharacterFallback(params: {
 	visibleCharacterCount: number;
 }): string | null {
 	if (isNonStandardVideoCharacter(params.character)) {
-		return buildResolvedCharacterDescription(params.character);
+		return buildResolvedCharacterDescription(params.character, {
+			mode: "video",
+		});
 	}
 
 	if (promptMentionsCharacter(params.prompt, params.character)) {
 		return buildResolvedCharacterDescription(params.character, {
 			compact: true,
+			mode: "video",
 		});
 	}
 
@@ -136,6 +164,7 @@ function resolveCharacterTokens(
 	options?: {
 		missingCharacterFallback?: "all" | "selective-video";
 		isVlog?: boolean;
+		mode?: "image" | "video";
 	},
 ): string {
 	if (!sceneCharacterIds.length || !casting.length) return prompt;
@@ -202,8 +231,14 @@ function resolveCharacterTokens(
 		// First occurrence: stable character handle + a few visual anchors. Repeat:
 		// character handle only, so dense identity stays subordinate to the scene action.
 		return count === 1
-			? buildResolvedCharacterDescription(char, { isVlog: options?.isVlog })
-			: buildResolvedCharacterDescription(char, { compact: true });
+			? buildResolvedCharacterDescription(char, {
+					isVlog: options?.isVlog,
+					mode: options?.mode,
+				})
+			: buildResolvedCharacterDescription(char, {
+					compact: true,
+					mode: options?.mode,
+				});
 	});
 
 	// Fallback: prepend descriptions for characters the LLM didn't token-reference
@@ -335,9 +370,10 @@ function buildSceneInput(
 	casting: ProjectCharacterProfile[],
 	language: ProjectLanguage,
 	isVlog: boolean,
+	briefAnalysis?: ProjectBriefAnalysis | null,
 ): string {
-	const isStreetInterview =
-		normalizeVideoVisualStyle(visualStyle) === "street_interview";
+	const cameraMode = resolveMediaCameraMode(briefAnalysis);
+	const isFixedInterview = cameraMode === "fixed_interview";
 
 	// storyPhase is the primary narrative driver — the LLM uses it to calibrate energy,
 	// framing register, and camera intensity for this beat in the arc.
@@ -358,7 +394,7 @@ function buildSceneInput(
 	if (scene.visualSubject) lines.push(`Subject: ${scene.visualSubject}`);
 	if (scene.discoveryPoint) lines.push(`Discovery: ${scene.discoveryPoint}`);
 	if (scene.motionBeat) lines.push(`Motion beat: ${scene.motionBeat}`);
-	if (scene.motionBeat && !isStreetInterview) {
+	if (scene.motionBeat && !isFixedInterview) {
 		const vTarget =
 			scene.duration === 3
 				? 3
@@ -391,14 +427,8 @@ function buildSceneInput(
 	if (scene.shotIntent) lines.push(`Shot intent: ${scene.shotIntent}`);
 	if (scene.cameraFeel) lines.push(`Camera feel: ${scene.cameraFeel}`);
 	if (scene.dramaticFocus) lines.push(`Dramatic focus: ${scene.dramaticFocus}`);
-	if (isStreetInterview) {
-		lines.push(
-			`Image camera: eye-level daytime vertical smartphone frame, chest-up medium close-up, interviewee slightly turned in three-quarter angle, interviewer-held microphone entering from the lower side or edge of frame, interviewee hands away from the microphone`,
-		);
-		lines.push(
-			`Video camera: locked handheld street-interview frame, no travel, no push-in, no cutaway, no rear view, only subtle face and mouth movement while the interviewee speaks`,
-		);
-	}
+	lines.push(...buildCameraSceneHints("image", briefAnalysis));
+	lines.push(...buildCameraSceneHints("video", briefAnalysis));
 	if (scene.forbidden?.length)
 		lines.push(`Forbidden: ${scene.forbidden.join(", ")}`);
 	if (prev) {
@@ -497,6 +527,18 @@ async function generateSceneMediaPromptParts(
 	const briefAnalysisInstruction = buildBriefAnalysisDirectionInstruction(
 		opts.briefAnalysis,
 	);
+	const imageFormatRuleBlock = buildMediaPromptRuleBlock({
+		mode: "image",
+		visualStyle: opts.visualStyle,
+		template: opts.template,
+		briefAnalysis: opts.briefAnalysis,
+	});
+	const videoFormatRuleBlock = buildMediaPromptRuleBlock({
+		mode: "video",
+		visualStyle: opts.visualStyle,
+		template: opts.template,
+		briefAnalysis: opts.briefAnalysis,
+	});
 
 	const castDescription = buildCastDescription(opts.casting, { isVlog });
 	const continuityDescription = buildContinuityDescription(opts.continuity);
@@ -512,6 +554,7 @@ async function generateSceneMediaPromptParts(
 				opts.casting,
 				opts.language,
 				isVlog,
+				opts.briefAnalysis,
 			),
 		)
 		.join("\n\n");
@@ -522,7 +565,10 @@ ${opts.sourcePrompt}
 Scene packages:
 ${sceneContext}`;
 
-	const castBlock = `casting — Character visual descriptions are injected automatically by the backend. Use the token CHARACTER[id] to reference each visible character — the backend replaces every token with the full canonical description before sending to the renderer. Do NOT write species, costume, or gear details yourself.
+	const castBlock = `casting — Character visual descriptions are injected automatically by the backend. Use the token CHARACTER[id] to reference each visible character.
+- In image prompts, tokens may expand to fuller visual anchors because the image must establish the subject clearly.
+- In video prompts, ordinary humans already visible in the source image keep minimal token expansion; use CHARACTER[id] as a continuity handle, not as a cue dump. Stronger identity expansion is reserved for non-standard bodies, fragile forms, POV characters, or characters the source image does not already anchor clearly.
+- Do NOT write species, costume, or gear details yourself unless the scene truly depends on that non-standard form and the token system is the only way to preserve it.
 ${castDescription}`;
 
 	const continuityBlock = continuityDescription
@@ -562,28 +608,6 @@ STORY PHASE DIRECTION — composition intensity per storyPhase:
 - cta: medium wide — breathing room, open composition inviting response.
 - payoff: CONSEQUENCE (wide tableau, story visibly over) or DISCOVERY (medium hold on the discovered object, 30–50% of frame, specific material and texture — NOT a wide vista).
 
-CHARACTER TOKEN RULES:
-- NEVER place any numeric quantifier immediately before CHARACTER[id] — it prefixes the full description and breaks parsing.
-  BAD: "Two CHARACTER[geek] stand side by side" → GOOD: "CHARACTER[geek] and another CHARACTER[geek] face each other"
-- NEVER place an adjective or participle directly before CHARACTER[id].
-  BAD: "fallen CHARACTER[geek]" → GOOD: "CHARACTER[geek], fallen, face down"
-- NEVER write "keep CHARACTER[id] in frame" — expands to noise.
-- Place CHARACTER[id] as the grammatical subject or object, never as a modified noun head.
-- When multiple characters appear, anchor each one spatially: "CHARACTER[a] in the foreground facing CHARACTER[b] at the far end".
-
-POV-ONLY CHARACTERS:
-When a character's render label starts with "POV", only their hand and gear are visible — no full body, no face.
-- imagePrompt: anchor the ENVIRONMENT first, then the hand as a foreground element using CHARACTER[id] + verb.
-  GOOD: "vast underwater seabed, stone statues looming in blue haze, CHARACTER[plongeur] extends toward the nearest carving, flashlight beam sweeping across eroded stone"
-  BAD: "CHARACTER[plongeur] stands before the statues, looking up" ← POV only shows a hand
-- NEVER write character appearance — use CHARACTER[id] only. NEVER add "diver", "swimmer", "person", or "figure".
-- POV FRAME BOUNDARY — mask, diving mask, helmet, goggles, visor, and any head-worn gear are NEVER visible. Translate:
-  "fog on mask" → "slight mist diffusing through the water ahead"
-  "torch on helmet" → "torch beam cutting from the viewer's vantage point"
-  BAD: "foggy diving mask visible, gloved hands gripping stone"
-  GOOD: "narrow stone passage, both gloved hands pressed flat against each wall, torch beam ahead fading into darkness"
-- For two-hand scenes, describe the spatial result directly ("both hands pressed against opposite walls") — do not use CHARACTER[id] for both hands.
-
 imagePrompt rules:
 - Target 40–55 words. Hard max 75 words. The backend appends a ~20–30 word suffix — leave room. Precision beats completeness.
 - Structure: [specific subject + action or state], [environment + spatial depth], [light quality], [atmospheric tone]
@@ -614,26 +638,7 @@ imagePrompt rules:
 - PAYOFF OVERRIDE:
   CONSEQUENCE PAYOFF (character/social/narrative): wide tableau, story visibly over, figures small against the world.
   DISCOVERY PAYOFF (specific physical object IS the payoff): medium hold anchored on the DISCOVERY OBJECT filling 30–50% of frame. Exact physical detail: material, texture, scale, lighting. NOT a wide vista.
-${
-	isStreetInterview
-		? `- STREET INTERVIEW: default to chest-up medium close-up, slight three-quarter angle, interviewer-held microphone entering from the lower side or edge of frame.
-- STREET INTERVIEW: the interview itself must be recorded in calm daytime in an ordinary public place. Do not depict the incident as a reenactment.
-- STREET INTERVIEW: interviewee never holds the microphone; hands natural, on a bag strap, relaxed, or out of frame.
-- STREET INTERVIEW: casual stylish clothes, composed expressive face, natural attractiveness, imperfect daylight, realistic skin texture.
-- STREET INTERVIEW: do not use cinematic, dramatic, golden-hour, night street, cold thriller lighting, frightened face, film still, wide tableau, rear view, or walking-away imagery.`
-		: ""
-}
-	${
-		isVlog
-			? `- VLOG IMAGE: first frame must feel like a real vertical phone-vlog frame: arm-length selfie lens, handheld follow, quick reframe, or camera flipped toward the object being shown.
-- VLOG IMAGE: if a creator/person is visible, make them the central readable subject facing or near-facing the phone lens, not a detached actor in a scenic tableau.
-- VLOG IMAGE: include the local thing they are reacting to when possible: nearby person interrupting, object being pointed at, ignored interaction, awkward social distance, or visible threat/anomaly.
-- VLOG IMAGE: use natural indoor/daylight/store/street/car/desk light, casual framing, imperfect crop, and real creator proximity.
-- VLOG IMAGE: in selfie/handheld vlog, the phone is the camera viewpoint and should not appear in the frame. Do not show a smartphone in the creator's hand unless this specific scene is a mirror shot, a third-person shot, or another character physically touches/reacts to the device.
-- VLOG IMAGE: if casting or source text says the creator "holds a smartphone", interpret that as filming grammar, not a visible prop requirement.
-- VLOG IMAGE: do not make it a cinematic still, staged commercial tableau, drone/wide establishing shot, glossy studio setup, or text-overlay social UI.`
-			: ""
-	}
+${imageFormatRuleBlock}
 
 For each character in 'Characters visible', place CHARACTER[id] in imagePrompt. If 'Characters visible' is empty, use no tokens.
 
@@ -647,35 +652,6 @@ Return valid JSON only:
 ${castBlock}
 ${continuityBlock}
 ${briefAnalysisInstruction}
-
-CHARACTER TOKEN RULES (videoPrompt):
-- Every CHARACTER[id] token must be followed immediately by a verb or active participle — NEVER by a comma.
-  BAD: "CHARACTER[geek], hands raised, facing forward" → GOOD: "CHARACTER[geek] raises both hands, faces forward"
-- NEVER write "keep CHARACTER[id] in frame" — not an action, expands to noise.
-- Do NOT write species or costume details — use CHARACTER[id] and let the backend inject the description.
-
-POV-ONLY CHARACTERS (videoPrompt):
-When a character's render label starts with "POV", the camera IS the character — only their hand and gear are visible.
-- videoPrompt: describe what moves through the frame, with CHARACTER[id] as the hand performing an action.
-  GOOD: "first-person glide over the seafloor, CHARACTER[plongeur] sweeps the flashlight left revealing a cavern entrance, bubbles drift upward past the lens"
-  BAD: "CHARACTER[plongeur] swims toward the cave and enters" ← treats a hand as a full swimmer
-- NEVER write character appearance — use CHARACTER[id] only. NEVER add "diver", "swimmer", "person", "figure".
-- CHARACTER[id] and its expanded description DO NOT count as clauses. "CHARACTER[plongeur] reaches" is ONE clause — the verb is the clause.
-- Use CHARACTER[id] ONLY for hand-specific actions: reach, grip, touch, push, brush, extend, trace, grab, hold, release, raise, lower, press, pull. For body-level events the hand cannot perform, describe the environment or camera instead.
-  BAD: "CHARACTER[pov-diver] breathes shallowly" → GOOD: "breath quickens, mask glass fogs"
-  BAD: "CHARACTER[pov-diver] ducks as debris falls" → GOOD: "the frame drops sharply as a rock crashes past the lens"
-  BAD: "CHARACTER[pov-diver] descends through water" → GOOD: "descent accelerates, light fades above the lens"
-- POV FRAME BOUNDARY — mask, diving mask, helmet, goggles, visor, and any head-worn gear are NEVER visible. Translate:
-  "fog on mask" → "slight mist diffusing through the water ahead"
-  "torch on helmet" → "torch beam cutting from the viewer's vantage point"
-- POV TOKEN SEMANTICS — CHARACTER[id] IS the hand itself. Before writing any clause, mentally substitute the expanded description and read the result:
-  FAILING: "CHARACTER[id] with both hands stretched forward" → "right neoprene-gloved hand with both hands" ← physically impossible
-  FAILING: "CHARACTER[id] right hand gripping" → "right neoprene-gloved hand right hand" ← doubled body part
-  FAILING: "CHARACTER[id] keeps hands motionless" → "right neoprene-gloved hand keeps hands" ← doubled
-  VALID: "CHARACTER[id] grips the steel edge" / "CHARACTER[id] sweeps the torch left" / "CHARACTER[id] brushes along the wall"
-- TWO-HAND POV SCENES — CHARACTER[id] = the right/dominant hand only. For the left/secondary hand, use renderIdentity[2] directly as a plain noun phrase.
-  BAD: "CHARACTER[plongeur] pushes both hands against the walls" ← one token expands to one hand
-  GOOD: "CHARACTER[plongeur] presses against the right wall, left neoprene-gloved hand braces the opposite side"
 
 CHARACTER FORM PERSISTENCE:
 Each scene carries a "Character form lock" field. Every clause where a character acts must contain a verb phrase only possible in their actual form.
@@ -716,7 +692,6 @@ CLAUSE 1 — CAMERA REGISTER:
 Set the camera mode using the style vocabulary and storyPhase. One clause only.
 BAD: "medium frantic hold as hands scramble through the passage" ← action bleeds in
 GOOD: "medium frantic hold inside the collapsing passage"
-- absurd/static-camera: "flat static observational hold on [location]" — camera NEVER moves afterward; all clauses are subject action inside the fixed frame.
 - historical/documentary: "slow measured pan across [subject]" or "deliberate hold on [subject]"
 - hook/action: "tight hold on [subject]" or "fast push in toward [subject]"
 
@@ -760,42 +735,14 @@ TRANSITION BRIDGE — last clause of videoPrompt:
 When "Leads into scene N — opens on: [state]" is present, write the LAST clause as the visual bridge toward that opening state.
 - Next scene opens underwater → last clause: hand or body tips forward over the edge, surface rises to fill the frame
 - Next scene opens inside room/cave → last clause: character crosses threshold, or opening fills the frame
-Exception: absurd style — do NOT write a bridge. Hard cuts are intentional.
-
-	CHARACTER PRESENCE:
-- Use CHARACTER[id] in videoPrompt when that character physically acts, reacts, speaks, touches something, or drives the visible motion.
-- Do not spend videoPrompt clauses restating ordinary character appearance when the image already shows the person.
-- For ordinary vlog creators, use CHARACTER[id] for the first creator action/speaking clause, then use concise pronouns or "the creator" for later ordinary actions so identity does not overpower the motion.
-- Always use CHARACTER[id] for characters marked videoIdentityRisk=pov or videoIdentityRisk=fragile_form, and for obvious non-standard bodies (POV hands, anthropomorphic animals, giants, robots, hybrids, creatures, mascots) whenever they act, so the backend can preserve the form.
-- If 'Characters visible' is empty, do not use any CHARACTER[id] tokens.
+- If productionProfile forbids transition bridges or asks for hard cuts, obey that visible rule.
 
 videoPrompt EXAMPLES:
 GOOD (5s POV descent): "first-person glide downward through open water, a school of yellow fish parts around the lens, bubbles stream upward past the frame, CHARACTER[plongeur] trails along a coral shelf, the seafloor drops away into darker blue, filtered light fades as depth increases"
 GOOD (5s POV climax, cave collapsing): "rapid shaking hold inside the chamber, the stone floor cracks and buckles, a chunk of ceiling breaks free and tumbles past, CHARACTER[plongeur] recoils as dust billows outward, a second fissure tears across the far wall, everything tilts as the chamber shifts"
 GOOD (10s POV escape): "first-person frantic scramble through the tunnel, CHARACTER[plongeur] grabs a jutting rock and pulls forward, a ceiling block crashes down inches behind the lens, CHARACTER[plongeur] scrapes across rough stone and loses grip, the frame wedges sideways through a narrowing gap, a second collapse shakes the walls on both sides, CHARACTER[plongeur] braces against the shuddering rock face, a chunk of debris hits the lens and the view blurs for a beat, CHARACTER[plongeur] finds the wall again and hauls forward, the exit crack appears ahead rimmed in blue light"
 GOOD (10s POV payoff, floating in chamber): "first-person wide drift at chamber center, both hands drift open in the still water, bubbles rise in a slow thin thread from the regulator, torchlight sweeps left across clustered stalactites, CHARACTER[plongeur] tilts the beam upward to trace the cavern ceiling, a particle cloud drifts through the torch and disperses, a cold current shifts the light column slightly left, the beam catches a crystal vein deep in the rock and glints, CHARACTER[plongeur] extends toward the nearest stone surface, fine silt stirs at the base of the wall and settles back down"
-${
-	isStreetInterview
-		? `- STREET INTERVIEW: first clause keeps the frame locked as a handheld phone interview; no push-in, dolly, orbit, lateral, cutaway, rear view, walking, or turning away.
-- STREET INTERVIEW: animate only mouth movement, blinking, breathing, small head nods, minimal handheld micro-shake.
-- STREET INTERVIEW: never ask for captions, subtitles, text overlays, or burned-in text.`
-		: ""
-}
-	${
-		isVlog
-			? `- VLOG VIDEO: first clause must establish handheld phone-vlog camera mode from the image state: "arm-length selfie hold", "handheld phone follow", "mirror selfie hold", "quick phone flip toward...", or "walking handheld hold".
-- VLOG VIDEO: use creator-realistic motion only: small steps, lens flip, hand entering frame, pointing, quick reframing, imperfect autofocus, natural micro-shake, casual talking-to-camera mouth movement when relevant.
-- VLOG VIDEO: if the scene shows the creator, they look into the lens, speak to the audience, smile, react, point, or move through the space naturally.
-- VLOG VIDEO: at least one clause after the camera clause must be a real-time interaction or reaction, not just walking or showing scenery.
-- VLOG VIDEO: when Narration is present and the creator is visible, include one clause where the creator turns/looks toward the phone and says the exact quoted Narration while the action continues.
-- VLOG VIDEO: in selfie/handheld vlog, the phone is the lens and is not visible. Do not write the creator holding, raising, lowering, pointing, gripping, or protecting a visible smartphone unless the scene is explicitly mirror/third-person or another character physically interacts with the device.
-- VLOG VIDEO: if casting or source text says the creator "holds a smartphone", interpret that as filming grammar, not a visible prop requirement.
-- VLOG VIDEO: if another person answers, add their reply as a short visible response only when it fits the scene; for historical, prehistoric, fantasy, or non-modern contexts, prefer period-plausible speech, confused sounds, gestures, refusal, pointing, or body language over modern French/English.
-- VLOG VIDEO: do not introduce objects, occupations, slang, social behavior, or dialogue from another context. Add only what is directly implied by the original brief, locked storyboard beat, location, era, social situation, or continuity bible.
-- GOOD (French project language, local response): "arm-length selfie hold in the muddy street, CHARACTER[creator] turns to the phone and says in French: \\"Ok, je suis vraiment à Paris en 1163…\\", a nearby vendor recoils and answers in rough period speech while pushing the coin back, the creator steps away as the crowd closes in"
-- VLOG VIDEO: no cinematic dolly, orbit, drone, crane, slow perfume-ad push-in, staged actor blocking, cutaway montage, text overlays, app UI, likes/comments, or subtitles generated by the provider.`
-			: ""
-	}
+${videoFormatRuleBlock}
 
 Return valid JSON only:
 { "scenes": [{ "order": number, "videoPrompt": string }] }`;
@@ -860,10 +807,12 @@ Return valid JSON only:
 			const cleanedImagePrompt =
 				normalizeMediaPrompt(s.imagePrompt) ?? s.imagePrompt;
 			const resolvedImagePrompt = resolveCharacterTokens(
-				cleanedImagePrompt,
+				isVlog
+					? enforceVlogImagePromptPrefix(cleanedImagePrompt)
+					: cleanedImagePrompt,
 				sceneCharacterIds,
 				opts.casting,
-				{ isVlog },
+				{ isVlog, mode: "image" },
 			);
 
 			imageResults.set(s.order, {
@@ -892,7 +841,11 @@ Return valid JSON only:
 			cleanedVideoPrompt,
 			sceneCharacterIds,
 			opts.casting,
-			{ missingCharacterFallback: "selective-video", isVlog },
+			{
+				missingCharacterFallback: "selective-video",
+				isVlog,
+				mode: "video",
+			},
 		);
 
 		const clauseWarning = validateClauseCount(

@@ -63,6 +63,38 @@ export function mergePendingScenesWithVideo(
 	});
 }
 
+export function syncSceneDurationsFromStoryboard(
+	scenes: ReturnType<typeof toDecomposedScene>[],
+	storyboardScenes: StoryboardSceneBrief[],
+) {
+	const storyboardById = new Map(
+		storyboardScenes
+			.filter((scene): scene is StoryboardSceneBrief & { id: string } =>
+				typeof scene.id === "string" && scene.id.length > 0,
+			)
+			.map((scene) => [scene.id, scene]),
+	);
+
+	return scenes.map((scene, index) => {
+		const matchingStoryboardScene =
+			(scene.storyboardSceneId
+				? storyboardById.get(scene.storyboardSceneId)
+				: null) ?? storyboardScenes[index];
+
+		if (!matchingStoryboardScene || matchingStoryboardScene.duration === scene.duration) {
+			return scene;
+		}
+
+		return {
+			...scene,
+			duration: matchingStoryboardScene.duration,
+			audioStale: Boolean(scene.audioUrl) || Boolean(scene.audioStale),
+			videoStale: true,
+			errorMessage: null,
+		};
+	});
+}
+
 export function mergePromptDrafts(localPrompts: string[], remotePrompts: string[]) {
 	return remotePrompts.map((prompt, index) => localPrompts[index] ?? prompt);
 }

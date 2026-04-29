@@ -14,7 +14,7 @@ import {
 	type VideoTone,
 	type VideoVisualStyle,
 } from "@framly/shared";
-import { tryParseJson } from "./helpers";
+import { tryParseJson } from "../utils/helpers";
 import {
 	buildEmotionalVisualInstruction,
 	buildOutputSettingsInstruction,
@@ -23,24 +23,24 @@ import {
 	normalizeCreativeDirectionPayload,
 	normalizeDirectorScenePlan,
 	type ParsedCreativeDirection,
-} from "./helpers";
+} from "../utils/helpers";
 import {
-	buildCharacterInstruction,
+		buildCharacterInstruction,
 	getNarrativeRoleDurationGuidance,
 	buildNarrativeRoleInstruction,
 	buildPromptContinuityPack,
 	buildTitleRules,
 	resolveScenePlan,
-} from "./index";
+} from "../index";
 import {
 	generateJsonText,
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
-} from "../textGeneration";
+} from "../../textGeneration";
 import {
 	buildBriefAnalysisDirectionInstruction,
 	isVlogBrief,
-} from "./rules/briefProductionRules";
+} from "../rules/briefProductionRules";
 
 export interface StoryboardPromptOptions {
 	prompt: string;
@@ -108,8 +108,16 @@ export async function resolveCreativeDirectionPlan(
 		onTextGenerationLog,
 	} = params;
 	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
-	const style =
-		normalizedVisualStyle === "street_interview"
+	const generatedStyle = [
+		briefAnalysis?.productionProfile.formatGrammar,
+		...(briefAnalysis?.productionProfile.cameraGrammar ?? []).slice(0, 2),
+	]
+		.map((value) => value?.trim())
+		.filter(Boolean)
+		.join(", ");
+	const style = generatedStyle
+		? [VIDEO_TEMPLATE_STYLES[template], generatedStyle].filter(Boolean).join(", ")
+		: normalizedVisualStyle === "street_interview"
 			? VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle]
 			: [
 					VIDEO_TEMPLATE_STYLES[template],
@@ -174,7 +182,7 @@ ${plannedScenes
 
 ${buildTitleRules(normalizedVisualStyle)}
 
-${buildNarrativeRoleInstruction(normalizedVisualStyle)}
+${buildNarrativeRoleInstruction(normalizedVisualStyle, briefAnalysis)}
 
 Rules:
 - The user's prompt has priority over all style defaults.
@@ -314,7 +322,7 @@ Return valid JSON only with:
 			character,
 			tone,
 			normalizedVisualStyle,
-			{ isVlog },
+			{ isVlog, briefAnalysis },
 		),
 	};
 }

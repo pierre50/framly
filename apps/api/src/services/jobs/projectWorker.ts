@@ -29,7 +29,10 @@ import {
 	sanitizePromptForModeration,
 	type VideoGenerationProvider,
 } from "../../ai/project/generateVideo";
-import { XAI_VIDEO_MODEL } from "../../ai/project/xai";
+import {
+	XAI_DEFAULT_VIDEO_RESOLUTION,
+	XAI_VIDEO_MODEL,
+} from "../../ai/project/xai";
 import {
 	type AssembleScene,
 	assembleAndStore,
@@ -53,6 +56,26 @@ import { getProjectQueue } from "./projectQueue";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+const projectWriteChains = new Map<string, Promise<unknown>>();
+
+async function withProjectWriteLock<T>(
+	projectId: string,
+	fn: () => Promise<T>,
+): Promise<T> {
+	const previous = projectWriteChains.get(projectId) ?? Promise.resolve();
+	const next = previous.then(fn, fn);
+	const guard = next.catch(() => undefined);
+	projectWriteChains.set(projectId, guard);
+
+	try {
+		return await next;
+	} finally {
+		if (projectWriteChains.get(projectId) === guard) {
+			projectWriteChains.delete(projectId);
+		}
+	}
+}
+
 function makeWriteQueue() {
 	let chain: Promise<void> = Promise.resolve();
 	return async function enqueue(fn: () => Promise<void>): Promise<void> {
@@ -62,12 +85,204 @@ function makeWriteQueue() {
 	};
 }
 
-async function updateSceneInDb(
+function sceneHasModerationRisk(scene: VideoScene): boolean {
+	return scene.sceneSignals?.contentWarning != null;
+}
+
+async function readProjectSceneState(
+	fastify: FastifyInstance,
+	videoId: string,
+): Promise<{
+	audioMode: "narration" | "none";
+	dirtyFromStep: number | null;
+	errorMessage: string | null;
+	hasDraftChanges: boolean;
+	scenes: VideoScene[];
+	status: string | null;
+}> {
+	const { data, error } = await fastify.supabase
+		.from("projects")
+		.select(
+			"audio_mode, dirty_from_step, error_message, has_draft_changes, scenes, status",
+		)
+		.eq("id", videoId)
+		.single();
+
+	if (error) throw error;
+
+	return {
+		audioMode: (data?.audio_mode ?? "narration") as "narration" | "none",
+		dirtyFromStep:
+			typeof data?.dirty_from_step === "number" ? data.dirty_from_step : null,
+		errorMessage:
+			typeof data?.error_message === "string" ? data.error_message : null,
+		hasDraftChanges: Boolean(data?.has_draft_changes),
+		scenes: normalizeScenes(data?.scenes),
+		status: typeof data?.status === "string" ? data.status : null,
+	};
+}
+
+function getAggregatedProjectState(input: {
+	audioMode: "narration" | "none";
+	dirtyFromStep: number | null;
+	errorMessage: string | null;
+	hasDraftChanges: boolean;
+	scenes: VideoScene[];
+	status: string | null;
+}) {
+	const { audioMode, dirtyFromStep, errorMessage, hasDraftChanges, scenes, status } =
+		input;
+	const anyGeneratingAudio = scenes.some(
+		(scene) => scene.status === "generating_audio",
+	);
+	const anyGeneratingImage = scenes.some(
+		(scene) => scene.status === "generating_image",
+	);
+	const anyGeneratingVideo = scenes.some(
+		(scene) => scene.status === "generating_video",
+	);
+	const hasReadyImages = scenes.some(
+		(scene) => !!scene.imageUrl && !scene.imageStale,
+	);
+	const allImagesReady =
+		scenes.length > 0 &&
+		scenes.every(
+			(scene) =>
+				(!!scene.imageUrl && !scene.imageStale) || scene.status === "error",
+		);
+	const allScenesErrored =
+		scenes.length > 0 && scenes.every((scene) => scene.status === "error");
+	const imageEligibleScenes = scenes.filter(
+		(scene) =>
+			(!!scene.imageUrl && !scene.imageStale) || scene.status === "error",
+	);
+	const videoReadyScenes = imageEligibleScenes.filter(
+		(scene) => scene.status === "done" && !!scene.videoUrl && !scene.videoStale,
+	);
+	const hasReadyVideos = videoReadyScenes.length > 0;
+	const allVideosReady =
+		imageEligibleScenes.length > 0 &&
+		imageEligibleScenes.every(
+			(scene) =>
+				scene.status === "error" ||
+				(scene.status === "done" && !!scene.videoUrl && !scene.videoStale),
+		);
+	const allAudioReady =
+		scenes.length > 0 &&
+		scenes.every(
+			(scene) =>
+				(scene.audioUrl && !scene.audioStale) || scene.status === "error",
+		);
+
+	let nextStatus = status ?? "pending";
+	if (status === "assembling" || status === "done") {
+		nextStatus = status;
+	} else if (anyGeneratingVideo) {
+		nextStatus = "generating_videos";
+	} else if (allVideosReady) {
+		nextStatus = "videos_ready";
+	} else if (anyGeneratingImage) {
+		nextStatus = "generating_images";
+	} else if (allImagesReady) {
+		nextStatus = "images_ready";
+	} else if (anyGeneratingAudio) {
+		nextStatus = "generating_audio";
+	} else if (audioMode !== "none" && allAudioReady) {
+		nextStatus = "audio_ready";
+	} else if ((hasReadyImages || hasReadyVideos) && audioMode === "none") {
+		nextStatus = hasReadyVideos ? "videos_ready" : "images_ready";
+	} else if (
+		!hasReadyVideos &&
+		imageEligibleScenes.length > 0 &&
+		imageEligibleScenes.every((scene) => scene.status === "error")
+	) {
+		nextStatus = "error";
+	} else if (allScenesErrored) {
+		nextStatus = "error";
+	} else {
+		nextStatus = "pending";
+	}
+
+	let nextDirtyFromStep = dirtyFromStep;
+	if (hasDraftChanges && nextDirtyFromStep !== null) {
+		if (nextDirtyFromStep <= 1 && allAudioReady && allVideosReady) {
+			nextDirtyFromStep = 4;
+		} else if (nextDirtyFromStep <= 3 && hasReadyVideos) {
+			nextDirtyFromStep = 4;
+		} else if (nextDirtyFromStep <= 2 && hasReadyImages) {
+			nextDirtyFromStep = 3;
+		}
+	}
+
+	return {
+		status: nextStatus,
+		errorMessage: isVideoGenerationCancelRequested(errorMessage)
+			? errorMessage
+			: nextStatus === "error"
+				? errorMessage
+				: null,
+		dirtyFromStep: nextDirtyFromStep,
+	};
+}
+
+async function mutateProjectScenes(
+	fastify: FastifyInstance,
+	videoId: string,
+	mutate: (scenes: VideoScene[]) => VideoScene[],
+) {
+	return withProjectWriteLock(videoId, async () => {
+		const current = await readProjectSceneState(fastify, videoId);
+		const scenes = mutate(current.scenes);
+		const aggregate = getAggregatedProjectState({
+			...current,
+			scenes,
+		});
+
+		await fastify.supabase
+			.from("projects")
+			.update({
+				scenes,
+				status: aggregate.status,
+				error_message: aggregate.errorMessage,
+				dirty_from_step: aggregate.dirtyFromStep,
+			})
+			.eq("id", videoId);
+
+		return {
+			...current,
+			scenes,
+			status: aggregate.status,
+			errorMessage: aggregate.errorMessage,
+			dirtyFromStep: aggregate.dirtyFromStep,
+		};
+	});
+}
+
+function updateLocalScenes(
+	scenes: VideoScene[],
+	sceneIds: string[],
+	mutate: (scene: VideoScene) => VideoScene,
+) {
+	for (let index = 0; index < scenes.length; index++) {
+		const scene = scenes[index];
+		if (!scene || !sceneIds.includes(scene.id)) continue;
+		scenes[index] = mutate(scene);
+	}
+}
+
+async function patchScenes(
 	fastify: FastifyInstance,
 	videoId: string,
 	scenes: VideoScene[],
+	sceneIds: string[],
+	mutate: (scene: VideoScene) => VideoScene,
 ) {
-	await fastify.supabase.from("projects").update({ scenes }).eq("id", videoId);
+	updateLocalScenes(scenes, sceneIds, mutate);
+	await mutateProjectScenes(fastify, videoId, (currentScenes) =>
+		currentScenes.map((scene) =>
+			sceneIds.includes(scene.id) ? mutate(scene) : scene,
+		),
+	);
 }
 
 async function createFinalVideoVersion(
@@ -163,6 +378,14 @@ function resolveVideoModel(
 	return lowQuality ? FAL_KLING_MODEL_LQ : FAL_KLING_MODEL_HQ;
 }
 
+function resolveLoggedVideoResolution(
+	provider: VideoGenerationProvider,
+): string | null {
+	if (provider === "grok") return XAI_DEFAULT_VIDEO_RESOLUTION;
+	if (provider === "openai") return "720x1280";
+	return null;
+}
+
 function resolveProjectLowQuality(lowQuality: boolean | null | undefined) {
 	return lowQuality ?? true;
 }
@@ -252,142 +475,69 @@ async function setProjectStatus(
 	status: string,
 	extra?: { error_message?: string | null },
 ) {
-	await fastify.supabase
-		.from("projects")
-		.update({ status, ...extra })
-		.eq("id", videoId);
+	await withProjectWriteLock(videoId, async () => {
+		await fastify.supabase
+			.from("projects")
+			.update({ status, ...extra })
+			.eq("id", videoId);
+	});
 }
 
 async function syncImagePhaseStatus(
 	fastify: FastifyInstance,
 	videoId: string,
-	scenes: VideoScene[],
+	_scenes: VideoScene[],
 ) {
-	const { data: videoMeta } = await fastify.supabase
-		.from("projects")
-		.select("audio_mode, has_draft_changes, dirty_from_step")
-		.eq("id", videoId)
-		.single();
-
-	const fallbackStatus =
-		(videoMeta?.audio_mode ?? "narration") === "none"
-			? "pending"
-			: "audio_ready";
-	const hasReadyImages = scenes.some((scene) => !!scene.imageUrl);
-	const allImagesReady =
-		scenes.length > 0 &&
-		scenes.every(
-			(scene) =>
-				(!!scene.imageUrl && !scene.imageStale) || scene.status === "error",
-		);
-	const allScenesErrored =
-		scenes.length > 0 && scenes.every((scene) => scene.status === "error");
-	const shouldAdvanceDraftToVideos =
-		Boolean(videoMeta?.has_draft_changes) &&
-		(videoMeta?.dirty_from_step ?? null) !== null &&
-		Number(videoMeta?.dirty_from_step) <= 2 &&
-		hasReadyImages;
-
-	await fastify.supabase
-		.from("projects")
-		.update({
-			status:
-				allScenesErrored && !hasReadyImages
-					? "error"
-					: allImagesReady
-						? "images_ready"
-						: fallbackStatus,
-			error_message: null,
-			dirty_from_step: shouldAdvanceDraftToVideos ? 3 : undefined,
-		})
-		.eq("id", videoId);
+	await withProjectWriteLock(videoId, async () => {
+		const current = await readProjectSceneState(fastify, videoId);
+		const aggregate = getAggregatedProjectState(current);
+		await fastify.supabase
+			.from("projects")
+			.update({
+				status: aggregate.status,
+				error_message: aggregate.errorMessage,
+				dirty_from_step: aggregate.dirtyFromStep,
+			})
+			.eq("id", videoId);
+	});
 }
 
 async function syncAudioPhaseStatus(
 	fastify: FastifyInstance,
 	videoId: string,
-	scenes: VideoScene[],
+	_scenes: VideoScene[],
 ) {
-	const { data: videoMeta } = await fastify.supabase
-		.from("projects")
-		.select("has_draft_changes, dirty_from_step")
-		.eq("id", videoId)
-		.single();
-
-	const allAudioReady =
-		scenes.length > 0 &&
-		scenes.every(
-			(scene) =>
-				(scene.audioUrl && !scene.audioStale) || scene.status === "error",
-		);
-	const nonErroredScenes = scenes.filter((scene) => scene.status !== "error");
-	const allVideosReadyForAssembly =
-		nonErroredScenes.length > 0 &&
-		nonErroredScenes.every((scene) => !!scene.videoUrl && !scene.audioStale);
-	const shouldAdvanceDraftToAssembly =
-		Boolean(videoMeta?.has_draft_changes) &&
-		(videoMeta?.dirty_from_step ?? null) !== null &&
-		Number(videoMeta?.dirty_from_step) <= 1 &&
-		allVideosReadyForAssembly;
-
-	await fastify.supabase
-		.from("projects")
-		.update({
-			status: allAudioReady
-				? allVideosReadyForAssembly
-					? "videos_ready"
-					: "audio_ready"
-				: "pending",
-			error_message: null,
-			dirty_from_step: shouldAdvanceDraftToAssembly ? 4 : undefined,
-		})
-		.eq("id", videoId);
+	await withProjectWriteLock(videoId, async () => {
+		const current = await readProjectSceneState(fastify, videoId);
+		const aggregate = getAggregatedProjectState(current);
+		await fastify.supabase
+			.from("projects")
+			.update({
+				status: aggregate.status,
+				error_message: aggregate.errorMessage,
+				dirty_from_step: aggregate.dirtyFromStep,
+			})
+			.eq("id", videoId);
+	});
 }
 
 async function syncVideoPhaseStatus(
 	fastify: FastifyInstance,
 	videoId: string,
-	scenes: VideoScene[],
+	_scenes: VideoScene[],
 ) {
-	const { data: videoMeta } = await fastify.supabase
-		.from("projects")
-		.select("has_draft_changes, dirty_from_step")
-		.eq("id", videoId)
-		.single();
-	const imageScenes = scenes.filter(
-		(scene) => scene.imageUrl && !scene.imageStale,
-	);
-	const hasReadyVideos = imageScenes.some(
-		(scene) => scene.status === "done" && !!scene.videoUrl && !scene.videoStale,
-	);
-	const allVideosReady =
-		imageScenes.length > 0 &&
-		imageScenes.every(
-			(scene) =>
-				scene.status === "done" && !!scene.videoUrl && !scene.videoStale,
-		);
-	const allScenesErrored =
-		imageScenes.length > 0 &&
-		imageScenes.every((scene) => scene.status === "error");
-	const shouldAdvanceDraftToAssembly =
-		Boolean(videoMeta?.has_draft_changes) &&
-		(videoMeta?.dirty_from_step ?? null) !== null &&
-		Number(videoMeta?.dirty_from_step) <= 3 &&
-		hasReadyVideos;
-
-	await fastify.supabase
-		.from("projects")
-		.update({
-			status:
-				allScenesErrored && !hasReadyVideos
-					? "error"
-					: allVideosReady
-						? "videos_ready"
-						: "images_ready",
-			error_message: null,
-			dirty_from_step: shouldAdvanceDraftToAssembly ? 4 : undefined,
-		})
-		.eq("id", videoId);
+	await withProjectWriteLock(videoId, async () => {
+		const current = await readProjectSceneState(fastify, videoId);
+		const aggregate = getAggregatedProjectState(current);
+		await fastify.supabase
+			.from("projects")
+			.update({
+				status: aggregate.status,
+				error_message: aggregate.errorMessage,
+				dirty_from_step: aggregate.dirtyFromStep,
+			})
+			.eq("id", videoId);
+	});
 }
 
 async function isCancellationRequested(
@@ -410,15 +560,16 @@ async function finalizeCancellation(
 	scenes: VideoScene[],
 ): Promise<void> {
 	const cancelled = buildCancelledGenerationState(phase, scenes);
-
-	await fastify.supabase
-		.from("projects")
-		.update({
-			error_message: cancelled.errorMessage,
-			scenes: cancelled.scenes,
-			status: cancelled.status,
-		})
-		.eq("id", videoId);
+	await withProjectWriteLock(videoId, async () => {
+		await fastify.supabase
+			.from("projects")
+			.update({
+				error_message: cancelled.errorMessage,
+				scenes: cancelled.scenes,
+				status: cancelled.status,
+			})
+			.eq("id", videoId);
+	});
 }
 
 // ─── Phase: audio ─────────────────────────────────────────────────────────────
@@ -458,17 +609,16 @@ async function runAudioPhase(
 	const enqueue = makeWriteQueue();
 
 	await Promise.allSettled(
-		scenes.map(async (scene, i) => {
+		scenes.map(async (scene) => {
 			if (targetedSceneIds && !targetedSceneIds.has(scene.id)) return;
 			if (scene.audioUrl && !scene.audioStale) return;
 
 			await enqueue(async () => {
-				scenes[i] = {
-					...scene,
+				await patchScenes(fastify, videoId, scenes, [scene.id], (current) => ({
+					...current,
 					status: "generating_audio",
 					errorMessage: null,
-				};
-				await updateSceneInDb(fastify, videoId, scenes);
+				}));
 			});
 
 			try {
@@ -488,30 +638,29 @@ async function runAudioPhase(
 					},
 				);
 				await enqueue(async () => {
-					scenes[i] = {
-						...scene,
+					await patchScenes(fastify, videoId, scenes, [scene.id], (current) => ({
+						...current,
 						narration: audio.narration,
 						audioUrl: audio.audioUrl,
 						audioDurationSeconds: audio.audioDurationSeconds,
 						narrationFitStatus: audio.narrationFitStatus,
 						narrationFitAttempts: audio.narrationFitAttempts,
 						audioStale: false,
-						status: scene.videoUrl && !scene.videoStale ? "done" : "pending",
+						status:
+							current.videoUrl && !current.videoStale ? "done" : "pending",
 						errorMessage: null,
-					};
-					await updateSceneInDb(fastify, videoId, scenes);
+					}));
 				});
 				fastify.log.info(`🎙  Scene ${scene.id} audio ready`);
 			} catch (err) {
 				fastify.log.error(err, `Scene ${scene.id} audio generation failed`);
 				await enqueue(async () => {
-					scenes[i] = {
-						...scene,
+					await patchScenes(fastify, videoId, scenes, [scene.id], (current) => ({
+						...current,
 						status: "error",
 						errorMessage:
 							err instanceof Error ? err.message : "Audio generation failed",
-					};
-					await updateSceneInDb(fastify, videoId, scenes);
+					}));
 				});
 			}
 		}),
@@ -572,20 +721,27 @@ async function runImagePhase(
 		);
 		if (reusableScene?.imageUrl) {
 			await enqueue(async () => {
-				for (let i = 0; i < scenes.length; i++) {
-					const scene = scenes[i];
-					if (!scene || scene.status === "error") continue;
-					if (scene.imageUrl && !scene.imageStale) continue;
-					scenes[i] = {
-						...scene,
+				const reusableSceneIds = scenes
+					.filter(
+						(scene) =>
+							scene.status !== "error" &&
+							(!scene.imageUrl || scene.imageStale),
+					)
+					.map((scene) => scene.id);
+				await patchScenes(
+					fastify,
+					videoId,
+					scenes,
+					reusableSceneIds,
+					(current) => ({
+						...current,
 						imageUrl: reusableScene.imageUrl,
 						imageSource: reusableScene.imageSource ?? "generated",
 						imageStale: false,
 						status: "pending",
 						errorMessage: null,
-					};
-				}
-				await updateSceneInDb(fastify, videoId, scenes);
+					}),
+				);
 			});
 			await syncImagePhaseStatus(fastify, videoId, scenes);
 			return;
@@ -606,19 +762,17 @@ async function runImagePhase(
 			anchorScene.narration?.trim() ||
 			videoData.prompt?.trim() ||
 			"vertical 9:16 hyperreal captured frame";
-		const hasModerationRisk =
-			anchorScene.promptQualityWarnings?.includes("moderation_risk");
+		const hasModerationRisk = sceneHasModerationRisk(anchorScene);
 		const resolvedImagePrompt = hasModerationRisk
 			? sanitizePromptForModeration(rawImagePrompt)
 			: rawImagePrompt;
 
 		await enqueue(async () => {
-			scenes[anchorIndex] = {
-				...anchorScene,
+			await patchScenes(fastify, videoId, scenes, [anchorScene.id], (current) => ({
+				...current,
 				status: "generating_image",
 				errorMessage: null,
-			};
-			await updateSceneInDb(fastify, videoId, scenes);
+			}));
 		});
 
 		try {
@@ -645,22 +799,27 @@ async function runImagePhase(
 				: imageAsset.url;
 			if (!imageUrl) throw new Error("Aucune image générée");
 			await enqueue(async () => {
-				for (let i = 0; i < scenes.length; i++) {
-					const scene = scenes[i];
-					if (!scene || scene.status === "error") continue;
-					scenes[i] = {
-						...scene,
+				const reusableSceneIds = scenes
+					.filter((scene) => scene.status !== "error")
+					.map((scene) => scene.id);
+				await patchScenes(
+					fastify,
+					videoId,
+					scenes,
+					reusableSceneIds,
+					(current) => ({
+						...current,
 						imagePrompt:
-							scene.id === anchorScene.id
+							current.id === anchorScene.id
 								? resolvedImagePrompt
-								: scene.imagePrompt,
+								: current.imagePrompt,
 						imageUrl,
 						imageSource: "generated",
 						imageStale: false,
 						status: "pending",
 						errorMessage: null,
-					};
-				}
+					}),
+				);
 				await logMediaAiCall(fastify, {
 					projectId: videoId,
 					sceneId: anchorScene.id,
@@ -691,7 +850,6 @@ async function runImagePhase(
 						source: imageAsset.buffer ? "buffer" : "url",
 					},
 				});
-				await updateSceneInDb(fastify, videoId, scenes);
 			});
 		} catch (err) {
 			if (await isCancellationRequested(fastify, videoId)) {
@@ -727,12 +885,11 @@ async function runImagePhase(
 				},
 			});
 			await enqueue(async () => {
-				scenes[anchorIndex] = {
-					...anchorScene,
+				await patchScenes(fastify, videoId, scenes, [anchorScene.id], (current) => ({
+					...current,
 					status: "error",
 					errorMessage: message,
-				};
-				await updateSceneInDb(fastify, videoId, scenes);
+				}));
 			});
 		}
 
@@ -741,7 +898,7 @@ async function runImagePhase(
 	}
 
 	await Promise.allSettled(
-		scenes.map(async (scene, i) => {
+		scenes.map(async (scene) => {
 			if (targetedSceneIds && !targetedSceneIds.has(scene.id)) return;
 			if (scene.status === "error") return;
 			if (!targetedSceneIds && scene.imageUrl && !scene.imageStale) return;
@@ -754,19 +911,17 @@ async function runImagePhase(
 				scene.narration?.trim() ||
 				videoData.prompt?.trim() ||
 				"vertical 9:16 hyperreal captured frame";
-			const hasModerationRisk =
-				scene.promptQualityWarnings?.includes("moderation_risk");
+			const hasModerationRisk = sceneHasModerationRisk(scene);
 			const resolvedImagePrompt = hasModerationRisk
 				? sanitizePromptForModeration(rawImagePrompt)
 				: rawImagePrompt;
 
 			await enqueue(async () => {
-				scenes[i] = {
-					...scene,
+				await patchScenes(fastify, videoId, scenes, [scene.id], (current) => ({
+					...current,
 					status: "generating_image",
 					errorMessage: null,
-				};
-				await updateSceneInDb(fastify, videoId, scenes);
+				}));
 			});
 
 			try {
@@ -790,15 +945,15 @@ async function runImagePhase(
 					: imageAsset.url;
 				if (!imageUrl) throw new Error("Aucune image générée");
 				await enqueue(async () => {
-					scenes[i] = {
-						...scene,
+					await patchScenes(fastify, videoId, scenes, [scene.id], (current) => ({
+						...current,
 						imagePrompt: resolvedImagePrompt,
 						imageUrl,
 						imageSource: "generated",
 						imageStale: false,
 						status: "pending",
 						errorMessage: null,
-					};
+					}));
 					await logMediaAiCall(fastify, {
 						projectId: videoId,
 						sceneId: scene.id,
@@ -828,7 +983,6 @@ async function runImagePhase(
 							source: imageAsset.buffer ? "buffer" : "url",
 						},
 					});
-					await updateSceneInDb(fastify, videoId, scenes);
 				});
 				fastify.log.info(`🖼  Scene ${scene.id} image ready`);
 			} catch (err) {
@@ -862,8 +1016,11 @@ async function runImagePhase(
 				});
 				fastify.log.error(err, `Scene ${scene.id} image generation failed`);
 				await enqueue(async () => {
-					scenes[i] = { ...scene, status: "error", errorMessage: message };
-					await updateSceneInDb(fastify, videoId, scenes);
+					await patchScenes(fastify, videoId, scenes, [scene.id], (current) => ({
+						...current,
+						status: "error",
+						errorMessage: message,
+					}));
 				});
 			}
 		}),
@@ -910,12 +1067,16 @@ async function runVideoPhase(
 				!scene.videoStale
 			)
 				continue;
-			scenes[i] = { ...scene, status: "generating_video", errorMessage: null };
-			await updateSceneInDb(fastify, videoId, scenes);
+			await patchScenes(fastify, videoId, scenes, [scene.id], (current) => ({
+				...current,
+				status: "generating_video",
+				errorMessage: null,
+			}));
 
 			const provider = fastify.config.VIDEO_PROVIDER;
 			const startedAt = new Date();
 			const model = resolveVideoModel(provider, lowQuality);
+			const loggedResolution = resolveLoggedVideoResolution(provider);
 			const resolvedVideoPrompt =
 				scene.videoPrompt ||
 				scene.narration ||
@@ -941,14 +1102,14 @@ async function runVideoPhase(
 					)
 				: videoAsset.url;
 			if (!videoUrl) throw new Error("Aucune vidéo générée");
-			scenes[i] = {
-				...scene,
+			await patchScenes(fastify, videoId, scenes, [scene.id], (current) => ({
+				...current,
 				videoUrl,
 				videoSource: "generated",
 				videoStale: false,
 				status: "done",
 				errorMessage: null,
-			};
+			}));
 			await logMediaAiCall(fastify, {
 				projectId: videoId,
 				sceneId: scene.id,
@@ -965,6 +1126,7 @@ async function runVideoPhase(
 					duration: scene.duration ?? 7,
 					imageUrl: scene.imageUrl,
 					lowQuality,
+					resolution: loggedResolution,
 				},
 				responsePayload: {
 					assetUrl: videoUrl,
@@ -972,7 +1134,6 @@ async function runVideoPhase(
 					source: videoAsset.buffer ? "buffer" : "url",
 				},
 			});
-			await updateSceneInDb(fastify, videoId, scenes);
 		}
 
 		if (await isCancellationRequested(fastify, videoId)) {
@@ -994,7 +1155,7 @@ async function runVideoPhase(
 	const enqueue = makeWriteQueue();
 
 	await Promise.allSettled(
-		scenes.map(async (scene, i) => {
+		scenes.map(async (scene) => {
 			if (targetedSceneIdSet && !targetedSceneIdSet.has(scene.id)) return;
 			if (!scene.imageUrl) return;
 			if (scene.status === "done" && scene.videoUrl && !scene.videoStale)
@@ -1003,18 +1164,17 @@ async function runVideoPhase(
 			const provider = fastify.config.VIDEO_PROVIDER;
 			const startedAt = new Date();
 			const model = resolveVideoModel(provider, lowQuality);
+			const loggedResolution = resolveLoggedVideoResolution(provider);
 
 			await enqueue(async () => {
-				scenes[i] = {
-					...scene,
+				await patchScenes(fastify, videoId, scenes, [scene.id], (current) => ({
+					...current,
 					status: "generating_video",
 					errorMessage: null,
-				};
-				await updateSceneInDb(fastify, videoId, scenes);
+				}));
 			});
 
-			const hasModerationRisk =
-				scene.promptQualityWarnings?.includes("moderation_risk");
+			const hasModerationRisk = sceneHasModerationRisk(scene);
 			const resolvedVideoPrompt =
 				scene.videoPrompt ||
 				scene.narration ||
@@ -1048,14 +1208,14 @@ async function runVideoPhase(
 					: videoAsset.url;
 				if (!videoUrl) throw new Error("Aucune vidéo générée");
 				await enqueue(async () => {
-					scenes[i] = {
-						...scene,
+					await patchScenes(fastify, videoId, scenes, [scene.id], (current) => ({
+						...current,
 						videoUrl,
 						videoSource: "generated",
 						videoStale: false,
 						status: "done",
 						errorMessage: null,
-					};
+					}));
 					await logMediaAiCall(fastify, {
 						projectId: videoId,
 						sceneId: scene.id,
@@ -1072,6 +1232,7 @@ async function runVideoPhase(
 							duration: scene.duration ?? 7,
 							imageUrl: scene.imageUrl,
 							lowQuality,
+							resolution: loggedResolution,
 						},
 						responsePayload: {
 							assetUrl: videoUrl,
@@ -1079,7 +1240,6 @@ async function runVideoPhase(
 							source: videoAsset.buffer ? "buffer" : "url",
 						},
 					});
-					await updateSceneInDb(fastify, videoId, scenes);
 				});
 				fastify.log.info(`🎥 Scene ${scene.id} video ready`);
 			} catch (err) {
@@ -1106,12 +1266,16 @@ async function runVideoPhase(
 						duration: scene.duration ?? 7,
 						imageUrl: scene.imageUrl,
 						lowQuality,
+						resolution: loggedResolution,
 					},
 				});
 				fastify.log.error(err, `Scene ${scene.id} video generation failed`);
 				await enqueue(async () => {
-					scenes[i] = { ...scene, status: "error", errorMessage: message };
-					await updateSceneInDb(fastify, videoId, scenes);
+					await patchScenes(fastify, videoId, scenes, [scene.id], (current) => ({
+						...current,
+						status: "error",
+						errorMessage: message,
+					}));
 				});
 			}
 		}),
@@ -1287,12 +1451,14 @@ async function runAssemblePhase(
 
 // ─── Worker setup ─────────────────────────────────────────────────────────────
 
+const PROJECT_QUEUE_CONCURRENCY = 4;
+
 export async function setupProjectWorker(fastify: FastifyInstance) {
 	fal.config({ credentials: fastify.config.FAL_KEY });
 
 	const queue = getProjectQueue();
 
-	queue.process(async (job) => {
+	queue.process(PROJECT_QUEUE_CONCURRENCY, async (job) => {
 		const { projectId, phase } = job.data;
 		const bullJobId = job.id.toString();
 

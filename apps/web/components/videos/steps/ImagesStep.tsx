@@ -32,6 +32,7 @@ interface ImagesStepProps {
 	onResumeCurrentStep: () => void;
 	onImagePromptChange: (index: number, value: string) => void;
 	onImagePromptBlur?: () => void;
+	onMoveScene: (index: number, direction: "up" | "down") => void;
 	onRegenerationStart: (index: number) => void;
 	onRegenerationEnd: () => void;
 	onAssetUploaded?: () => Promise<void> | void;
@@ -66,6 +67,7 @@ export function ImagesStep({
 	onResumeCurrentStep,
 	onImagePromptChange,
 	onImagePromptBlur,
+	onMoveScene,
 	onRegenerationStart,
 	onRegenerationEnd,
 	onAssetUploaded,
@@ -87,6 +89,7 @@ export function ImagesStep({
 			: 0
 		: scenes.filter((scene) => Boolean(scene.imageUrl) && !scene.imageStale)
 				.length;
+	const hasAtLeastOneReadyImage = readyImageCount > 0;
 	const totalImageCount = useSingleImage ? 1 : scenes.length;
 	const pendingImageGenerationCount = useSingleImage
 		? firstScene && (!firstScene.imageUrl || firstScene.imageStale)
@@ -122,20 +125,21 @@ export function ImagesStep({
 						key={scene.id}
 						scene={scene}
 						index={index}
+						sceneCount={visibleScenes.length}
 						projectId={projectId}
 						phase="image"
 						promptValue={imagePrompts[index] ?? scene.imagePrompt}
+						previousScene={visibleScenes[index - 1] ?? null}
 						isReadOnly={false}
 						disableGeneration={
 							isCancellingGeneration ||
-							isGenerationBusy ||
-							regeneratingCount > 0 ||
 							optimisticGeneratingIndexes.has(index) ||
 							scene.status === "generating_image"
 						}
 						isGeneratingOverride={optimisticGeneratingIndexes.has(index)}
 						onPromptChange={(value) => onImagePromptChange(index, value)}
 						onPromptBlur={onImagePromptBlur}
+						onMoveScene={onMoveScene}
 						onRegenerationStart={onRegenerationStart}
 						onRegenerationEnd={onRegenerationEnd}
 						onAssetUploaded={onAssetUploaded}
@@ -151,7 +155,7 @@ export function ImagesStep({
 							variant="outline"
 							onClick={onGenerateMissingImages}
 							loading={isGeneratingMissingImages}
-							disabled={isGenerationBusy}
+							disabled={isCancellingGeneration}
 						>
 							{copy.imagesStep.generatePending(pendingImageGenerationCount)}
 						</Button>
@@ -204,7 +208,7 @@ export function ImagesStep({
 				continueDisabled={
 					isReviewMode
 						? undefined
-						: !displayedAllImagesReady ||
+						: !hasAtLeastOneReadyImage ||
 							allImageScenesErrored ||
 							regeneratingCount > 0 ||
 							isGenerationBusy
