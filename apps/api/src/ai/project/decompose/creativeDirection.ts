@@ -40,7 +40,7 @@ import {
 import {
 	buildBriefAnalysisDirectionInstruction,
 	isVlogBrief,
-} from "./briefAnalysisGuidance";
+} from "./rules/briefProductionRules";
 
 export interface StoryboardPromptOptions {
 	prompt: string;
@@ -127,7 +127,10 @@ export async function resolveCreativeDirectionPlan(
 		normalizedVisualStyle,
 		targetDurationSeconds,
 		sceneCount,
-		{ isVlog },
+		{
+			isVlog,
+			productionProfile: briefAnalysis?.productionProfile ?? null,
+		},
 	);
 	const outputSettingsInstruction = buildOutputSettingsInstruction({
 		plannedScenes,

@@ -2,9 +2,9 @@ import type {
 	ProjectCharacterProfile,
 	ProjectContinuityBible,
 	ProjectLocationProfile,
-	ProjectVideoIdentityRisk,
 	ProjectSceneContract,
 	ProjectSceneDirective,
+	ProjectVideoIdentityRisk,
 	StoryboardSceneBrief,
 } from "@framly/shared";
 
@@ -40,7 +40,7 @@ export interface ParsedBibleScene {
 }
 
 export interface ParsedBibleResponse {
-	cast?: ParsedBibleCharacter[];
+	casting?: ParsedBibleCharacter[];
 	continuity?: {
 		timeOfDay?: string | null;
 		weather?: string | null;
@@ -71,7 +71,7 @@ export interface ParsedBibleResponse {
 }
 
 export interface ParsedGlobalBibleResponse {
-	cast?: ParsedBibleCharacter[];
+	casting?: ParsedBibleCharacter[];
 	continuity?: ParsedBibleResponse["continuity"];
 }
 
@@ -185,7 +185,7 @@ function sceneImpliesWholeFamily(sceneText: string): boolean {
 
 export function applySceneCharacterExclusions(params: {
 	characterIds: string[];
-	cast: ProjectCharacterProfile[];
+	casting: ProjectCharacterProfile[];
 	excludedElements?: string[];
 }): string[] {
 	if (params.characterIds.length === 0) return [];
@@ -197,7 +197,7 @@ export function applySceneCharacterExclusions(params: {
 	if (excluded.size === 0) return params.characterIds;
 
 	return params.characterIds.filter((characterId) => {
-		const character = params.cast.find((entry) => entry.id === characterId);
+		const character = params.casting.find((entry) => entry.id === characterId);
 		if (!character) return true;
 		const aliases = buildCharacterAliases(character);
 		return !aliases.some((alias) => excluded.has(alias));
@@ -246,9 +246,7 @@ function normalizeVideoIdentityRisk(params: {
 	value: unknown;
 	renderIdentity: string[];
 }): ProjectVideoIdentityRisk {
-	if (
-		params.renderIdentity[0]?.trim().toLowerCase().startsWith("pov")
-	) {
+	if (params.renderIdentity[0]?.trim().toLowerCase().startsWith("pov")) {
 		return "pov";
 	}
 	if (typeof params.value !== "string") return "normal";
@@ -298,7 +296,9 @@ export function normalizeCharacterProfile(
 }
 
 function normalizeLocationProfile(
-	location: NonNullable<NonNullable<ParsedBibleResponse["continuity"]>["locations"]>[number],
+	location: NonNullable<
+		NonNullable<ParsedBibleResponse["continuity"]>["locations"]
+	>[number],
 	usedIds: Set<string>,
 ): ProjectLocationProfile | null {
 	const label = normalizeText(location?.label);
@@ -316,14 +316,14 @@ function normalizeLocationProfile(
 
 function resolveCharacterIdsForScene(params: {
 	rawIds: string[];
-	cast: ProjectCharacterProfile[];
+	casting: ProjectCharacterProfile[];
 }): string[] {
-	if (params.rawIds.length === 0 || params.cast.length === 0) return [];
+	if (params.rawIds.length === 0 || params.casting.length === 0) return [];
 
-	const exactIdSet = new Set(params.cast.map((character) => character.id));
+	const exactIdSet = new Set(params.casting.map((character) => character.id));
 	const castByNormalizedKey = new Map<string, string>();
 
-	for (const character of params.cast) {
+	for (const character of params.casting) {
 		for (const candidate of [
 			character.id,
 			character.label,
@@ -360,7 +360,9 @@ function normalizeContinuityBible(
 	const usedLocationIds = new Set<string>();
 	const locations = (continuity.locations ?? [])
 		.map((location) => normalizeLocationProfile(location, usedLocationIds))
-		.filter((location): location is ProjectLocationProfile => Boolean(location));
+		.filter((location): location is ProjectLocationProfile =>
+			Boolean(location),
+		);
 
 	return {
 		timeOfDay: normalizeText(continuity.timeOfDay),
@@ -428,16 +430,14 @@ export function sanitizeGlobalContinuity(
 		})),
 		sceneDirectives: [],
 		sceneContracts: [],
-		timeOfDay:
-			normalizedTimeOfDay === "night" ? "night" : continuity.timeOfDay,
-		weather:
-			normalizedWeather === "glacial" ? "glacial" : continuity.weather,
+		timeOfDay: normalizedTimeOfDay === "night" ? "night" : continuity.timeOfDay,
+		weather: normalizedWeather === "glacial" ? "glacial" : continuity.weather,
 	};
 }
 
 export function normalizeSceneDirective(params: {
 	scene: ParsedBibleScene;
-	cast: ProjectCharacterProfile[];
+	casting: ProjectCharacterProfile[];
 	locationIdMap: Map<string, string>;
 	fallbackLocationId?: string | null;
 }): ProjectSceneDirective | null {
@@ -447,7 +447,7 @@ export function normalizeSceneDirective(params: {
 	}
 	const rawLocationId = normalizeText(params.scene.locationId);
 	const normalizedLocationId = rawLocationId
-		? params.locationIdMap.get(normalizeKey(rawLocationId)) ?? null
+		? (params.locationIdMap.get(normalizeKey(rawLocationId)) ?? null)
 		: (params.fallbackLocationId ?? null);
 
 	return {
@@ -456,7 +456,7 @@ export function normalizeSceneDirective(params: {
 		locationId: normalizedLocationId,
 		focusCharacterIds: resolveCharacterIdsForScene({
 			rawIds: normalizeStringList(params.scene.characterIds, 8),
-			cast: params.cast,
+			casting: params.casting,
 		}),
 		composition: normalizeText(params.scene.composition),
 		emotionalState: normalizeText(params.scene.emotionalState),
@@ -510,7 +510,7 @@ export function inferLocationIdFromScene(params: {
 function sanitizeExcludedElements(params: {
 	excludedElements: string[];
 	continuity: ProjectContinuityBible | null;
-	cast: ProjectCharacterProfile[];
+	casting: ProjectCharacterProfile[];
 }): string[] {
 	const continuityKeys = new Set(
 		[
@@ -524,7 +524,7 @@ function sanitizeExcludedElements(params: {
 			.filter(Boolean),
 	);
 	const castAliases = new Set(
-		params.cast.flatMap((character) => buildCharacterAliases(character)),
+		params.casting.flatMap((character) => buildCharacterAliases(character)),
 	);
 	const vagueExclusions = new Set([
 		"darkness",
@@ -559,14 +559,14 @@ function sanitizeExcludedElements(params: {
 
 export function inferCharacterIdsFromSceneText(params: {
 	scene: StoryboardSceneBrief;
-	cast: ProjectCharacterProfile[];
+	casting: ProjectCharacterProfile[];
 }): string[] {
-	if (params.cast.length === 0) return [];
+	if (params.casting.length === 0) return [];
 
 	const sceneText = buildSceneText(params.scene);
 	if (!sceneText) return [];
 
-	return params.cast
+	return params.casting
 		.filter((character) => {
 			const aliases = buildCharacterAliases(character);
 			if (aliases.some((alias) => includesPhrase(sceneText, alias))) {
@@ -585,12 +585,12 @@ export function inferCharacterIdsFromSceneText(params: {
 export function finalizeSceneDirective(params: {
 	directive: ProjectSceneDirective;
 	scene: StoryboardSceneBrief;
-	cast: ProjectCharacterProfile[];
+	casting: ProjectCharacterProfile[];
 	continuity: ProjectContinuityBible | null;
 }): ProjectSceneDirective {
 	const fallbackCharacterIds = inferCharacterIdsFromSceneText({
 		scene: params.scene,
-		cast: params.cast,
+		casting: params.casting,
 	});
 	const focusCharacterIds =
 		params.directive.focusCharacterIds.length > 0
@@ -608,13 +608,13 @@ export function finalizeSceneDirective(params: {
 		locationId,
 		focusCharacterIds: applySceneCharacterExclusions({
 			characterIds: focusCharacterIds,
-			cast: params.cast,
+			casting: params.casting,
 			excludedElements: params.directive.excludedElements,
 		}),
 		excludedElements: sanitizeExcludedElements({
 			excludedElements: params.directive.excludedElements,
 			continuity: params.continuity,
-			cast: params.cast,
+			casting: params.casting,
 		}),
 		requiredContinuity: Array.from(
 			new Map(
@@ -649,16 +649,12 @@ function inferDramaticRole(sceneOrder: number, sceneCount: number): string {
 
 function isSupportCharacter(
 	characterId: string,
-	cast: ProjectCharacterProfile[],
+	casting: ProjectCharacterProfile[],
 ): boolean {
-	const character = cast.find((entry) => entry.id === characterId);
+	const character = casting.find((entry) => entry.id === characterId);
 	if (!character) return false;
 	const roleText = normalizeKey(
-		[
-			character.label,
-			character.role,
-			...character.relationshipNotes,
-		].join(" "),
+		[character.label, character.role, ...character.relationshipNotes].join(" "),
 	);
 	return [
 		"referee",
@@ -678,16 +674,16 @@ function isSupportCharacter(
 
 function partitionSceneCharacters(params: {
 	characterIds: string[];
-	cast: ProjectCharacterProfile[];
+	casting: ProjectCharacterProfile[];
 }): {
 	foregroundCharacterIds: string[];
 	backgroundCharacterIds: string[];
 } {
 	const primary = params.characterIds.filter(
-		(characterId) => !isSupportCharacter(characterId, params.cast),
+		(characterId) => !isSupportCharacter(characterId, params.casting),
 	);
-	const support = params.characterIds.filter(
-		(characterId) => isSupportCharacter(characterId, params.cast),
+	const support = params.characterIds.filter((characterId) =>
+		isSupportCharacter(characterId, params.casting),
 	);
 	const foregroundCharacterIds = [...primary, ...support].slice(0, 2);
 	const foregroundSet = new Set(foregroundCharacterIds);
@@ -706,20 +702,19 @@ export function buildSceneContract(params: {
 	index: number;
 	directive: ProjectSceneDirective | null;
 	continuity: ProjectContinuityBible | null;
-	cast: ProjectCharacterProfile[];
+	casting: ProjectCharacterProfile[];
 	sceneCount: number;
 }): ProjectSceneContract {
-	const focusCharacterIds =
-		params.directive?.focusCharacterIds?.length
-			? params.directive.focusCharacterIds
-			: inferCharacterIdsFromSceneText({
-					scene: params.scene,
-					cast: params.cast,
-				});
+	const focusCharacterIds = params.directive?.focusCharacterIds?.length
+		? params.directive.focusCharacterIds
+		: inferCharacterIdsFromSceneText({
+				scene: params.scene,
+				casting: params.casting,
+			});
 	const { foregroundCharacterIds, backgroundCharacterIds } =
 		partitionSceneCharacters({
 			characterIds: focusCharacterIds,
-			cast: params.cast,
+			casting: params.casting,
 		});
 	const focusLocationId =
 		params.directive?.locationId ??
@@ -772,7 +767,9 @@ export function remapSceneDirectives(params: {
 	if (params.directives.length === 0) return [];
 
 	const storyboardIds = new Set(
-		params.storyboardScenes.map((scene) => normalizeText(scene.id)).filter(Boolean),
+		params.storyboardScenes
+			.map((scene) => normalizeText(scene.id))
+			.filter(Boolean),
 	);
 
 	return params.directives.map((directive) => {

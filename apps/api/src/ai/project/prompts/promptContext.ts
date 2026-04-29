@@ -3,8 +3,8 @@ import type {
 	ProjectContinuityBible,
 } from "@framly/shared";
 import {
-	buildCharacterCanonicalFragment,
 	buildCharacterAnchorText,
+	buildCharacterCanonicalFragment,
 	buildCharacterPromptLine,
 	getCharacterPriorityVisualCues,
 } from "./characterPrompting";
@@ -108,7 +108,7 @@ export function resolvePromptSceneContext(
 	};
 }
 
-// ─── Cast & continuity builders ───────────────────────────────────────────────
+// ─── casting & continuity builders ───────────────────────────────────────────────
 
 export function findSceneDirective(params: {
 	continuity?: ProjectContinuityBible | null;
@@ -151,7 +151,7 @@ export function findSceneContract(params: {
 }
 
 export function resolveSceneCharacterIds(params: {
-	cast?: ProjectCharacterProfile[];
+	casting?: ProjectCharacterProfile[];
 	continuity?: ProjectContinuityBible | null;
 	scene?: Pick<
 		ScenePromptBlueprint,
@@ -159,7 +159,7 @@ export function resolveSceneCharacterIds(params: {
 	>;
 	sceneCharacterIds?: string[];
 }): string[] {
-	if (!params.cast?.length) return [];
+	if (!params.casting?.length) return [];
 	const directive = findSceneDirective({
 		continuity: params.continuity,
 		scene: params.scene,
@@ -177,7 +177,7 @@ export function resolveSceneCharacterIds(params: {
 		),
 	);
 
-	return params.cast
+	return params.casting
 		.filter((character) => {
 			if (!selectedIds.includes(character.id)) return false;
 			if (exclusionKeys.size === 0) return true;
@@ -194,7 +194,7 @@ export function resolveSceneCharacterIds(params: {
 }
 
 export function getSceneCastProfiles(params: {
-	cast?: ProjectCharacterProfile[];
+	casting?: ProjectCharacterProfile[];
 	continuity?: ProjectContinuityBible | null;
 	scene?: Pick<
 		ScenePromptBlueprint,
@@ -202,9 +202,9 @@ export function getSceneCastProfiles(params: {
 	>;
 	sceneCharacterIds?: string[];
 }): ProjectCharacterProfile[] {
-	if (!params.cast?.length) return [];
+	if (!params.casting?.length) return [];
 	const effectiveIds = resolveSceneCharacterIds(params);
-	const selected = params.cast.filter((character) =>
+	const selected = params.casting.filter((character) =>
 		effectiveIds.includes(character.id),
 	);
 	const contract = findSceneContract({
@@ -230,7 +230,7 @@ export function getSceneCastProfiles(params: {
 }
 
 export function buildSceneCastContext(params: {
-	cast?: ProjectCharacterProfile[];
+	casting?: ProjectCharacterProfile[];
 	continuity?: ProjectContinuityBible | null;
 	scene?: Pick<
 		ScenePromptBlueprint,
@@ -266,7 +266,7 @@ export function buildSceneCastContext(params: {
 }
 
 export function buildSceneCharacterIdentityContext(params: {
-	cast?: ProjectCharacterProfile[];
+	casting?: ProjectCharacterProfile[];
 	continuity?: ProjectContinuityBible | null;
 	scene?: Pick<
 		ScenePromptBlueprint,

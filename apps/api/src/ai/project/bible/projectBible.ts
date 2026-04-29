@@ -1,6 +1,6 @@
 import type {
-	ProjectCharacterProfile,
 	ProjectBriefAnalysis,
+	ProjectCharacterProfile,
 	ProjectLanguage,
 	ProjectSceneDirective,
 	StoryboardSceneBrief,
@@ -9,35 +9,35 @@ import type {
 	VideoTone,
 	VideoVisualStyle,
 } from "@framly/shared";
+import { isFakeMode } from "../decompose/fakeData";
+import { tryParseJson } from "../decompose/helpers";
 import {
 	generateJsonText,
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
 } from "../textGeneration";
-import { isFakeMode } from "../decompose/fakeData";
-import { tryParseJson } from "../decompose/helpers";
-import {
-	applySceneCharacterExclusions,
-	buildNormalizedContinuity,
-	buildSceneContract,
-	findSceneDirective,
-	finalizeSceneDirective,
-	inferCharacterIdsFromSceneText,
-	inferLocationIdFromScene,
-	normalizeCharacterProfile,
-	normalizeKey,
-	normalizeSceneDirective,
-	normalizeText,
-	remapSceneDirectives,
-	type ParsedGlobalBibleResponse,
-	type ParsedSceneDirectiveResponse,
-} from "./projectBibleUtils";
 import {
 	buildFallbackBible,
 	buildGlobalBiblePrompt,
 	buildSceneDirectivePrompt,
 	type ProjectBibleResult,
 } from "./projectBiblePrompts";
+import {
+	applySceneCharacterExclusions,
+	buildNormalizedContinuity,
+	buildSceneContract,
+	finalizeSceneDirective,
+	findSceneDirective,
+	inferCharacterIdsFromSceneText,
+	inferLocationIdFromScene,
+	normalizeCharacterProfile,
+	normalizeKey,
+	normalizeSceneDirective,
+	normalizeText,
+	type ParsedGlobalBibleResponse,
+	type ParsedSceneDirectiveResponse,
+	remapSceneDirectives,
+} from "./projectBibleUtils";
 
 export async function generateProjectBible(params: {
 	prompt: string;
@@ -89,7 +89,7 @@ export async function generateProjectBible(params: {
 		}
 
 		const usedIds = new Set<string>();
-		const cast = (parsed.cast ?? [])
+		const casting = (parsed.casting ?? [])
 			.map((character) => normalizeCharacterProfile(character, usedIds))
 			.filter((character): character is ProjectCharacterProfile =>
 				Boolean(character),
@@ -108,13 +108,13 @@ export async function generateProjectBible(params: {
 				}
 			}
 		}
-		const effectiveCast = cast.length > 0 ? cast : fallback.cast;
+		const effectiveCast = casting.length > 0 ? casting : fallback.casting;
 		const { systemPrompt: sceneSystemPrompt, userPrompt: sceneUserPrompt } =
 			buildSceneDirectivePrompt({
 				prompt: params.prompt,
 				storyboardScenes: params.storyboardScenes,
 				language: params.language,
-				cast: effectiveCast,
+				casting: effectiveCast,
 				continuity: normalizedContinuity,
 			});
 		const rawSceneDirectives = await generateJsonText({
@@ -140,7 +140,7 @@ export async function generateProjectBible(params: {
 			.map((scene) =>
 				normalizeSceneDirective({
 					scene,
-					cast: effectiveCast,
+					casting: effectiveCast,
 					locationIdMap,
 					fallbackLocationId: inferLocationIdFromScene({
 						scene:
@@ -175,7 +175,7 @@ export async function generateProjectBible(params: {
 					finalizeSceneDirective({
 						directive,
 						scene,
-						cast: effectiveCast,
+						casting: effectiveCast,
 						continuity: normalizedContinuity,
 					}),
 				];
@@ -189,7 +189,7 @@ export async function generateProjectBible(params: {
 			});
 			const inferredFromText = inferCharacterIdsFromSceneText({
 				scene,
-				cast: effectiveCast,
+				casting: effectiveCast,
 			});
 			const prioritized = directive?.focusCharacterIds?.length
 				? directive.focusCharacterIds
@@ -198,10 +198,10 @@ export async function generateProjectBible(params: {
 				characterIds:
 					prioritized.length > 0
 						? prioritized
-						: cast.length > 0
+						: casting.length > 0
 							? []
 							: (fallback.storyboardScenes[index]?.characterIds ?? []),
-				cast: effectiveCast,
+				casting: effectiveCast,
 				excludedElements: directive?.excludedElements,
 			});
 
@@ -221,13 +221,13 @@ export async function generateProjectBible(params: {
 						index,
 					}) ?? null,
 				continuity: normalizedContinuity,
-				cast: effectiveCast,
+				casting: effectiveCast,
 				sceneCount: effectiveScenes.length,
 			}),
 		);
 
 		return {
-			cast: effectiveCast,
+			casting: effectiveCast,
 			continuity: normalizedContinuity
 				? {
 						...normalizedContinuity,

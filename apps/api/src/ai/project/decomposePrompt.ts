@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import {
-	normalizeVideoVisualStyle,
 	type DecomposedScene,
+	normalizeVideoVisualStyle,
+	type ProjectBriefAnalysis,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
-	type ProjectBriefAnalysis,
 	type ProjectLanguage,
 	type SceneCountOption,
 	type StoryboardSceneBrief,
@@ -15,6 +15,8 @@ import {
 	type VideoTone,
 	type VideoVisualStyle,
 } from "@framly/shared";
+import { resolveScenePlan } from "./decompose";
+import { isVlogBrief } from "./decompose/rules/briefProductionRules";
 import {
 	mapStoryboardScenesFromPlan,
 	resolveCreativeDirectionPlan,
@@ -26,12 +28,10 @@ import {
 	finalizeDecomposedScenes,
 	mapFakeScenesToDecomposedScenes,
 } from "./decompose/sceneAssembler";
-import { resolveScenePlan } from "./decompose";
-import { isVlogBrief } from "./decompose/briefAnalysisGuidance";
 import { generateSceneBlueprints } from "./decompose/sceneWriter";
 import type {
-	TextGenerationLogEntry,
 	TextGenerationProvider as BaseTextGenerationProvider,
+	TextGenerationLogEntry,
 } from "./textGeneration";
 
 interface DecomposeResult {
@@ -57,7 +57,7 @@ interface DecomposePromptOptions {
 	subtitleEnabled?: boolean;
 	ambienceTrackId?: string | null;
 	briefAnalysis?: ProjectBriefAnalysis | null;
-	cast?: ProjectCharacterProfile[];
+	casting?: ProjectCharacterProfile[];
 	continuity?: ProjectContinuityBible | null;
 	provider: TextGenerationProvider;
 	openaiApiKey?: string;
@@ -84,7 +84,10 @@ export async function generateStoryboardPrompt(
 			normalizedVisualStyle,
 			params.targetDurationSeconds,
 			params.sceneCount,
-			{ isVlog: isVlogBrief(params.briefAnalysis) },
+			{
+				isVlog: isVlogBrief(params.briefAnalysis),
+				productionProfile: params.briefAnalysis?.productionProfile ?? null,
+			},
 		);
 		const style = buildFallbackVisualStyleLabel(
 			params.template,
@@ -135,7 +138,7 @@ export async function decomposePrompt({
 	subtitleEnabled = true,
 	ambienceTrackId,
 	briefAnalysis = null,
-	cast = [],
+	casting = [],
 	continuity = null,
 	provider,
 	openaiApiKey,
@@ -154,16 +157,23 @@ export async function decomposePrompt({
 					duration: scene.duration,
 					goal: scene.brief,
 					intent: scene.order === sceneBriefs.length ? "payoff" : "build",
-					storyPhase: (scene.order === 1 ? "hook" : scene.order === sceneBriefs.length ? "payoff" : "build") as import("./decompose/quality").StoryPhase,
+					storyPhase: (scene.order === 1
+						? "hook"
+						: scene.order === sceneBriefs.length
+							? "payoff"
+							: "build") as import("./decompose/quality").StoryPhase,
 					energy: "medium",
 					ambience: "clear",
 				}))
-				: resolveScenePlan(
+			: resolveScenePlan(
 					prompt,
 					normalizedVisualStyle,
 					targetDurationSeconds,
 					sceneCount,
-					{ isVlog: isVlogBrief(briefAnalysis) },
+					{
+						isVlog: isVlogBrief(briefAnalysis),
+						productionProfile: briefAnalysis?.productionProfile ?? null,
+					},
 				);
 		const fakeScenes = buildFakeDecomposition({
 			prompt,
@@ -221,7 +231,7 @@ export async function decomposePrompt({
 		subtitleEnabled,
 		ambienceTrackId,
 		briefAnalysis,
-		cast,
+		casting,
 		continuity,
 		provider,
 		openaiApiKey,
@@ -245,11 +255,12 @@ export async function decomposePrompt({
 		sceneBriefs,
 		style: sceneWriting.result.style,
 		character,
-		cast,
+		casting,
 		continuity,
 		visualStyle,
 		normalizedVisualStyle: sceneWriting.result.normalizedVisualStyle,
 		language,
+		briefAnalysis,
 		sourcePrompt: prompt,
 		continuityTemplate: sceneWriting.result.continuityPack.videoTemplate,
 	});

@@ -1,12 +1,12 @@
 import {
-	normalizeNarrativeRole,
-	SCENE_DURATION_OPTIONS,
 	type DecomposedScene,
 	getAmbienceTrackById,
 	getNarrationCharacterLimit,
+	normalizeNarrativeRole,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
 	type ProjectLanguage,
+	SCENE_DURATION_OPTIONS,
 	type SceneDurationOption,
 	type StoryboardSceneBrief,
 	type TargetDurationOption,
@@ -126,7 +126,8 @@ export function enforceNarrationCharacterLimit(params: {
 	// No punctuation boundary found — avoid ending on a dangling article, preposition, or
 	// conjunction ("du", "de", "le", "la", "les", "un", "une", "au", "aux", "et", "ou", "à").
 	// These cut points produce incomplete phrases worse than a one-word trim.
-	const DANGLING_WORDS = /\s+(du|de|le|la|les|un|une|au|aux|et|ou|à|par|en|sur|sous|dans|vers|avec)$/i;
+	const DANGLING_WORDS =
+		/\s+(du|de|le|la|les|un|une|au|aux|et|ou|à|par|en|sur|sous|dans|vers|avec)$/i;
 	const trimmed = cleanShortened.replace(DANGLING_WORDS, "");
 	if (trimmed.length >= 8) return trimmed;
 
@@ -525,7 +526,11 @@ export function resolveManualStoryboardPlan(
 				? `${scene.narrativeRole}: ${scene.brief}`.slice(0, 500)
 				: scene.brief.slice(0, 500),
 			intent: isFirst ? "hook" : isLast ? "payoff" : "development",
-			storyPhase: (isFirst ? "hook" : isLast ? "payoff" : "build") as import("./quality").StoryPhase,
+			storyPhase: (isFirst
+				? "hook"
+				: isLast
+					? "payoff"
+					: "build") as import("./quality").StoryPhase,
 			energy: isFirst
 				? "clear opening beat"
 				: isLast
@@ -571,25 +576,24 @@ Storyboard rules:
 }
 
 export function formatProjectBibleInstruction(params: {
-	cast?: ProjectCharacterProfile[];
+	casting?: ProjectCharacterProfile[];
 	continuity?: ProjectContinuityBible | null;
 }): string {
-	const castLines =
-		params.cast?.length
-			? params.cast
-					.map((character) => {
-						const traits = character.physicalTraits.join("; ") || "none";
-						const wardrobe = character.wardrobe.join("; ") || "none";
-						const mustKeep = character.mustKeep.join("; ") || "none";
-						return `- ${character.id}: ${character.label} (${character.role})
+	const castLines = params.casting?.length
+		? params.casting
+				.map((character) => {
+					const traits = character.physicalTraits.join("; ") || "none";
+					const wardrobe = character.wardrobe.join("; ") || "none";
+					const mustKeep = character.mustKeep.join("; ") || "none";
+					return `- ${character.id}: ${character.label} (${character.role})
   ageApprox=${character.ageApprox ?? "none"}
   presentation=${character.presentation ?? "none"}
   physicalTraits=${traits}
   wardrobe=${wardrobe}
   mustKeep=${mustKeep}`;
-					})
-					.join("\n")
-			: "- none";
+				})
+				.join("\n")
+		: "- none";
 
 	const continuity = params.continuity
 		? `- timeOfDay=${params.continuity.timeOfDay ?? "none"}
@@ -624,7 +628,7 @@ export function formatProjectBibleInstruction(params: {
 			}`
 		: "- none";
 
-	return `PROJECT CAST BIBLE:
+	return `PROJECT casting BIBLE:
 ${castLines}
 
 PROJECT CONTINUITY BIBLE:

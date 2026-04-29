@@ -10,20 +10,20 @@ import {
 } from "@framly/shared";
 import {
 	getCharacterPriorityVisualCues,
-	promptMentionsCharacter,
 	promptHasSceneCharacterCoverage,
+	promptMentionsCharacter,
 } from "../prompts/characterPrompting";
 import {
 	generateJsonText,
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
 } from "../textGeneration";
-import { normalizeMediaPrompt, tryParseJson } from "./helpers";
-import type { SceneBlueprint } from "./quality";
 import {
 	buildBriefAnalysisDirectionInstruction,
 	isVlogBrief,
-} from "./briefAnalysisGuidance";
+} from "./rules/briefProductionRules";
+import { normalizeMediaPrompt, tryParseJson } from "./helpers";
+import type { SceneBlueprint } from "./quality";
 
 // ─── Character token resolution ────────────────────────────────────────────────
 
@@ -132,16 +132,16 @@ function buildSelectiveVideoCharacterFallback(params: {
 function resolveCharacterTokens(
 	prompt: string,
 	sceneCharacterIds: string[],
-	cast: ProjectCharacterProfile[],
+	casting: ProjectCharacterProfile[],
 	options?: {
 		missingCharacterFallback?: "all" | "selective-video";
 		isVlog?: boolean;
 	},
 ): string {
-	if (!sceneCharacterIds.length || !cast.length) return prompt;
+	if (!sceneCharacterIds.length || !casting.length) return prompt;
 
-	const visibleChars = cast.filter((c) => sceneCharacterIds.includes(c.id));
-	if (!visibleChars.length && !cast.length) return prompt;
+	const visibleChars = casting.filter((c) => sceneCharacterIds.includes(c.id));
+	if (!visibleChars.length && !casting.length) return prompt;
 
 	// Strip "keep CHARACTER[id] in frame" clauses before expansion — the system prompt forbids
 	// them but the LLM sometimes ignores it, and after token expansion they become noise:
@@ -192,9 +192,9 @@ function resolveCharacterTokens(
 	const usedIds = new Set<string>();
 	const usageCount = new Map<string, number>();
 	const resolved = preprocessed.replace(CHARACTER_TOKEN_RE, (_, id: string) => {
-		// Resolve against full cast — if the LLM references a character not in the scene's
+		// Resolve against full casting — if the LLM references a character not in the scene's
 		// characterIds, still expand the token rather than letting it reach the renderer literally.
-		const char = cast.find((c) => c.id === id);
+		const char = casting.find((c) => c.id === id);
 		if (!char) return "";
 		usedIds.add(id);
 		const count = (usageCount.get(id) ?? 0) + 1;
@@ -263,11 +263,11 @@ function buildStoryPhaseFramingHint(
 // ─── Context builders ─────────────────────────────────────────────────────────
 
 function buildCastDescription(
-	cast: ProjectCharacterProfile[],
+	casting: ProjectCharacterProfile[],
 	options?: { isVlog?: boolean },
 ): string {
-	if (!cast.length) return "No named characters.";
-	return cast
+	if (!casting.length) return "No named characters.";
+	return casting
 		.map((c) => {
 			const age = c.ageApprox ? ` (${c.ageApprox})` : "";
 			const label = c.renderIdentity[0] ?? c.label;
@@ -291,11 +291,11 @@ function buildCastDescription(
 
 function buildVisibleCharacterTokenLookup(params: {
 	scene: SceneBlueprint;
-	cast: ProjectCharacterProfile[];
+	casting: ProjectCharacterProfile[];
 }): string | null {
-	if (!params.scene.characterIds.length || !params.cast.length) return null;
+	if (!params.scene.characterIds.length || !params.casting.length) return null;
 
-	const visibleCharacters = params.cast.filter((character) =>
+	const visibleCharacters = params.casting.filter((character) =>
 		params.scene.characterIds.includes(character.id),
 	);
 	if (!visibleCharacters.length) return null;
@@ -332,7 +332,7 @@ function buildSceneInput(
 	prev: SceneBlueprint | undefined,
 	next: SceneBlueprint | undefined,
 	visualStyle: VideoVisualStyle,
-	cast: ProjectCharacterProfile[],
+	casting: ProjectCharacterProfile[],
 	language: ProjectLanguage,
 	isVlog: boolean,
 ): string {
@@ -422,7 +422,7 @@ function buildSceneInput(
 			? `Characters visible: ${scene.characterIds.join(", ")}`
 			: "Characters visible: none (atmospheric shot)",
 	);
-	const tokenLookup = buildVisibleCharacterTokenLookup({ scene, cast });
+	const tokenLookup = buildVisibleCharacterTokenLookup({ scene, casting });
 	if (tokenLookup) {
 		lines.push(
 			`Character token lookup (reference only — do not copy into prompts): ${tokenLookup}`,
@@ -432,7 +432,7 @@ function buildSceneInput(
 	// Critical for non-standard morphologies (anthropomorphic animals, hybrids): the video generation
 	// model needs action verbs like "rises upright on two legs" embedded in each clause, not just
 	// the expanded token description, to prevent visual form drift across clips.
-	const visibleChars = cast.filter((c) => scene.characterIds.includes(c.id));
+	const visibleChars = casting.filter((c) => scene.characterIds.includes(c.id));
 	const charFormLock = visibleChars
 		.map((c) =>
 			c.renderIdentity[0]
@@ -469,7 +469,7 @@ export interface SceneMediaPromptsOptions {
 	visualStyle: VideoVisualStyle;
 	template: VideoTemplate;
 	language: ProjectLanguage;
-	cast: ProjectCharacterProfile[];
+	casting: ProjectCharacterProfile[];
 	continuity: ProjectContinuityBible | null;
 	briefAnalysis?: ProjectBriefAnalysis | null;
 	consistencyBible?: string | null;
@@ -498,7 +498,7 @@ async function generateSceneMediaPromptParts(
 		opts.briefAnalysis,
 	);
 
-	const castDescription = buildCastDescription(opts.cast, { isVlog });
+	const castDescription = buildCastDescription(opts.casting, { isVlog });
 	const continuityDescription = buildContinuityDescription(opts.continuity);
 
 	// Scene context is shared between both LLM calls
@@ -509,7 +509,7 @@ async function generateSceneMediaPromptParts(
 				opts.sceneBlueprints[i - 1],
 				opts.sceneBlueprints[i + 1],
 				opts.visualStyle,
-				opts.cast,
+				opts.casting,
 				opts.language,
 				isVlog,
 			),
@@ -522,7 +522,7 @@ ${opts.sourcePrompt}
 Scene packages:
 ${sceneContext}`;
 
-	const castBlock = `CAST — Character visual descriptions are injected automatically by the backend. Use the token CHARACTER[id] to reference each visible character — the backend replaces every token with the full canonical description before sending to the renderer. Do NOT write species, costume, or gear details yourself.
+	const castBlock = `casting — Character visual descriptions are injected automatically by the backend. Use the token CHARACTER[id] to reference each visible character — the backend replaces every token with the full canonical description before sending to the renderer. Do NOT write species, costume, or gear details yourself.
 ${castDescription}`;
 
 	const continuityBlock = continuityDescription
@@ -630,7 +630,7 @@ ${
 - VLOG IMAGE: include the local thing they are reacting to when possible: nearby person interrupting, object being pointed at, ignored interaction, awkward social distance, or visible threat/anomaly.
 - VLOG IMAGE: use natural indoor/daylight/store/street/car/desk light, casual framing, imperfect crop, and real creator proximity.
 - VLOG IMAGE: in selfie/handheld vlog, the phone is the camera viewpoint and should not appear in the frame. Do not show a smartphone in the creator's hand unless this specific scene is a mirror shot, a third-person shot, or another character physically touches/reacts to the device.
-- VLOG IMAGE: if cast or source text says the creator "holds a smartphone", interpret that as filming grammar, not a visible prop requirement.
+- VLOG IMAGE: if casting or source text says the creator "holds a smartphone", interpret that as filming grammar, not a visible prop requirement.
 - VLOG IMAGE: do not make it a cinematic still, staged commercial tableau, drone/wide establishing shot, glossy studio setup, or text-overlay social UI.`
 			: ""
 	}
@@ -789,7 +789,7 @@ ${
 - VLOG VIDEO: at least one clause after the camera clause must be a real-time interaction or reaction, not just walking or showing scenery.
 - VLOG VIDEO: when Narration is present and the creator is visible, include one clause where the creator turns/looks toward the phone and says the exact quoted Narration while the action continues.
 - VLOG VIDEO: in selfie/handheld vlog, the phone is the lens and is not visible. Do not write the creator holding, raising, lowering, pointing, gripping, or protecting a visible smartphone unless the scene is explicitly mirror/third-person or another character physically interacts with the device.
-- VLOG VIDEO: if cast or source text says the creator "holds a smartphone", interpret that as filming grammar, not a visible prop requirement.
+- VLOG VIDEO: if casting or source text says the creator "holds a smartphone", interpret that as filming grammar, not a visible prop requirement.
 - VLOG VIDEO: if another person answers, add their reply as a short visible response only when it fits the scene; for historical, prehistoric, fantasy, or non-modern contexts, prefer period-plausible speech, confused sounds, gestures, refusal, pointing, or body language over modern French/English.
 - VLOG VIDEO: do not introduce objects, occupations, slang, social behavior, or dialogue from another context. Add only what is directly implied by the original brief, locked storyboard beat, location, era, social situation, or continuity bible.
 - GOOD (French project language, local response): "arm-length selfie hold in the muddy street, CHARACTER[creator] turns to the phone and says in French: \\"Ok, je suis vraiment à Paris en 1163…\\", a nearby vendor recoils and answers in rough period speech while pushing the coin back, the creator steps away as the crowd closes in"
@@ -862,7 +862,7 @@ Return valid JSON only:
 			const resolvedImagePrompt = resolveCharacterTokens(
 				cleanedImagePrompt,
 				sceneCharacterIds,
-				opts.cast,
+				opts.casting,
 				{ isVlog },
 			);
 
@@ -891,7 +891,7 @@ Return valid JSON only:
 		const resolvedVideoPrompt = resolveCharacterTokens(
 			cleanedVideoPrompt,
 			sceneCharacterIds,
-			opts.cast,
+			opts.casting,
 			{ missingCharacterFallback: "selective-video", isVlog },
 		);
 

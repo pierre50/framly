@@ -1,8 +1,4 @@
 import type { VideoScene } from "@framly/shared";
-import {
-	resolveImagePrompt,
-	resolveVideoPrompt,
-} from "../../ai/project/prompts/scenePrompts";
 
 type LegacyScene = Partial<VideoScene> & {
 	promptImage?: string | null;
@@ -54,21 +50,8 @@ export function normalizeScene(scene: LegacyScene): VideoScene {
 		locationAnchor: scene.locationAnchor ?? scene.location_anchor ?? null,
 		transitionType: scene.transitionType ?? scene.transition_type ?? null,
 		sceneSignals: scene.sceneSignals ?? scene.scene_signals ?? null,
-		imagePrompt:
-			rawImagePrompt ??
-			resolveImagePrompt({
-				narration,
-				imagePrompt: null,
-				transitionType: scene.transitionType ?? scene.transition_type ?? null,
-			}),
-		videoPrompt:
-			rawVideoPrompt ??
-			resolveVideoPrompt({
-				narration,
-				imagePrompt: rawImagePrompt,
-				videoPrompt: null,
-				transitionType: scene.transitionType ?? scene.transition_type ?? null,
-			}),
+		imagePrompt: rawImagePrompt ?? narration,
+		videoPrompt: rawVideoPrompt ?? narration,
 		duration: scene.duration ?? 5,
 		promptQualityScore:
 			scene.promptQualityScore ?? scene.prompt_quality_score ?? null,

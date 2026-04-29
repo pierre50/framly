@@ -1,5 +1,6 @@
 import {
 	type DecomposedScene,
+	type ProjectBriefAnalysis,
 	normalizeVideoVisualStyle,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
@@ -12,8 +13,6 @@ import {
 	type VideoVisualStyle,
 } from "@framly/shared";
 import {
-	buildImagePromptFromScene,
-	buildVideoPromptFromScene,
 	finalizeScenePromptPackages,
 } from "../prompts/scenePrompts";
 import type { buildFakeDecomposition } from "./fakeData";
@@ -77,11 +76,12 @@ export function finalizeDecomposedScenes(params: {
 	sceneBriefs?: StoryboardSceneBrief[];
 	style: string;
 	character: VideoCharacter;
-	cast: ProjectCharacterProfile[];
+	casting: ProjectCharacterProfile[];
 	continuity: ProjectContinuityBible | null;
 	visualStyle: VideoVisualStyle;
 	normalizedVisualStyle: ReturnType<typeof normalizeVideoVisualStyle>;
 	language: ProjectLanguage;
+	briefAnalysis?: ProjectBriefAnalysis | null;
 	sourcePrompt: string;
 	continuityTemplate: string;
 }): DecomposedScene[] {
@@ -115,10 +115,11 @@ export function finalizeDecomposedScenes(params: {
 		{
 			style: params.style,
 			character: params.character,
-			cast: params.cast,
+			casting: params.casting,
 			continuity: params.continuity,
 			visualStyle: params.visualStyle,
 			language: params.language,
+			briefAnalysis: params.briefAnalysis,
 			sourcePrompt: params.sourcePrompt,
 			continuityTemplate: params.continuityTemplate,
 		},
@@ -129,10 +130,10 @@ export function finalizeDecomposedScenes(params: {
 		order: scene.order,
 		storyboardSceneId: scene.storyboardSceneId ?? null,
 		// Respect LLM or brief character choice (including empty = no characters).
-		// Only fall back to all cast when neither the LLM nor the brief specified anything.
+		// Only fall back to all casting when neither the LLM nor the brief specified anything.
 		characterIds: scene.hasExplicitCharacterIds
 			? scene.characterIds
-			: params.cast.map((c) => c.id),
+			: params.casting.map((c) => c.id),
 		narration: scene.narration,
 		sceneKeyword: scene.sceneKeyword,
 		visualSubject: scene.visualSubject,
@@ -141,31 +142,8 @@ export function finalizeDecomposedScenes(params: {
 		locationAnchor: scene.locationAnchor,
 		transitionType: scene.transitionType,
 		sceneSignals: scene.sceneSignals,
-		imagePrompt:
-			promptPackages[index]?.imagePrompt ??
-			buildImagePromptFromScene(scene, {
-				style: params.style,
-				character: params.character,
-				cast: params.cast,
-				continuity: params.continuity,
-				sceneCharacterIds: scene.hasExplicitCharacterIds
-					? scene.characterIds
-					: (params.sceneBriefs?.[index]?.characterIds ?? []),
-				visualStyle: params.visualStyle,
-				sourcePrompt: `${params.sourcePrompt}. ${scene.sceneContinuityContext}`,
-			}),
-		videoPrompt:
-			promptPackages[index]?.videoPrompt ??
-			buildVideoPromptFromScene(scene, {
-				cast: params.cast,
-				continuity: params.continuity,
-				sceneCharacterIds: scene.hasExplicitCharacterIds
-					? scene.characterIds
-					: (params.sceneBriefs?.[index]?.characterIds ?? []),
-				visualStyle: params.normalizedVisualStyle,
-				sourcePrompt: `${params.sourcePrompt}. ${scene.sceneContinuityContext}`,
-				continuityTemplate: params.continuityTemplate,
-			}),
+		imagePrompt: promptPackages[index]?.imagePrompt ?? scene.imagePrompt ?? "",
+		videoPrompt: promptPackages[index]?.videoPrompt ?? scene.videoPrompt ?? "",
 		duration: scene.duration,
 		promptQualityScore: promptPackages[index]?.promptQualityScore ?? null,
 		promptQualityWarnings: promptPackages[index]?.promptQualityWarnings ?? null,

@@ -3,21 +3,14 @@ import { fal } from "@fal-ai/client";
 import {
 	getAmbienceTrackById,
 	normalizeVideoVisualStyle,
-	type ProjectCharacterProfile,
 	type ProjectLanguage,
 	type ProjectOutputLanguage,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
-	type VideoCharacter,
 	type VideoScene,
-	type VideoTemplate,
 	type VideoTone,
 	type VideoVisualStyle,
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
-import {
-	normalizeCharacterProfile,
-	normalizeContinuityBible,
-} from "../../ai/project/bible/projectBibleNormalization";
 import {
 	generateImage,
 	type ImageGenerationProvider,
@@ -36,8 +29,6 @@ import {
 	sanitizePromptForModeration,
 	type VideoGenerationProvider,
 } from "../../ai/project/generateVideo";
-import { resolveFinalVideoPrompt } from "../../ai/project/prompts/finalScenePrompts";
-import { resolveImagePrompt } from "../../ai/project/prompts/scenePrompts";
 import { XAI_VIDEO_MODEL } from "../../ai/project/xai";
 import {
 	type AssembleScene,
@@ -52,7 +43,6 @@ import {
 } from "../project/generationCancellation";
 import { translateNarrationScenes } from "../project/narrationTranslation.service";
 import { createProjectAiCall } from "../project/projectAiCallStore";
-import { normalizeProjectBriefAnalysis } from "../project/project.mapper";
 import { normalizeScenes } from "../project/sceneNormalization";
 import {
 	finalizeProjectJob,
@@ -546,7 +536,7 @@ async function runImagePhase(
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
 		.select(
-			"scenes, character, user_id, prompt, template, visual_style, cast, continuity, low_quality",
+			"scenes, user_id, prompt, visual_style, low_quality",
 		)
 		.eq("id", videoId)
 		.single();
@@ -558,19 +548,9 @@ async function runImagePhase(
 	const lowQuality = resolveProjectLowQuality(videoData.low_quality);
 	await setProjectStatus(fastify, videoId, "generating_images");
 
-	const character: VideoCharacter = "none";
-	const template =
-		(videoData.template as VideoTemplate | null | undefined) ?? undefined;
+	const character = "none";
 	const visualStyle =
 		(videoData.visual_style as VideoVisualStyle | null | undefined) ?? "none";
-	const cast = Array.isArray(videoData.cast)
-		? videoData.cast
-				.map((profile) => normalizeCharacterProfile(profile))
-				.filter((profile): profile is ProjectCharacterProfile =>
-					Boolean(profile),
-				)
-		: [];
-	const continuity = normalizeContinuityBible(videoData.continuity);
 	if (character !== "none") {
 		fastify.log.info(`👤 Using character LoRA: ${character}`);
 	}
@@ -622,17 +602,10 @@ async function runImagePhase(
 		const startedAt = new Date();
 		const model = resolveImageModel(provider);
 		const rawImagePrompt =
-			anchorScene.imagePromptReady && anchorScene.imagePrompt
-				? anchorScene.imagePrompt
-				: resolveImagePrompt(anchorScene, {
-						template,
-						character,
-						cast,
-						continuity,
-						sceneCharacterIds: anchorScene.characterIds,
-						visualStyle,
-						sourcePrompt: videoData.prompt ?? null,
-					});
+			anchorScene.imagePrompt?.trim() ||
+			anchorScene.narration?.trim() ||
+			videoData.prompt?.trim() ||
+			"vertical 9:16 hyperreal captured frame";
 		const hasModerationRisk =
 			anchorScene.promptQualityWarnings?.includes("moderation_risk");
 		const resolvedImagePrompt = hasModerationRisk
@@ -777,17 +750,10 @@ async function runImagePhase(
 			const startedAt = new Date();
 			const model = resolveImageModel(provider);
 			const rawImagePrompt =
-				scene.imagePromptReady && scene.imagePrompt
-					? scene.imagePrompt
-					: resolveImagePrompt(scene, {
-							template,
-							character,
-							cast,
-							continuity,
-							sceneCharacterIds: scene.characterIds,
-							visualStyle,
-							sourcePrompt: videoData.prompt ?? null,
-						});
+				scene.imagePrompt?.trim() ||
+				scene.narration?.trim() ||
+				videoData.prompt?.trim() ||
+				"vertical 9:16 hyperreal captured frame";
 			const hasModerationRisk =
 				scene.promptQualityWarnings?.includes("moderation_risk");
 			const resolvedImagePrompt = hasModerationRisk
@@ -920,7 +886,7 @@ async function runVideoPhase(
 ) {
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
-		.select("scenes, user_id, language, low_quality, visual_style, brief_analysis")
+		.select("scenes, user_id, language, low_quality")
 		.eq("id", videoId)
 		.single();
 
@@ -929,11 +895,6 @@ async function runVideoPhase(
 	const scenes = normalizeScenes(videoData.scenes);
 	const targetedSceneIdSet = sceneIds?.length ? new Set(sceneIds) : null;
 	const lowQuality = resolveProjectLowQuality(videoData.low_quality);
-	const visualStyle =
-		(videoData.visual_style as VideoVisualStyle | null | undefined) ?? "none";
-	const briefAnalysis =
-		normalizeProjectBriefAnalysis(videoData.brief_analysis);
-
 	if (fastify.config.FAKE_DATA === "true") {
 		await setProjectStatus(fastify, videoId, "generating_videos");
 
@@ -955,13 +916,10 @@ async function runVideoPhase(
 			const provider = fastify.config.VIDEO_PROVIDER;
 			const startedAt = new Date();
 			const model = resolveVideoModel(provider, lowQuality);
-			const resolvedVideoPrompt = resolveFinalVideoPrompt({
-				scene,
-				visualStyle,
-				briefAnalysis,
-				language:
-					(videoData.language as ProjectLanguage | null | undefined) ?? "fr",
-			});
+			const resolvedVideoPrompt =
+				scene.videoPrompt ||
+				scene.narration ||
+				"Natural vertical video, preserve subject identity and motion clarity";
 			const videoAsset = await generateVideo({
 				imageUrl: scene.imageUrl ?? "",
 				duration: scene.duration ?? 7,
@@ -1057,13 +1015,10 @@ async function runVideoPhase(
 
 			const hasModerationRisk =
 				scene.promptQualityWarnings?.includes("moderation_risk");
-			const resolvedVideoPrompt = resolveFinalVideoPrompt({
-				scene,
-				visualStyle,
-				briefAnalysis,
-				language:
-					(videoData.language as ProjectLanguage | null | undefined) ?? "fr",
-			});
+			const resolvedVideoPrompt =
+				scene.videoPrompt ||
+				scene.narration ||
+				"Natural vertical video, preserve subject identity and motion clarity";
 			const safeVideoPrompt =
 				hasModerationRisk && resolvedVideoPrompt
 					? sanitizePromptForModeration(resolvedVideoPrompt)

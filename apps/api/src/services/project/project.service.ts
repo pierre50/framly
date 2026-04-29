@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type {
-	CreateProjectDraftBody,
 	CreateProjectBody,
+	CreateProjectDraftBody,
 	CreateProjectPublicationBody,
 	CreateStoryboardProjectBody,
 	DecomposedScene,
@@ -38,8 +38,8 @@ import type {
 } from "@framly/shared";
 import {
 	API_ERROR_CODES,
-	getDefaultToneForVisualStyle,
 	getAmbienceTrackById,
+	getDefaultToneForVisualStyle,
 	normalizeVideoVisualStyle,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
 	VIDEO_PROJECT_CREDIT_COST,
@@ -61,11 +61,7 @@ import {
 	generateStoryboardPrompt,
 } from "../../ai/project/decomposePrompt";
 import type { ImageGenerationProvider } from "../../ai/project/generateImage";
-import {
-	finalizeScenePromptPackages,
-	resolveImagePrompt,
-	resolveVideoPrompt,
-} from "../../ai/project/prompts/scenePrompts";
+import { finalizeScenePromptPackages } from "../../ai/project/prompts/scenePrompts";
 import { mapToCamel } from "../../utils/mapping";
 import {
 	cancelOpenProjectJobs,
@@ -85,8 +81,8 @@ import {
 	buildProjectTitle as buildProjectTitleValue,
 	extractPublicationExternalId as extractPublicationExternalIdValue,
 	mapProjectRecord as mapProjectRecordValue,
-	normalizeProjectBriefAnalysis,
 	normalizeOutputLanguages,
+	normalizeProjectBriefAnalysis,
 	normalizeSocialHashtags,
 	normalizeStoryboardScenes as normalizeStoryboardScenesValue,
 } from "./project.mapper";
@@ -722,7 +718,10 @@ export class ProjectService {
 			throw new ApiRouteError(API_ERROR_CODES.profileNotFound, 404);
 		}
 
-		const creditWasConsumed = await this.wasCreditConsumedForVideo(userId, projectId);
+		const creditWasConsumed = await this.wasCreditConsumedForVideo(
+			userId,
+			projectId,
+		);
 		if (creditWasConsumed) {
 			return;
 		}
@@ -823,7 +822,7 @@ export class ProjectService {
 		const traceGroupId = randomUUID();
 		let sceneBriefs = payload.sceneBriefs;
 		let briefAnalysis = payload.briefAnalysis ?? null;
-		let cast: ProjectCharacterProfile[] = [];
+		let casting: ProjectCharacterProfile[] = [];
 		let continuity: ProjectContinuityBible | null = null;
 		let projectLowQuality: boolean | null = null;
 		if (payload.projectId) {
@@ -831,7 +830,7 @@ export class ProjectService {
 			const { data: projectData } = await this.fastify.supabase
 				.from("projects")
 				.select(
-					"cast, continuity, storyboard_scenes, low_quality, brief_analysis",
+					"casting, continuity, storyboard_scenes, low_quality, brief_analysis",
 				)
 				.eq("id", payload.projectId)
 				.eq("user_id", userId)
@@ -841,16 +840,14 @@ export class ProjectService {
 				briefAnalysis =
 					briefAnalysis ??
 					normalizeProjectBriefAnalysis(projectData.brief_analysis);
-				cast = Array.isArray(projectData.cast)
-					? projectData.cast
+				casting = Array.isArray(projectData.casting)
+					? projectData.casting
 							.map((profile) => this.normalizeCharacterProfile(profile))
 							.filter((profile): profile is ProjectCharacterProfile =>
 								Boolean(profile),
 							)
 					: [];
-				continuity = this.normalizeContinuityBible(
-					projectData.continuity,
-				);
+				continuity = this.normalizeContinuityBible(projectData.continuity);
 				if (!sceneBriefs?.length) {
 					sceneBriefs = this.normalizeStoryboardScenes(
 						(projectData.storyboard_scenes as StoryboardSceneBrief[] | null) ??
@@ -885,14 +882,14 @@ export class ProjectService {
 					this.logTextGeneration(payload.projectId, entry),
 			});
 			sceneBriefs = bible.storyboardScenes;
-			cast = bible.cast;
+			casting = bible.casting;
 			continuity = bible.continuity;
 			if (payload.projectId) {
 				await this.fastify.supabase
 					.from("projects")
 					.update({
 						storyboard_scenes: sceneBriefs,
-						cast: cast,
+						casting: casting,
 						continuity: continuity,
 					})
 					.eq("id", payload.projectId)
@@ -920,7 +917,7 @@ export class ProjectService {
 			subtitleEnabled: payload.subtitleEnabled ?? true,
 			ambienceTrackId: payload.ambienceTrackId ?? null,
 			briefAnalysis,
-			cast,
+			casting,
 			continuity,
 			provider: (this.fastify.config.TEXT_PROVIDER ||
 				this.fastify.config.DECOMPOSE_PROVIDER ||
@@ -1066,7 +1063,7 @@ export class ProjectService {
 				status: "setup_draft",
 				has_draft_changes: false,
 				dirty_from_step: null,
-				cast: [],
+				casting: [],
 				continuity: null,
 				storyboard_scenes: [],
 				scenes: [],
@@ -1163,7 +1160,9 @@ export class ProjectService {
 		}
 
 		const visualStyle = this.getNormalizedVisualStyle(projectData.visual_style);
-		const briefAnalysis = normalizeProjectBriefAnalysis(projectData.brief_analysis);
+		const briefAnalysis = normalizeProjectBriefAnalysis(
+			projectData.brief_analysis,
+		);
 		const payload: GenerateStoryboardBody = {
 			prompt: projectData.prompt,
 			template: projectData.template as VideoTemplate,
@@ -1182,8 +1181,13 @@ export class ProjectService {
 			character: "none",
 			tone: projectData.tone as VideoTone,
 			visualStyle,
-			audioMode: this.resolveAudioMode(visualStyle, projectData.audio_mode as VideoAudioMode),
-			voiceGender: this.resolveVoiceGender(projectData.voice_gender as ProjectVoiceGender),
+			audioMode: this.resolveAudioMode(
+				visualStyle,
+				projectData.audio_mode as VideoAudioMode,
+			),
+			voiceGender: this.resolveVoiceGender(
+				projectData.voice_gender as ProjectVoiceGender,
+			),
 			keepSourceAudioWhenAvailable: this.resolveKeepSourceAudio(
 				visualStyle,
 				projectData.keep_source_audio_when_available ?? false,
@@ -1253,7 +1257,9 @@ export class ProjectService {
 			socialHashtags,
 		};
 
-		const lowQuality = this.resolveLowQuality(createStoryboardPayload.lowQuality);
+		const lowQuality = this.resolveLowQuality(
+			createStoryboardPayload.lowQuality,
+		);
 		const normalizedStoryboardScenes = this.normalizeStoryboardScenes(
 			createStoryboardPayload.storyboardScenes,
 		);
@@ -1294,7 +1300,9 @@ export class ProjectService {
 					createStoryboardPayload.outputLanguages,
 					createStoryboardPayload.language,
 				),
-				voice_gender: this.resolveVoiceGender(createStoryboardPayload.voiceGender),
+				voice_gender: this.resolveVoiceGender(
+					createStoryboardPayload.voiceGender,
+				),
 				last_visited_step: 1,
 				scene_count: bible.storyboardScenes.length,
 				target_duration_seconds:
@@ -1317,7 +1325,7 @@ export class ProjectService {
 				status: "storyboard_ready",
 				has_draft_changes: false,
 				dirty_from_step: null,
-				cast: bible.cast,
+				casting: bible.casting,
 				continuity: bible.continuity,
 				storyboard_scenes: bible.storyboardScenes,
 				scenes: [],
@@ -1412,7 +1420,7 @@ export class ProjectService {
 				status: "storyboard_ready",
 				has_draft_changes: false,
 				dirty_from_step: null,
-				cast: bible.cast,
+				casting: bible.casting,
 				continuity: bible.continuity,
 				storyboard_scenes: storyboardScenes,
 				scenes: [],
@@ -1458,7 +1466,7 @@ export class ProjectService {
 		return {
 			...project,
 			storyboardScenes,
-			cast: bible.cast,
+			casting: bible.casting,
 			continuity: bible.continuity,
 			hasDraftChanges: false,
 			dirtyFromStep: null,
@@ -1567,7 +1575,7 @@ export class ProjectService {
 		const { data: video } = await this.fastify.supabase
 			.from("projects")
 			.select(
-				"status, user_id, prompt, template, character, visual_style, audio_mode, scenes, dirty_from_step, cast, continuity, language",
+				"status, user_id, prompt, template, character, visual_style, audio_mode, scenes, dirty_from_step, casting, continuity, language, brief_analysis",
 			)
 			.eq("id", id)
 			.eq("user_id", userId)
@@ -1584,14 +1592,15 @@ export class ProjectService {
 		}
 
 		const previousScenes = normalizeScenes(video.scenes);
-		const cast = Array.isArray(video.cast)
-			? video.cast
+		const casting = Array.isArray(video.casting)
+			? video.casting
 					.map((profile) => this.normalizeCharacterProfile(profile))
 					.filter((profile): profile is ProjectCharacterProfile =>
 						Boolean(profile),
 					)
 			: [];
 		const continuity = this.normalizeContinuityBible(video.continuity);
+		const briefAnalysis = normalizeProjectBriefAnalysis(video.brief_analysis);
 		const previousScenesById = new Map(
 			previousScenes.map((scene) => [scene.id, scene]),
 		);
@@ -1603,18 +1612,16 @@ export class ProjectService {
 			hasDraftChanges = true;
 			dirtyFromStep = this.mergeDirtyStep(dirtyFromStep, 1);
 		}
-		const finalizedPromptPackages = finalizeScenePromptPackages(
-			scenes,
-			{
-				template: video.template,
-				character: "none",
-				cast,
-				continuity,
-				visualStyle: video.visual_style,
-				language: video.language ?? "fr",
-				sourcePrompt: video.prompt,
-			},
-		);
+		const finalizedPromptPackages = finalizeScenePromptPackages(scenes, {
+			template: video.template,
+			character: "none",
+			casting,
+			continuity,
+			visualStyle: video.visual_style,
+			language: video.language ?? "fr",
+			briefAnalysis,
+			sourcePrompt: video.prompt,
+		});
 
 		const updatedScenes: VideoScene[] = scenes.map((s, index) => {
 			const previousScene = previousScenesById.get(s.id);
@@ -1786,20 +1793,19 @@ export class ProjectService {
 			{
 				template: payload.template,
 				character,
-				cast: bible.cast,
+				casting: bible.casting,
 				continuity: bible.continuity,
 				visualStyle,
 				language: payload.language,
+				briefAnalysis: payload.briefAnalysis,
 				sourcePrompt: payload.prompt,
 			},
 		);
 
 		const scenes: VideoScene[] = payload.scenes.map((s, index) => ({
 			...s,
-			imagePrompt:
-				finalizedPromptPackages[index]?.imagePrompt ?? s.imagePrompt,
-			videoPrompt:
-				finalizedPromptPackages[index]?.videoPrompt ?? s.videoPrompt,
+			imagePrompt: finalizedPromptPackages[index]?.imagePrompt ?? s.imagePrompt,
+			videoPrompt: finalizedPromptPackages[index]?.videoPrompt ?? s.videoPrompt,
 			promptQualityScore:
 				finalizedPromptPackages[index]?.promptQualityScore ?? null,
 			promptQualityWarnings:
@@ -1853,7 +1859,7 @@ export class ProjectService {
 				status: "pending",
 				has_draft_changes: false,
 				dirty_from_step: null,
-				cast: bible.cast,
+				casting: bible.casting,
 				continuity: bible.continuity,
 				storyboard_scenes: bible.storyboardScenes,
 				scenes,
@@ -1952,24 +1958,27 @@ export class ProjectService {
 			throw new ApiRouteError(API_ERROR_CODES.videoNotFound, 404);
 		}
 
-		const scenes: VideoScene[] = payload.scenes.map((scene) => ({
+		const finalizedPromptPackages = finalizeScenePromptPackages(payload.scenes, {
+			template: payload.template,
+			character,
+			casting: bible.casting,
+			continuity: bible.continuity,
+			visualStyle,
+			language: payload.language,
+			briefAnalysis: payload.briefAnalysis,
+			sourcePrompt: payload.prompt,
+		});
+
+		const scenes: VideoScene[] = payload.scenes.map((scene, index) => ({
 			...scene,
-			imagePrompt: resolveImagePrompt(scene, {
-				template: payload.template,
-				character,
-				cast: bible.cast,
-				continuity: bible.continuity,
-				sceneCharacterIds: scene.characterIds,
-				visualStyle,
-				sourcePrompt: payload.prompt,
-			}),
-			videoPrompt: resolveVideoPrompt(scene, {
-				cast: bible.cast,
-				continuity: bible.continuity,
-				sceneCharacterIds: scene.characterIds,
-				visualStyle,
-				sourcePrompt: payload.prompt,
-			}),
+			imagePrompt: finalizedPromptPackages[index]?.imagePrompt ?? scene.imagePrompt,
+			videoPrompt: finalizedPromptPackages[index]?.videoPrompt ?? scene.videoPrompt,
+			promptQualityScore:
+				finalizedPromptPackages[index]?.promptQualityScore ?? null,
+			promptQualityWarnings:
+				finalizedPromptPackages[index]?.promptQualityWarnings ?? null,
+			promptRepairApplied:
+				finalizedPromptPackages[index]?.promptRepairApplied ?? null,
 			imageUrl: null,
 			videoUrl: null,
 			audioUrl: scene.audioUrl ?? null,
@@ -2011,7 +2020,7 @@ export class ProjectService {
 			tone: payload.tone,
 			scenes,
 			storyboard_scenes: bible.storyboardScenes,
-			cast: bible.cast,
+			casting: bible.casting,
 			continuity: bible.continuity,
 			status: "pending",
 			has_draft_changes: false,
@@ -2164,29 +2173,38 @@ export class ProjectService {
 			project.status !== "setup_draft" &&
 			!this.isVideoEditable(project.status)
 		) {
-			throw new ApiRouteError(API_ERROR_CODES.scenesLockedDuringGeneration, 409);
+			throw new ApiRouteError(
+				API_ERROR_CODES.scenesLockedDuringGeneration,
+				409,
+			);
 		}
 
 		const visualStyle = this.getNormalizedVisualStyle(project.visual_style);
 		const language = project.language as ProjectLanguage;
-		const nextTemplate = payload.template ?? (project.template as VideoTemplate);
+		const nextTemplate =
+			payload.template ?? (project.template as VideoTemplate);
 		const nextOutputLanguages = this.resolveProjectOutputLanguages(
 			visualStyle,
 			payload.outputLanguages ??
-				((project.output_languages as ProjectOutputLanguage[] | null) ?? undefined),
+				(project.output_languages as ProjectOutputLanguage[] | null) ??
+				undefined,
 			language,
 		);
 		const nextAudioMode = this.resolveAudioMode(
 			visualStyle,
-			payload.audioMode ?? (project.audio_mode as VideoAudioMode | null) ?? undefined,
+			payload.audioMode ??
+				(project.audio_mode as VideoAudioMode | null) ??
+				undefined,
 		);
 		const nextVoiceGender = this.resolveVoiceGender(
-			payload.voiceGender ?? (project.voice_gender as ProjectVoiceGender | null),
+			payload.voiceGender ??
+				(project.voice_gender as ProjectVoiceGender | null),
 		);
 		const nextKeepSourceAudio = this.resolveKeepSourceAudio(
 			visualStyle,
 			payload.keepSourceAudioWhenAvailable ??
-				(project.keep_source_audio_when_available ?? undefined),
+				project.keep_source_audio_when_available ??
+				undefined,
 		);
 		const nextSubtitleEnabled =
 			payload.subtitleEnabled ?? Boolean(project.subtitle_enabled);
@@ -2202,7 +2220,8 @@ export class ProjectService {
 			targetDurationSeconds: project.target_duration_seconds as number | null,
 			outputLanguages: this.resolveProjectOutputLanguages(
 				visualStyle,
-				(project.output_languages as ProjectOutputLanguage[] | null) ?? undefined,
+				(project.output_languages as ProjectOutputLanguage[] | null) ??
+					undefined,
 				language,
 			),
 			audioMode: this.resolveAudioMode(
@@ -2602,7 +2621,7 @@ export class ProjectService {
 		const { data: videoData } = await this.fastify.supabase
 			.from("projects")
 			.select(
-				"scenes, user_id, character, prompt, template, visual_style, status, dirty_from_step, cast, continuity",
+				"scenes, user_id, character, prompt, template, visual_style, status, dirty_from_step, casting, continuity, language, brief_analysis",
 			)
 			.eq("id", id)
 			.eq("user_id", userId)
@@ -2616,16 +2635,15 @@ export class ProjectService {
 		}
 
 		const scenes = normalizeScenes(videoData.scenes);
-		const cast = Array.isArray(videoData.cast)
-			? videoData.cast
+		const casting = Array.isArray(videoData.casting)
+			? videoData.casting
 					.map((profile) => this.normalizeCharacterProfile(profile))
 					.filter((profile): profile is ProjectCharacterProfile =>
 						Boolean(profile),
 					)
 			: [];
-		const continuity = this.normalizeContinuityBible(
-			videoData.continuity,
-		);
+		const continuity = this.normalizeContinuityBible(videoData.continuity);
+		const briefAnalysis = normalizeProjectBriefAnalysis(videoData.brief_analysis);
 		const scene = scenes[sceneIndex];
 		if (!scene) {
 			throw new ApiRouteError(API_ERROR_CODES.sceneNotFound, 404);
@@ -2633,22 +2651,29 @@ export class ProjectService {
 		const isStreetInterviewProject = this.isStreetInterview(
 			videoData.visual_style as VideoVisualStyle | null | undefined,
 		);
-		const nextImagePrompt = resolveImagePrompt(
-			{
-				...scene,
-				imagePrompt: imagePrompt ?? scene.imagePrompt,
-			},
+		const nextPromptPackage = finalizeScenePromptPackages(
+			[
+				{
+					...scene,
+					imagePrompt: imagePrompt ?? scene.imagePrompt,
+				},
+			],
 			{
 				character: "none",
-				cast,
+				casting,
 				continuity,
 				sceneCharacterIds: scene.characterIds,
 				template: videoData.template as VideoTemplate | undefined,
 				visualStyle: videoData.visual_style ?? "none",
+				language:
+					(videoData.language as ProjectLanguage | null | undefined) ?? "fr",
+				briefAnalysis,
 				sourcePrompt:
 					(videoData.prompt as string | null | undefined) ?? scene.narration,
 			},
-		);
+		)[0];
+		const nextImagePrompt = nextPromptPackage?.imagePrompt ?? scene.imagePrompt;
+		const nextVideoPrompt = nextPromptPackage?.videoPrompt ?? scene.videoPrompt;
 		if (isStreetInterviewProject) {
 			for (let i = 0; i < scenes.length; i++) {
 				const currentScene = scenes[i];
@@ -2657,6 +2682,26 @@ export class ProjectService {
 					...currentScene,
 					imagePrompt:
 						i === sceneIndex ? nextImagePrompt : currentScene.imagePrompt,
+					videoPrompt:
+						i === sceneIndex ? nextVideoPrompt : currentScene.videoPrompt,
+					promptQualityScore:
+						i === sceneIndex
+							? nextPromptPackage?.promptQualityScore ??
+								currentScene.promptQualityScore ??
+								null
+							: currentScene.promptQualityScore,
+					promptQualityWarnings:
+						i === sceneIndex
+							? nextPromptPackage?.promptQualityWarnings ??
+								currentScene.promptQualityWarnings ??
+								null
+							: currentScene.promptQualityWarnings,
+					promptRepairApplied:
+						i === sceneIndex
+							? nextPromptPackage?.promptRepairApplied ??
+								currentScene.promptRepairApplied ??
+								null
+							: currentScene.promptRepairApplied,
 					imageSource:
 						i === sceneIndex ? "generated" : currentScene.imageSource,
 					imageStale: true,
@@ -2669,6 +2714,19 @@ export class ProjectService {
 			scenes[sceneIndex] = {
 				...scene,
 				imagePrompt: nextImagePrompt,
+				videoPrompt: nextVideoPrompt,
+				promptQualityScore:
+					nextPromptPackage?.promptQualityScore ??
+					scene.promptQualityScore ??
+					null,
+				promptQualityWarnings:
+					nextPromptPackage?.promptQualityWarnings ??
+					scene.promptQualityWarnings ??
+					null,
+				promptRepairApplied:
+					nextPromptPackage?.promptRepairApplied ??
+					scene.promptRepairApplied ??
+					null,
 				imageSource: "generated",
 				imageStale: false,
 				videoStale: true,
@@ -2711,7 +2769,7 @@ export class ProjectService {
 		const { data: videoData } = await this.fastify.supabase
 			.from("projects")
 			.select(
-				"scenes, user_id, prompt, visual_style, status, dirty_from_step, cast, continuity",
+				"scenes, user_id, prompt, visual_style, status, dirty_from_step, casting, continuity, language, brief_analysis",
 			)
 			.eq("id", id)
 			.eq("user_id", userId)
@@ -2725,16 +2783,15 @@ export class ProjectService {
 		}
 
 		const scenes = normalizeScenes(videoData.scenes);
-		const cast = Array.isArray(videoData.cast)
-			? videoData.cast
+		const casting = Array.isArray(videoData.casting)
+			? videoData.casting
 					.map((profile) => this.normalizeCharacterProfile(profile))
 					.filter((profile): profile is ProjectCharacterProfile =>
 						Boolean(profile),
 					)
 			: [];
-		const continuity = this.normalizeContinuityBible(
-			videoData.continuity,
-		);
+		const continuity = this.normalizeContinuityBible(videoData.continuity);
+		const briefAnalysis = normalizeProjectBriefAnalysis(videoData.brief_analysis);
 		const scene = scenes[sceneIndex];
 		if (!scene) {
 			throw new ApiRouteError(API_ERROR_CODES.sceneNotFound, 404);
@@ -2742,23 +2799,39 @@ export class ProjectService {
 		if (!scene.imageUrl || scene.imageStale) {
 			throw new ApiRouteError(API_ERROR_CODES.imageRequiredForVideo, 409);
 		}
-		const nextVideoPrompt = resolveVideoPrompt(
+		const nextPromptPackage = finalizeScenePromptPackages(
+			[
+				{
+					...scene,
+					videoPrompt: videoPrompt ?? scene.videoPrompt,
+				},
+			],
 			{
-				...scene,
-				videoPrompt: videoPrompt ?? scene.videoPrompt,
-			},
-			{
-				cast,
+				casting,
 				continuity,
 				sceneCharacterIds: scene.characterIds,
 				visualStyle: videoData.visual_style ?? "none",
+				language:
+					(videoData.language as ProjectLanguage | null | undefined) ?? "fr",
+				briefAnalysis,
 				sourcePrompt: videoData.prompt ?? null,
 			},
-		);
+		)[0];
+		const nextVideoPrompt = nextPromptPackage?.videoPrompt ?? scene.videoPrompt;
 
 		scenes[sceneIndex] = {
 			...scene,
 			videoPrompt: nextVideoPrompt,
+			promptQualityScore:
+				nextPromptPackage?.promptQualityScore ?? scene.promptQualityScore ?? null,
+			promptQualityWarnings:
+				nextPromptPackage?.promptQualityWarnings ??
+				scene.promptQualityWarnings ??
+				null,
+			promptRepairApplied:
+				nextPromptPackage?.promptRepairApplied ??
+				scene.promptRepairApplied ??
+				null,
 			videoSource: "generated",
 			videoStale: false,
 			status: "generating_video",

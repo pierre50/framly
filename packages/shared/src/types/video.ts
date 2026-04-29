@@ -249,6 +249,19 @@ export interface ProjectBriefAnalysis {
 		videoPromptRules: string[];
 		negativeRules: string[];
 	};
+	productionProfile: {
+		formatGrammar: string;
+		cameraGrammar: string[];
+		sceneCadence: {
+			targetSceneCount: number | null;
+			targetSceneCountsByDuration: Partial<Record<TargetDurationOption, number>>;
+			preferredDurations: SceneDurationOption[];
+		};
+		narrationGrammar: string[];
+		imageGrammar: string[];
+		videoGrammar: string[];
+		forbiddenRules: string[];
+	};
 	productionHints: {
 		likelyNeedsConsistentCharacter: boolean;
 		likelyNeedsContinuityBible: boolean;
@@ -397,7 +410,7 @@ export interface Project {
 	socialHashtags: string[];
 	briefAnalysis: ProjectBriefAnalysis | null;
 	storyboardScenes: StoryboardSceneBrief[];
-	cast: ProjectCharacterProfile[];
+	casting: ProjectCharacterProfile[];
 	continuity: ProjectContinuityBible | null;
 	scenes: VideoScene[];
 	finalVideoUrl: string | null;
@@ -425,11 +438,7 @@ export type ProjectListItem = Pick<
 	| "finalVideoUrl"
 >;
 
-export type {
-	SceneCountOption,
-	SceneDurationOption,
-	TargetDurationOption,
-};
+export type { SceneCountOption, SceneDurationOption, TargetDurationOption };
 
 export interface DecomposeProjectBody {
 	projectId?: string;

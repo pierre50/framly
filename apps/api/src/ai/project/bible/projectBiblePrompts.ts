@@ -1,7 +1,7 @@
 import type {
+	ProjectBriefAnalysis,
 	ProjectCharacterProfile,
 	ProjectContinuityBible,
-	ProjectBriefAnalysis,
 	ProjectLanguage,
 	StoryboardSceneBrief,
 	VideoCharacter,
@@ -9,10 +9,10 @@ import type {
 	VideoTone,
 	VideoVisualStyle,
 } from "@framly/shared";
-import { formatBriefAnalysisForPrompt } from "../decompose/briefAnalysisGuidance";
+import { formatBriefAnalysisForPrompt } from "../decompose/rules/briefProductionRules";
 
 export interface ProjectBibleResult {
-	cast: ProjectCharacterProfile[];
+	casting: ProjectCharacterProfile[];
 	continuity: ProjectContinuityBible | null;
 	storyboardScenes: StoryboardSceneBrief[];
 }
@@ -21,7 +21,7 @@ export function buildFallbackBible(params: {
 	storyboardScenes: StoryboardSceneBrief[];
 }): ProjectBibleResult {
 	return {
-		cast: [],
+		casting: [],
 		continuity: null,
 		storyboardScenes: params.storyboardScenes,
 	};
@@ -57,7 +57,7 @@ export function buildGlobalBiblePrompt(params: {
 		systemPrompt: `You build the global production bible for short-form video generation.
 Return strict JSON only with this shape:
 {
-  "cast": [
+  "casting": [
     {
       "id": "stable uuid-like slug or short id",
       "label": "short visible label",
@@ -113,7 +113,7 @@ Rules:
 - Set videoIdentityRisk="pov" for POV-only characters. Set "fragile_form" when video generation must repeatedly preserve a non-standard body or silhouette: anthropomorphic animals, creatures, robots, giants, tiny people, mascots, puppets, hybrids, statues, skeletons, or unusual costumes/gear that could drift. Use "normal" for ordinary humans whose identity is already carried by the source image.
 - Prefer concrete render cues such as clothing pieces, accessories, silhouette, fur/skin/hair cues, signature props, or stable body-shape cues.
 - Prioritize recurring human characters over one-off extras.
-- Keep cast small and useful. Usually 1 to 6 characters max.
+- Keep casting small and useful. Usually 1 to 6 characters max.
 - Infer global continuity such as time of day, weather, era, and shared location context whenever the prompt strongly implies them.
 - Fill setting/materialCulture/forbiddenAnachronisms only when the brief or storyboard supports them; otherwise return null/empty arrays.
 - Infer persistent reusable locations when useful.
@@ -140,12 +140,12 @@ export function buildSceneDirectivePrompt(params: {
 	prompt: string;
 	storyboardScenes: StoryboardSceneBrief[];
 	language: ProjectLanguage;
-	cast: ProjectCharacterProfile[];
+	casting: ProjectCharacterProfile[];
 	continuity: ProjectContinuityBible | null;
 }): { systemPrompt: string; userPrompt: string } {
 	const castLines =
-		params.cast.length > 0
-			? params.cast
+		params.casting.length > 0
+			? params.casting
 					.map(
 						(character) =>
 							`- ${character.id}: ${character.label} (${character.role}) | videoIdentityRisk=${character.videoIdentityRisk ?? "normal"} | renderIdentity=${character.renderIdentity.join("; ") || "none"} | traits=${character.physicalTraits.join("; ") || "none"} | mustKeep=${character.mustKeep.join("; ") || "none"}`,
@@ -170,7 +170,7 @@ Return strict JSON only with this shape:
     {
       "id": "exact storyboard scene id",
       "order": 1,
-      "characterIds": ["cast ids that are present or emotionally central in the scene"],
+      "characterIds": ["casting ids that are present or emotionally central in the scene"],
       "locationId": "one location id from the provided locations, or null if none fits",
       "composition": "short staging note or null",
       "emotionalState": "short scene emotion phrase or null",
@@ -187,10 +187,10 @@ Return strict JSON only with this shape:
 }
 
 Rules:
-- Use only the provided cast ids when filling characterIds.
+- Use only the provided casting ids when filling characterIds.
 - Use only the provided location ids when filling locationId.
-- Never leave characterIds empty if a recurring cast member is clearly present or emotionally central in the storyboard beat.
-- If a scene centers on background passengers only and no recurring cast member matters, characterIds may be empty.
+- Never leave characterIds empty if a recurring casting member is clearly present or emotionally central in the storyboard beat.
+- If a scene centers on background passengers only and no recurring casting member matters, characterIds may be empty.
 - Excluded elements should be concrete and scene-specific, not vague opposites like "darkness" when the story is at night.
 - Prefer specific narrative exclusions such as "panic not yet visible", "lifeboat not yet present", or an absent character id/label.
 - visibleConflict/mustReveal/startState/endState should describe what is visibly happening in this scene, not abstract theme words.
@@ -199,7 +199,7 @@ Rules:
 		userPrompt: `PROJECT PROMPT:
 ${params.prompt}
 
-GLOBAL CAST:
+GLOBAL casting:
 ${castLines}
 
 GLOBAL LOCATIONS:

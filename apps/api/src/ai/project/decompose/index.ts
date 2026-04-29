@@ -39,9 +39,7 @@ export {
 	INTENT_NARRATION_EXAMPLES,
 	LANGUAGE_INSTRUCTION,
 	NARRATION_FEW_SHOT,
-	PRESET_INSTRUCTION,
 	SCENE_CONTINUITY_RULES,
-	TONE_INSTRUCTION,
 } from "./constants";
 export { isFakeMode } from "./fakeData";
 export { parseJson, tryParseJson } from "./helpers";

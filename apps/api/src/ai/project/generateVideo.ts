@@ -73,9 +73,6 @@ export function sanitizePromptForModeration(prompt: string): string {
 const DEFAULT_VIDEO_PROMPT =
 	"Subtle cinematic camera move around the main subject, gentle push in with slight parallax, one clear readable action or reaction, cloth, hair, particles, or environmental elements moving naturally, preserve the subject identity and composition";
 
-const GROK_NO_AMBIENT_MUSIC_PROMPT =
-	"AUDIO CONSTRAINT: do not generate background music, ambient music, soundtrack, score, jingle, beat, musical bed, or added ambience audio. Keep any audio dry and natural only; if no spoken or diegetic source sound is requested, generate silent video.";
-
 interface KlingOutput {
 	video: { url: string };
 }
@@ -425,8 +422,7 @@ async function generateXAIGrokVideo(
 	lowQuality = false,
 	cancellationRequested?: () => Promise<boolean>,
 ): Promise<GeneratedVideoAsset> {
-	const basePrompt = videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT;
-	const finalPrompt = `${basePrompt} ${GROK_NO_AMBIENT_MUSIC_PROMPT}`;
+	const finalPrompt = videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT;
 
 	async function run(prompt: string): Promise<GeneratedVideoAsset> {
 		await throwIfCancellationRequested(cancellationRequested);

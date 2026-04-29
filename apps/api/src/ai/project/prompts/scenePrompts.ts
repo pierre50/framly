@@ -1,4 +1,5 @@
 import type {
+	ProjectBriefAnalysis,
 	ProjectCharacterProfile,
 	ProjectContinuityBible,
 	ProjectLanguage,
@@ -7,26 +8,19 @@ import {
 	hasStrongRenderIdentity,
 	promptHasSceneCharacterCoverage,
 } from "./characterPrompting";
-import {
-	buildImagePromptFromScene,
-	resolveImagePrompt,
-} from "./imagePromptResolver";
 import { findSceneContract, getSceneCastProfiles } from "./promptContext";
 import {
 	cleanPrompt,
 	dedupeClauses,
 	isNarrationThin,
-	normalizedPromptKey,
 	type ScenePromptBlueprint,
 	type ScenePromptPackage,
 	splitIntoClauses,
 	VIDEO_PROMPT_MAX_CLAUSES,
 } from "./scenePromptUtils";
-import {
-	buildVideoPromptFromScene,
-	resolveVideoPrompt,
-	VIDEO_VISUAL_OVERLOAD_PATTERN,
-} from "./videoPromptResolver";
+
+const VIDEO_VISUAL_OVERLOAD_PATTERN =
+	/\b(texture|textures|material|materials|color|lighting|light quality|palette|surfaces|surface|gloss|reflection|reflections|grain|composition|silhouette|styling|architecture|props|wardrobe|outfit|fabric|tile|tiles|signage|dust|debris|broken windows|water damage|peeling paint|weathered|premium composition)\b/i;
 
 export type {
 	ScenePromptBlueprint,
@@ -34,36 +28,22 @@ export type {
 	ScenePromptPackage,
 } from "./scenePromptUtils";
 
-export {
-	buildImagePromptFromScene,
-	buildVideoPromptFromScene,
-	resolveImagePrompt,
-	resolveVideoPrompt,
-};
-
 export function finalizeScenePromptPackages(
 	scenes: ScenePromptBlueprint[],
-	options?: Parameters<typeof resolveImagePrompt>[1] & {
+	options?: {
+		casting?: ProjectCharacterProfile[];
+		continuity?: ProjectContinuityBible | null;
 		continuityTemplate?: string | null;
 		language?: ProjectLanguage;
+		briefAnalysis?: ProjectBriefAnalysis | null;
+		[key: string]: unknown;
 	},
 ): ScenePromptPackage[] {
-	const rawPackages = scenes.map((scene) => {
-		return {
-			imagePrompt: scene.imagePrompt
-				? resolveImagePrompt(scene, options)
-				: buildImagePromptFromScene(scene, options),
-			videoPrompt: scene.videoPrompt
-				? resolveVideoPrompt(scene, options)
-				: buildVideoPromptFromScene(scene, options),
-		};
-	});
-
 	return scenes.map((scene, index) => {
-		const imagePrompt = rawPackages[index]?.imagePrompt ?? "";
-		const videoPrompt = rawPackages[index]?.videoPrompt ?? "";
+		const imagePrompt = cleanPrompt(scene.imagePrompt) ?? "";
+		const videoPrompt = cleanPrompt(scene.videoPrompt) ?? "";
 		const visibleCharacters = getSceneCastProfiles({
-			cast: options?.cast as ProjectCharacterProfile[] | undefined,
+			casting: options?.casting as ProjectCharacterProfile[] | undefined,
 			continuity: options?.continuity as
 				| ProjectContinuityBible
 				| null
@@ -72,21 +52,7 @@ export function finalizeScenePromptPackages(
 			sceneCharacterIds: scene.characterIds,
 		});
 		const warnings: string[] = [];
-		const originalImagePrompt = cleanPrompt(scene.imagePrompt);
-		const originalVideoPrompt = cleanPrompt(scene.videoPrompt);
-		const imagePromptWasAdjusted =
-			Boolean(originalImagePrompt) &&
-			normalizedPromptKey(originalImagePrompt) !==
-				normalizedPromptKey(imagePrompt);
-		const videoPromptWasAdjusted =
-			Boolean(originalVideoPrompt) &&
-			normalizedPromptKey(originalVideoPrompt) !==
-				normalizedPromptKey(videoPrompt);
-		const repaired =
-			(!scene.imagePrompt && Boolean(imagePrompt)) ||
-			(!scene.videoPrompt && Boolean(videoPrompt)) ||
-			imagePromptWasAdjusted ||
-			videoPromptWasAdjusted;
+		const repaired = false;
 
 		const visualOverloadCount =
 			videoPrompt.match(new RegExp(VIDEO_VISUAL_OVERLOAD_PATTERN.source, "gi"))

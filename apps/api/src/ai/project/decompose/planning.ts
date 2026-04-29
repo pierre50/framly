@@ -1,4 +1,5 @@
 import type {
+	ProjectBriefAnalysis,
 	SceneCountOption,
 	SceneDurationOption,
 	TargetDurationOption,
@@ -12,10 +13,11 @@ import type {
 	PromptContinuityPack,
 	StoryPhase,
 } from "./index";
-import { getNarrativeRoleFamily, getNarrativeRoleSet } from "./narrativeRoles";
+import { getNarrativeRoleSet } from "./narrativeRoles";
 
 interface ScenePlanOptions {
 	isVlog?: boolean;
+	productionProfile?: ProjectBriefAnalysis["productionProfile"] | null;
 }
 
 export function buildCharacterInstruction(
@@ -198,103 +200,104 @@ function inferSceneAmbience(
 	}
 }
 
-const TRANSFORM_PRESET_DURATIONS: Record<TargetDurationOption, SceneDurationOption[]> = {
-	15: [3, 5, 7],
-	30: [3, 5, 5, 7, 10],
-	45: [3, 5, 5, 5, 7, 10, 10],
-	60: [3, 5, 5, 5, 5, 7, 10, 10, 10],
+const PRODUCT_DEFAULT_SCENE_COUNTS: Record<TargetDurationOption, SceneCountOption> = {
+	15: 3,
+	30: 6,
+	45: 8,
+	60: 9,
 };
 
-const DYNAMIC_PRESET_DURATIONS: Record<TargetDurationOption, SceneDurationOption[]> = {
-	15: [3, 3, 3, 3, 3],
-	30: [3, 3, 3, 3, 3, 5, 5, 5],
-	45: [3, 3, 5, 5, 5, 7, 7, 10],
-	60: [3, 3, 3, 3, 5, 5, 7, 7, 7, 10],
-};
-
-const BALANCED_PRESET_DURATIONS: Record<TargetDurationOption, SceneDurationOption[]> = {
-	15: [3, 5, 7],
-	30: [3, 3, 5, 5, 7, 7],
-	45: [3, 3, 5, 5, 5, 7, 7, 10],
-	60: [3, 3, 5, 5, 7, 7, 10, 10, 10],
-};
-
-const ATMOSPHERIC_PRESET_DURATIONS: Record<
-	TargetDurationOption,
-	SceneDurationOption[]
-> = {
-	15: [5, 5, 5],
-	30: [5, 5, 5, 5, 5, 5],
-	45: [5, 5, 5, 5, 5, 5, 5, 10],
-	60: [5, 5, 5, 5, 5, 5, 5, 5, 5, 10],
-};
-
-const STREET_INTERVIEW_PRESET_DURATIONS: Record<
-	TargetDurationOption,
-	SceneDurationOption[]
-> = {
-	15: [10],
-	30: [10, 10, 10],
-	45: [10, 10, 10, 10],
-	60: [10, 10, 10, 10, 10, 10],
-};
-
-const VLOG_PRESET_DURATIONS: Record<TargetDurationOption, SceneDurationOption[]> = {
-	15: [5, 5, 5],
-	30: [5, 5, 5, 5, 5, 5],
-	45: [5, 5, 5, 5, 5, 10, 10],
-	60: [5, 5, 10, 10, 10, 10, 10],
-};
-
-function resolveTransformScenePlan(
-	visualStyle: "construction" | "before_after" | "restoration" | "makeover",
+function clampSceneCountForTargetDuration(
+	count: number,
 	targetDurationSeconds?: TargetDurationOption,
-	sceneCount?: SceneCountOption,
-): PlannedScene[] {
-	const durations =
-		(targetDurationSeconds ? TRANSFORM_PRESET_DURATIONS[targetDurationSeconds] : null) ??
-		Array.from(
-			{ length: sceneCount ?? 4 },
-			(_, i) => (i === 0 ? 5 : 7) as SceneDurationOption,
-		);
-	const goals = getNarrativeRoleSet(visualStyle, durations.length);
-	const scenes = durations.map((duration, index) => {
-		const order = index + 1;
-		const goal = goals[index] ?? `Phase ${order}`;
-		const narrativeRole = normalizeNarrativeRole(goal);
-		const intent = inferSceneIntent(goal, order, durations.length);
-		return {
-			order,
-			duration,
-			narrativeRole,
-			goal,
-			intent,
-			storyPhase: inferStoryPhase(intent, narrativeRole, order, durations.length),
-			energy: inferSceneEnergy(visualStyle, goal, order, durations.length),
-			ambience: inferSceneAmbience(visualStyle, intent),
-		};
-	});
-
-	return rebalancePlannedSceneDurations(scenes, targetDurationSeconds);
+): SceneCountOption {
+	const maxProductCount = 10;
+	const minPossible = targetDurationSeconds
+		? Math.ceil(targetDurationSeconds / Math.max(...SCENE_DURATION_VALUES))
+		: 1;
+	const maxPossible = targetDurationSeconds
+		? Math.floor(targetDurationSeconds / Math.min(...SCENE_DURATION_VALUES))
+		: maxProductCount;
+	return Math.min(
+		Math.max(Math.round(count), minPossible),
+		Math.min(maxPossible, maxProductCount),
+	) as SceneCountOption;
 }
 
-function resolveDefaultPresetDurations(
-	visualStyle: CanonicalVisualStyle,
-): Record<TargetDurationOption, SceneDurationOption[]> {
-	switch (getNarrativeRoleFamily(visualStyle)) {
-		case "knowledge":
-		case "documentary":
-		case "speculative":
-		case "embodied":
-		case "evidence":
-			return DYNAMIC_PRESET_DURATIONS;
-		case "memory":
-		case "editorial":
-		case "atmospheric":
-			return ATMOSPHERIC_PRESET_DURATIONS;
-		default:
-			return BALANCED_PRESET_DURATIONS;
+function buildDurationOptions(
+	preferredDurations: SceneDurationOption[] | undefined,
+): SceneDurationOption[] {
+	const preferred = (preferredDurations ?? []).filter((duration) =>
+		SCENE_DURATION_VALUES.includes(duration),
+	);
+	const merged = [...preferred, ...SCENE_DURATION_VALUES];
+	return [...new Set(merged)] as SceneDurationOption[];
+}
+
+function resolveCadenceDurations(
+	targetDurationSeconds?: TargetDurationOption,
+	sceneCount?: SceneCountOption,
+	productionProfile?: ProjectBriefAnalysis["productionProfile"] | null,
+): SceneDurationOption[] {
+	const requestedCount =
+		sceneCount ??
+		(targetDurationSeconds
+			? productionProfile?.sceneCadence.targetSceneCountsByDuration[
+					targetDurationSeconds
+				]
+			: null) ??
+		productionProfile?.sceneCadence.targetSceneCount ??
+		(targetDurationSeconds
+			? PRODUCT_DEFAULT_SCENE_COUNTS[targetDurationSeconds]
+			: 4);
+	const count = clampSceneCountForTargetDuration(
+		requestedCount,
+		targetDurationSeconds,
+	);
+	const durationOptions = buildDurationOptions(
+		productionProfile?.sceneCadence.preferredDurations,
+	);
+
+	if (!targetDurationSeconds) {
+		return Array.from(
+			{ length: count },
+			() => durationOptions[0] ?? (5 as SceneDurationOption),
+		);
 	}
+	const targetDuration = targetDurationSeconds;
+
+	let bestPlan: SceneDurationOption[] | null = null;
+	let bestScore = Number.POSITIVE_INFINITY;
+	const currentPlan = new Array<SceneDurationOption>(count);
+	const minDuration = Math.min(...SCENE_DURATION_VALUES);
+	const maxDuration = Math.max(...SCENE_DURATION_VALUES);
+
+	function search(index: number, total: number, score: number) {
+		if (total + (count - index) * minDuration > targetDuration) return;
+		if (total + (count - index) * maxDuration < targetDuration) return;
+		if (score >= bestScore) return;
+		if (index === count) {
+			if (total !== targetDuration) return;
+			bestPlan = [...currentPlan];
+			bestScore = score;
+			return;
+		}
+
+		durationOptions.forEach((duration, rank) => {
+			currentPlan[index] = duration;
+			search(index + 1, total + duration, score + rank);
+		});
+	}
+
+	search(0, 0, 0);
+
+	return (
+		bestPlan ??
+		Array.from(
+			{ length: count },
+			() => durationOptions[0] ?? (5 as SceneDurationOption),
+		)
+	);
 }
 
 export function resolveScenePlan(
@@ -304,54 +307,11 @@ export function resolveScenePlan(
 	sceneCount?: SceneCountOption,
 	options?: ScenePlanOptions,
 ): PlannedScene[] {
-	if (visualStyle === "street_interview") {
-		const durations =
-			(targetDurationSeconds
-				? STREET_INTERVIEW_PRESET_DURATIONS[targetDurationSeconds]
-				: null) ??
-			Array.from(
-				{ length: sceneCount ?? 4 },
-				() => 10 as SceneDurationOption,
-			);
-		const goals = getNarrativeRoleSet(visualStyle, durations.length);
-		return durations.map((duration, index) => {
-			const order = index + 1;
-			const goal = goals[index] ?? `Interview beat ${order}`;
-			const narrativeRole = normalizeNarrativeRole(goal);
-			const intent = inferSceneIntent(goal, order, durations.length);
-			return {
-				order,
-				duration,
-				narrativeRole,
-				goal,
-				intent,
-				storyPhase: inferStoryPhase(intent, narrativeRole, order, durations.length),
-				energy: inferSceneEnergy(visualStyle, goal, order, durations.length),
-				ambience: inferSceneAmbience(visualStyle, intent),
-			};
-		});
-	}
-
-	if (
-		visualStyle === "construction" ||
-		visualStyle === "before_after" ||
-		visualStyle === "restoration" ||
-		visualStyle === "makeover"
-	) {
-		return resolveTransformScenePlan(visualStyle, targetDurationSeconds, sceneCount);
-	}
-
-	const presetDurations = options?.isVlog
-		? VLOG_PRESET_DURATIONS
-		: resolveDefaultPresetDurations(visualStyle);
-	const fallbackCount = sceneCount ?? 4;
-	const durations =
-		(targetDurationSeconds ? presetDurations[targetDurationSeconds] : null) ??
-		Array.from(
-			{ length: fallbackCount },
-			(_, index) =>
-				(options?.isVlog ? 5 : index === 0 ? 3 : 5) as SceneDurationOption,
-		);
+	const durations = resolveCadenceDurations(
+		targetDurationSeconds,
+		sceneCount,
+		options?.productionProfile,
+	);
 	const goals = getNarrativeRoleSet(visualStyle, durations.length);
 
 	const scenes = durations.map((duration, index) => {
@@ -601,7 +561,7 @@ export function buildPromptContinuityPack(
 export function buildSceneContinuityContext(
 	plannedScenes: PlannedScene[],
 	index: number,
-	visualStyle: CanonicalVisualStyle,
+	_visualStyle: CanonicalVisualStyle,
 ): string {
 	const current = plannedScenes[index];
 	if (!current) return "";

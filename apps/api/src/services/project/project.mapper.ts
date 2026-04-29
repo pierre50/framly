@@ -15,16 +15,17 @@ import {
 	type ProjectOutputLanguage,
 	type PublicationPlatform,
 	type StoryboardSceneBrief,
+	type TargetDurationOption,
 	type VideoVisualStyle,
 } from "@framly/shared";
-import { mapToCamel } from "../../utils/mapping";
 import {
 	normalizeCharacterProfile,
 	normalizeContinuityBible,
 } from "../../ai/project/bible/projectBibleNormalization";
+import { mapToCamel } from "../../utils/mapping";
 
 const STRUCTURAL_LINE_RE =
-	/^(description\s|hook\b|scène?\s*\d|scene\s*\d|personnage|cast\s*bible|character|---)/i;
+	/^(description\s|hook\b|scène?\s*\d|scene\s*\d|personnage|casting\s*bible|character|---)/i;
 
 export function buildProjectTitle(input: string | null | undefined) {
 	const lines = (input ?? "")
@@ -32,9 +33,10 @@ export function buildProjectTitle(input: string | null | undefined) {
 		.map((line) => line.trim())
 		.filter(Boolean);
 
-	const candidate = lines.find(
-		(line) => !STRUCTURAL_LINE_RE.test(line) && !line.endsWith(":"),
-	) ?? lines[0];
+	const candidate =
+		lines.find(
+			(line) => !STRUCTURAL_LINE_RE.test(line) && !line.endsWith(":"),
+		) ?? lines[0];
 
 	if (!candidate) return null;
 	const normalized = candidate.replace(/\s+/g, " ");
@@ -50,22 +52,24 @@ export function mapProjectRecord(data: Record<string, unknown>): Project {
 		mapped.outputLanguages,
 		language,
 	);
-	const cast = Array.isArray(mapped.cast)
-		? mapped.cast
+	const casting = Array.isArray(mapped.casting)
+		? mapped.casting
 				.map((profile) => normalizeCharacterProfile(profile))
-				.filter((profile): profile is ProjectCharacterProfile => Boolean(profile))
+				.filter((profile): profile is ProjectCharacterProfile =>
+					Boolean(profile),
+				)
 		: [];
 	const continuity = normalizeContinuityBible(
 		mapped.continuity,
 	) as ProjectContinuityBible | null;
 
 	// Extract raw JSON fields so the returned project exposes only normalized
-	// `cast` and `continuity` values.
+	// `casting` and `continuity` values.
 	// Sync briefAnalysis.visualStyle with the DB visual_style value so the
 	// effective style (which the user may have overridden) is always authoritative.
 	const {
 		visualStyle: dbVisualStyle,
-		cast: _cast,
+		casting: _cast,
 		continuity: _continuity,
 		...mappedWithoutStorageFields
 	} = mapped;
@@ -84,7 +88,7 @@ export function mapProjectRecord(data: Record<string, unknown>): Project {
 		voiceGender: mapped.voiceGender === "female" ? "female" : "male",
 		socialHashtags: normalizeSocialHashtags(mapped.socialHashtags),
 		briefAnalysis,
-		cast,
+		casting,
 		continuity,
 	};
 }
@@ -102,6 +106,7 @@ export function normalizeProjectBriefAnalysis(
 		!Array.isArray(raw.productionHints)
 			? (raw.productionHints as Record<string, unknown>)
 			: {};
+	const productionContract = normalizeProductionContract(raw.productionContract);
 
 	return {
 		category:
@@ -112,65 +117,83 @@ export function normalizeProjectBriefAnalysis(
 			raw.category === "interview"
 				? raw.category
 				: "knowledge",
-		visualStyle: normalizeVideoVisualStyle(raw.visualStyle as VideoVisualStyle | null | undefined),
+		visualStyle: normalizeVideoVisualStyle(
+			raw.visualStyle as VideoVisualStyle | null | undefined,
+		),
 		confidence:
 			typeof raw.confidence === "number"
 				? Math.min(Math.max(raw.confidence, 0), 1)
 				: 0.5,
-		intent: normalizeEnum<ProjectBriefIntent>(raw.intent, [
+		intent: normalizeEnum<ProjectBriefIntent>(
+			raw.intent,
+			[
+				"explain",
+				"transform",
+				"interview",
+				"story",
+				"showcase",
+				"meme",
+				"atmosphere",
+			],
 			"explain",
-			"transform",
-			"interview",
-			"story",
-			"showcase",
-			"meme",
-			"atmosphere",
-		], "explain"),
-		format: normalizeEnum<ProjectBriefFormat>(raw.format, [
+		),
+		format: normalizeEnum<ProjectBriefFormat>(
+			raw.format,
+			[
+				"narrated_short",
+				"street_interview",
+				"pov_discovery",
+				"before_after",
+				"found_footage",
+				"visual_story",
+				"vlog",
+			],
 			"narrated_short",
-			"street_interview",
-			"pov_discovery",
-			"before_after",
-			"found_footage",
-			"visual_story",
-			"vlog",
-		], "narrated_short"),
-		cameraMode: normalizeEnum<ProjectBriefCameraMode>(raw.cameraMode, [
+		),
+		cameraMode: normalizeEnum<ProjectBriefCameraMode>(
+			raw.cameraMode,
+			[
+				"third_person",
+				"first_person_pov",
+				"phone_vlog",
+				"fixed_interview",
+				"macro_detail",
+				"surveillance",
+			],
 			"third_person",
-			"first_person_pov",
-			"phone_vlog",
-			"fixed_interview",
-			"macro_detail",
-			"surveillance",
-		], "third_person"),
+		),
 		narrativeDevice: normalizeEnum<ProjectBriefNarrativeDevice>(
 			raw.narrativeDevice,
-			["voiceover", "direct_address", "testimonial", "silent_visual", "dialogue"],
+			[
+				"voiceover",
+				"direct_address",
+				"testimonial",
+				"silent_visual",
+				"dialogue",
+			],
 			"voiceover",
 		),
-		subjectType: normalizeEnum<ProjectBriefSubjectType>(raw.subjectType, [
-			"person",
-			"place",
-			"object",
-			"process",
+		subjectType: normalizeEnum<ProjectBriefSubjectType>(
+			raw.subjectType,
+			["person", "place", "object", "process", "concept", "product"],
 			"concept",
-			"product",
-		], "concept"),
-		energy: normalizeEnum<ProjectBriefEnergy>(raw.energy, [
+		),
+		energy: normalizeEnum<ProjectBriefEnergy>(
+			raw.energy,
+			["calm", "tense", "fast", "absurd", "premium", "eerie"],
 			"calm",
-			"tense",
-			"fast",
-			"absurd",
-			"premium",
-			"eerie",
-		], "calm"),
+		),
 		safetyNotes: Array.isArray(raw.safetyNotes)
 			? raw.safetyNotes
 					.map((item) => (typeof item === "string" ? item.trim() : ""))
 					.filter(Boolean)
 					.slice(0, 8)
 			: [],
-		productionContract: normalizeProductionContract(raw.productionContract),
+		productionContract,
+		productionProfile: normalizeProductionProfile(
+			raw.productionProfile,
+			productionContract,
+		),
 		productionHints: {
 			likelyNeedsConsistentCharacter:
 				productionHints.likelyNeedsConsistentCharacter === true,
@@ -193,6 +216,68 @@ export function normalizeProjectBriefAnalysis(
 	};
 }
 
+function normalizeProductionProfile(
+	value: unknown,
+	contract: ProjectBriefAnalysis["productionContract"],
+): ProjectBriefAnalysis["productionProfile"] {
+	const raw =
+		value && typeof value === "object" && !Array.isArray(value)
+			? (value as Record<string, unknown>)
+			: {};
+	const rawCadence =
+		raw.sceneCadence &&
+		typeof raw.sceneCadence === "object" &&
+		!Array.isArray(raw.sceneCadence)
+			? (raw.sceneCadence as Record<string, unknown>)
+			: {};
+	const targetSceneCount = normalizeSceneCount(rawCadence.targetSceneCount);
+	const targetSceneCountsByDuration = normalizeSceneCountsByDuration(
+		rawCadence.targetSceneCountsByDuration,
+	);
+	const preferredDurations = Array.isArray(rawCadence.preferredDurations)
+		? rawCadence.preferredDurations
+				.filter(
+					(duration): duration is 3 | 5 | 7 | 10 =>
+						duration === 3 ||
+						duration === 5 ||
+						duration === 7 ||
+						duration === 10,
+				)
+				.slice(0, 4)
+		: [];
+
+	return {
+		formatGrammar:
+			typeof raw.formatGrammar === "string" ? raw.formatGrammar.trim() : "",
+		cameraGrammar: normalizeStringList(raw.cameraGrammar, 8),
+		sceneCadence: {
+			targetSceneCount,
+			targetSceneCountsByDuration,
+			preferredDurations,
+		},
+		narrationGrammar: normalizeStringList(
+			raw.narrationGrammar,
+			8,
+			contract.narrationRules,
+		),
+		imageGrammar: normalizeStringList(
+			raw.imageGrammar,
+			8,
+			contract.imagePromptRules,
+		),
+		videoGrammar: normalizeStringList(
+			raw.videoGrammar,
+			8,
+			contract.videoPromptRules,
+		),
+		forbiddenRules: normalizeStringList(
+			raw.forbiddenRules,
+			8,
+			contract.negativeRules,
+		),
+	};
+}
+
 function normalizeProductionContract(
 	value: unknown,
 ): ProjectBriefAnalysis["productionContract"] {
@@ -210,13 +295,40 @@ function normalizeProductionContract(
 	};
 }
 
-function normalizeStringList(value: unknown, limit: number): string[] {
-	return Array.isArray(value)
+function normalizeStringList(
+	value: unknown,
+	limit: number,
+	fallback: string[] = [],
+): string[] {
+	const source = Array.isArray(value) ? value : fallback;
+	return source
+		.map((item) => (typeof item === "string" ? item.trim() : ""))
+		.filter(Boolean)
+		.slice(0, limit);
+}
+
+function normalizeSceneCount(value: unknown): number | null {
+	return typeof value === "number" &&
+		Number.isInteger(value) &&
+		value >= 1 &&
+		value <= 10
 		? value
-				.map((item) => (typeof item === "string" ? item.trim() : ""))
-				.filter(Boolean)
-				.slice(0, limit)
-		: [];
+		: null;
+}
+
+function normalizeSceneCountsByDuration(
+	value: unknown,
+): Partial<Record<TargetDurationOption, number>> {
+	const raw =
+		value && typeof value === "object" && !Array.isArray(value)
+			? (value as Record<string, unknown>)
+			: {};
+	const result: Partial<Record<TargetDurationOption, number>> = {};
+	for (const duration of [15, 30, 45, 60] as const) {
+		const count = normalizeSceneCount(raw[String(duration)]);
+		if (count) result[duration] = count;
+	}
+	return result;
 }
 
 function normalizeEnum<T extends string>(
@@ -273,7 +385,8 @@ export function normalizeStoryboardScenes(
 			order: index + 1,
 			duration: scene.duration,
 			brief: scene.brief.trim().replace(/\s+/g, " "),
-			characterIds: scene.characterIds?.filter(Boolean).slice(0, 8) || undefined,
+			characterIds:
+				scene.characterIds?.filter(Boolean).slice(0, 8) || undefined,
 			narrativeRole: normalizeNarrativeRole(scene.narrativeRole) || undefined,
 			userBeat: scene.userBeat?.trim().replace(/\s+/g, " ") || undefined,
 			visualBeat: scene.visualBeat?.trim().replace(/\s+/g, " ") || undefined,

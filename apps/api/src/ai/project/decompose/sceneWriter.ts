@@ -17,6 +17,10 @@ import {
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
 } from "../textGeneration";
+import {
+	buildBriefAnalysisDirectionInstruction,
+	isVlogBrief,
+} from "./rules/briefProductionRules";
 import type { ResolvedCreativeDirectionPlan } from "./creativeDirection";
 import {
 	buildEmotionalVisualInstruction,
@@ -53,15 +57,9 @@ import {
 	inferStoryPhase,
 	LANGUAGE_INSTRUCTION,
 	NARRATION_FEW_SHOT,
-	PRESET_INSTRUCTION,
 	resolveScenePlan,
-	TONE_INSTRUCTION,
 	usesNarrativeArc,
 } from "./index";
-import {
-	buildBriefAnalysisDirectionInstruction,
-	isVlogBrief,
-} from "./briefAnalysisGuidance";
 import {
 	generateSceneImagePrompts,
 	generateSceneVideoPrompts,
@@ -100,7 +98,7 @@ export interface SceneWriterOptions {
 	subtitleEnabled?: boolean;
 	ambienceTrackId?: string | null;
 	briefAnalysis?: ProjectBriefAnalysis | null;
-	cast?: ProjectCharacterProfile[];
+	casting?: ProjectCharacterProfile[];
 	continuity?: ProjectContinuityBible | null;
 	provider: TextGenerationProvider;
 	openaiApiKey?: string;
@@ -122,7 +120,7 @@ export interface SceneWriterResult {
 async function generateVisualConsistencyBible(
 	blueprints: SceneBlueprint[],
 	opts: {
-		cast: ProjectCharacterProfile[];
+		casting: ProjectCharacterProfile[];
 		continuity: ProjectContinuityBible | null;
 		provider: TextGenerationProvider;
 		traceGroupId: string;
@@ -133,8 +131,8 @@ async function generateVisualConsistencyBible(
 		onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
 	},
 ): Promise<string | null> {
-	const castLines = opts.cast.length
-		? opts.cast
+	const castLines = opts.casting.length
+		? opts.casting
 				.map((c) => {
 					const traits = [...c.physicalTraits, ...c.wardrobe]
 						.filter(Boolean)
@@ -355,7 +353,7 @@ export async function generateSceneBlueprints(
 		subtitleEnabled = true,
 		ambienceTrackId,
 		briefAnalysis = null,
-		cast = [],
+		casting = [],
 		continuity = null,
 		provider,
 		openaiApiKey,
@@ -370,9 +368,7 @@ export async function generateSceneBlueprints(
 	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
 	const isVlog = isVlogBrief(briefAnalysis);
 	const langInstruction = LANGUAGE_INSTRUCTION[language];
-	const toneInstruction = TONE_INSTRUCTION[tone];
 	const audioModeInstruction = AUDIO_MODE_INSTRUCTION[audioMode];
-	const presetInstruction = PRESET_INSTRUCTION[normalizedVisualStyle];
 	const manualStoryboardPlan = resolveManualStoryboardPlan(sceneBriefs);
 	const plannedScenes =
 		manualStoryboardPlan ??
@@ -382,12 +378,15 @@ export async function generateSceneBlueprints(
 			normalizedVisualStyle,
 			targetDurationSeconds as never,
 			sceneCount as never,
-			{ isVlog },
+			{
+				isVlog,
+				productionProfile: briefAnalysis?.productionProfile ?? null,
+			},
 		);
 	const manualStoryboardInstruction =
 		formatManualStoryboardInstruction(sceneBriefs);
 	const projectBibleInstruction = formatProjectBibleInstruction({
-		cast,
+		casting,
 		continuity,
 	});
 	const style =
@@ -465,7 +464,7 @@ If your narration is over the hard max: cut sentences, not characters. Remove th
 - Write exactly what the visible creator says to the audience in that clip. The line must be speakable while the action happens.
 - Use first person, live reaction, and direct address whenever possible. The creator is not being described from outside; they are performing the vlog.
 - Never write a location card, documentary caption, or third-person summary as narration. If the line sounds like a narrator describing the creator, rewrite it as the creator speaking naturally into the phone.
-- The creator may be any gender or presentation implied by the source brief/cast. Do not default to a woman, man, or beauty profile unless the source brief/cast says so.
+- The creator may be any gender or presentation implied by the source brief/casting. Do not default to a woman, man, or beauty profile unless the source brief/casting says so.
 - GOOD spoken French: "Ok, je suis devant Notre-Dame… sauf qu'ils sont encore en train de la construire, et l'ouvrier vient de me crier dessus."
 - GOOD spoken French with interaction: "Attendez, il me bloque avec sa hallebarde. Monsieur, je peux juste passer ?"
 - Every narration must include either a live reaction, a decision, a direct audience aside, or an interaction attempt with someone/something nearby.
@@ -563,8 +562,6 @@ CAUSE -> MECHANISM -> CONSEQUENCE`
 VISUAL STYLE: ${style}
 ${langInstruction}
 
-${toneInstruction}
-
 ${audioModeInstruction}
 
 ${outputSettingsInstruction}
@@ -576,8 +573,6 @@ ${briefAnalysisInstruction}
 ${manualStoryboardInstruction}
 
 ${projectBibleInstruction}
-
-${presetInstruction}
 
 ${creativeDirectionPrompt}
 
@@ -698,7 +693,7 @@ CHARACTER PRESENCE:
 - For each scene, output a characterIds array containing only the IDs of characters actually visible in that scene.
 - Use characterIds: [] for atmospheric shots, wide establishing exteriors, environmental close-ups, or any scene where no specific character needs to be present.
 - Only include a character ID if that character is an active or visible element in the imagePrompt.
-- Available character IDs come from the cast provided in the project bible. If no cast exists, always use [].
+- Available character IDs come from the casting provided in the project bible. If no casting exists, always use [].
 - Character IDs must be ASCII-only: lowercase letters a–z, digits 0–9, hyphens. No accented or special characters. BAD: "tricératops", "vélociraptor-livreur". GOOD: "triceratops", "velociraptor-livreur".
 
 OUTPUT RULES:
@@ -1030,7 +1025,7 @@ Return strictly valid JSON only.`,
 	const consistencyBible = SKIP_CONSISTENCY_BIBLE.has(normalizedVisualStyle)
 		? null
 		: await generateVisualConsistencyBible(sceneBlueprints, {
-				cast,
+				casting,
 				continuity,
 				provider,
 				traceGroupId,
@@ -1049,7 +1044,7 @@ Return strictly valid JSON only.`,
 		visualStyle,
 		template,
 		language,
-		cast,
+		casting,
 		continuity,
 		briefAnalysis,
 		consistencyBible,
@@ -1078,7 +1073,7 @@ Return strictly valid JSON only.`,
 			return {
 				...scene,
 				imagePrompt: image
-					? normalizeMediaPrompt(image.imagePrompt) ?? scene.imagePrompt
+					? (normalizeMediaPrompt(image.imagePrompt) ?? scene.imagePrompt)
 					: scene.imagePrompt,
 				imagePromptReady:
 					image && normalizeMediaPrompt(image.imagePrompt) != null

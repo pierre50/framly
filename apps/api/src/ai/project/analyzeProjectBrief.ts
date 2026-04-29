@@ -8,13 +8,13 @@ import {
 	type VideoTemplate,
 	type VideoVisualStyle,
 } from "@framly/shared";
+import { isFakeMode } from "./decompose/fakeData";
 import { tryParseJson } from "./decompose/helpers";
 import {
 	generateJsonText,
 	type TextGenerationLogEntry,
 	type TextGenerationProvider,
 } from "./textGeneration";
-import { isFakeMode } from "./decompose/fakeData";
 
 const VISUAL_STYLES: readonly VideoVisualStyle[] = [
 	"none",
@@ -61,6 +61,19 @@ interface RawBriefAnalysis {
 		imagePromptRules?: unknown;
 		videoPromptRules?: unknown;
 		negativeRules?: unknown;
+	};
+	productionProfile?: {
+		formatGrammar?: unknown;
+		cameraGrammar?: unknown;
+		sceneCadence?: {
+			targetSceneCount?: unknown;
+			targetSceneCountsByDuration?: unknown;
+			preferredDurations?: unknown;
+		};
+		narrationGrammar?: unknown;
+		imageGrammar?: unknown;
+		videoGrammar?: unknown;
+		forbiddenRules?: unknown;
 	};
 	productionHints?: {
 		likelyNeedsConsistentCharacter?: unknown;
@@ -122,8 +135,19 @@ Rules:
 - If the user says POV or first-person, prefer visualStyle pov unless another aesthetic is more important; still set cameraMode first_person_pov.
 - If the user asks for vlog, talking-to-camera, day in my life, follow me, handheld creator footage, set format vlog and cameraMode phone_vlog. For now pick the closest visualStyle, usually documentary, disposable_film, pov, or none.
 - For vlog / phone_vlog, set productionHints.recommendedAudioMode to "none": the creator should speak inside the generated clips, not use separate voice-over narration.
-- productionContract is the creative contract for every later LLM call. Put format-specific rules there instead of relying on hidden backend style grammars. Rules must be concrete, short, and derived from the user brief + detected format/camera/style.
-- Use productionContract to encode decisions such as "phone is the camera viewpoint", "POV only shows hands", "historical bystanders should not speak modern French/English", "image prompt should feel like raw vertical phone footage", or "video prompt must quote creator speech in the project language".
+- productionContract is the compatibility creative contract for every later LLM call. Put format-specific rules there instead of relying on hidden backend style grammars. Rules must be concrete, short, and derived from the user brief + detected format/camera/style.
+- productionProfile is the structured production grammar. Use it to encode the actual format/camera/narration/image/video rules later LLM calls should obey.
+- Use productionContract and productionProfile to encode decisions such as "phone is the camera viewpoint", "POV only shows hands", "historical bystanders should not speak modern French/English", "image prompt should feel like raw vertical phone footage", or "video prompt must quote creator speech in the project language".
+- Build productionProfile from the detected properties, not from generic style stereotypes:
+  - format decides the content grammar (vlog = live creator clip, street_interview = testimony, narrated_short = voiceover explainer, found_footage = recorded evidence, visual_story = action beats).
+  - cameraMode decides cameraGrammar (phone_vlog, first_person_pov, fixed_interview, macro_detail, surveillance, third_person).
+  - visualStyle adds only concrete visual/rendering constraints that are useful for this brief.
+  - intent decides scene purpose (explain, transform, interview, story, showcase, meme, atmosphere).
+  - energy decides pacing and movement (calm, tense, fast, absurd, premium, eerie).
+- productionProfile must be specific enough that later LLMs can generate final user-visible imagePrompt/videoPrompt without hidden backend injection.
+- sceneCadence should decide pacing for later planning. Prefer targetSceneCountsByDuration when the ideal scene count changes with total runtime. Examples: phone-vlog can use {"15":3,"30":5,"45":6,"60":7}; street interview can use {"15":2,"30":3,"45":5,"60":6}; very fast meme/absurd formats can use more short beats; calm atmospheric formats can use fewer longer beats.
+- Fill forbiddenRules with provider-facing negatives whenever the format implies them: visible phone-as-prop mistakes, impossible camera, modern dialogue in old eras, captions/text overlays, cinematic moves, reenactment, full-body POV, etc.
+- Prefer property-aware rules over style labels. BAD: "make it documentary". GOOD: "observational handheld hold, one real process detail becomes visible, no staged cinematic push-in".
 - Do not invent unsafe content. Put any safety concern in safetyNotes.
 - category is derived server-side from visualStyle, so do not return category.
 
@@ -141,12 +165,25 @@ JSON shape:
   "energy": "calm" | "tense" | "fast" | "absurd" | "premium" | "eerie",
   "safetyNotes": [],
   "productionContract": {
-    "bibleRules": ["0-6 rules for cast and continuity bible generation"],
+    "bibleRules": ["0-6 rules for casting and continuity bible generation"],
     "storyboardRules": ["0-8 rules for storyboard structure, scene count/pacing, and interactions"],
     "narrationRules": ["0-8 rules for narration or spoken dialogue"],
     "imagePromptRules": ["0-8 rules for image prompt LLM"],
     "videoPromptRules": ["0-8 rules for video prompt LLM"],
     "negativeRules": ["0-8 things later LLMs must avoid"]
+  },
+  "productionProfile": {
+    "formatGrammar": "one short sentence naming the filming/content grammar",
+    "cameraGrammar": ["0-8 concrete camera/framing rules"],
+    "sceneCadence": {
+      "targetSceneCount": null,
+      "targetSceneCountsByDuration": { "15": 3, "30": 5, "45": 6, "60": 7 },
+      "preferredDurations": [3, 5, 7, 10]
+    },
+    "narrationGrammar": ["0-8 concrete narration/spoken-dialogue rules"],
+    "imageGrammar": ["0-8 concrete image-prompt rules"],
+    "videoGrammar": ["0-8 concrete video-prompt rules"],
+    "forbiddenRules": ["0-8 concrete forbidden moves, props, wording, or generated artifacts"]
   },
   "productionHints": {
     "likelyNeedsConsistentCharacter": false,
@@ -236,6 +273,45 @@ function normalizeBriefAnalysis(
 		isPov: visualStyle === "pov" || raw.cameraMode === "first_person_pov",
 		isVlog: raw.format === "vlog" || raw.cameraMode === "phone_vlog",
 	});
+	const fallbackSceneCadence = buildFallbackSceneCadence({
+		isInterview:
+			visualStyle === "street_interview" ||
+			raw.format === "street_interview" ||
+			raw.cameraMode === "fixed_interview",
+		isPov: visualStyle === "pov" || raw.cameraMode === "first_person_pov",
+		isVlog: raw.format === "vlog" || raw.cameraMode === "phone_vlog",
+	});
+	const productionContract = {
+		bibleRules: normalizeRuleList(
+			contract.bibleRules,
+			fallbackContract.bibleRules,
+		),
+		storyboardRules: normalizeRuleList(
+			contract.storyboardRules,
+			fallbackContract.storyboardRules,
+		),
+		narrationRules: normalizeRuleList(
+			contract.narrationRules,
+			fallbackContract.narrationRules,
+		),
+		imagePromptRules: normalizeRuleList(
+			contract.imagePromptRules,
+			fallbackContract.imagePromptRules,
+		),
+		videoPromptRules: normalizeRuleList(
+			contract.videoPromptRules,
+			fallbackContract.videoPromptRules,
+		),
+		negativeRules: normalizeRuleList(
+			contract.negativeRules,
+			fallbackContract.negativeRules,
+		),
+	};
+	const productionProfile = normalizeProductionProfile(
+		raw.productionProfile,
+		productionContract,
+		fallbackSceneCadence,
+	);
 
 	return {
 		category,
@@ -309,32 +385,8 @@ function normalizeBriefAnalysis(
 					.filter(Boolean)
 					.slice(0, 8)
 			: [],
-		productionContract: {
-			bibleRules: normalizeRuleList(
-				contract.bibleRules,
-				fallbackContract.bibleRules,
-			),
-			storyboardRules: normalizeRuleList(
-				contract.storyboardRules,
-				fallbackContract.storyboardRules,
-			),
-			narrationRules: normalizeRuleList(
-				contract.narrationRules,
-				fallbackContract.narrationRules,
-			),
-			imagePromptRules: normalizeRuleList(
-				contract.imagePromptRules,
-				fallbackContract.imagePromptRules,
-			),
-			videoPromptRules: normalizeRuleList(
-				contract.videoPromptRules,
-				fallbackContract.videoPromptRules,
-			),
-			negativeRules: normalizeRuleList(
-				contract.negativeRules,
-				fallbackContract.negativeRules,
-			),
-		},
+		productionContract,
+		productionProfile,
 		productionHints: {
 			likelyNeedsConsistentCharacter:
 				hints.likelyNeedsConsistentCharacter === true,
@@ -421,6 +473,11 @@ function buildFallbackBriefAnalysis(
 		isPov,
 		isVlog,
 	});
+	const productionProfile = normalizeProductionProfile(
+		null,
+		productionContract,
+		buildFallbackSceneCadence({ isInterview, isPov, isVlog }),
+	);
 
 	return {
 		category,
@@ -454,6 +511,7 @@ function buildFallbackBriefAnalysis(
 		energy: category === "atmospheric" ? "eerie" : "calm",
 		safetyNotes: [],
 		productionContract,
+		productionProfile,
 		productionHints: {
 			likelyNeedsConsistentCharacter: isInterview || isVlog,
 			likelyNeedsContinuityBible: true,
@@ -470,6 +528,130 @@ function normalizeRuleList(value: unknown, fallback: string[]): string[] {
 		.map((item) => (typeof item === "string" ? item.trim() : ""))
 		.filter(Boolean)
 		.slice(0, 8);
+}
+
+function normalizeSceneCount(value: unknown): number | null {
+	return typeof value === "number" &&
+		Number.isInteger(value) &&
+		value >= 1 &&
+		value <= 10
+		? value
+		: null;
+}
+
+function normalizeSceneCountsByDuration(
+	value: unknown,
+	fallback: Partial<Record<TargetDurationOption, number>> = {},
+): Partial<Record<TargetDurationOption, number>> {
+	const raw = value && typeof value === "object" && !Array.isArray(value)
+		? (value as Record<string, unknown>)
+		: {};
+	const result: Partial<Record<TargetDurationOption, number>> = {};
+	for (const duration of [15, 30, 45, 60] as const) {
+		const count = normalizeSceneCount(raw[String(duration)] ?? fallback[duration]);
+		if (count) result[duration] = count;
+	}
+	return result;
+}
+
+function buildFallbackSceneCadence(params: {
+	isInterview: boolean;
+	isVlog: boolean;
+	isPov: boolean;
+}): ProjectBriefAnalysis["productionProfile"]["sceneCadence"] {
+	if (params.isInterview) {
+		return {
+			targetSceneCount: null,
+			targetSceneCountsByDuration: { 15: 2, 30: 3, 45: 5, 60: 6 },
+			preferredDurations: [10, 7, 5],
+		};
+	}
+	if (params.isVlog) {
+		return {
+			targetSceneCount: null,
+			targetSceneCountsByDuration: { 15: 3, 30: 5, 45: 6, 60: 7 },
+			preferredDurations: [5, 7, 10],
+		};
+	}
+	if (params.isPov) {
+		return {
+			targetSceneCount: null,
+			targetSceneCountsByDuration: { 15: 3, 30: 6, 45: 8, 60: 9 },
+			preferredDurations: [3, 5, 7],
+		};
+	}
+	return {
+		targetSceneCount: null,
+		targetSceneCountsByDuration: {},
+		preferredDurations: [],
+	};
+}
+
+function normalizeProductionProfile(
+	value: RawBriefAnalysis["productionProfile"] | null | undefined,
+	contract: ProjectBriefAnalysis["productionContract"],
+	fallbackSceneCadence: ProjectBriefAnalysis["productionProfile"]["sceneCadence"],
+): ProjectBriefAnalysis["productionProfile"] {
+	const raw = value && typeof value === "object" ? value : {};
+	const cadence =
+		raw.sceneCadence &&
+		typeof raw.sceneCadence === "object" &&
+		!Array.isArray(raw.sceneCadence)
+			? raw.sceneCadence
+			: {};
+	const targetSceneCount =
+		normalizeSceneCount(cadence.targetSceneCount) ??
+		fallbackSceneCadence.targetSceneCount;
+	const targetSceneCountsByDuration = normalizeSceneCountsByDuration(
+		cadence.targetSceneCountsByDuration,
+		fallbackSceneCadence.targetSceneCountsByDuration,
+	);
+	const preferredDurations = Array.isArray(cadence.preferredDurations)
+		? cadence.preferredDurations.filter(
+				(duration): duration is 3 | 5 | 7 | 10 =>
+					duration === 3 || duration === 5 || duration === 7 || duration === 10,
+			)
+		: fallbackSceneCadence.preferredDurations;
+
+	return {
+		formatGrammar:
+			typeof raw.formatGrammar === "string" && raw.formatGrammar.trim()
+				? raw.formatGrammar.trim().slice(0, 240)
+				: [
+						...contract.storyboardRules,
+						...contract.narrationRules,
+						...contract.imagePromptRules,
+						...contract.videoPromptRules,
+					][0] ?? "",
+		cameraGrammar: normalizeRuleList(
+			raw.cameraGrammar,
+			[
+				...contract.imagePromptRules,
+				...contract.videoPromptRules,
+			].filter((rule) => /camera|lens|frame|shot|handheld|pov|phone/i.test(rule)),
+		),
+		sceneCadence: {
+			targetSceneCount,
+			targetSceneCountsByDuration,
+			preferredDurations,
+		},
+		narrationGrammar: normalizeRuleList(
+			raw.narrationGrammar,
+			contract.narrationRules,
+		),
+		imageGrammar: normalizeRuleList(
+			raw.imageGrammar,
+			contract.imagePromptRules,
+		),
+		videoGrammar: normalizeRuleList(
+			raw.videoGrammar,
+			contract.videoPromptRules,
+		),
+		forbiddenRules: normalizeRuleList(
+			raw.forbiddenRules,
+			contract.negativeRules,
+		),
+	};
 }
 
 function buildFallbackProductionContract(params: {
