@@ -89,6 +89,7 @@ import {
 	normalizeOutputLanguages,
 	normalizeProjectBriefAnalysis,
 	normalizeSocialHashtags,
+	normalizeYoutubeDescription,
 	normalizeStoryboardScenes as normalizeStoryboardScenesValue,
 } from "./project.mapper";
 import {
@@ -1066,6 +1067,7 @@ export class ProjectService {
 		traceGroupId: string;
 		videoTitle: string | null;
 		socialHashtags: string[];
+		youtubeDescription: string | null;
 	}> {
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
 		const character: VideoCharacter = "none";
@@ -1108,6 +1110,7 @@ export class ProjectService {
 			traceGroupId: result.traceGroupId,
 			videoTitle: result.videoTitle,
 			socialHashtags: result.socialHashtags,
+			youtubeDescription: result.youtubeDescription,
 		};
 	}
 
@@ -1220,7 +1223,13 @@ export class ProjectService {
 		userId: string,
 		payload: GenerateStoryboardBody,
 	): Promise<Project> {
-		const { scenes, traceGroupId, videoTitle, socialHashtags } =
+		const {
+			scenes,
+			traceGroupId,
+			videoTitle,
+			socialHashtags,
+			youtubeDescription,
+		} =
 			await this.generateStoryboard(payload);
 		const visualStyle = this.getNormalizedVisualStyle(payload.visualStyle);
 		if (this.isStreetInterview(visualStyle, payload.briefAnalysis)) {
@@ -1270,6 +1279,7 @@ export class ProjectService {
 				),
 				decomposeTraceGroupId: result.traceGroupId,
 				socialHashtags,
+				youtubeDescription,
 				scenes: result.scenes,
 			});
 		}
@@ -1279,6 +1289,7 @@ export class ProjectService {
 			decomposeTraceGroupId: traceGroupId,
 			videoTitle: videoTitle ?? undefined,
 			socialHashtags,
+			youtubeDescription: youtubeDescription ?? undefined,
 		});
 	}
 
@@ -1340,7 +1351,13 @@ export class ProjectService {
 			ambienceTrackId: projectData.ambience_track_id ?? null,
 			briefAnalysis,
 		};
-		const { scenes, traceGroupId, videoTitle, socialHashtags } =
+		const {
+			scenes,
+			traceGroupId,
+			videoTitle,
+			socialHashtags,
+			youtubeDescription,
+		} =
 			await this.generateStoryboard(payload);
 
 		await this.ensureProjectCreditConsumed(userId, id);
@@ -1371,6 +1388,7 @@ export class ProjectService {
 				lowQuality: payload.lowQuality,
 				ambienceTrackId: payload.ambienceTrackId,
 				socialHashtags,
+				youtubeDescription,
 				decomposeTraceGroupId: traceGroupId,
 				briefAnalysis: payload.briefAnalysis,
 				scenes: result.scenes,
@@ -1398,6 +1416,7 @@ export class ProjectService {
 			storyboardScenes: scenes,
 			videoTitle: videoTitle ?? undefined,
 			socialHashtags,
+			youtubeDescription: youtubeDescription ?? undefined,
 		};
 
 		const lowQuality = this.resolveLowQuality(
@@ -1436,6 +1455,10 @@ export class ProjectService {
 				social_hashtags: normalizeSocialHashtags(
 					createStoryboardPayload.socialHashtags,
 				),
+				youtube_description:
+					normalizeYoutubeDescription(
+						createStoryboardPayload.youtubeDescription,
+					),
 				template: createStoryboardPayload.template,
 				language: createStoryboardPayload.language,
 				output_languages: this.resolveProjectOutputLanguages(
@@ -1541,6 +1564,9 @@ export class ProjectService {
 				title: payload.videoTitle || this.buildProjectTitle(payload.prompt),
 				prompt: payload.prompt,
 				social_hashtags: normalizeSocialHashtags(payload.socialHashtags),
+				youtube_description: normalizeYoutubeDescription(
+					payload.youtubeDescription,
+				),
 				template: payload.template,
 				character,
 				language: payload.language,
@@ -2013,6 +2039,9 @@ export class ProjectService {
 				title: this.buildProjectTitle(payload.prompt),
 				prompt: payload.prompt,
 				social_hashtags: normalizeSocialHashtags(payload.socialHashtags),
+				youtube_description: normalizeYoutubeDescription(
+					payload.youtubeDescription,
+				),
 				template: payload.template,
 				character,
 				language: payload.language,
@@ -2216,6 +2245,11 @@ export class ProjectService {
 		if (payload.socialHashtags) {
 			updatePayload.social_hashtags = normalizeSocialHashtags(
 				payload.socialHashtags,
+			);
+		}
+		if (payload.youtubeDescription !== undefined) {
+			updatePayload.youtube_description = normalizeYoutubeDescription(
+				payload.youtubeDescription,
 			);
 		}
 

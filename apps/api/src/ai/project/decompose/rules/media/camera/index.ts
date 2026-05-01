@@ -10,6 +10,10 @@ import {
 } from "./macroDetail";
 import { buildPovCameraSection, buildPovSceneHints } from "./pov";
 import {
+	buildRawHandheldCameraSection,
+	buildRawHandheldSceneHints,
+} from "./rawHandheld";
+import {
 	buildSurveillanceCameraSection,
 	buildSurveillanceSceneHints,
 } from "./surveillance";
@@ -21,17 +25,14 @@ export function resolveMediaCameraMode(
 	if (briefAnalysis.cameraMode === "fixed_interview") return "fixed_interview";
 	if (briefAnalysis.cameraMode === "macro_detail") return "macro_detail";
 	if (briefAnalysis.cameraMode === "surveillance") return "surveillance";
+	if (briefAnalysis.cameraMode === "raw_handheld") return "raw_handheld";
 	if (
 		briefAnalysis.cameraMode === "first_person_pov" ||
-		briefAnalysis.format === "pov_discovery" ||
-		briefAnalysis.visualStyle === "pov"
+		briefAnalysis.format === "pov_discovery"
 	) {
 		return "first_person_pov";
 	}
-	if (
-		briefAnalysis.format === "street_interview" ||
-		briefAnalysis.visualStyle === "street_interview"
-	) {
+	if (briefAnalysis.format === "street_interview") {
 		return "fixed_interview";
 	}
 	return briefAnalysis.cameraMode ?? null;
@@ -50,6 +51,8 @@ export function buildCameraRuleSection(
 			return buildMacroDetailCameraSection(mode);
 		case "surveillance":
 			return buildSurveillanceCameraSection(mode);
+		case "raw_handheld":
+			return buildRawHandheldCameraSection(mode);
 		default:
 			return null;
 	}
@@ -68,6 +71,8 @@ export function buildCameraSceneHints(
 			return buildMacroDetailSceneHints(mode);
 		case "surveillance":
 			return buildSurveillanceSceneHints(mode);
+		case "raw_handheld":
+			return buildRawHandheldSceneHints(mode);
 		default:
 			return [];
 	}

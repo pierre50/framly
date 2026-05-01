@@ -10,7 +10,7 @@ import type {
 	VideoVisualStyle,
 } from "@framly/shared";
 import { isFakeMode } from "../decompose/dev/fakeData";
-import { tryParseJson } from "../decompose/utils/helpers";
+import { tryParseJson } from "../decompose/utils/json";
 import {
 	generateJsonText,
 	type TextGenerationLogEntry,
@@ -187,28 +187,16 @@ export async function generateProjectBible(params: {
 				scene,
 				index,
 			});
-			const inferredFromText = inferCharacterIdsFromSceneText({
-				scene,
-				casting: effectiveCast,
-			});
-			const prioritized = directive?.focusCharacterIds?.length
-				? directive.focusCharacterIds
-				: inferredFromText;
-			const inferred = applySceneCharacterExclusions({
+			const characterIds = applySceneCharacterExclusions({
 				characterIds:
-					prioritized.length > 0
-						? prioritized
-						: casting.length > 0
-							? []
-							: (fallback.storyboardScenes[index]?.characterIds ?? []),
+					directive?.focusCharacterIds?.length
+						? directive.focusCharacterIds
+						: inferCharacterIdsFromSceneText({ scene, casting: effectiveCast }),
 				casting: effectiveCast,
 				excludedElements: directive?.excludedElements,
 			});
 
-			return {
-				...scene,
-				characterIds: inferred,
-			};
+			return { ...scene, characterIds };
 		});
 		const sceneContracts = effectiveScenes.map((scene, index) =>
 			buildSceneContract({

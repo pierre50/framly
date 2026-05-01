@@ -133,7 +133,10 @@ export function getUnlockedStep(
 	isScenesStepReady: boolean,
 ): Exclude<VideoStep, 0> {
 	const usesSingleImage =
-		normalizeVideoVisualStyle(project.briefAnalysis?.visualStyle ?? "none") === "street_interview";
+		project.briefAnalysis?.format === "street_interview" ||
+		project.briefAnalysis?.cameraMode === "fixed_interview" ||
+		normalizeVideoVisualStyle(project.briefAnalysis?.visualStyle ?? "none") ===
+			"street_interview";
 	const requiredImageScenes = usesSingleImage
 		? project.scenes.slice(0, 1)
 		: project.scenes;

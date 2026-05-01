@@ -1,4 +1,8 @@
-import type { ProjectBriefAnalysis } from "@framly/shared";
+import {
+	normalizeVideoVisualStyle,
+	type ProjectBriefAnalysis,
+	type VideoVisualStyle,
+} from "@framly/shared";
 
 type VlogBriefLike = Partial<Pick<ProjectBriefAnalysis, "format" | "cameraMode">>;
 type VlogBriefInput =
@@ -13,12 +17,33 @@ function formatRuleList(title: string, rules: string[]): string {
 	return `${title}:\n${rules.map((rule) => `- ${rule}`).join("\n")}`;
 }
 
+function deduplicateRules(rules: string[]): string[] {
+	const seen = new Set<string>();
+	return rules.filter((rule) => {
+		const key = rule.trim().toLowerCase().replace(/\s+/g, " ");
+		if (seen.has(key)) return false;
+		seen.add(key);
+		return true;
+	});
+}
+
 export function isVlogBrief(
 	briefAnalysis?: VlogBriefInput | null,
 ): boolean {
 	return (
 		briefAnalysis?.format === "vlog" ||
 		briefAnalysis?.cameraMode === "phone_vlog"
+	);
+}
+
+export function isStreetInterviewBrief(
+	briefAnalysis?: VlogBriefInput | null,
+	visualStyle?: VideoVisualStyle | null,
+): boolean {
+	return (
+		briefAnalysis?.format === "street_interview" ||
+		briefAnalysis?.cameraMode === "fixed_interview" ||
+		(visualStyle != null && normalizeVideoVisualStyle(visualStyle) === "street_interview")
 	);
 }
 
@@ -37,15 +62,15 @@ export function getPromptRules(
 	const profile = briefAnalysis.productionProfile;
 	switch (kind) {
 		case "bible":
-			return contract.bibleRules;
+			return deduplicateRules(contract.bibleRules);
 		case "storyboard":
-			return contract.storyboardRules;
+			return deduplicateRules(contract.storyboardRules);
 		case "narration":
-			return [...profile.narrationGrammar, ...contract.narrationRules];
+			return deduplicateRules([...profile.narrationGrammar, ...contract.narrationRules]);
 		case "image":
-			return [...profile.imageGrammar, ...contract.imagePromptRules];
+			return deduplicateRules([...profile.imageGrammar, ...contract.imagePromptRules]);
 		case "video":
-			return [...profile.videoGrammar, ...contract.videoPromptRules];
+			return deduplicateRules([...profile.videoGrammar, ...contract.videoPromptRules]);
 	}
 }
 
@@ -55,34 +80,41 @@ export function formatBriefAnalysisForPrompt(
 	if (!briefAnalysis) return "";
 	const contract = briefAnalysis.productionContract;
 	const profile = briefAnalysis.productionProfile;
-	const contractText = [
-		formatRuleList("Bible rules", contract.bibleRules),
-		formatRuleList("Storyboard rules", contract.storyboardRules),
-		formatRuleList("Narration rules", contract.narrationRules),
-		formatRuleList("Image prompt rules", contract.imagePromptRules),
-		formatRuleList("Video prompt rules", contract.videoPromptRules),
-		formatRuleList("Negative rules", contract.negativeRules),
-	]
-		.filter(Boolean)
-		.join("\n");
-	const profileText = [
-		profile.formatGrammar ? `Format grammar:\n- ${profile.formatGrammar}` : "",
-		formatRuleList("Camera grammar", profile.cameraGrammar),
+
+	const cadenceLines =
 		profile.sceneCadence.targetSceneCount ||
 		Object.keys(profile.sceneCadence.targetSceneCountsByDuration).length ||
 		profile.sceneCadence.preferredDurations.length
 			? `Scene cadence:\n- targetSceneCount=${profile.sceneCadence.targetSceneCount ?? "model-decides"}\n- targetSceneCountsByDuration=${JSON.stringify(profile.sceneCadence.targetSceneCountsByDuration)}\n- preferredDurations=${profile.sceneCadence.preferredDurations.join(", ") || "model-decides"}`
-			: "",
-		formatRuleList("Narration grammar", profile.narrationGrammar),
-		formatRuleList("Image grammar", profile.imageGrammar),
-		formatRuleList("Video grammar", profile.videoGrammar),
-		formatRuleList("Forbidden rules", profile.forbiddenRules),
+			: "";
+
+	const specText = [
+		profile.formatGrammar ? `Format grammar:\n- ${profile.formatGrammar}` : "",
+		cadenceLines,
+		formatRuleList("Camera rules", deduplicateRules(profile.cameraGrammar)),
+		formatRuleList("Bible rules", deduplicateRules(contract.bibleRules)),
+		formatRuleList("Storyboard rules", deduplicateRules(contract.storyboardRules)),
+		formatRuleList(
+			"Narration rules",
+			deduplicateRules([...profile.narrationGrammar, ...contract.narrationRules]),
+		),
+		formatRuleList(
+			"Image rules",
+			deduplicateRules([...profile.imageGrammar, ...contract.imagePromptRules]),
+		),
+		formatRuleList(
+			"Video rules",
+			deduplicateRules([...profile.videoGrammar, ...contract.videoPromptRules]),
+		),
+		formatRuleList(
+			"Forbidden",
+			deduplicateRules([...profile.forbiddenRules, ...contract.negativeRules]),
+		),
 	]
 		.filter(Boolean)
 		.join("\n");
 
 	return `BRIEF ANALYSIS — derived from the user's initial prompt:
-- category: ${briefAnalysis.category}
 - visualStyle: ${briefAnalysis.visualStyle}
 - intent: ${briefAnalysis.intent}
 - format: ${briefAnalysis.format}
@@ -90,8 +122,8 @@ export function formatBriefAnalysisForPrompt(
 - narrativeDevice: ${briefAnalysis.narrativeDevice}
 - subjectType: ${briefAnalysis.subjectType}
 - energy: ${briefAnalysis.energy}
-- confidence: ${briefAnalysis.confidence.toFixed(2)}
-- productionHints: audio=${briefAnalysis.productionHints.recommendedAudioMode}, template=${briefAnalysis.productionHints.recommendedTemplate}, tone=${briefAnalysis.productionHints.recommendedTone}, duration=${briefAnalysis.productionHints.recommendedDuration}s, consistentCharacter=${briefAnalysis.productionHints.likelyNeedsConsistentCharacter ? "yes" : "no"}, continuity=${briefAnalysis.productionHints.likelyNeedsContinuityBible ? "yes" : "no"}${profileText ? `\n\nPRODUCTION PROFILE — structured rules generated by briefAnalysis for downstream LLMs:\n${profileText}` : ""}${contractText ? `\n\nPRODUCTION CONTRACT — compatibility rules generated by briefAnalysis:\n${contractText}` : ""}`;
+- consistentCharacter: ${briefAnalysis.productionHints.likelyNeedsConsistentCharacter ? "yes" : "no"}
+- continuityBible: ${briefAnalysis.productionHints.likelyNeedsContinuityBible ? "yes" : "no"}${specText ? `\n\nPRODUCTION SPEC — rules generated by briefAnalysis (profile + contract merged, deduplicated):\n${specText}` : ""}`;
 }
 
 export function buildVlogDirectionInstruction(

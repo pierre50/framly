@@ -1,5 +1,4 @@
 import {
-	normalizeVideoVisualStyle,
 	type ProjectBriefAnalysis,
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
@@ -7,6 +6,7 @@ import {
 	type SceneDurationOption,
 	type VideoTemplate,
 	type VideoVisualStyle,
+	normalizeVideoVisualStyle,
 } from "@framly/shared";
 import {
 	getCharacterPriorityVisualCues,
@@ -20,6 +20,7 @@ import {
 } from "../../textGeneration";
 import {
 	buildBriefAnalysisDirectionInstruction,
+	isStreetInterviewBrief,
 	isVlogBrief,
 } from "../rules/briefProductionRules";
 import {
@@ -41,13 +42,106 @@ const DURATION_MIN_CLAUSES: Partial<Record<number, number>> = {
 	7: 7,
 	10: 9,
 };
-const HYPERREAL_VISUAL_BASELINE = [
-	"Prefer hyperreal captured realism over cinematic polish.",
-	"The image should feel captured in the real world, not staged like a film still.",
-	"Favor neutral or natural light, believable smartphone-style color, real material texture, ordinary exposure, and lived-in imperfections.",
-	"Let the briefAnalysis production contract decide format-specific style rules.",
-].join("\n- ");
-const VLOG_IMAGE_PREFIX = "Vertical 9:16 vlog POV";
+function buildVisualBaselineForStyle(
+	visualStyle: VideoVisualStyle,
+	aestheticStyle?: VideoVisualStyle | null,
+): string {
+	// When the brief analysis detected a separate aesthetic (e.g. street_interview brief
+	// with dreamcore rendering), use that aesthetic for the visual baseline instead of
+	// the format-grammar visualStyle.
+	if (aestheticStyle && aestheticStyle !== "none") {
+		return buildVisualBaselineForStyle(aestheticStyle);
+	}
+	switch (normalizeVideoVisualStyle(visualStyle)) {
+		case "analog_horror":
+			return [
+				"The image should feel like degraded found-footage — lo-fi, corrupted, eerily real.",
+				"Favor VHS scan lines, low contrast, washed colors, and grain over cinematic sharpness.",
+				"Let the briefAnalysis production contract decide format-specific style rules.",
+			].join("\n- ");
+		case "archive_vhs":
+			return [
+				"The image should feel like a lo-fi VHS recording — tape artifacts, blurred edges, muted palette.",
+				"Favor analog degradation, tracking errors, and period-appropriate color bleed over digital sharpness.",
+				"Let the briefAnalysis production contract decide format-specific style rules.",
+			].join("\n- ");
+		case "ps2":
+			return [
+				"The image should feel like a lo-fi PS2-era 3D render — low polygon, flat lighting, early CGI texture.",
+				"Favor low-resolution geometry, muddy textures, and early-2000s 3D aesthetics over photorealism.",
+				"Let the briefAnalysis production contract decide format-specific style rules.",
+			].join("\n- ");
+		case "disposable_film":
+			return [
+				"The image should feel like a disposable camera snapshot — grain, harsh flash, low saturation, slightly off-exposure.",
+				"Favor casual framing, chemical grain, and authentic disposable camera color shift over polished photography.",
+				"Let the briefAnalysis production contract decide format-specific style rules.",
+			].join("\n- ");
+		case "dreamcore":
+			return [
+				"The image should feel like a washed-out nostalgic dream — soft focus, muted warm-pastel palette, memory-like haziness.",
+				"Favor overexposed softness, dream-logic spatial arrangements, and nostalgic domestic or suburban textures.",
+				"Let the briefAnalysis production contract decide format-specific style rules.",
+			].join("\n- ");
+		case "liminal":
+			return [
+				"The image should feel like an uncanny empty space — fluorescent light, abandoned interiors, wrong scale, eerie stillness.",
+				"Favor institutional or transitional spaces (hallways, parking lots, pools, malls) devoid of people at off-hours.",
+				"Let the briefAnalysis production contract decide format-specific style rules.",
+			].join("\n- ");
+		case "weirdcore":
+			return [
+				"The image should feel like saturated internet-era wrongness — hyperreal but distorted, bright colors that feel off.",
+				"Favor dreamlike visual paradoxes, unsettling scale errors, and surreal domestic or digital horror texture.",
+				"Let the briefAnalysis production contract decide format-specific style rules.",
+			].join("\n- ");
+		case "absurd":
+			return [
+				"The image should feel absurdist and surreal — exaggerated, visually comedic, impossible but tangible.",
+				"Favor physical comedy scale distortions, visual punchlines, and hyperreal absurdist scenarios over grounded realism.",
+				"Let the briefAnalysis production contract decide format-specific style rules.",
+			].join("\n- ");
+		default:
+			return [
+				"Prefer hyperreal captured realism over cinematic polish.",
+				"The image should feel captured in the real world, not staged like a film still.",
+				"Favor neutral or natural light, believable smartphone-style color, real material texture, ordinary exposure, and lived-in imperfections.",
+				"Let the briefAnalysis production contract decide format-specific style rules.",
+			].join("\n- ");
+	}
+}
+
+function buildPromptWriterRole(
+	isVlog: boolean,
+	isStreetInterview: boolean,
+	visualStyle: VideoVisualStyle,
+): string {
+	if (isStreetInterview) return "raw street-interview smartphone prompt writer";
+	if (isVlog) return "real vertical phone-vlog prompt writer";
+	switch (normalizeVideoVisualStyle(visualStyle)) {
+		case "analog_horror":
+			return "lo-fi found-footage horror frame writer";
+		case "archive_vhs":
+			return "lo-fi VHS archive footage frame writer";
+		case "ps2":
+			return "lo-fi PS2-era CGI render frame writer";
+		case "disposable_film":
+			return "disposable film snapshot frame writer";
+		case "dreamcore":
+			return "dreamcore nostalgic soft-image frame writer";
+		case "liminal":
+			return "liminal uncanny space frame writer";
+		case "weirdcore":
+			return "weirdcore internet-horror frame writer";
+		case "absurd":
+			return "absurdist surreal image frame writer";
+		case "what_if":
+		case "mashup":
+			return "hyperreal impossible-scenario frame writer";
+		default:
+			return "hyperreal image prompt writer";
+	}
+}
 
 function validateClauseCount(
 	videoPrompt: string,
@@ -58,14 +152,6 @@ function validateClauseCount(
 	return clauseCount < minClauses
 		? `videoPrompt clause undercount: ${clauseCount}/${minClauses} for ${duration}s — renderer will freeze last frame`
 		: null;
-}
-
-function enforceVlogImagePromptPrefix(prompt: string): string {
-	const cleaned = normalizeMediaPrompt(prompt) ?? prompt.trim();
-	if (cleaned.toLowerCase().startsWith(VLOG_IMAGE_PREFIX.toLowerCase())) {
-		return cleaned;
-	}
-	return `${VLOG_IMAGE_PREFIX}, ${cleaned}`;
 }
 
 // A POV-only character's renderIdentity[0] starts with "POV" — only a hand/gear is visible.
@@ -366,7 +452,6 @@ function buildSceneInput(
 	scene: SceneBlueprint,
 	prev: SceneBlueprint | undefined,
 	next: SceneBlueprint | undefined,
-	visualStyle: VideoVisualStyle,
 	casting: ProjectCharacterProfile[],
 	language: ProjectLanguage,
 	isVlog: boolean,
@@ -521,21 +606,18 @@ async function generateSceneMediaPromptParts(
 	imageResults?: Map<number, SceneImagePromptResult>;
 	videoResults?: Map<number, SceneVideoPromptResult>;
 } | null> {
-	const normalizedStyle = normalizeVideoVisualStyle(opts.visualStyle);
-	const isStreetInterview = normalizedStyle === "street_interview";
+	const isStreetInterview = isStreetInterviewBrief(opts.briefAnalysis);
 	const isVlog = isVlogBrief(opts.briefAnalysis);
 	const briefAnalysisInstruction = buildBriefAnalysisDirectionInstruction(
 		opts.briefAnalysis,
 	);
 	const imageFormatRuleBlock = buildMediaPromptRuleBlock({
 		mode: "image",
-		visualStyle: opts.visualStyle,
 		template: opts.template,
 		briefAnalysis: opts.briefAnalysis,
 	});
 	const videoFormatRuleBlock = buildMediaPromptRuleBlock({
 		mode: "video",
-		visualStyle: opts.visualStyle,
 		template: opts.template,
 		briefAnalysis: opts.briefAnalysis,
 	});
@@ -550,7 +632,6 @@ async function generateSceneMediaPromptParts(
 				scene,
 				opts.sceneBlueprints[i - 1],
 				opts.sceneBlueprints[i + 1],
-				opts.visualStyle,
 				opts.casting,
 				opts.language,
 				isVlog,
@@ -575,11 +656,11 @@ ${castDescription}`;
 		? `CONTINUITY\n${continuityDescription}`
 		: "";
 
-	const promptWriterRole = isStreetInterview
-		? "raw street-interview smartphone prompt writer"
-		: isVlog
-			? "real vertical phone-vlog prompt writer"
-			: "hyperreal image prompt writer";
+	const promptWriterRole = buildPromptWriterRole(
+		isVlog,
+		isStreetInterview,
+		opts.visualStyle,
+	);
 
 	// ── IMAGE SYSTEM PROMPT ────────────────────────────────────────────────────
 	const imageSystemPrompt = `You are a ${promptWriterRole} for an AI short-form video generator. Your only output is imagePrompt — one frozen first-frame per scene.
@@ -587,7 +668,7 @@ ${castDescription}`;
 LANGUAGE: imagePrompt must ALWAYS be written in English — mandatory regardless of narration language. Never use French or any non-English words. When referencing characters, translate non-English labels to English (e.g. "Père" → "Father", "Mère" → "Mother", "Grand frère" → "older brother").
 
 VISUAL BASELINE — generic only. The briefAnalysis production contract below is more specific and wins over this baseline:
-${HYPERREAL_VISUAL_BASELINE}
+- ${buildVisualBaselineForStyle(opts.visualStyle, opts.briefAnalysis?.productionProfile.aestheticStyle)}
 
 ${castBlock}
 ${continuityBlock}
@@ -617,7 +698,7 @@ imagePrompt rules:
 - The imagePrompt IS the first frame (T=0) — depict the OPENING state, after any previous transition has already completed.
   BAD: "first-person glide emerging from the crack into the chamber" — motion, not a frame
   GOOD: "inside the stone chamber, torch beam cutting across a statue silhouette, dust suspended in the water"
-- Capture one frozen ${isStreetInterview ? "raw vertical phone interview frame" : "hyperreal captured frame"} — no motion, no time passing described.
+- Capture one frozen ${isStreetInterview ? "raw vertical phone interview frame" : isVlog ? "vertical phone-vlog frame" : "hyperreal captured frame"} — no motion, no time passing described.
 - CATASTROPHE/DESTRUCTION: wide or medium to show the full environment — shocked expressions are secondary detail.
 - Do NOT copy field labels into your output — resolve them into natural prose.
 - Do NOT write editorial or interpretive statements. Only describe what is visually present in the frame.
@@ -626,6 +707,10 @@ imagePrompt rules:
   FORBIDDEN: "awe and disbelief at the [object]" → WRITE: the object itself with texture/scale detail
   FORBIDDEN: "silent confrontation with [abstract]" → WRITE: the physical detail the character faces
   FORBIDDEN: "tension is palpable", "overwhelmed by", "paralyzed by", "wonder fills", "dread settles", "oppressive silence", "heavy with [abstract]", "atmosphere of [abstract]" — replace every one with a physical observable detail.
+  FORBIDDEN: "evoking [abstract quality]" → name the specific object, mechanism, or material that produces the effect
+  FORBIDDEN: "the world quiet and [state]" → name the specific empty surface, material scale, and light quality
+  FORBIDDEN: "busy, harmonious, filled with [abstract]" → list the specific objects visible in the frame with positions and materials
+  FORBIDDEN: "retro-futuristic", "dreamlike", "surreal quality", "otherworldly" as standalone descriptors → describe exact materials, mechanisms, and spatial facts instead
 - VISUAL TEST — before finalizing, test every phrase: "Can an image generator draw this from the description alone?" No object, no material, no color, no spatial position, no physical action = fails. Delete and replace.
   FAILS: "oppressive silence and claustrophobic depth" → "walls 40 cm apart on both sides, ceiling just above the torch beam"
   FAILS: "personal confrontation with the artifact" → "swastika and REICHSBANK 1944 in sharp relief under direct torchlight"
@@ -633,6 +718,7 @@ imagePrompt rules:
 - Favor phone-camera plausibility, believable everyday color, physical texture.
 - For each character in 'Characters visible', place CHARACTER[id] at the natural subject position.
 - Do NOT write species, clothing, or appearance details — the token handles it.
+- NEVER write CHARACTER[id]'s [body part] — the possessive attaches to the last expanded trait and breaks grammar. Write "CHARACTER[id] holds/grips/extends [part]" or "the [part] of CHARACTER[id]" instead.
 - HOOK SCENES (storyPhase=hook): single most striking visual, premise visible at a glance. No establishing shot logic.
 - ESCALATION SCENES (storyPhase=escalation): spatially tighter than build scenes. Compress environment, bring subjects closer to camera.
 - PAYOFF OVERRIDE:
@@ -649,6 +735,10 @@ Return valid JSON only:
 	const videoSystemPrompt = `You are a sequential video prompt writer for an AI short-form video generator. Your only output is videoPrompt — a comma-separated sequence of motion clauses per scene.
 
 	LANGUAGE: videoPrompt motion clauses must be written in English. Spoken dialogue is the only exception: quote the creator's exact Narration in the project language, and quote other characters only in diegetically plausible language/sounds for their world. Keep the prompt comma-separated.
+
+CHARACTER TOKEN RULES:
+- Use CHARACTER[id] tokens only — never write the character's name or label directly in the clause alongside the token. Writing "Antique Engineer, CHARACTER[antique-engineer] tightens..." produces "Antique Engineer, focused antique engineer tightens..." — a duplicate. Write only "CHARACTER[antique-engineer] tightens..." instead.
+- NEVER write CHARACTER[id]'s [noun] — the possessive attaches to the last expanded trait and breaks grammar. Write "CHARACTER[id] grips/raises/extends [noun]" instead.
 ${castBlock}
 ${continuityBlock}
 ${briefAnalysisInstruction}
@@ -692,6 +782,8 @@ CLAUSE 1 — CAMERA REGISTER:
 Set the camera mode using the style vocabulary and storyPhase. One clause only.
 BAD: "medium frantic hold as hands scramble through the passage" ← action bleeds in
 GOOD: "medium frantic hold inside the collapsing passage"
+- vlog: "arm-length selfie hold", "handheld phone follow", "mirror selfie hold", "walking handheld hold", "quick phone flip toward [subject]"
+- what_if/mashup: "dramatic wide hold revealing [impossible element] against [context]" or "slow push in toward [impossible artifact]"
 - historical/documentary: "slow measured pan across [subject]" or "deliberate hold on [subject]"
 - hook/action: "tight hold on [subject]" or "fast push in toward [subject]"
 
@@ -807,9 +899,7 @@ Return valid JSON only:
 			const cleanedImagePrompt =
 				normalizeMediaPrompt(s.imagePrompt) ?? s.imagePrompt;
 			const resolvedImagePrompt = resolveCharacterTokens(
-				isVlog
-					? enforceVlogImagePromptPrefix(cleanedImagePrompt)
-					: cleanedImagePrompt,
+				cleanedImagePrompt,
 				sceneCharacterIds,
 				opts.casting,
 				{ isVlog, mode: "image" },

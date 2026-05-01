@@ -1,0 +1,1096 @@
+{
+    "id": "34ba21ed-5030-45d2-b8fd-3caf0c06f1c4",
+    "userId": "800f3b28-5c25-47db-a988-7a4fcb95fe1b",
+    "status": "pending",
+    "template": "cinema",
+    "prompt": "Et si la bibliothèque d'Alexandrie n'avait jamais brûlé ?\nUne plongée fascinante dans un futur alternatif où les connaissances antiques auraient accéléré notre progrès technologique de 1000 ans.",
+    "scenes": [
+        {
+            "id": "scene-ec2d535b-984d-447a-b0d9-dba44fe27f24-1",
+            "order": 1,
+            "storyboardSceneId": "2d682bcb-7167-4070-ac6e-8f5b0cc05b37",
+            "characterIds": [
+                "alexandrian-inventor"
+            ],
+            "narration": "Une tablette de verre révèle un plan de machine à vapeur.",
+            "sceneKeyword": "engraved glass tablet, steam machine diagram, Greek inscription, ancient date",
+            "visualSubject": "glass tablet with ancient Greek, steam engine schematic",
+            "discoveryPoint": "glass tablet dated 'Alexandrie, An 1200', impossible for our history",
+            "motionBeat": "inventor’s hands turning tablet, light gleaming on engravings",
+            "locationAnchor": "main library hall, marble desk, tablet in hands",
+            "transitionType": "enter",
+            "sceneSignals": {},
+            "imagePrompt": "A close-up of a glass tablet engraved with intricate Greek script and a detailed steam engine diagram, the date 'Alexandria, An 1200' etched in the corner. Alexandrian Inventor, greco-roman inventor in toga, short curly dark hair, trim beard, scroll satchel's hands hold the tablet steady over a polished marble desk, sunlight glinting off the etched lines. The background fades softly into blurred scrolls and stone. Every line and inscription is sharply readable, the impossible artifact dominating the frame.",
+            "videoPrompt": "tight locked hold on engraved glass tablet, Alexandrian Inventor rotates the tablet so the etched diagram catches the light, Alexandrian Inventor, greco-roman inventor in toga tilts the edge to reveal the Greek inscription and schematic, Alexandrian Inventor, greco-roman inventor in toga steadies the tablet as the date 'Alexandrie, An 1200' glints at the corner, Alexandrian Inventor, greco-roman inventor in toga lowers the tablet slightly making all engravings clear and readable",
+            "duration": 5,
+            "audioUrl": null,
+            "audioDurationSeconds": null,
+            "narrationFitStatus": null,
+            "narrationFitAttempts": null,
+            "imageSource": null,
+            "videoSource": null,
+            "audioStale": false,
+            "imageStale": false,
+            "videoStale": false,
+            "imageUrl": null,
+            "videoUrl": null,
+            "status": "pending",
+            "errorMessage": null
+        },
+        {
+            "id": "scene-ec2d535b-984d-447a-b0d9-dba44fe27f24-2",
+            "order": 2,
+            "storyboardSceneId": "3c5627ce-bd38-470b-b9b4-8e2145d200cd",
+            "characterIds": [
+                "alexandrian-inventor",
+                "library-student"
+            ],
+            "narration": "Dans la bibliothèque, des savants venus d’Égypte",
+            "sceneKeyword": "vast library hall, scroll shelves, diverse scholars, scientific instruments",
+            "visualSubject": "towering scroll shelves, tables crowded with scholars",
+            "discoveryPoint": "collaboration of inventors and students from different cultures",
+            "motionBeat": "students annotating scrolls, inventor gesturing over star chart",
+            "locationAnchor": "main library hall, marble columns, sunlit windows",
+            "transitionType": "observe",
+            "sceneSignals": {},
+            "imagePrompt": "A wide view inside the main library hall, marble columns rising to sunlit windows, massive shelves crowded with scrolls. Alexandrian Inventor, greco-roman inventor in toga, short curly dark hair, trim beard, scroll satchel stands at a central table gesturing over a star chart while Library Student, greco-roman student in linen robe, long dark hair tied back, wax tablet, rope belt eagerly takes notes on a wax tablet. Groups of scholars in varied robes cluster around scientific instruments, parchment and glass tablets scattered across tables under shafts of daylight.",
+            "videoPrompt": "medium dynamic hold across bustling library hall, Alexandrian Inventor gestures animatedly over a star chart laid out on the table, Library Student leans close and annotates a scroll with a stylus, Alexandrian Inventor, greco-roman inventor in toga points out a discovery on the chart and nods, Library Student, greco-roman student in linen robe quickly takes notes as sunlight streams onto the parchment",
+            "duration": 5,
+            "audioUrl": null,
+            "audioDurationSeconds": null,
+            "narrationFitStatus": null,
+            "narrationFitAttempts": null,
+            "imageSource": null,
+            "videoSource": null,
+            "audioStale": false,
+            "imageStale": false,
+            "videoStale": false,
+            "imageUrl": null,
+            "videoUrl": null,
+            "status": "pending",
+            "errorMessage": null
+        },
+        {
+            "id": "scene-ec2d535b-984d-447a-b0d9-dba44fe27f24-3",
+            "order": 3,
+            "storyboardSceneId": "ec587db0-f7e5-431b-ae52-707e88bc6c45",
+            "characterIds": [
+                "alexandrian-inventor"
+            ],
+            "narration": "Une presse à imprimer façonne des livres reliés.",
+            "sceneKeyword": "mechanical printing press, Greco-Roman motifs, bound books, workers in togas",
+            "visualSubject": "printing press with gears, workers stacking finished books",
+            "discoveryPoint": "mass production of printed books in ancient Alexandria",
+            "motionBeat": "worker removes book from press, dusts cover, inspects title page",
+            "locationAnchor": "alexandrian workshop, marble floor, mechanical press",
+            "transitionType": "observe",
+            "sceneSignals": {},
+            "imagePrompt": "A marble-floored Alexandrian workshop, mechanical printing press with Greco-Roman motifs at center, gears exposed. Freshly bound books emerge from the press as Alexandrian Inventor, greco-roman inventor in toga, short curly dark hair, trim beard, scroll satchel supervises. Workers in linen robes stack rows of books neatly, the crisp covers catching cool daylight. The environment bustles with activity: scrolls, inkpots, and finished volumes visible in organized stacks.",
+            "videoPrompt": "medium crisp hold on printing press in action, a worker removes a freshly printed book from the open press, the worker dusts the cover and inspects the title page for clarity, the worker stacks the new book atop a growing row of bound volumes, Alexandrian Inventor oversees the operation and adjusts a gear on the press",
+            "duration": 5,
+            "audioUrl": null,
+            "audioDurationSeconds": null,
+            "narrationFitStatus": null,
+            "narrationFitAttempts": null,
+            "imageSource": null,
+            "videoSource": null,
+            "audioStale": false,
+            "imageStale": false,
+            "videoStale": false,
+            "imageUrl": null,
+            "videoUrl": null,
+            "status": "pending",
+            "errorMessage": null
+        },
+        {
+            "id": "scene-ec2d535b-984d-447a-b0d9-dba44fe27f24-4",
+            "order": 4,
+            "storyboardSceneId": "6fe844db-3298-4057-9775-d861a371988c",
+            "characterIds": [
+                "greek-physician"
+            ],
+            "narration": "Un médecin grec vaccine calmement des enfants.",
+            "sceneKeyword": "Greek physician, bronze stethoscope, vaccination chart, children in line",
+            "visualSubject": "doctor with bronze stethoscope stamping vaccination card",
+            "discoveryPoint": "ancient printed vaccination record, smallpox eradicated",
+            "motionBeat": "physician stamps card, shows 'variole éradiquée', child smiles",
+            "locationAnchor": "medical room, marble floor, children waiting",
+            "transitionType": "observe",
+            "sceneSignals": {},
+            "imagePrompt": "A marble-walled medical room, Greek Physician, greek physician in cream tunic, bronze stethoscope, balding head, dark sash seated at a table, bronze stethoscope around the neck, stamping a printed vaccination card that reads 'smallpox eradicated'. Children in linen tunics line up with sleeves rolled, a bottle of vaccine and open record chart on the desk. Sunlight streams through a high window, illuminating the precise, hopeful clinical scene.",
+            "videoPrompt": "medium precise hold on doctor at table with children lined up, Greek Physician stamps a printed vaccination card with steady hands, Greek Physician, greek physician in cream tunic turns the card to reveal 'variole éradiquée' in Greek script, a child at the front smiles as Greek Physician, greek physician in cream tunic hands over the stamped card, the bottle of vaccine glints beside the chart as the next child steps forward",
+            "duration": 5,
+            "audioUrl": null,
+            "audioDurationSeconds": null,
+            "narrationFitStatus": null,
+            "narrationFitAttempts": null,
+            "imageSource": null,
+            "videoSource": null,
+            "audioStale": false,
+            "imageStale": false,
+            "videoStale": false,
+            "imageUrl": null,
+            "videoUrl": null,
+            "status": "pending",
+            "errorMessage": null
+        },
+        {
+            "id": "scene-ec2d535b-984d-447a-b0d9-dba44fe27f24-5",
+            "order": 5,
+            "storyboardSceneId": "51a65a27-9c29-4885-b0da-bf1e6a7fed00",
+            "characterIds": [],
+            "narration": "Dans la cité, aqueducs géants",
+            "sceneKeyword": "giant aqueducts, steam-powered ships, public schools, diverse ancient crowd",
+            "visualSubject": "port cityscape, aqueduct arches, steam ships, market activity",
+            "discoveryPoint": "public education and technology for all in ancient times",
+            "motionBeat": "teacher leads children past invention poster, crowd moves energetically",
+            "locationAnchor": "port city, bustling market, monumental aqueducts",
+            "transitionType": "observe",
+            "sceneSignals": {},
+            "imagePrompt": "A bustling port city panorama: monumental aqueduct arches span above a busy market, steam-powered ships docked along the quay. In the foreground, a teacher leads a group of children past a public invention poster, students pausing to read. Diverse crowds fill stone streets, schools and mechanical devices visible, all bathed in clear Mediterranean daylight, collective progress on display.",
+            "videoPrompt": "medium vivid hold on wide panorama of port city with aqueducts and steam ships, a teacher leads a group of students past a poster announcing a new invention, the crowd flows energetically through the bustling market beneath the arches, a group of students gathers excitedly at the invention announcement, the teacher and students pause facing the poster as the city thrives around them",
+            "duration": 5,
+            "audioUrl": null,
+            "audioDurationSeconds": null,
+            "narrationFitStatus": null,
+            "narrationFitAttempts": null,
+            "imageSource": null,
+            "videoSource": null,
+            "audioStale": false,
+            "imageStale": false,
+            "videoStale": false,
+            "imageUrl": null,
+            "videoUrl": null,
+            "status": "pending",
+            "errorMessage": null
+        },
+        {
+            "id": "scene-ec2d535b-984d-447a-b0d9-dba44fe27f24-6",
+            "order": 6,
+            "storyboardSceneId": "88e53ec9-a1db-4099-af7a-836a79f0e9f0",
+            "characterIds": [
+                "modern-tourist"
+            ],
+            "narration": "Aujourd’hui, il ne reste que des ruines",
+            "sceneKeyword": "ruined library, broken stones, modern tourist, historical sign, smartphone",
+            "visualSubject": "tourist in jeans, ruins, English sign, scattered debris",
+            "discoveryPoint": "modern world stands on loss, not progress",
+            "motionBeat": "tourist touches carved stone, glances at smartphone, sighs",
+            "locationAnchor": "ruins of Alexandria library, silent, daylight",
+            "transitionType": "payoff",
+            "sceneSignals": {},
+            "imagePrompt": "Among the broken marble columns and scattered stone debris of the Alexandria library ruins, Modern Tourist, modern tourist in jeans and t-shirt, short brown hair, glasses, smartphone in hand stands alone, smartphone in hand, facing a battered English-language 'historic site' sign. The wide frame captures the emptiness—dust and a plastic sign in the foreground, weathered masonry stretching into daylight. The sense of loss is anchored by the single modern figure dwarfed by the remains.",
+            "videoPrompt": "wide still hold on tourist among broken columns in silent ruins, Modern Tourist runs a hand slowly over the carved stone, Modern Tourist, modern tourist in jeans and t-shirt glances down at the smartphone in their other hand, Modern Tourist, modern tourist in jeans and t-shirt sighs and lets the hand fall to their side, dust drifts across the plastic sign reading 'site historique' in English",
+            "duration": 5,
+            "audioUrl": null,
+            "audioDurationSeconds": null,
+            "narrationFitStatus": null,
+            "narrationFitAttempts": null,
+            "imageSource": null,
+            "videoSource": null,
+            "audioStale": false,
+            "imageStale": false,
+            "videoStale": false,
+            "imageUrl": null,
+            "videoUrl": null,
+            "status": "pending",
+            "errorMessage": null
+        }
+    ],
+    "finalVideoUrl": null,
+    "creditCost": 5,
+    "errorMessage": null,
+    "createdAt": "2026-05-01T20:05:57.513994+00:00",
+    "updatedAt": "2026-05-01T20:06:09.628+00:00",
+    "character": "none",
+    "language": "fr",
+    "sceneCount": 6,
+    "tone": "serious",
+    "targetDurationSeconds": 30,
+    "lastVisitedStep": 1,
+    "subtitleEnabled": true,
+    "audioMode": "narration",
+    "ambienceTrackId": null,
+    "isFavorite": false,
+    "hasDraftChanges": true,
+    "dirtyFromStep": 1,
+    "title": "Alexandrie : Et si le savoir avait survécu ?",
+    "isArchived": false,
+    "archivedAt": null,
+    "keepSourceAudioWhenAvailable": false,
+    "subCategory": "auto",
+    "storyboardScenes": [
+        {
+            "id": "2d682bcb-7167-4070-ac6e-8f5b0cc05b37",
+            "brief": "Gros plan sur une tablette de verre gravée, avec schéma détaillé d’une machine à vapeur et inscriptions en grec ancien ; la date 'Alexandrie, An 1200' visible sur le coin.",
+            "order": 1,
+            "reveal": "Une technologie avancée attribuée à l’Antiquité, rendue tangible par l’objet.",
+            "duration": 5,
+            "forbidden": [
+                "Plan large",
+                "Contexte ambiant",
+                "Objets modernes",
+                "Écriture latine ou moderne"
+            ],
+            "characterIds": [
+                "alexandrian-inventor"
+            ],
+            "mustPreserve": [
+                "Une technologie avancée attribuée à l’Antiquité, rendue tangible par l’objet.",
+                "Survie de la bibliothèque d'Alexandrie",
+                "Progrès technologique avancé dès l'Antiquité",
+                "Objets et scènes impossibles dans notre chronologie",
+                "Contrast final avec notre réalité actuelle"
+            ]
+        },
+        {
+            "id": "3c5627ce-bd38-470b-b9b4-8e2145d200cd",
+            "brief": "Salle principale de la bibliothèque d’Alexandrie, rayonnages massifs remplis de rouleaux, étudiants et inventeurs de diverses cultures travaillant côte à côte, instruments scientifiques sur les tables.",
+            "order": 2,
+            "reveal": "La bibliothèque unifie savoirs et cultures, catalyse l’innovation continue.",
+            "duration": 5,
+            "forbidden": [
+                "Technologies modernes non justifiées",
+                "Scène d’ambiance vide"
+            ],
+            "visualBeat": "Rayons chargés, instruments d’astronomie en bronze, mains annotant un parchemin, lumière naturelle par les hautes fenêtres.",
+            "characterIds": [
+                "alexandrian-inventor",
+                "library-student"
+            ],
+            "mustPreserve": [
+                "Rayons chargés, instruments d’astronomie en bronze, mains annotant un parchemin, lumière naturelle par les hautes fenêtres.",
+                "La bibliothèque unifie savoirs et cultures, catalyse l’innovation continue.",
+                "Survie de la bibliothèque d'Alexandrie",
+                "Progrès technologique avancé dès l'Antiquité",
+                "Objets et scènes impossibles dans notre chronologie",
+                "Contrast final avec notre réalité actuelle"
+            ]
+        },
+        {
+            "id": "ec587db0-f7e5-431b-ae52-707e88bc6c45",
+            "brief": "Intérieur d’un atelier alexandrin : une presse à imprimer mécanique, ornée de motifs gréco-romains, imprime des livres en série ; ouvriers en toges empilent des ouvrages reliés.",
+            "order": 3,
+            "reveal": "L’imprimerie révolutionne la transmission du savoir dès l’Antiquité.",
+            "duration": 5,
+            "userBeat": "Un ouvrier retire un livre fraîchement imprimé, souffle la poussière, vérifie la page de titre.",
+            "forbidden": [
+                "Appareils électriques",
+                "Objets anachroniques"
+            ],
+            "characterIds": [
+                "alexandrian-inventor"
+            ],
+            "mustPreserve": [
+                "Un ouvrier retire un livre fraîchement imprimé, souffle la poussière, vérifie la page de titre.",
+                "L’imprimerie révolutionne la transmission du savoir dès l’Antiquité.",
+                "Survie de la bibliothèque d'Alexandrie",
+                "Progrès technologique avancé dès l'Antiquité",
+                "Objets et scènes impossibles dans notre chronologie",
+                "Contrast final avec notre réalité actuelle"
+            ]
+        },
+        {
+            "id": "6fe844db-3298-4057-9775-d861a371988c",
+            "brief": "Salle d’auscultation : médecin grec utilise un stéthoscope en bronze et consulte une carte de vaccination imprimée ; enfants alignés, bras découverts, reçoivent un vaccin.",
+            "order": 4,
+            "reveal": "Éradication de maladies majeures des siècles plus tôt.",
+            "duration": 5,
+            "userBeat": "Le médecin tamponne la carte d’un enfant, montre la mention 'variole éradiquée' imprimée.",
+            "forbidden": [
+                "Matériel médical moderne",
+                "Scène de souffrance"
+            ],
+            "visualBeat": "Carte de vaccination antique détaillée, flacon de vaccin en verre soufflé, enfants curieux et calmes.",
+            "characterIds": [
+                "greek-physician"
+            ],
+            "mustPreserve": [
+                "Le médecin tamponne la carte d’un enfant, montre la mention 'variole éradiquée' imprimée.",
+                "Carte de vaccination antique détaillée, flacon de vaccin en verre soufflé, enfants curieux et calmes.",
+                "Éradication de maladies majeures des siècles plus tôt.",
+                "Survie de la bibliothèque d'Alexandrie",
+                "Progrès technologique avancé dès l'Antiquité",
+                "Objets et scènes impossibles dans notre chronologie",
+                "Contrast final avec notre réalité actuelle"
+            ]
+        },
+        {
+            "id": "51a65a27-9c29-4885-b0da-bf1e6a7fed00",
+            "brief": "Panorama d’une cité portuaire gréco-romaine animée : aqueducs géants, navires à vapeur, marchés cosmopolites, écoles publiques, foule diversifiée, tous profitant des avancées technologiques.",
+            "order": 5,
+            "reveal": "Une société instruite, avancée et prospère dès l’Antiquité.",
+            "duration": 5,
+            "userBeat": "Une enseignante guide un groupe d’élèves devant une affiche annonçant une nouvelle invention.",
+            "forbidden": [
+                "Transports modernes non adaptés",
+                "Technologies numériques"
+            ],
+            "visualBeat": "Aqueducs monumentaux, navires à roues, foule en toges colorées, panneaux d’inventions illustrés.",
+            "characterIds": [],
+            "mustPreserve": [
+                "Une enseignante guide un groupe d’élèves devant une affiche annonçant une nouvelle invention.",
+                "Aqueducs monumentaux, navires à roues, foule en toges colorées, panneaux d’inventions illustrés.",
+                "Une société instruite, avancée et prospère dès l’Antiquité.",
+                "Survie de la bibliothèque d'Alexandrie",
+                "Progrès technologique avancé dès l'Antiquité",
+                "Objets et scènes impossibles dans notre chronologie",
+                "Contrast final avec notre réalité actuelle"
+            ]
+        },
+        {
+            "id": "88e53ec9-a1db-4099-af7a-836a79f0e9f0",
+            "brief": "Retour à notre époque : ruines silencieuses de la bibliothèque d’Alexandrie, sol jonché de pierres brisées, un touriste contemple le vide, smartphone en main, pancarte 'site historique' en anglais.",
+            "order": 6,
+            "reveal": "Notre monde privé de mille ans de progrès, face au vide laissé par la destruction.",
+            "duration": 5,
+            "userBeat": "Le touriste effleure une pierre gravée, baisse les yeux sur l’écran du smartphone, soupire.",
+            "forbidden": [
+                "Scène nostalgique pure",
+                "Fade out dans l’obscurité"
+            ],
+            "visualBeat": "Poussière sur la pierre, main hésitante, lumière grise sur les ruines, pancarte moderne en plastique.",
+            "characterIds": [
+                "modern-tourist"
+            ],
+            "mustPreserve": [
+                "Le touriste effleure une pierre gravée, baisse les yeux sur l’écran du smartphone, soupire.",
+                "Poussière sur la pierre, main hésitante, lumière grise sur les ruines, pancarte moderne en plastique.",
+                "Notre monde privé de mille ans de progrès, face au vide laissé par la destruction.",
+                "Survie de la bibliothèque d'Alexandrie",
+                "Progrès technologique avancé dès l'Antiquité",
+                "Objets et scènes impossibles dans notre chronologie",
+                "Contrast final avec notre réalité actuelle"
+            ]
+        }
+    ],
+    "lowQuality": false,
+    "outputLanguages": [
+        "fr"
+    ],
+    "socialHashtags": [
+        "#histoirealternative",
+        "#alexandrie",
+        "#etssi",
+        "#histoire",
+        "#technologieantique",
+        "#uchronie",
+        "#futurpasse",
+        "#sciencefiction",
+        "#bibliotheque",
+        "#connaissancesperdues"
+    ],
+    "voiceGender": "male",
+    "briefAnalysis": {
+        "category": "speculative",
+        "visualStyle": "what_if",
+        "confidence": 0.6,
+        "intent": "explain",
+        "format": "narrated_short",
+        "cameraMode": "third_person",
+        "narrativeDevice": "voiceover",
+        "subjectType": "concept",
+        "energy": "fast",
+        "safetyNotes": [],
+        "productionContract": {
+            "bibleRules": [
+                "Alternate history: the Library of Alexandria survives and influences the world",
+                "No modern technology or language in ancient scenes unless justified by the alternate timeline"
+            ],
+            "storyboardRules": [
+                "Open with the most striking alternate-world artifact or scene",
+                "Each scene reveals a concrete technological or cultural leap enabled by preserved ancient knowledge",
+                "No slow historical context: every beat is a visible difference from our world"
+            ],
+            "narrationRules": [
+                "Voiceover in French, explaining each alternate-world detail as it appears",
+                "No generic speculation: narration must anchor to visible evidence"
+            ],
+            "imagePromptRules": [
+                "Render impossible artifacts or cityscapes blending ancient and advanced technology",
+                "Visuals must feel like real alternate-history evidence, not fantasy"
+            ],
+            "videoPromptRules": [
+                "Each scene must show a tangible, scroll-stopping difference from our timeline",
+                "No slow pans or cinematic establishing shots"
+            ],
+            "negativeRules": [
+                "No modern dialogue in ancient settings unless justified",
+                "No visible smartphones, cars, or anachronistic props unless they are alternate-history inventions",
+                "No slow cinematic moves"
+            ]
+        },
+        "productionProfile": {
+            "formatGrammar": "Speculative alternate-history explainer with rapid evidence beats",
+            "cameraGrammar": [
+                "Third-person shots of alternate-history scenes and artifacts",
+                "No handheld or POV shots"
+            ],
+            "sceneCadence": {
+                "targetSceneCount": null,
+                "targetSceneCountsByDuration": {
+                    "15": 4,
+                    "30": 6,
+                    "45": 8,
+                    "60": 9
+                },
+                "preferredDurations": [
+                    3,
+                    5,
+                    7,
+                    10
+                ]
+            },
+            "narrationGrammar": [
+                "French voiceover anchors each scene to a visible alternate-world detail",
+                "No generic narration: every line must reference something on screen"
+            ],
+            "imageGrammar": [
+                "Blend Greco-Roman architecture with advanced technology",
+                "Show inventions or cityscapes that could plausibly exist with 1000 years of accelerated progress"
+            ],
+            "videoGrammar": [
+                "Each scene is a rapid, visually striking reveal of an alternate-world artifact or event"
+            ],
+            "forbiddenRules": [
+                "No slow context scenes",
+                "No modern props unless justified by the alternate timeline",
+                "No cinematic establishing shots"
+            ],
+            "aestheticStyle": null
+        },
+        "productionHints": {
+            "likelyNeedsConsistentCharacter": false,
+            "likelyNeedsContinuityBible": true,
+            "recommendedAudioMode": "narration",
+            "recommendedTemplate": "cinema",
+            "recommendedTone": "serious",
+            "recommendedDuration": 30,
+            "proofMode": "accumulation"
+        }
+    },
+    "youtubeDescription": "Imaginez un monde où la bibliothèque d’Alexandrie n’a jamais brûlé : découvrez les inventions et avancées qui auraient pu changer notre histoire à jamais.",
+    "casting": [
+        {
+            "id": "alexandrian-inventor",
+            "label": "Alexandrian Inventor",
+            "role": "inventor, scholar",
+            "ageApprox": "middle-aged",
+            "presentation": "focused, scholarly",
+            "physicalTraits": [
+                "olive skin",
+                "short curly hair",
+                "trim beard",
+                "thoughtful eyes"
+            ],
+            "wardrobe": [
+                "white toga with blue trim",
+                "leather sandals",
+                "bronze belt",
+                "scroll satchel"
+            ],
+            "renderIdentity": [
+                "greco-roman inventor in toga",
+                "short curly dark hair",
+                "trim beard",
+                "scroll satchel"
+            ],
+            "relationshipNotes": [
+                "collaborates with students",
+                "works in library",
+                "handles inventions",
+                "respected by peers"
+            ],
+            "mustKeep": [
+                "toga with blue trim",
+                "scroll satchel",
+                "trim beard",
+                "invention props",
+                "scholarly demeanor"
+            ],
+            "videoIdentityRisk": "normal"
+        },
+        {
+            "id": "greek-physician",
+            "label": "Greek Physician",
+            "role": "doctor, healer",
+            "ageApprox": "late 40s",
+            "presentation": "confident, precise",
+            "physicalTraits": [
+                "tanned skin",
+                "balding",
+                "sharp nose",
+                "steady hands"
+            ],
+            "wardrobe": [
+                "cream tunic",
+                "bronze stethoscope",
+                "dark sash",
+                "simple sandals"
+            ],
+            "renderIdentity": [
+                "greek physician in cream tunic",
+                "bronze stethoscope",
+                "balding head",
+                "dark sash"
+            ],
+            "relationshipNotes": [
+                "treats children",
+                "consults vaccination chart",
+                "trusted by families"
+            ],
+            "mustKeep": [
+                "bronze stethoscope",
+                "cream tunic",
+                "balding head",
+                "steady hands"
+            ],
+            "videoIdentityRisk": "normal"
+        },
+        {
+            "id": "library-student",
+            "label": "Library Student",
+            "role": "student, learner",
+            "ageApprox": "early 20s",
+            "presentation": "curious, attentive",
+            "physicalTraits": [
+                "light brown skin",
+                "long dark hair tied back",
+                "youthful face",
+                "slender build"
+            ],
+            "wardrobe": [
+                "simple linen robe",
+                "rope belt",
+                "open sandals",
+                "wax tablet"
+            ],
+            "renderIdentity": [
+                "greco-roman student in linen robe",
+                "long dark hair tied back",
+                "wax tablet",
+                "rope belt"
+            ],
+            "relationshipNotes": [
+                "studies with inventors",
+                "works in library",
+                "multicultural peers"
+            ],
+            "mustKeep": [
+                "linen robe",
+                "wax tablet",
+                "long hair tied back"
+            ],
+            "videoIdentityRisk": "normal"
+        },
+        {
+            "id": "modern-tourist",
+            "label": "Modern Tourist",
+            "role": "visitor, observer",
+            "ageApprox": "mid 30s",
+            "presentation": "contemplative, casual",
+            "physicalTraits": [
+                "light skin",
+                "short brown hair",
+                "glasses",
+                "average build"
+            ],
+            "wardrobe": [
+                "blue jeans",
+                "white t-shirt",
+                "gray windbreaker",
+                "sneakers"
+            ],
+            "renderIdentity": [
+                "modern tourist in jeans and t-shirt",
+                "short brown hair",
+                "glasses",
+                "smartphone in hand"
+            ],
+            "relationshipNotes": [
+                "visits ruins",
+                "contemplates history",
+                "holds smartphone"
+            ],
+            "mustKeep": [
+                "jeans and t-shirt",
+                "glasses",
+                "smartphone in hand"
+            ],
+            "videoIdentityRisk": "normal"
+        }
+    ],
+    "continuity": {
+        "timeOfDay": "daytime",
+        "weather": "clear sky",
+        "era": "alternate timeline: advanced Greco-Roman antiquity and present day",
+        "locationContext": "Alexandria, Egypt",
+        "setting": {
+            "place": "Library of Alexandria and city surroundings",
+            "year": "alternate 1200 AD and present day",
+            "region": "Mediterranean",
+            "culture": "Greco-Roman with advanced technology",
+            "environmentType": "interior, workshop, street, ruins"
+        },
+        "materialCulture": [
+            "glass tablets with Greek inscriptions",
+            "massive scroll shelves",
+            "mechanical printing press with Greco-Roman motifs",
+            "bronze medical instruments",
+            "steam-powered ships",
+            "public aqueducts"
+        ],
+        "forbiddenAnachronisms": [
+            "modern cars",
+            "contemporary clothing in ancient scenes",
+            "plastic objects",
+            "modern English signage in ancient scenes",
+            "digital screens in antiquity",
+            "modern medical syringes"
+        ],
+        "visualContinuityRules": [
+            "blend Greco-Roman architecture with advanced technology",
+            "ancient scenes must show plausible alternate-history inventions",
+            "no modern props in ancient scenes unless justified by the timeline",
+            "voiceover must reference visible evidence",
+            "each scene must show a tangible difference from our world"
+        ],
+        "visualMotifs": [
+            "Greek inscriptions on advanced devices",
+            "marble and bronze surfaces",
+            "scrolls and glass tablets",
+            "fusion of ancient and futuristic forms"
+        ],
+        "destructionProgression": [
+            "intact library and city in alternate timeline",
+            "ruined library in present day",
+            "scattered stones and debris",
+            "tourist observing the void"
+        ],
+        "lightingProgression": [
+            "bright daylight in ancient scenes",
+            "soft interior light in library and workshop",
+            "harsh sunlight on cityscape",
+            "muted, somber light in ruins"
+        ],
+        "locations": [
+            {
+                "id": "main-library-hall",
+                "label": "Main Library Hall",
+                "kind": "interior",
+                "anchorDetails": [
+                    "towering scroll shelves",
+                    "marble columns",
+                    "students at tables",
+                    "Greek inscriptions"
+                ],
+                "mustKeep": [
+                    "massive scroll shelves",
+                    "marble columns"
+                ]
+            },
+            {
+                "id": "alexandrian-workshop",
+                "label": "Alexandrian Workshop",
+                "kind": "interior",
+                "anchorDetails": [
+                    "mechanical printing press",
+                    "Greco-Roman motifs",
+                    "bound books",
+                    "workers in togas"
+                ],
+                "mustKeep": [
+                    "printing press",
+                    "Greco-Roman motifs"
+                ]
+            },
+            {
+                "id": "medical-room",
+                "label": "Medical Room",
+                "kind": "interior",
+                "anchorDetails": [
+                    "bronze stethoscope",
+                    "vaccination chart",
+                    "children in line",
+                    "marble floor"
+                ],
+                "mustKeep": [
+                    "bronze stethoscope",
+                    "vaccination chart"
+                ]
+            },
+            {
+                "id": "port-cityscape",
+                "label": "Port Cityscape",
+                "kind": "street",
+                "anchorDetails": [
+                    "giant aqueducts",
+                    "steam-powered ships",
+                    "cosmopolitan market",
+                    "public schools"
+                ],
+                "mustKeep": [
+                    "aqueducts",
+                    "steam ships"
+                ]
+            },
+            {
+                "id": "ruins-of-library",
+                "label": "Ruins of Library",
+                "kind": "ruins",
+                "anchorDetails": [
+                    "broken columns",
+                    "scattered stones",
+                    "historical sign in English",
+                    "tourist with smartphone"
+                ],
+                "mustKeep": [
+                    "broken columns",
+                    "historical sign"
+                ]
+            }
+        ],
+        "sceneDirectives": [
+            {
+                "storyboardSceneId": "2d682bcb-7167-4070-ac6e-8f5b0cc05b37",
+                "sceneOrder": 1,
+                "locationId": "main-library-hall",
+                "focusCharacterIds": [
+                    "alexandrian-inventor"
+                ],
+                "composition": "extreme close-up on engraved glass tablet, inventor's hands visible",
+                "emotionalState": "awe and curiosity",
+                "relationshipDynamic": "inventor and their creation",
+                "requiredContinuity": [
+                    "glass tablet with Greek inscription",
+                    "machine diagram",
+                    "date 'Alexandrie, An 1200'",
+                    "no modern props"
+                ],
+                "environmentalCarryover": [
+                    "Greek inscriptions",
+                    "marble surface reflections"
+                ],
+                "excludedElements": [
+                    "modern tourist",
+                    "ruins",
+                    "broken columns",
+                    "historical sign"
+                ],
+                "visibleConflict": null,
+                "mustReveal": "advanced steam machine design in ancient Alexandria",
+                "startState": "blank glass tablet on table",
+                "endState": "tablet reveals detailed steam machine schematic"
+            },
+            {
+                "storyboardSceneId": "3c5627ce-bd38-470b-b9b4-8e2145d200cd",
+                "sceneOrder": 2,
+                "locationId": "main-library-hall",
+                "focusCharacterIds": [
+                    "alexandrian-inventor",
+                    "library-student"
+                ],
+                "composition": "wide shot of library hall, inventor and student at table, scroll shelves towering behind",
+                "emotionalState": "intellectual excitement",
+                "relationshipDynamic": "collaborative learning",
+                "requiredContinuity": [
+                    "massive scroll shelves",
+                    "Greek inscriptions",
+                    "scientific instruments",
+                    "students at tables"
+                ],
+                "environmentalCarryover": [
+                    "marble columns",
+                    "scrolls",
+                    "glass tablets"
+                ],
+                "excludedElements": [
+                    "printing press",
+                    "modern tourist",
+                    "ruins",
+                    "historical sign"
+                ],
+                "visibleConflict": "debate over scientific ideas at table",
+                "mustReveal": "diverse scholars working together in advanced library",
+                "startState": "students and inventors quietly working",
+                "endState": "animated discussion and collaboration"
+            },
+            {
+                "storyboardSceneId": "ec587db0-f7e5-431b-ae52-707e88bc6c45",
+                "sceneOrder": 3,
+                "locationId": "alexandrian-workshop",
+                "focusCharacterIds": [
+                    "alexandrian-inventor"
+                ],
+                "composition": "medium shot of inventor overseeing printing press, workers in background",
+                "emotionalState": "pride and industriousness",
+                "relationshipDynamic": "inventor as leader among workers",
+                "requiredContinuity": [
+                    "printing press",
+                    "bound books",
+                    "Greco-Roman motifs",
+                    "workers in togas"
+                ],
+                "environmentalCarryover": [
+                    "marble floor",
+                    "mechanical gears"
+                ],
+                "excludedElements": [
+                    "modern tourist",
+                    "ruins",
+                    "historical sign",
+                    "medical props"
+                ],
+                "visibleConflict": "rush to meet book production demand",
+                "mustReveal": "mass production of books in antiquity",
+                "startState": "printing press idle",
+                "endState": "books stacked, press in motion"
+            },
+            {
+                "storyboardSceneId": "6fe844db-3298-4057-9775-d861a371988c",
+                "sceneOrder": 4,
+                "locationId": "medical-room",
+                "focusCharacterIds": [
+                    "greek-physician"
+                ],
+                "composition": "medium shot of physician vaccinating child, vaccination chart visible",
+                "emotionalState": "calm professionalism",
+                "relationshipDynamic": "healer and patient",
+                "requiredContinuity": [
+                    "bronze stethoscope",
+                    "vaccination chart",
+                    "children in line",
+                    "marble floor"
+                ],
+                "environmentalCarryover": [
+                    "cream tunic",
+                    "medical tools"
+                ],
+                "excludedElements": [
+                    "printing press",
+                    "modern tourist",
+                    "ruins",
+                    "historical sign"
+                ],
+                "visibleConflict": "child hesitates before vaccination",
+                "mustReveal": "ancient vaccination practice",
+                "startState": "children waiting in line",
+                "endState": "child receives vaccine"
+            },
+            {
+                "storyboardSceneId": "51a65a27-9c29-4885-b0da-bf1e6a7fed00",
+                "sceneOrder": 5,
+                "locationId": "port-cityscape",
+                "focusCharacterIds": [],
+                "composition": "sweeping wide shot of cityscape, aqueducts and steam ships dominate",
+                "emotionalState": "wonder and vibrancy",
+                "relationshipDynamic": null,
+                "requiredContinuity": [
+                    "aqueducts",
+                    "steam ships",
+                    "cosmopolitan market",
+                    "public schools"
+                ],
+                "environmentalCarryover": [
+                    "crowd diversity",
+                    "advanced tech in ancient forms"
+                ],
+                "excludedElements": [
+                    "ruins",
+                    "modern tourist",
+                    "historical sign",
+                    "broken columns"
+                ],
+                "visibleConflict": "bustling market competition",
+                "mustReveal": "technological marvels in daily ancient life",
+                "startState": "city waking up",
+                "endState": "city in full vibrant activity"
+            },
+            {
+                "storyboardSceneId": "88e53ec9-a1db-4099-af7a-836a79f0e9f0",
+                "sceneOrder": 6,
+                "locationId": "ruins-of-library",
+                "focusCharacterIds": [
+                    "modern-tourist"
+                ],
+                "composition": "wide shot, tourist framed against broken columns and empty space",
+                "emotionalState": "melancholy and reflection",
+                "relationshipDynamic": "observer and lost history",
+                "requiredContinuity": [
+                    "broken columns",
+                    "historical sign in English",
+                    "smartphone in hand",
+                    "scattered stones"
+                ],
+                "environmentalCarryover": [
+                    "muted sunlight",
+                    "dusty ground"
+                ],
+                "excludedElements": [
+                    "alexandrian-inventor",
+                    "library-student",
+                    "greek-physician",
+                    "scroll shelves"
+                ],
+                "visibleConflict": "tourist struggles to imagine the lost grandeur",
+                "mustReveal": "contrast between lost knowledge and present curiosity",
+                "startState": "ruins empty, tourist enters",
+                "endState": "tourist stands alone, contemplating the void"
+            }
+        ],
+        "sceneContracts": [
+            {
+                "storyboardSceneId": "2d682bcb-7167-4070-ac6e-8f5b0cc05b37",
+                "sceneOrder": 1,
+                "dramaticRole": "hook",
+                "focusCharacterIds": [
+                    "alexandrian-inventor"
+                ],
+                "foregroundCharacterIds": [
+                    "alexandrian-inventor"
+                ],
+                "backgroundCharacterIds": [],
+                "focusLocationId": "main-library-hall",
+                "visibleConflict": "Gros plan sur une tablette de verre gravée, avec schéma détaillé d’une machine à vapeur et inscriptions en grec ancien ; la date 'Alexandrie, An 1200' visible sur le coin.",
+                "mustReveal": "advanced steam machine design in ancient Alexandria",
+                "mustNotInvent": [
+                    "Plan large",
+                    "Contexte ambiant",
+                    "Objets modernes",
+                    "Écriture latine ou moderne",
+                    "modern tourist",
+                    "ruins",
+                    "broken columns",
+                    "historical sign"
+                ],
+                "startState": "blank glass tablet on table",
+                "endState": "tablet reveals detailed steam machine schematic"
+            },
+            {
+                "storyboardSceneId": "3c5627ce-bd38-470b-b9b4-8e2145d200cd",
+                "sceneOrder": 2,
+                "dramaticRole": "setup",
+                "focusCharacterIds": [
+                    "alexandrian-inventor",
+                    "library-student"
+                ],
+                "foregroundCharacterIds": [
+                    "library-student",
+                    "alexandrian-inventor"
+                ],
+                "backgroundCharacterIds": [],
+                "focusLocationId": "main-library-hall",
+                "visibleConflict": "debate over scientific ideas at table",
+                "mustReveal": "diverse scholars working together in advanced library",
+                "mustNotInvent": [
+                    "Technologies modernes non justifiées",
+                    "Scène d’ambiance vide",
+                    "printing press",
+                    "modern tourist",
+                    "ruins",
+                    "historical sign"
+                ],
+                "startState": "students and inventors quietly working",
+                "endState": "animated discussion and collaboration"
+            },
+            {
+                "storyboardSceneId": "ec587db0-f7e5-431b-ae52-707e88bc6c45",
+                "sceneOrder": 3,
+                "dramaticRole": "development",
+                "focusCharacterIds": [
+                    "alexandrian-inventor"
+                ],
+                "foregroundCharacterIds": [
+                    "alexandrian-inventor"
+                ],
+                "backgroundCharacterIds": [],
+                "focusLocationId": "alexandrian-workshop",
+                "visibleConflict": "rush to meet book production demand",
+                "mustReveal": "mass production of books in antiquity",
+                "mustNotInvent": [
+                    "Appareils électriques",
+                    "Objets anachroniques",
+                    "modern tourist",
+                    "ruins",
+                    "historical sign",
+                    "medical props"
+                ],
+                "startState": "printing press idle",
+                "endState": "books stacked, press in motion"
+            },
+            {
+                "storyboardSceneId": "6fe844db-3298-4057-9775-d861a371988c",
+                "sceneOrder": 4,
+                "dramaticRole": "development",
+                "focusCharacterIds": [
+                    "greek-physician"
+                ],
+                "foregroundCharacterIds": [
+                    "greek-physician"
+                ],
+                "backgroundCharacterIds": [],
+                "focusLocationId": "medical-room",
+                "visibleConflict": "child hesitates before vaccination",
+                "mustReveal": "ancient vaccination practice",
+                "mustNotInvent": [
+                    "Matériel médical moderne",
+                    "Scène de souffrance",
+                    "printing press",
+                    "modern tourist",
+                    "ruins",
+                    "historical sign"
+                ],
+                "startState": "children waiting in line",
+                "endState": "child receives vaccine"
+            },
+            {
+                "storyboardSceneId": "51a65a27-9c29-4885-b0da-bf1e6a7fed00",
+                "sceneOrder": 5,
+                "dramaticRole": "climax",
+                "focusCharacterIds": [],
+                "foregroundCharacterIds": [],
+                "backgroundCharacterIds": [],
+                "focusLocationId": "port-cityscape",
+                "visibleConflict": "bustling market competition",
+                "mustReveal": "technological marvels in daily ancient life",
+                "mustNotInvent": [
+                    "Transports modernes non adaptés",
+                    "Technologies numériques",
+                    "ruins",
+                    "modern tourist",
+                    "historical sign",
+                    "broken columns"
+                ],
+                "startState": "city waking up",
+                "endState": "city in full vibrant activity"
+            },
+            {
+                "storyboardSceneId": "88e53ec9-a1db-4099-af7a-836a79f0e9f0",
+                "sceneOrder": 6,
+                "dramaticRole": "payoff",
+                "focusCharacterIds": [
+                    "modern-tourist"
+                ],
+                "foregroundCharacterIds": [
+                    "modern-tourist"
+                ],
+                "backgroundCharacterIds": [],
+                "focusLocationId": "ruins-of-library",
+                "visibleConflict": "tourist struggles to imagine the lost grandeur",
+                "mustReveal": "contrast between lost knowledge and present curiosity",
+                "mustNotInvent": [
+                    "Scène nostalgique pure",
+                    "Fade out dans l’obscurité",
+                    "alexandrian-inventor",
+                    "library-student",
+                    "greek-physician",
+                    "scroll shelves"
+                ],
+                "startState": "ruins empty, tourist enters",
+                "endState": "tourist stands alone, contemplating the void"
+            }
+        ]
+    },
+    "finalVideoVersions": [],
+    "publications": []
+}

@@ -72,6 +72,26 @@ export function sanitizePromptForModeration(prompt: string): string {
 // Vaut mieux un mouvement générique correct qu'un placeholder qui casse l'énergie.
 const DEFAULT_VIDEO_PROMPT =
 	"Subtle cinematic camera move around the main subject, gentle push in with slight parallax, one clear readable action or reaction, cloth, hair, particles, or environmental elements moving naturally, preserve the subject identity and composition";
+const XAI_NO_SUBTITLE_DIRECTIVE =
+	"No subtitles, no captions, no text overlays, no burned-in text, no on-screen writing.";
+
+function enforceXAIVideoNoSubtitle(prompt: string): string {
+	const trimmedPrompt = prompt.trim();
+	if (!trimmedPrompt) return XAI_NO_SUBTITLE_DIRECTIVE;
+
+	const normalizedPrompt = trimmedPrompt.toLowerCase();
+	const alreadyBlocksSubtitles =
+		normalizedPrompt.includes("no subtitles") ||
+		normalizedPrompt.includes("no subtitle") ||
+		normalizedPrompt.includes("no captions") ||
+		normalizedPrompt.includes("no text overlays") ||
+		normalizedPrompt.includes("no burned-in text") ||
+		normalizedPrompt.includes("no on-screen writing");
+
+	return alreadyBlocksSubtitles
+		? trimmedPrompt
+		: `${trimmedPrompt}. ${XAI_NO_SUBTITLE_DIRECTIVE}`;
+}
 
 interface KlingOutput {
 	video: { url: string };
@@ -424,7 +444,9 @@ async function generateXAIGrokVideo(
 	lowQuality = false,
 	cancellationRequested?: () => Promise<boolean>,
 ): Promise<GeneratedVideoAsset> {
-	const finalPrompt = videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT;
+	const finalPrompt = enforceXAIVideoNoSubtitle(
+		videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT,
+	);
 
 	async function run(prompt: string): Promise<GeneratedVideoAsset> {
 		await throwIfCancellationRequested(cancellationRequested);

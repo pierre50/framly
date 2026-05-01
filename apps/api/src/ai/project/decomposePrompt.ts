@@ -76,6 +76,7 @@ export async function generateStoryboardPrompt(
 	traceGroupId: string;
 	videoTitle: string | null;
 	socialHashtags: string[];
+	youtubeDescription: string | null;
 }> {
 	if (isFakeMode(params.fakeData)) {
 		const normalizedVisualStyle = normalizeVideoVisualStyle(params.visualStyle);
@@ -98,6 +99,8 @@ export async function generateStoryboardPrompt(
 			traceGroupId: params.traceGroupId ?? randomUUID(),
 			videoTitle: `Fake - ${params.prompt.slice(0, 48).trim() || "Projet"}`,
 			socialHashtags: ["#framly", "#shorts", "#videoia"],
+			youtubeDescription:
+				"AI-generated video concept ready to publish on YouTube.",
 			scenes: buildFakeDecomposition({
 				prompt: params.prompt,
 				style,
@@ -120,6 +123,7 @@ export async function generateStoryboardPrompt(
 		traceGroupId: plan.traceGroupId,
 		videoTitle: plan.creativeDirection.videoTitle || null,
 		socialHashtags: plan.creativeDirection.socialHashtags,
+		youtubeDescription: plan.creativeDirection.youtubeDescription || null,
 		scenes: mapStoryboardScenesFromPlan(plan),
 	};
 }

@@ -10,7 +10,7 @@ import {
 	type VideoVisualStyle,
 } from "@framly/shared";
 import { isFakeMode } from "./decompose/dev/fakeData";
-import { tryParseJson } from "./decompose/utils/helpers";
+import { tryParseJson } from "./decompose/utils/json";
 import {
 	generateJsonText,
 	type TextGenerationLogEntry,
@@ -75,6 +75,7 @@ interface RawBriefAnalysis {
 		imageGrammar?: unknown;
 		videoGrammar?: unknown;
 		forbiddenRules?: unknown;
+		aestheticStyle?: unknown;
 	};
 	productionHints?: {
 		likelyNeedsConsistentCharacter?: unknown;
@@ -83,6 +84,7 @@ interface RawBriefAnalysis {
 		recommendedTemplate?: unknown;
 		recommendedTone?: unknown;
 		recommendedDuration?: unknown;
+		proofMode?: unknown;
 	};
 }
 
@@ -132,24 +134,46 @@ Rules:
 - Accept compact ideas if they contain a visible subject with an action, transformation, process, place, product showcase, interview premise, atmosphere, or story seed.
 - Do not reject just because the idea is broad, surreal, funny, simple, or needs creative expansion.
 - If isVideoBrief is false, write a short rejectionReason explaining what is missing.
-- visualStyle is the existing internal routing style. Pick the closest useful one.
+- visualStyle is the internal routing style — it encodes EITHER the format grammar OR the rendering aesthetic, whichever is more important for routing decisions.
+- productionProfile.aestheticStyle is the visual rendering aesthetic. Set it when visualStyle encodes a format grammar (street_interview, pov, vlog) AND the user also specifies a rendering aesthetic (dreamcore, liminal, archive_vhs, disposable_film, etc.). Example: "micro-trottoir in a dreamcore aesthetic" → visualStyle=street_interview, aestheticStyle=dreamcore. When visualStyle is already the rendering aesthetic (historical, dreamcore, editorial…), leave aestheticStyle null.
 - If the user asks for a street interview, micro-trottoir, stranger answering a question, or interviewee speaking to an off-camera interviewer, pick street_interview.
 - If the user says POV or first-person, prefer visualStyle pov unless another aesthetic is more important; still set cameraMode first_person_pov.
-- If the user asks for vlog, talking-to-camera, day in my life, follow me, handheld creator footage, set format vlog and cameraMode phone_vlog. For now pick the closest visualStyle, usually documentary, disposable_film, pov, or none.
+- If the user asks for vlog, talking-to-camera, day in my life, follow me, handheld creator footage where the person speaks directly to the lens, set format vlog and cameraMode phone_vlog. For now pick the closest visualStyle, usually documentary, disposable_film, pov, or none.
 - For vlog / phone_vlog, set productionHints.recommendedAudioMode to "none": the creator should speak inside the generated clips, not use separate voice-over narration.
+- If the user describes footage filmed with a phone pointed at the world — capturing an event, a scene, a moment, street footage, spontaneous footage, citizen-journalist style, "filmed with my phone", "shaky phone camera", "raw phone footage", "je filme avec mon téléphone" — set cameraMode raw_handheld. The key distinction from phone_vlog: raw_handheld has NO creator talking to the lens, NO selfie framing; the phone is pointed at the scene, not at the holder's face. Pick the closest visualStyle (documentary, disposable_film, street_interview, none, etc.) and set recommendedAudioMode "none" so any dialogue comes from inside the clips.
 - productionContract is the compatibility creative contract for every later LLM call. Put format-specific rules there instead of relying on hidden backend style grammars. Rules must be concrete, short, and derived from the user brief + detected format/camera/style.
 - productionProfile is the structured production grammar. Use it to encode the actual format/camera/narration/image/video rules later LLM calls should obey.
 - Use productionContract and productionProfile to encode decisions such as "phone is the camera viewpoint", "POV only shows hands", "historical bystanders should not speak modern French/English", "image prompt should feel like raw vertical phone footage", or "video prompt must quote creator speech in the project language".
 - Build productionProfile from the detected properties, not from generic style stereotypes:
   - format decides the content grammar (vlog = live creator clip, street_interview = testimony, narrated_short = voiceover explainer, found_footage = recorded evidence, visual_story = action beats).
-  - cameraMode decides cameraGrammar (phone_vlog, first_person_pov, fixed_interview, macro_detail, surveillance, third_person).
+  - cameraMode decides cameraGrammar (phone_vlog = creator talks to lens; raw_handheld = phone films the world, no creator face; first_person_pov = viewer's eyes with visible hands; fixed_interview = static chest-up; macro_detail = extreme close-up; surveillance = overhead fixed; third_person = standard).
   - visualStyle adds only concrete visual/rendering constraints that are useful for this brief.
   - intent decides scene purpose (explain, transform, interview, story, showcase, meme, atmosphere).
-  - energy decides pacing and movement (calm, tense, fast, absurd, premium, eerie).
+  - energy decides pacing and movement. Match energy to the detected visualStyle — do NOT default to "premium":
+    - what_if, mashup → "fast" (rapid evidence stacking, no contemplative pauses)
+    - GLOBAL storyboardRules constraint: NEVER suggest "start with context/background/history", "open with an establishing shot of [place]", "begin by introducing [subject] before the main event", or any rule that puts slow scene-setting before the hook. Scene 1 must always be the single most scroll-stopping moment — the hook comes first regardless of topic.
+    - WHAT-IF specific: do NOT add rules like "start with the intact [place/object]" or "open on the alternate world at rest" — the hook must be the impossible artifact in close-up.
+    - HISTORICAL/SCIENCE/DOCUMENTARY specific: do NOT add rules like "open with historical context" or "introduce the subject before the main fact" — start with the counterintuitive fact or the uncomfortable finding.
+    - FORBIDDEN negativeRules for knowledge/speculative styles (what_if, historical, science, documentary, mashup): do NOT add "no text overlays" or "no captions on screen" — text overlays are standard TikTok production elements for these formats.
+    - ATMOSPHERIC/NOSTALGIC styles (disposable_film, dreamcore, liminal): do NOT add "escalate wrongness" or "build horror" rules — these styles are about texture, memory, or uncanny warmth, not dread.
+    - absurd → "absurd"
+    - historical, science, documentary → "tense" or "fast" (never "premium" — premium implies slow cinematic contemplation)
+    - pov, body, mental → "tense"
+    - dreamcore, liminal, weirdcore, analog_horror, archive_vhs, ps2, disposable_film → "eerie"
+    - editorial → "premium" (the only format where premium is correct)
+    - street_interview, restoration, makeover, before_after, construction → "calm" or "fast"
 - productionProfile must be specific enough that later LLMs can generate final user-visible imagePrompt/videoPrompt without hidden backend injection.
 - sceneCadence should decide pacing for later planning. Prefer targetSceneCountsByDuration when the ideal scene count changes with total runtime. Examples: phone-vlog can use {"15":3,"30":5,"45":6,"60":7}; street interview can use {"15":2,"30":3,"45":5,"60":6}; very fast meme/absurd formats can use more short beats; calm atmospheric formats can use fewer longer beats.
+  WHAT-IF / SPECULATIVE CADENCE CONSTRAINT: what_if and mashup evidence scenes need at least 5s each to establish the impossible artifact. Use {"15":4,"30":6,"45":8,"60":9} — never 7+ scenes for 30s. With only [3,5,7,10] as valid durations, 7 scenes at 30s forces the planner to assign 3s to evidence beats, which is too short to render alternate-world content. 6 scenes × 5s = 30s exactly.
 - Fill forbiddenRules with provider-facing negatives whenever the format implies them: visible phone-as-prop mistakes, impossible camera, modern dialogue in old eras, captions/text overlays, cinematic moves, reenactment, full-body POV, etc.
 - Prefer property-aware rules over style labels. BAD: "make it documentary". GOOD: "observational handheld hold, one real process detail becomes visible, no staged cinematic push-in".
+- productionHints.proofMode encodes how the video proves its point. Pick the most fitting value:
+  - "contrast": before/after, makeover, restoration — the proof is a side-by-side or sequential state change.
+  - "process": construction, science with steps, how-it's-made — the proof is a visible mechanism unfolding.
+  - "accumulation": historical, documentary, science — the proof is stacking named facts/evidence one by one.
+  - "testimony": street_interview, documentary with witnesses — the proof is human voices speaking from experience.
+  - "atmosphere": dreamcore, liminal, disposable_film — no argumentative proof; the experience IS the content.
+  - null: when no single mode dominates (meme, absurd, mashup, showcase).
 - Do not invent unsafe content. Put any safety concern in safetyNotes.
 - category is derived server-side from visualStyle, so do not return category.
 
@@ -158,14 +182,12 @@ JSON shape:
   "isVideoBrief": true,
   "rejectionReason": null,
   "visualStyle": "science",
-  "confidence": 0.82,
   "intent": "explain" | "transform" | "interview" | "story" | "showcase" | "meme" | "atmosphere",
   "format": "narrated_short" | "street_interview" | "pov_discovery" | "before_after" | "found_footage" | "visual_story" | "vlog",
-  "cameraMode": "third_person" | "first_person_pov" | "phone_vlog" | "fixed_interview" | "macro_detail" | "surveillance",
+  "cameraMode": "third_person" | "first_person_pov" | "phone_vlog" | "raw_handheld" | "fixed_interview" | "macro_detail" | "surveillance",
   "narrativeDevice": "voiceover" | "direct_address" | "testimonial" | "silent_visual" | "dialogue",
   "subjectType": "person" | "place" | "object" | "process" | "concept" | "product",
   "energy": "calm" | "tense" | "fast" | "absurd" | "premium" | "eerie",
-  "safetyNotes": [],
   "productionContract": {
     "bibleRules": ["0-6 rules for casting and continuity bible generation"],
     "storyboardRules": ["0-8 rules for storyboard structure, scene count/pacing, and interactions"],
@@ -175,7 +197,7 @@ JSON shape:
     "negativeRules": ["0-8 things later LLMs must avoid"]
   },
   "productionProfile": {
-    "formatGrammar": "one short sentence naming the filming/content grammar",
+    "formatGrammar": "one short sentence naming the filming/content grammar for this specific brief",
     "cameraGrammar": ["0-8 concrete camera/framing rules"],
     "sceneCadence": {
       "targetSceneCount": null,
@@ -185,15 +207,13 @@ JSON shape:
     "narrationGrammar": ["0-8 concrete narration/spoken-dialogue rules"],
     "imageGrammar": ["0-8 concrete image-prompt rules"],
     "videoGrammar": ["0-8 concrete video-prompt rules"],
-    "forbiddenRules": ["0-8 concrete forbidden moves, props, wording, or generated artifacts"]
+    "forbiddenRules": ["0-8 concrete forbidden moves, props, wording, or generated artifacts"],
+    "aestheticStyle": null
   },
   "productionHints": {
     "likelyNeedsConsistentCharacter": false,
     "likelyNeedsContinuityBible": true,
-    "recommendedAudioMode": "narration" | "none",
-    "recommendedTemplate": "cinema" | "educatif" | "anime",
-    "recommendedTone": "humor" | "serious" | "dramatic",
-    "recommendedDuration": 15 | 30 | 45 | 60
+    "proofMode": null
   }
 }`;
 
@@ -275,6 +295,7 @@ function normalizeBriefAnalysis(
 			raw.cameraMode === "fixed_interview",
 		isPov: visualStyle === "pov" || raw.cameraMode === "first_person_pov",
 		isVlog: raw.format === "vlog" || raw.cameraMode === "phone_vlog",
+		isRawHandheld: raw.cameraMode === "raw_handheld",
 	});
 	const fallbackSceneCadence = buildFallbackSceneCadence({
 		isInterview:
@@ -283,6 +304,7 @@ function normalizeBriefAnalysis(
 			raw.cameraMode === "fixed_interview",
 		isPov: visualStyle === "pov" || raw.cameraMode === "first_person_pov",
 		isVlog: raw.format === "vlog" || raw.cameraMode === "phone_vlog",
+		isRawHandheld: raw.cameraMode === "raw_handheld",
 	});
 	const productionContract = {
 		bibleRules: normalizeRuleList(
@@ -355,6 +377,7 @@ function normalizeBriefAnalysis(
 				"third_person",
 				"first_person_pov",
 				"phone_vlog",
+				"raw_handheld",
 				"fixed_interview",
 				"macro_detail",
 				"surveillance",
@@ -377,10 +400,9 @@ function normalizeBriefAnalysis(
 			["person", "place", "object", "process", "concept", "product"],
 			fallback.subjectType,
 		),
-		energy: pick(
-			raw.energy,
-			["calm", "tense", "fast", "absurd", "premium", "eerie"],
-			fallback.energy,
+		energy: clampEnergyForStyle(
+			pick(raw.energy, ["calm", "tense", "fast", "absurd", "premium", "eerie"], fallback.energy) as Energy,
+			visualStyle,
 		),
 		safetyNotes: Array.isArray(raw.safetyNotes)
 			? raw.safetyNotes
@@ -395,7 +417,7 @@ function normalizeBriefAnalysis(
 				hints.likelyNeedsConsistentCharacter === true,
 			likelyNeedsContinuityBible: hints.likelyNeedsContinuityBible !== false,
 			recommendedAudioMode: pick(
-				raw.format === "vlog" || raw.cameraMode === "phone_vlog"
+				raw.format === "vlog" || raw.cameraMode === "phone_vlog" || raw.cameraMode === "raw_handheld"
 					? "none"
 					: hints.recommendedAudioMode,
 				["narration", "none"],
@@ -415,6 +437,12 @@ function normalizeBriefAnalysis(
 				hints.recommendedDuration,
 				fallback.productionHints.recommendedDuration,
 			),
+			proofMode: ((): ProjectBriefAnalysis["productionHints"]["proofMode"] => {
+				const allowed = ["contrast", "process", "accumulation", "testimony", "atmosphere"] as const;
+				return typeof hints.proofMode === "string" && allowed.includes(hints.proofMode as typeof allowed[number])
+					? (hints.proofMode as typeof allowed[number])
+					: null;
+			})(),
 		},
 	};
 }
@@ -527,6 +555,7 @@ function buildFallbackBriefAnalysis(
 			recommendedTemplate: "cinema",
 			recommendedTone: isPov || category === "atmospheric" ? "dramatic" : "serious",
 			recommendedDuration: 30,
+			proofMode: null,
 		},
 	};
 }
@@ -567,6 +596,7 @@ function buildFallbackSceneCadence(params: {
 	isInterview: boolean;
 	isVlog: boolean;
 	isPov: boolean;
+	isRawHandheld?: boolean;
 }): ProjectBriefAnalysis["productionProfile"]["sceneCadence"] {
 	if (params.isInterview) {
 		return {
@@ -579,13 +609,20 @@ function buildFallbackSceneCadence(params: {
 		return {
 			targetSceneCount: null,
 			targetSceneCountsByDuration: { 15: 3, 30: 5, 45: 6, 60: 7 },
-			preferredDurations: [5, 7, 10],
+			preferredDurations: [3, 5],
 		};
 	}
 	if (params.isPov) {
 		return {
 			targetSceneCount: null,
 			targetSceneCountsByDuration: { 15: 3, 30: 6, 45: 8, 60: 9 },
+			preferredDurations: [3, 5, 7],
+		};
+	}
+	if (params.isRawHandheld) {
+		return {
+			targetSceneCount: null,
+			targetSceneCountsByDuration: { 15: 3, 30: 5, 45: 7, 60: 8 },
 			preferredDurations: [3, 5, 7],
 		};
 	}
@@ -622,16 +659,18 @@ function normalizeProductionProfile(
 			)
 		: fallbackSceneCadence.preferredDurations;
 
+	const rawAestheticStyle =
+		typeof raw.aestheticStyle === "string"
+			? normalizeVideoVisualStyle(raw.aestheticStyle as VideoVisualStyle)
+			: null;
+	const aestheticStyle =
+		rawAestheticStyle && rawAestheticStyle !== "none" ? rawAestheticStyle : null;
+
 	return {
 		formatGrammar:
 			typeof raw.formatGrammar === "string" && raw.formatGrammar.trim()
 				? raw.formatGrammar.trim().slice(0, 240)
-				: [
-						...contract.storyboardRules,
-						...contract.narrationRules,
-						...contract.imagePromptRules,
-						...contract.videoPromptRules,
-					][0] ?? "",
+				: "",
 		cameraGrammar: normalizeRuleList(
 			raw.cameraGrammar,
 			[
@@ -660,6 +699,7 @@ function normalizeProductionProfile(
 			raw.forbiddenRules,
 			contract.negativeRules,
 		),
+		aestheticStyle,
 	};
 }
 
@@ -667,6 +707,7 @@ function buildFallbackProductionContract(params: {
 	isInterview: boolean;
 	isPov: boolean;
 	isVlog: boolean;
+	isRawHandheld?: boolean;
 }): ProjectBriefAnalysis["productionContract"] {
 	if (params.isInterview) {
 		return {
@@ -745,6 +786,33 @@ function buildFallbackProductionContract(params: {
 		};
 	}
 
+	if (params.isRawHandheld) {
+		return {
+			bibleRules: [
+				"The phone is the camera pointed at the world — never a visible prop in someone's hand.",
+			],
+			storyboardRules: [
+				"Each scene is a moment captured as it happens, not staged or directed.",
+				"Prefer shorter beats that feel spontaneous; avoid slow establishing shots.",
+			],
+			narrationRules: [
+				"Any speech comes from people in the scene, not from a narrator outside the footage.",
+			],
+			imagePromptRules: [
+				"Frame as raw handheld phone footage: slight organic imperfection, caught-in-the-moment feel, no cinematic polish.",
+				"Do not show the phone as a prop or the person holding it.",
+			],
+			videoPromptRules: [
+				"Use subtle micro-tremor and natural drift throughout — the camera is a real person's hand, not a gimbal.",
+				"Camera movement follows the subject organically; no smooth dolly, orbit, or cinematic camera move.",
+			],
+			negativeRules: [
+				"No gimbal glide, dolly push, drone angle, cinematic rack focus, or visible phone-as-prop.",
+				"No creator face, no selfie framing, no talking-to-camera.",
+			],
+		};
+	}
+
 	return {
 		bibleRules: [],
 		storyboardRules: [],
@@ -753,6 +821,36 @@ function buildFallbackProductionContract(params: {
 		videoPromptRules: [],
 		negativeRules: [],
 	};
+}
+
+type Energy = "calm" | "tense" | "fast" | "absurd" | "premium" | "eerie";
+
+function clampEnergyForStyle(energy: Energy, visualStyle: VideoVisualStyle): Energy {
+	switch (visualStyle) {
+		case "what_if":
+		case "mashup":
+			return "fast";
+		case "absurd":
+			return "absurd";
+		case "historical":
+		case "science":
+		case "documentary":
+		case "pov":
+			return energy === "premium" ? "tense" : energy;
+		case "body":
+		case "mental":
+			return energy === "premium" || energy === "calm" ? "tense" : energy;
+		case "dreamcore":
+		case "liminal":
+		case "weirdcore":
+		case "analog_horror":
+		case "archive_vhs":
+		case "ps2":
+		case "disposable_film":
+			return energy === "premium" ? "eerie" : energy;
+		default:
+			return energy;
+	}
 }
 
 function pick<T extends string>(

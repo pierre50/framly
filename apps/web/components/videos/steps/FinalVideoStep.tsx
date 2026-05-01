@@ -149,6 +149,8 @@ export function FinalVideoStep({
 	const [hashtagCopyState, setHashtagCopyState] = useState<
 		"idle" | "copied" | "error"
 	>("idle");
+	const [youtubeDescriptionCopyState, setYoutubeDescriptionCopyState] =
+		useState<"idle" | "copied" | "error">("idle");
 	const [shareCountdown, setShareCountdown] = useState(5);
 	const hasTriggeredAutoAssemblyRef = useRef(false);
 	const assemblyStatusMessages = [
@@ -170,6 +172,7 @@ export function FinalVideoStep({
 	const readyFinalVideos = getReadyFinalVideos(project);
 	const hashtags = getProjectHashtags(project);
 	const hashtagText = hashtags.join(" ");
+	const youtubeDescription = project.youtubeDescription?.trim() ?? "";
 
 	useEffect(() => {
 		if (hasReadyFinalVideo || project.status === "error") {
@@ -311,6 +314,28 @@ export function FinalVideoStep({
 		}
 	};
 
+	const handleCopyYoutubeDescription = async () => {
+		try {
+			if (
+				typeof navigator === "undefined" ||
+				!navigator.clipboard ||
+				typeof navigator.clipboard.writeText !== "function" ||
+				!youtubeDescription
+			) {
+				throw new Error("clipboard_unavailable");
+			}
+
+			await navigator.clipboard.writeText(youtubeDescription);
+			setYoutubeDescriptionCopyState("copied");
+			window.setTimeout(
+				() => setYoutubeDescriptionCopyState("idle"),
+				2200,
+			);
+		} catch {
+			setYoutubeDescriptionCopyState("error");
+		}
+	};
+
 	return (
 		<>
 			{isAssembling || canStartAssembly ? (
@@ -398,6 +423,61 @@ export function FinalVideoStep({
 								{copy.finalVideoStep.readySubtitle}
 							</Typography>
 						</div>
+						{youtubeDescription ? (
+							<div className="rounded-xl border bg-background/70 p-3">
+								<div className="flex items-center justify-between gap-3">
+									<div>
+										<Typography variant="sm" bold>
+											{copy.finalVideoStep.youtubeDescriptionTitle}
+										</Typography>
+										<Typography
+											variant="xs"
+											color="muted"
+											className="mt-1 block"
+										>
+											{copy.finalVideoStep.youtubeDescriptionSubtitle}
+										</Typography>
+									</div>
+									<Button
+										type="button"
+										size="smallicon"
+										variant="ghost"
+										onClick={handleCopyYoutubeDescription}
+										title={copy.finalVideoStep.copyYoutubeDescription}
+										aria-label={copy.finalVideoStep.copyYoutubeDescription}
+									>
+										{youtubeDescriptionCopyState === "copied" ? (
+											<Check />
+										) : (
+											<Copy />
+										)}
+									</Button>
+								</div>
+								<div className="mt-3 rounded-lg bg-muted/50 p-3">
+									<Typography variant="sm" className="whitespace-pre-wrap">
+										{youtubeDescription}
+									</Typography>
+								</div>
+								{youtubeDescriptionCopyState === "copied" ? (
+									<Typography
+										color="muted"
+										variant="xs"
+										className="mt-2 block"
+									>
+										{copy.finalVideoStep.youtubeDescriptionCopied}
+									</Typography>
+								) : null}
+								{youtubeDescriptionCopyState === "error" ? (
+									<Typography
+										color="muted"
+										variant="xs"
+										className="mt-2 block"
+									>
+										{copy.finalVideoStep.youtubeDescriptionCopyError}
+									</Typography>
+								) : null}
+							</div>
+						) : null}
 						<div className="rounded-xl border bg-background/70 p-3">
 							<div className="flex items-center justify-between gap-3">
 								<div>

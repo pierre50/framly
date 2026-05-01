@@ -87,6 +87,7 @@ export function mapProjectRecord(data: Record<string, unknown>): Project {
 		outputLanguages,
 		voiceGender: mapped.voiceGender === "female" ? "female" : "male",
 		socialHashtags: normalizeSocialHashtags(mapped.socialHashtags),
+		youtubeDescription: normalizeYoutubeDescription(mapped.youtubeDescription),
 		briefAnalysis,
 		casting,
 		continuity,
@@ -217,6 +218,12 @@ export function normalizeProjectBriefAnalysis(
 				productionHints.recommendedDuration === 60
 					? productionHints.recommendedDuration
 					: 30,
+			proofMode: (() => {
+				const allowed = ["contrast","process","accumulation","testimony","atmosphere"] as const;
+				return typeof productionHints.proofMode === "string" && allowed.includes(productionHints.proofMode as typeof allowed[number])
+					? (productionHints.proofMode as typeof allowed[number])
+					: null;
+			})(),
 		},
 	};
 }
@@ -280,6 +287,16 @@ function normalizeProductionProfile(
 			8,
 			contract.negativeRules,
 		),
+		aestheticStyle: (() => {
+			const s = typeof raw.aestheticStyle === "string" ? raw.aestheticStyle : null;
+			if (!s || s === "none") return null;
+			const allowed: string[] = [
+				"historical","science","documentary","construction","before_after","restoration",
+				"makeover","what_if","mashup","absurd","body","mental","pov","dreamcore","liminal",
+				"weirdcore","analog_horror","archive_vhs","ps2","disposable_film","street_interview","editorial","none",
+			];
+			return allowed.includes(s) ? (s as ProjectBriefAnalysis["productionProfile"]["aestheticStyle"]) : null;
+		})(),
 	};
 }
 
@@ -379,6 +396,12 @@ export function normalizeSocialHashtags(value: unknown): string[] {
 		.map((item) => `#${item}`)
 		.filter((item, index, array) => array.indexOf(item) === index)
 		.slice(0, 12);
+}
+
+export function normalizeYoutubeDescription(value: unknown): string | null {
+	if (typeof value !== "string") return null;
+	const cleaned = value.trim().replace(/\s+/g, " ");
+	return cleaned.length ? cleaned.slice(0, 5000) : null;
 }
 
 export function normalizeStoryboardScenes(

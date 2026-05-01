@@ -15,13 +15,11 @@ import {
 	detectSensitivePrompt,
 	getAmbienceTracks,
 	getAudioModeOptions,
-	getDefaultToneForVisualStyle,
 	getSuggestedAmbienceTrackIds,
 	getTemplateMeta,
 	getVideoCategoryOptions,
 	getVideoUiCopy,
 	getVisualStyleCategory,
-	getVisualStyleDefaults,
 	getVisualStyleOptions,
 	normalizeVideoVisualStyle,
 } from "@framly/shared";
@@ -227,10 +225,7 @@ export function ProjectSetupForm({
 		setTargetDurationSeconds(initialValues.targetDurationSeconds);
 		setLanguage(initialValues.language);
 		setOutputLanguages(initialValues.outputLanguages);
-		setTone(
-			initialValues.tone ??
-				getDefaultToneForVisualStyle(initialValues.visualStyle),
-		);
+		setTone(initialValues.tone);
 		setVisualStyle(normalizeVideoVisualStyle(initialValues.visualStyle));
 		setSelectedCategory(getVisualStyleCategory(initialValues.visualStyle));
 		setAudioMode(initialValues.audioMode);
@@ -353,29 +348,22 @@ export function ProjectSetupForm({
 	function handleTypeSelect(nextVisualStyle: VideoVisualStyle) {
 		const normalizedNextVisualStyle =
 			normalizeVideoVisualStyle(nextVisualStyle);
-		const defaults = getVisualStyleDefaults(normalizedNextVisualStyle);
-		const nextTone = defaults.tone ?? tone;
 		const nextSuggestedTrackIds = getSuggestedAmbienceTrackIds({
 			prompt,
 			visualStyle: normalizedNextVisualStyle,
 			template,
-			tone: nextTone,
+			tone,
 		});
 
 		shouldAutoScrollRef.current = requireVibeSelection;
 		setVisualStyle(normalizedNextVisualStyle);
 		setSelectedCategory(getVisualStyleCategory(normalizedNextVisualStyle));
 		setHasSelectedType(true);
-		if (defaults.audioMode) setAudioMode(defaults.audioMode);
-		if (defaults.audioMode === "narration") {
-			setKeepSourceAudioWhenAvailable(false);
-		}
 		if (normalizedNextVisualStyle === "street_interview") {
 			setAudioMode("none");
 			setKeepSourceAudioWhenAvailable(true);
 			setOutputLanguages([language]);
 		}
-		if (defaults.tone) setTone(defaults.tone);
 		setAmbienceTrackId(nextSuggestedTrackIds[0] ?? null);
 	}
 

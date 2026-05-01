@@ -877,6 +877,8 @@ export function useProjectWizardController(projectId: string) {
 			new Set(missingScenes.map(({ index }) => index)),
 		);
 		imageBatchCancelRequestedRef.current = false;
+		let generationStarted = false;
+		let cancellationSucceeded = false;
 
 		try {
 			if (hasLocalDraftChangesUpTo(2)) {
@@ -888,6 +890,10 @@ export function useProjectWizardController(projectId: string) {
 			await apiClient.post(`/projects/${currentProjectId}/generate-images`, {
 				sceneIds: missingScenes.map(({ scene }) => scene.id),
 			});
+			generationStarted = true;
+			if (imageBatchCancelRequestedRef.current) {
+				cancellationSucceeded = await cancelGenerationRequest();
+			}
 			triggerPollAfterSubmit();
 		} catch {
 			setOptimisticImageGeneratingIndexes(new Set());
@@ -898,7 +904,11 @@ export function useProjectWizardController(projectId: string) {
 			setIsGeneratingMissingImages(false);
 			if (wasCancelled) {
 				setOptimisticImageGeneratingIndexes(new Set());
-				toast.success(copy.page.toasts.cancelImagesSuccess);
+				if (cancellationSucceeded) {
+					toast.success(copy.page.toasts.cancelImagesSuccess);
+				} else if (generationStarted) {
+					toast.error(copy.page.toasts.cancelGenerationError);
+				}
 			}
 		}
 	}
@@ -923,6 +933,8 @@ export function useProjectWizardController(projectId: string) {
 			new Set(missingScenes.map(({ index }) => index)),
 		);
 		videoBatchCancelRequestedRef.current = false;
+		let generationStarted = false;
+		let cancellationSucceeded = false;
 
 		try {
 			if (hasLocalDraftChangesUpTo(3)) {
@@ -934,6 +946,10 @@ export function useProjectWizardController(projectId: string) {
 			await apiClient.post(`/projects/${currentProjectId}/generate-videos`, {
 				sceneIds: missingScenes.map(({ scene }) => scene.id),
 			});
+			generationStarted = true;
+			if (videoBatchCancelRequestedRef.current) {
+				cancellationSucceeded = await cancelGenerationRequest();
+			}
 			triggerPollAfterSubmit();
 		} catch {
 			setOptimisticVideoGeneratingIndexes(new Set());
@@ -944,7 +960,11 @@ export function useProjectWizardController(projectId: string) {
 			setIsGeneratingMissingVideos(false);
 			if (wasCancelled) {
 				setOptimisticVideoGeneratingIndexes(new Set());
-				toast.success(copy.page.toasts.cancelVideosSuccess);
+				if (cancellationSucceeded) {
+					toast.success(copy.page.toasts.cancelVideosSuccess);
+				} else if (generationStarted) {
+					toast.error(copy.page.toasts.cancelGenerationError);
+				}
 			}
 		}
 	}
@@ -1016,20 +1036,29 @@ export function useProjectWizardController(projectId: string) {
 		await handleAssemble();
 	}
 
-	async function handleCancelQueuedGeneration() {
+	async function cancelGenerationRequest() {
 		setIsCancellingGeneration(true);
 		try {
 			await apiClient.post(
 				`/projects/${currentProjectId}/cancel-generation`,
 				{},
 			);
-			toast.success(copy.page.toasts.cancelGenerationSuccess);
 			triggerPoll();
+			return true;
 		} catch {
-			toast.error(copy.page.toasts.cancelGenerationError);
+			return false;
 		} finally {
 			setIsCancellingGeneration(false);
 		}
+	}
+
+	async function handleCancelQueuedGeneration() {
+		const cancelled = await cancelGenerationRequest();
+		if (cancelled) {
+			toast.success(copy.page.toasts.cancelGenerationSuccess);
+			return;
+		}
+		toast.error(copy.page.toasts.cancelGenerationError);
 	}
 
 	async function handleAssemble() {
@@ -1113,8 +1142,10 @@ export function useProjectWizardController(projectId: string) {
 		: [];
 	const editableStoryboardScenes = pendingStoryboardScenes ?? [];
 	const usesCondensedFlow =
+		video?.briefAnalysis?.format === "street_interview" ||
+		video?.briefAnalysis?.cameraMode === "fixed_interview" ||
 		normalizeVideoVisualStyle(video?.briefAnalysis?.visualStyle ?? "none") ===
-		"street_interview";
+			"street_interview";
 	const usesSingleImage = usesCondensedFlow;
 	const stepperSteps = copy.steps;
 	const normalizeStepperActiveIndex = (activeIndex: number) => activeIndex;

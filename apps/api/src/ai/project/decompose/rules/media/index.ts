@@ -2,14 +2,14 @@ import type { MediaRuleParams } from "./shared";
 import { buildCameraRuleSection } from "./camera";
 import { buildCharacterRuleSections } from "./character/tokenRules";
 import { buildVlogFormatSection } from "./format/vlog";
+import { buildWhatIfFormatSection } from "./format/whatIf";
 import { buildTemplateRuleSection } from "./template/rules";
-import { buildVisualStyleRuleSection } from "./visualStyle";
 
 export function buildMediaPromptRuleBlock(params: MediaRuleParams): string {
 	const sections = [
 		buildVlogFormatSection(params.mode, params.briefAnalysis),
+		buildWhatIfFormatSection(params.mode, params),
 		buildCameraRuleSection(params.mode, params.briefAnalysis),
-		buildVisualStyleRuleSection(params.visualStyle, params.mode),
 		buildTemplateRuleSection(params.template, params.mode),
 		...buildCharacterRuleSections(params.mode),
 	].filter((section): section is NonNullable<typeof section> =>

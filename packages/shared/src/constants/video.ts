@@ -176,77 +176,6 @@ export const VISUAL_STYLE_OPTIONS: readonly VisualStyleOption[] = [
 	{ id: "editorial" },
 ];
 
-export function getVisualStyleDefaults(
-	visualStyle: VideoVisualStyle | null | undefined,
-): Partial<{
-	audioMode: VideoAudioMode;
-	character: VideoCharacter;
-	tone: VideoTone;
-}> {
-	const normalizedStyle = normalizeVideoVisualStyle(visualStyle);
-
-	switch (normalizedStyle) {
-		case "historical":
-			return { audioMode: "narration", character: "none", tone: "serious" };
-		case "science":
-			return { audioMode: "narration", character: "none", tone: "serious" };
-		case "documentary":
-			return { audioMode: "narration", character: "none", tone: "serious" };
-		case "construction":
-		case "before_after":
-		case "restoration":
-		case "makeover":
-			return { audioMode: "narration", character: "none", tone: "serious" };
-		case "what_if":
-			return { audioMode: "narration", character: "none", tone: "serious" };
-		case "mashup":
-		case "absurd":
-			return { audioMode: "narration", character: "none", tone: "humor" };
-		case "body":
-		case "mental":
-		case "pov":
-			return {
-				audioMode: "narration",
-				character: "none",
-				tone: "dramatic",
-			};
-		case "dreamcore":
-		case "liminal":
-		case "weirdcore":
-			return {
-				audioMode: "none",
-				character: "none",
-				tone: "serious",
-			};
-		case "analog_horror":
-			return {
-				audioMode: "none",
-				character: "none",
-				tone: "dramatic",
-			};
-		case "archive_vhs":
-			return {
-				audioMode: "none",
-				character: "none",
-				tone: "serious",
-			};
-		case "ps2":
-			return {
-				audioMode: "narration",
-				character: "none",
-				tone: "serious",
-			};
-		case "disposable_film":
-			return { audioMode: "narration", character: "none", tone: "serious" };
-		case "street_interview":
-			return { audioMode: "none", character: "none", tone: "serious" };
-		case "editorial":
-			return { audioMode: "narration", character: "none", tone: "serious" };
-		default:
-			return {};
-	}
-}
-
 // Central character presets are deprecated in active flows.
 // Keep accepting legacy values at the API/type level, but collapse them to `none`
 // so old payloads or stored projects cannot reactivate the removed behavior.
@@ -736,12 +665,6 @@ export function normalizeVideoVisualStyle(
 		default:
 			return "none";
 	}
-}
-
-export function getDefaultToneForVisualStyle(
-	visualStyle: VideoVisualStyle | null | undefined,
-): VideoTone {
-	return getVisualStyleDefaults(visualStyle).tone ?? "serious";
 }
 
 function normalizeAmbienceText(value: string): string {

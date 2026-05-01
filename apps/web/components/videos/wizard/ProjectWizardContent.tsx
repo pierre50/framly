@@ -1,9 +1,6 @@
 "use client";
 
-import {
-	getDefaultToneForVisualStyle,
-	normalizeVideoVisualStyle,
-} from "@framly/shared";
+import { normalizeVideoVisualStyle } from "@framly/shared";
 import { XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -97,8 +94,7 @@ export function ProjectWizardContent() {
 				: [values.language],
 			character: "none",
 			visualStyle: normalizeVideoVisualStyle(values.visualStyle),
-			tone:
-				project.tone || getDefaultToneForVisualStyle(values.visualStyle),
+			tone: project.tone || project.briefAnalysis?.productionHints.recommendedTone || "serious",
 			audioMode: isVlogFormat ? "none" : project.audioMode || "narration",
 			voiceGender: project.voiceGender || "male",
 			keepSourceAudioWhenAvailable:

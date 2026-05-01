@@ -4,7 +4,6 @@ import {
 	type ProjectCharacterProfile,
 	type ProjectContinuityBible,
 	type ProjectLanguage,
-	type SceneDurationOption,
 	type StoryboardSceneBrief,
 	type VideoAudioMode,
 	type VideoCharacter,
@@ -19,27 +18,26 @@ import {
 } from "../../textGeneration";
 import {
 	buildBriefAnalysisDirectionInstruction,
+	isStreetInterviewBrief,
 	isVlogBrief,
 } from "../rules/briefProductionRules";
 import type { ResolvedCreativeDirectionPlan } from "../storyboard/creativeDirection";
 import {
 	buildEmotionalVisualInstruction,
 	buildOutputSettingsInstruction,
-	enforceNarrationCharacterLimit,
-	formatCreativeDirectionForPrompt,
-	formatManualStoryboardInstruction,
-	formatProjectBibleInstruction,
-	getNarrationCharacterTargetRange,
-	normalizeCharacterId,
-	normalizeCompactPromptField,
-	normalizeCreativeDirectionPayload,
 	normalizeMediaPrompt,
-	normalizeSceneSignals,
-	normalizeTransitionType,
-	type ParsedCreativeDirection,
-	resolveManualStoryboardPlan,
 	tryParseJson,
 } from "../utils/helpers";
+import {
+	formatCreativeDirectionForPrompt,
+	normalizeCreativeDirectionPayload,
+	type ParsedCreativeDirection,
+} from "../utils/creativeDirection";
+import {
+	formatManualStoryboardInstruction,
+	formatProjectBibleInstruction,
+	resolveManualStoryboardPlan,
+} from "../utils/storyboard";
 import {
 	AUDIO_MODE_INSTRUCTION,
 	buildCharacterInstruction,
@@ -48,11 +46,10 @@ import {
 	buildNarrativeRoleInstruction,
 	buildPromptContinuityPack,
 	buildScene1HookRule,
-	buildSceneContinuityContext,
+	buildStyleSpecificNarrationRules,
 	GLOBAL_NARRATION_RULES,
 	getNarrativeRoleDurationGuidance,
 	INTENT_NARRATION_EXAMPLES,
-	inferStoryPhase,
 	LANGUAGE_INSTRUCTION,
 	NARRATION_FEW_SHOT,
 	resolveScenePlan,
@@ -63,20 +60,24 @@ import {
 } from "../media/mediaPromptWriter";
 import {
 	findHighRiskSceneBlueprints,
-	hasUsableStructuredScene,
-	type ParsedScene,
 	type SceneBlueprint,
-	type StoryPhase,
 } from "../quality/sceneQuality";
+import { rewriteHighRiskScenePrompts } from "./safetyRewrite";
 import {
-	normalizeSceneKeyword,
-	normalizeSceneNarration,
-	violatesTypeQuality,
-} from "../quality/validation";
-
-interface ParsedDecomposeResponse {
-	scenes?: ParsedScene[];
-}
+	buildNarrationDeliveryInstruction,
+	buildNarrationLengthInstruction,
+	buildNarrationStructureInstruction,
+	buildStreetInterviewSpeechInstruction,
+	buildToneSpecificNarrationRules,
+	buildVlogSpeechInstruction,
+} from "./scriptPrompt";
+import { buildFormatCreativeRules } from "../rules/storyboardFormatRules";
+import {
+	buildSceneBlueprintsFromResponse,
+	type ParsedDecomposeResponse,
+} from "./structuredFields";
+import { generateVisualConsistencyBible } from "./visualConsistencyBible";
+import { rewriteVlogNarrationsAsSpeech } from "./vlogSpeech";
 
 export interface SceneWriterOptions {
 	prompt: string;
@@ -112,224 +113,6 @@ export interface SceneWriterResult {
 	normalizedVisualStyle: ReturnType<typeof normalizeVideoVisualStyle>;
 }
 
-async function generateVisualConsistencyBible(
-	blueprints: SceneBlueprint[],
-	opts: {
-		casting: ProjectCharacterProfile[];
-		continuity: ProjectContinuityBible | null;
-		provider: TextGenerationProvider;
-		traceGroupId: string;
-		openaiApiKey?: string;
-		falApiKey?: string;
-		anthropicApiKey?: string;
-		lowQuality?: boolean;
-		onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
-	},
-): Promise<string | null> {
-	const castLines = opts.casting.length
-		? opts.casting
-				.map((c) => {
-					const traits = [...c.physicalTraits, ...c.wardrobe]
-						.filter(Boolean)
-						.join(", ");
-					return `${c.label}: ${traits}`;
-				})
-				.join("; ")
-		: null;
-	const sceneContext = blueprints
-		.map(
-			(s) =>
-				`S${s.order}: ${s.locationAnchor ?? s.sceneKeyword} | ${s.ambience}`,
-		)
-		.join("\n");
-
-	const raw = await generateJsonText({
-		systemPrompt: `You are a cinematographer writing a shared visual bible for a short-form video.
-
-Write 80-120 words in continuous prose (no bullet points, no headers) establishing the visual language ALL scenes must share:
-- Color palette and grading (specific: "warm amber grain", not "warm tones")
-- Lighting quality and consistency (golden hour? overcast? harsh industrial?)
-- Material culture and period texture (surfaces, fabrics, objects present in this world)
-- Environmental through-line (one visual element connecting all scenes)
-${castLines ? `- Character appearance anchors: ${castLines}` : ""}
-
-Do NOT describe plot or story beats — only what the camera sees. Be specific and concrete.
-
-Return valid JSON only: { "bible": "..." }`,
-		userPrompt: `Scenes:\n${sceneContext}${opts.continuity?.era ? `\nEra: ${opts.continuity.era}` : ""}${opts.continuity?.locationContext ? `\nLocation: ${opts.continuity.locationContext}` : ""}`,
-		provider: opts.provider,
-		traceGroupId: opts.traceGroupId,
-		requestKind: "visual_bible",
-		openaiApiKey: opts.openaiApiKey,
-		falApiKey: opts.falApiKey,
-		anthropicApiKey: opts.anthropicApiKey,
-		temperature: 0.4,
-		lowQuality: opts.lowQuality ?? false,
-		onLog: opts.onLog,
-	});
-
-	const parsed = tryParseJson<{ bible?: string }>(raw);
-	return parsed?.bible?.trim() || null;
-}
-
-async function rewriteHighRiskScenePrompts(
-	scenes: SceneBlueprint[],
-	opts: {
-		consistencyBible?: string | null;
-		provider: TextGenerationProvider;
-		traceGroupId: string;
-		openaiApiKey?: string;
-		falApiKey?: string;
-		anthropicApiKey?: string;
-		lowQuality?: boolean;
-		onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
-	},
-): Promise<Map<number, { imagePrompt: string; videoPrompt: string }>> {
-	const systemPrompt = `You are a visual safety editor. Rewrite imagePrompt and videoPrompt for scenes flagged with a contentWarning signal.
-
-REMOVE — these are the only things to remove:
-- People being thrown, hurled, or projected by physical force
-- People in violent motion: falling mid-impact, stumbling from a blast, reaching frantically while being struck
-- Direct physical injury on people: wounds, impact on flesh, bodies in distress
-- Phrases: "Camera shakes", "chaos erupts", "shockwave tears through", "violent motion", "cries out amid debris"
-
-PRESERVE — these are visually important and must NOT be touched:
-- Objects and everyday items in motion: table overturning, bowls flying, papers and debris scattering
-- Architecture in collapse or distress: walls cracking, ceiling falling, beams visible — seen from a wide or mid shot without human bodies in the impact zone
-- Atmospheric effects: white light surging, dust rolling, shockwave as a wall of pressure, debris floating in silence
-- Characters as distant silhouettes, frozen in shock, or overwhelmed by light and atmosphere — not by physical impact
-
-REPLACE people in violent motion with:
-- Characters frozen mid-gesture, paralyzed by sudden blinding light, or held still by the scale of the force
-- Distant silhouettes against the atmospheric event
-- Camera that observes the environmental destruction without centering on human bodies
-
-PRESERVE: location, time of day, color grading, emotional weight, character positions, shot size, all character visual identity (species name, costume, gear, and silhouette descriptions — these must survive the rewrite verbatim).
-${opts.consistencyBible ? `\nVISUAL CONSISTENCY BIBLE — Rewritten prompts must honour this shared palette and lighting:\n${opts.consistencyBible}\n` : ""}
-Return valid JSON only: { "scenes": [{ "order": number, "imagePrompt": string, "videoPrompt": string }] }`;
-
-	const userPrompt = scenes
-		.map((s) => {
-			const risk = s.sceneSignals?.contentWarning ?? s.sceneSignals?.powerShift;
-			return `Scene ${s.order} | risk: "${risk}" | characterIds: ${JSON.stringify(s.characterIds)}
-imagePrompt: ${s.imagePrompt}
-videoPrompt: ${s.videoPrompt}`;
-		})
-		.join("\n\n");
-
-	const raw = await generateJsonText({
-		systemPrompt,
-		userPrompt,
-		provider: opts.provider,
-		traceGroupId: opts.traceGroupId,
-		requestKind: "safety_rewrite",
-		openaiApiKey: opts.openaiApiKey,
-		falApiKey: opts.falApiKey,
-		anthropicApiKey: opts.anthropicApiKey,
-		temperature: 0.3,
-		lowQuality: false,
-		onLog: opts.onLog,
-	});
-
-	const parsed = tryParseJson<{
-		scenes?: Array<{
-			order?: number;
-			imagePrompt?: string;
-			videoPrompt?: string;
-		}>;
-	}>(raw);
-
-	const result = new Map<
-		number,
-		{ imagePrompt: string; videoPrompt: string }
-	>();
-	for (const s of parsed?.scenes ?? []) {
-		if (typeof s?.order === "number" && s.imagePrompt && s.videoPrompt) {
-			result.set(s.order, {
-				imagePrompt: s.imagePrompt,
-				videoPrompt: s.videoPrompt,
-			});
-		}
-	}
-	return result;
-}
-
-async function rewriteVlogNarrationsAsSpeech(
-	scenes: SceneBlueprint[],
-	opts: {
-		sourcePrompt: string;
-		language: ProjectLanguage;
-		provider: TextGenerationProvider;
-		traceGroupId: string;
-		openaiApiKey?: string;
-		falApiKey?: string;
-		anthropicApiKey?: string;
-		lowQuality?: boolean;
-		onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
-	},
-): Promise<Map<number, string>> {
-	const languageLabel = opts.language === "en" ? "English" : "French";
-	const systemPrompt = `You are a dialogue rewrite editor for creator vlog scenes.
-
-Rewrite ONLY the narration field so it becomes the exact spoken line the visible creator says into the phone lens during that clip.
-
-Rules:
-- The creator speaks in ${languageLabel}, matching the project language.
-- Keep the same scene event, location, chronology, and emotional beat.
-- Do not write documentary captions, location cards, or third-person descriptions.
-- Do not describe the creator from outside. The line must sound like the creator speaking live.
-- Do not make the phone a visible prop. In a selfie vlog, the viewer is the phone lens.
-- If the creator asks or reacts to another person, include only the creator's line here. Other characters' replies belong in videoPrompt, not narration.
-- Other characters belong to their own world/era; do not make them speak modern ${languageLabel} unless the brief makes that plausible.
-- Do not import props, slang, social behavior, or ideas from another context.
-- Preserve named places, dates, and concrete reveals when useful, but make them conversational.
-- Keep each line short enough to speak naturally in the scene duration.
-
-Return strict JSON only:
-{ "scenes": [{ "order": number, "narration": string }] }`;
-
-	const userPrompt = `SOURCE BRIEF:
-${opts.sourcePrompt}
-
-SCENES:
-${scenes
-	.map(
-		(scene) => `- Scene ${scene.order} (${scene.duration}s):
-  currentNarration="${scene.narration}"
-  storyboard="${scene.storyboardBrief ?? scene.goal}"
-  subject="${scene.visualSubject ?? ""}"
-  discovery="${scene.discoveryPoint ?? ""}"
-  motion="${scene.motionBeat ?? ""}"
-  location="${scene.locationAnchor ?? ""}"
-  ending="${scene.endingFrame ?? ""}"`,
-	)
-	.join("\n")}`;
-
-	const raw = await generateJsonText({
-		systemPrompt,
-		userPrompt,
-		provider: opts.provider,
-		traceGroupId: opts.traceGroupId,
-		requestKind: "speech_rewrite",
-		openaiApiKey: opts.openaiApiKey,
-		falApiKey: opts.falApiKey,
-		anthropicApiKey: opts.anthropicApiKey,
-		temperature: 0.35,
-		lowQuality: opts.lowQuality ?? false,
-		onLog: opts.onLog,
-	});
-	const parsed = tryParseJson<{
-		scenes?: Array<{ order?: number; narration?: string }>;
-	}>(raw);
-	const result = new Map<number, string>();
-	for (const scene of parsed?.scenes ?? []) {
-		if (typeof scene.order === "number" && scene.narration?.trim()) {
-			result.set(scene.order, scene.narration.trim().replace(/\s+/g, " "));
-		}
-	}
-	return result;
-}
-
 export async function generateSceneBlueprints(
 	options: SceneWriterOptions,
 ): Promise<{ result?: SceneWriterResult; userError?: string }> {
@@ -362,6 +145,7 @@ export async function generateSceneBlueprints(
 
 	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
 	const isVlog = isVlogBrief(briefAnalysis);
+	const isStreetInterview = isStreetInterviewBrief(briefAnalysis, visualStyle);
 	const langInstruction = LANGUAGE_INSTRUCTION[language];
 	const audioModeInstruction = AUDIO_MODE_INSTRUCTION[audioMode];
 	const manualStoryboardPlan = resolveManualStoryboardPlan(sceneBriefs);
@@ -396,7 +180,7 @@ export async function generateSceneBlueprints(
 		[template, generatedStyle || normalizedVisualStyle].filter(Boolean).join(", ");
 	const continuityPack =
 		creativePlan?.continuityPack ??
-		buildPromptContinuityPack(prompt, normalizedVisualStyle);
+		buildPromptContinuityPack();
 	const characterInstruction =
 		creativePlan?.characterInstruction ??
 		buildCharacterInstruction(prompt, character, tone, normalizedVisualStyle, {
@@ -424,73 +208,21 @@ export async function generateSceneBlueprints(
 		buildBriefAnalysisDirectionInstruction(briefAnalysis);
 
 	const resolvedSceneCount = plannedScenes.length;
-	const avgWordLen = language === "fr" ? 5.5 : 4.5;
-	const narrationLengthInstruction = `NARRATION LENGTH — TARGET RANGE + HARD LIMIT (count characters including spaces before submitting):
-${plannedScenes
-	.map((scene) => {
-		const range = getNarrationCharacterTargetRange(scene.duration, language);
-		const approxWords = Math.round(range.ideal / avgWordLen);
-		return `- Scene ${scene.order} (${scene.duration}s): target ${range.min}-${range.ideal} characters, hard max ${range.max} (~${approxWords} words)`;
-	})
-	.join("\n")}
-Audio and subtitle settings do not change these targets: keep the narration text useful as planning metadata even when it is not rendered.
-If your narration is below the minimum character count: you MUST write more — this is subtitle screen time, not a stylistic choice. Add a concrete sentence about what the viewer sees, feels, or hears in this moment. One-line captions are not acceptable for scenes longer than 3 seconds.
-If your narration is over the hard max: cut sentences, not characters. Remove the least essential clause. Do not rephrase — shorten.`;
-	const narrationDeliveryInstruction = subtitleEnabled
-		? `NARRATION DELIVERY (subtitles enabled):
-- Narration text will be displayed as on-screen subtitles for the full scene duration.
-- The target character range is a READING TIME requirement, not a suggestion — a subtitle that is too short leaves the viewer staring at an empty screen.
-- Do not write title cards or one-line captions. Each scene needs enough text to fill its screen time.
-- BAD: "Le début de l'histoire." — BAD: "Paris, 2024." — BAD: "Chapitre 1." — these are title cards, not narration.
-- GOOD: "Elle pose son sac sur la table. Il n'a pas encore remarqué. La pièce est silencieuse."
-- Still make every scene understandable from the image and motion alone.`
-		: `NARRATION DELIVERY:
-- Subtitles are disabled, so narration text is internal planning metadata unless voice-over is enabled.
-- Do not make the story depend on captions, title cards, readable signs, or on-screen writing.
-- Put essential meaning into visible action, objects, expressions, composition, and camera movement.`;
+	const narrationLengthInstruction = buildNarrationLengthInstruction({
+		plannedScenes,
+		language,
+	});
+	const narrationDeliveryInstruction = buildNarrationDeliveryInstruction({
+		subtitleEnabled,
+	});
 	const streetInterviewSpeechInstruction =
-		normalizedVisualStyle === "street_interview"
-			? `STREET INTERVIEW SPEECH OVERRIDE:
-- In this format, the JSON field named "narration" means: the interviewee's spoken words / subtitle transcript.
-- Write it as the person speaking, not as a narrator describing the person.
-- Use first person or direct address whenever possible.
-- Forbidden third-person summary openings: "il raconte", "elle raconte", "il explique", "elle explique", "la personne dit", "l'homme confie", "la femme confie", "he says", "she says", "the person explains".
-- The project language controls the speech language: if language=fr, write native French speech; if language=en, write native English speech.
-- Write for spoken rhythm, not formal narration: short breath groups, natural pauses with the ellipsis character (…), and occasional native conversational markers only when they sound real.
-- Avoid long comma chains and overpacked sentences because the generated voice may rush or swallow words.
-- Keep the same speaker personality across scenes: same age, confidence, emotional restraint, and casual rhythm.`
-			: "";
-	const vlogSpeechInstruction =
-		isVlog && normalizedVisualStyle !== "street_interview"
-			? `VLOG SPEECH OVERRIDE:
-- In this format, the JSON field named "narration" means: the on-camera creator's spoken words / subtitle transcript.
-- Write exactly what the visible creator says to the audience in that clip. The line must be speakable while the action happens.
-- Use first person, live reaction, and direct address whenever possible. The creator is not being described from outside; they are performing the vlog.
-- Never write a location card, documentary caption, or third-person summary as narration. If the line sounds like a narrator describing the creator, rewrite it as the creator speaking naturally into the phone.
-- The creator may be any gender or presentation implied by the source brief/casting. Do not default to a woman, man, or beauty profile unless the source brief/casting says so.
-- GOOD spoken French: "Ok, je suis devant Notre-Dame… sauf qu'ils sont encore en train de la construire, et l'ouvrier vient de me crier dessus."
-- GOOD spoken French with interaction: "Attendez, il me bloque avec sa hallebarde. Monsieur, je peux juste passer ?"
-- Every narration must include either a live reaction, a decision, a direct audience aside, or an interaction attempt with someone/something nearby.
-- Across the full scene list, avoid a sequence of pure face-camera monologues. Mix speech with physical action: fleeing/backing away, opening or blocking a door, grabbing an object, hiding, asking someone a question, reacting to an answer, or trying something that visibly fails.
-- Do not make "I film / I show / I zoom / I put the phone down" the core action unless the phone itself causes the problem. The phone is the viewpoint; the scene action is the interruption, refusal, warning, object contact, blocked path, failed attempt, or decision happening during the vlog.
-- If a locked storyboard beat only says someone watches or stares, upgrade the generated scene into plausible visible friction without changing the premise: a short refusal, warning gesture, hand reaching toward the phone, spear/door/body blocking the path, crowd shifting around the creator, or object pushed into their hands.
-- Dialogue is welcome when the storyboard implies another person, voice, object, or obstacle can respond. Use short spoken exchanges or direct questions, but only where the interaction feels motivated.
-- If another person answers the creator, keep the narration as the creator's line only; put the other person's answer in videoPrompt later as visible spoken dialogue.
-- The creator speaks in the project language. Other people or creatures respond only in a language, sound, gesture, or nonverbal behavior plausible for their diegetic world. If a modern language would break the world, use gestures, confusion, refusal sounds, invented/local speech, or body language instead of modern dialogue.
-- For scenes longer than 3s, give the creator enough spoken rhythm to fill the clip: two short breath groups usually work better than one caption.
-- If the creator speaks in the videoPrompt, the spoken content must match this narration text exactly.`
-			: "";
-	const narrativeStructureInstruction = `STRUCTURE:
-- Use the storyboard, productionProfile, and project bible as the source of the scene arc.
-- Each scene must add one new beat and preserve the locked reveal/payoff order.`;
-	const toneSpecificNarrationRules =
-		tone === "serious" || tone === "dramatic"
-			? `If tone is serious or dramatic:
-- No modern references
-- Stay grounded
-- Use the briefAnalysis narrationGrammar for factual, testimonial, atmospheric, or dialogue-specific constraints
-- Serious tone does NOT mean minimal narration — still hit the character target range`
-			: "";
+		buildStreetInterviewSpeechInstruction({ isStreetInterview });
+	const vlogSpeechInstruction = buildVlogSpeechInstruction({
+		isVlog,
+		isStreetInterview,
+	});
+	const narrativeStructureInstruction = buildNarrationStructureInstruction();
+	const toneSpecificNarrationRules = buildToneSpecificNarrationRules(tone);
 	const directorScenePlan =
 		creativePlan?.directorScenePlan ??
 		plannedScenes.map((scene) => ({
@@ -560,6 +292,8 @@ TYPE-SPECIFIC DIRECTION:
 - Forbidden elements: ${continuityPack.forbiddenElements.join("; ")}
 ${buildNarrativeRoleInstruction(normalizedVisualStyle, briefAnalysis)}
 
+${buildFormatCreativeRules(normalizedVisualStyle, briefAnalysis)}
+
 ---
 
 STEP 1 — NARRATIVE ARC:
@@ -589,6 +323,8 @@ ${buildContinuityRule(normalizedVisualStyle)}
 
 ${buildScene1HookRule(normalizedVisualStyle)}
 
+${buildStyleSpecificNarrationRules(normalizedVisualStyle)}
+
 Additional rules:
 - No filler
 - Each scene adds new information
@@ -596,6 +332,7 @@ Additional rules:
 - Make the first line of scene 1 feel immediately scroll-stopping
 - Do not write narration as a plain visual caption. The narration must add meaning, stakes, irony, explanation, or a reframe that the image alone does not already provide.
 - Prefer direct statements over intro phrases or throat-clearing
+- WHAT-IF EVIDENCE NARRATION — for what_if or mashup scenes with narrativeRole containing "Evidence", "Context Bridge", or "Divergence": a location tag alone ("Dans la grande salle", "Dans les rues", "Dans l'observatoire") is NOT narration. The narration must name the specific impossible invention, practice, or consequence visible in that scene AND state what it means. BAD: "Dans la grande salle." GOOD: "Des engrenages calculent à la place des scribes. La bibliothèque traite mille requêtes par jour." BAD: "Dans les rues d'Alexandrie." GOOD: "Les aqueducs se régulent seuls. Personne ne tourne les vannes."
 - OPEN LOOP — For build and escalation scenes, end the narration on something unresolved unless the briefAnalysis production rules explicitly ask for a closed joke/result beat. Do NOT summarize what just happened — make the viewer feel the next scene is inevitable. BAD: "Le gorille a esquivé." ← closes the loop. GOOD: "Le gorille recule. Pas assez." ← the next scene is already implied.
 - Avoid generic openings like "Voici", "Imagine", "Dans cette scène", "On voit"
 - NARRATION FROM BEAT — the narration must reference the specific named object, place, or action from the locked user beat for that scene. If the user beat mentions a photograph with a child's face, the narration must name it — not write "l'humidité imprègne la combinaison". Thin atmospheric captions are forbidden when the user beat contains a concrete named detail. BAD user beat: "Je touche l'or" → thin narration acceptable. GOOD user beat: "Je retourne le lingot — REICHSBANK · 1944 · 12,5 KG gravé sur la face" → narration MUST name the engraving, the weight, or the year.
@@ -717,126 +454,15 @@ Return strictly valid JSON. Do not add markdown fences, commentary, or any text 
 		};
 	}
 
-	const buildSceneBlueprints = (
-		response: ParsedDecomposeResponse,
-	): SceneBlueprint[] =>
-		directorScenePlan.map((plannedScene, index) => {
-			const s = response.scenes?.[index];
-			const sceneContinuityContext = buildSceneContinuityContext(
-				plannedScenes,
-				index,
-				normalizedVisualStyle,
-			);
-			const order = typeof s?.order === "number" ? s.order : plannedScene.order;
-			const duration: SceneDurationOption = plannedScene.duration;
-			const useFallbackForQuality =
-				violatesTypeQuality(normalizedVisualStyle, s) ||
-				!hasUsableStructuredScene(s);
-			const parsedNarration = normalizeSceneNarration(s?.narration) ?? "";
-			const narration = enforceNarrationCharacterLimit({
-				narration: parsedNarration,
-				duration,
-				language,
-			});
-			const selectedSceneKeyword =
-				normalizeSceneKeyword(s?.sceneKeyword) ??
-				normalizeSceneKeyword(s?.imagePrompt) ??
-				normalizeCompactPromptField(plannedScene.goal);
-			const briefCharacterIds = sceneBriefs?.[index]?.characterIds;
-			const llmCharacterIds = s?.characterIds;
-			const hasExplicitCharacterIds =
-				(briefCharacterIds?.length ?? 0) > 0 || llmCharacterIds !== undefined;
-			return {
-				id: `scene-${traceGroupId}-${index + 1}`,
-				order,
-				storyboardSceneId: sceneBriefs?.[index]?.id ?? null,
-				hasExplicitCharacterIds,
-				characterIds: briefCharacterIds?.length
-					? briefCharacterIds
-					: llmCharacterIds !== undefined
-						? (llmCharacterIds ?? []).map(normalizeCharacterId).filter(Boolean)
-						: [],
-				narration,
-				sceneKeyword: selectedSceneKeyword ?? plannedScene.goal,
-				visualSubject: normalizeCompactPromptField(
-					s?.visualSubject,
-					selectedSceneKeyword,
-				),
-				discoveryPoint: normalizeCompactPromptField(
-					s?.discoveryPoint,
-					plannedScene.goal,
-				),
-				motionBeat: normalizeCompactPromptField(
-					s?.motionBeat,
-					plannedScene.intent,
-				),
-				locationAnchor: normalizeCompactPromptField(
-					s?.locationAnchor,
-					selectedSceneKeyword,
-				),
-				transitionType: normalizeTransitionType(
-					s?.transitionType,
-					plannedScene.intent,
-				),
-				sceneSignals: {
-					...(normalizeSceneSignals(s?.sceneSignals) ?? {}),
-					...(plannedScene.narrativeRole
-						? {
-								narrativeRole: plannedScene.narrativeRole,
-								creatorArcRole: plannedScene.narrativeRole,
-							}
-						: {}),
-				},
-				goal: plannedScene.goal,
-				intent: plannedScene.intent,
-				storyPhase: (() => {
-					const raw =
-						(plannedScene as { storyPhase?: StoryPhase }).storyPhase ??
-						inferStoryPhase(
-							plannedScene.intent,
-							plannedScene.narrativeRole,
-							plannedScene.order,
-							directorScenePlan.length,
-						);
-					return raw;
-				})(),
-				energy: plannedScene.energy,
-				ambience: plannedScene.ambience,
-				shotIntent: normalizeCompactPromptField(
-					s?.shotIntent,
-					plannedScene.goal,
-				),
-				startingFrame: normalizeCompactPromptField(
-					s?.startingFrame,
-					s?.visualSubject ?? selectedSceneKeyword,
-				),
-				turningPoint: normalizeCompactPromptField(
-					s?.turningPoint,
-					s?.discoveryPoint ?? plannedScene.goal,
-				),
-				endingFrame: normalizeCompactPromptField(
-					s?.endingFrame,
-					s?.discoveryPoint ?? plannedScene.goal,
-				),
-				cameraFeel: normalizeCompactPromptField(
-					s?.cameraFeel,
-					s?.motionBeat ?? plannedScene.intent,
-				),
-				dramaticFocus: normalizeCompactPromptField(
-					s?.dramaticFocus,
-					plannedScene.energy,
-				),
-				imagePrompt: normalizeMediaPrompt(s?.imagePrompt),
-				videoPrompt: normalizeMediaPrompt(s?.videoPrompt),
-				forbidden: directorScenePlan[index]?.forbidden ?? [],
-				storyboardBrief: directorScenePlan[index]?.storyboardBrief || undefined,
-				duration,
-				sceneContinuityContext,
-				useFallbackForQuality,
-			};
-		});
-
-	let sceneBlueprints = buildSceneBlueprints(parsed);
+	let sceneBlueprints = buildSceneBlueprintsFromResponse({
+		response: parsed,
+		directorScenePlan,
+		plannedScenes,
+		sceneBriefs,
+		traceGroupId,
+		language,
+		normalizedVisualStyle,
+	});
 	const structurallyBrokenScene = sceneBlueprints.find(
 		(scene) => scene.useFallbackForQuality,
 	);

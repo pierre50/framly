@@ -89,6 +89,25 @@ function sceneHasModerationRisk(scene: VideoScene): boolean {
 	return scene.sceneSignals?.contentWarning != null;
 }
 
+function isStreetInterviewGenerationContext(params: {
+	briefAnalysis?: unknown;
+	visualStyle?: VideoVisualStyle | null;
+}): boolean {
+	const raw =
+		params.briefAnalysis &&
+		typeof params.briefAnalysis === "object" &&
+		!Array.isArray(params.briefAnalysis)
+			? (params.briefAnalysis as Record<string, unknown>)
+			: null;
+	if (
+		raw?.format === "street_interview" ||
+		raw?.cameraMode === "fixed_interview"
+	) {
+		return true;
+	}
+	return normalizeVideoVisualStyle(params.visualStyle) === "street_interview";
+}
+
 async function readProjectSceneState(
 	fastify: FastifyInstance,
 	videoId: string,
@@ -685,7 +704,7 @@ async function runImagePhase(
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
 		.select(
-			"scenes, user_id, prompt, visual_style, low_quality",
+			"scenes, user_id, prompt, visual_style, low_quality, brief_analysis",
 		)
 		.eq("id", videoId)
 		.single();
@@ -700,6 +719,10 @@ async function runImagePhase(
 	const character = "none";
 	const visualStyle =
 		(videoData.visual_style as VideoVisualStyle | null | undefined) ?? "none";
+	const isStreetInterview = isStreetInterviewGenerationContext({
+		briefAnalysis: videoData.brief_analysis,
+		visualStyle,
+	});
 	if (character !== "none") {
 		fastify.log.info(`👤 Using character LoRA: ${character}`);
 	}
@@ -711,10 +734,7 @@ async function runImagePhase(
 		return;
 	}
 
-	if (
-		!targetedSceneIds &&
-		normalizeVideoVisualStyle(visualStyle) === "street_interview"
-	) {
+	if (!targetedSceneIds && isStreetInterview) {
 		const reusableScene = scenes.find(
 			(scene) =>
 				scene.imageUrl && !scene.imageStale && scene.status !== "error",

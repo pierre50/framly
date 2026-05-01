@@ -351,6 +351,11 @@ export type VideoUiCopy = {
 		shareUnavailable: string;
 		shareTitle: string;
 		shareDescription: string;
+		youtubeDescriptionTitle: string;
+		youtubeDescriptionSubtitle: string;
+		copyYoutubeDescription: string;
+		youtubeDescriptionCopied: string;
+		youtubeDescriptionCopyError: string;
 		hashtagsTitle: string;
 		hashtagsSubtitle: string;
 		copyHashtags: string;
@@ -1313,6 +1318,12 @@ const fr: VideoUiCopy = {
 			"Le partage direct n'est pas disponible ici. Tu peux télécharger la vidéo ou copier le lien depuis un navigateur compatible.",
 		shareTitle: "Vidéo Framly prête à partager",
 		shareDescription: "Partage cette video sur TikTok, Reels ou Shorts.",
+		youtubeDescriptionTitle: "Description YouTube",
+		youtubeDescriptionSubtitle: "À copier-coller dans la description YouTube.",
+		copyYoutubeDescription: "Copier la description YouTube",
+		youtubeDescriptionCopied: "Description YouTube copiée.",
+		youtubeDescriptionCopyError:
+			"Impossible de copier la description YouTube.",
 		hashtagsTitle: "Hashtags",
 		hashtagsSubtitle: "À copier-coller dans la description de publication.",
 		copyHashtags: "Copier les hashtags",
@@ -2267,6 +2278,11 @@ const en: VideoUiCopy = {
 			"Direct sharing is not available here. You can download the video or copy the link from a compatible browser.",
 		shareTitle: "Framly video ready to share",
 		shareDescription: "Share this video to TikTok, Reels, or Shorts.",
+		youtubeDescriptionTitle: "YouTube description",
+		youtubeDescriptionSubtitle: "Ready to paste into the YouTube description.",
+		copyYoutubeDescription: "Copy YouTube description",
+		youtubeDescriptionCopied: "YouTube description copied.",
+		youtubeDescriptionCopyError: "Unable to copy the YouTube description.",
 		hashtagsTitle: "Hashtags",
 		hashtagsSubtitle: "Ready to paste into the post description.",
 		copyHashtags: "Copy hashtags",

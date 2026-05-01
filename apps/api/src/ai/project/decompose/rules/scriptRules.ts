@@ -87,10 +87,42 @@ AUDIO MODE: NO NARRATION
 `,
 };
 
+const HOOK_NARRATION_BY_STYLE: Partial<Record<CanonicalVisualStyle, string>> = {
+	what_if:
+		"Name the impossible thing immediately — the specific invention, consequence, or anomaly that exists only in this alternate timeline. Do not open with the historical baseline.",
+	historical:
+		"Open on the single most counterintuitive fact — the one the viewer did not expect. Name it explicitly in the first sentence.",
+	science:
+		"Open on the paradox or counterintuitive finding. Challenge a common belief in the first sentence — do not build toward it.",
+	documentary:
+		"Open on the most uncomfortable or surprising fact that is happening right now. Skip the topic framing.",
+	absurd:
+		"Establish both poles of the absurd premise in the first sentence. The contrast IS the hook.",
+	mashup:
+		"Name both colliding worlds in the first sentence. The viewer needs both poles immediately.",
+	pov:
+		"Open already inside the situation — describe what the viewer sees and feels at T=0, not how they arrived.",
+	analog_horror:
+		"Open on a specific piece of evidence that something is wrong. Name the artifact, the date, the anomaly.",
+	archive_vhs:
+		"Open as if this is a recovered document — name what it is, where it was found, and what it shows.",
+	liminal:
+		"Name the specific wrongness immediately — a spatial detail that should not be there, or one that is missing.",
+	weirdcore:
+		"Name the logic violation immediately. Do not describe the feeling — describe the impossible thing.",
+	before_after:
+		"Open on the worst specific defect of the before state. Name it — do not describe vague deterioration.",
+	restoration:
+		"Open on the most damaged or historically significant detail. The specific decay IS the hook.",
+	editorial:
+		"Open on the most arresting visual detail — one sentence, no setup, no context.",
+};
+
 export function buildScene1HookRule(visualStyle: CanonicalVisualStyle): string {
+	const styleGuidance = HOOK_NARRATION_BY_STYLE[visualStyle];
 	return `SCENE 1 — FIRST NARRATION RULE:
 - Open on the clearest surprising fact, conflict, or visual contradiction from the brief.
-- Use the briefAnalysis production profile for style-specific hook grammar.`;
+${styleGuidance ? `- Format-specific: ${styleGuidance}` : "- Use the briefAnalysis production profile for style-specific hook grammar."}`;
 }
 
 export function buildTitleRules(visualStyle: CanonicalVisualStyle): string {
@@ -184,6 +216,99 @@ intent=reveal (aftermath, discovery):
 - BAD: "Le personnage avance dans l'espace vide." ← caption
 - GOOD: "Il avance lentement dans le couloir silencieux. Les portes sont ouvertes. Les chaises, renversées. Il appelle. Sa voix ne revient pas."
 → Narrate what has changed, what the character does, what the viewer must register as irreversible.`;
+
+export function buildStyleSpecificNarrationRules(
+	visualStyle: CanonicalVisualStyle,
+): string {
+	switch (visualStyle) {
+		case "what_if":
+			return `WHAT-IF NARRATION RULES:
+- EVIDENCE STACKING (middle scenes): each scene between the hook and the final payoff must name exactly ONE specific invention, practice, or consequence that exists only in this alternate timeline. Class labels are forbidden — name the thing.
+  BAD: "La technologie était bien plus avancée." — class label, no specifics
+  BAD: "Des machines alimentaient toute la ville." — still a class label
+  GOOD: "Un moteur à eau pressurisée de la taille d'une maison alimentait vingt aqueducs simultanément — Rome avait l'eau courante filtrée dès l'an 200."
+- PRESENT REALITY CONTRAST (final scene): the last scene narration must be grounded in TODAY's actual world — not continue inside the alternate timeline. Explicitly name one concrete fact that is still missing, broken, or unfulfilled right now because this timeline never happened.
+  BAD: "Le monde alternatif continue de prospérer." — still inside the alternate world, no contrast
+  BAD: "Cette civilisation aurait changé le monde." — vague, no named present-day fact
+  GOOD: "En 2024, 2 milliards de personnes n'ont toujours pas accès à l'eau potable. Dans cette timeline, c'était résolu en l'an 200."
+  GOOD: "La bibliothèque d'Alexandrie aurait sauvé 1 400 ans de science. À la place : le Moyen Âge."`;
+
+		case "historical":
+			return `HISTORICAL NARRATION RULES:
+- NAMED ANCHORS (all scenes): every narration sentence must contain at least one named anchor — a person, place, date, institution, named mechanism, or named document. "Les troupes avancèrent" is not a sentence; "Les Janissaires franchissent les murailles de Constantinople le 29 mai 1453" is.
+  BAD: "La situation changea radicalement." — zero anchor
+  GOOD: "En 48 heures, César traverse le Rubicon avec la 13e légion. Le Sénat vote l'état d'urgence."
+- PRESENT-DAY BRIDGE (final scene): the last scene narration must name something that is STILL VISIBLE, STILL ACTIVE, or STILL MISSING today as a direct consequence of what just happened. The bridge from past to present is what makes the video shareable.
+  BAD: "Cet événement a changé le cours de l'histoire." — no named bridge, zero stakes for the viewer
+  BAD: "Le monde ne sera plus jamais le même." — vague, could end any historical video
+  GOOD: "Le traité signé ce jour-là régit encore aujourd'hui les frontières de trois pays européens."
+  GOOD: "Cette décision coûte encore 400 milliards par an aux systèmes de santé occidentaux."`;
+
+		case "science":
+			return `SCIENCE NARRATION RULES:
+- MECHANISM STACKING (middle scenes): each middle scene narration must name exactly ONE specific physical, biological, chemical, or mathematical mechanism. Restating the same concept with a different number or phrasing is forbidden.
+  BAD: "Le corps réagit de manière surprenante." — no mechanism
+  BAD: "Ce phénomène est encore plus fort que prévu." — restatement, not a new mechanism
+  GOOD: "La myéline isole les axones — sans elle, le signal électrique se disperse avant d'atteindre le muscle. C'est pour ça que la sclérose en plaques ralentit d'abord les mains."
+- PRACTICAL CONSEQUENCE (final scene): the last scene narration must answer "qu'est-ce que ça change dans ma vie ?" with a concrete, named consequence for the viewer. Abstract science conclusions are forbidden.
+  BAD: "La science continue de nous surprendre." — no consequence
+  BAD: "Ce mécanisme est fascinant." — no practical bridge
+  GOOD: "C'est pour ça que la dose sur ta boîte d'ibuprofène est fausse pour 70 % des adultes — elle a été calibrée sur des hommes de 70 kg en 1962."
+  GOOD: "Conséquence directe : dormir moins de 6 heures multiplie ton risque d'Alzheimer par 1,89. Pas un facteur de risque. Un mécanisme documenté."`;
+
+		case "documentary":
+			return `DOCUMENTARY NARRATION RULES:
+- NAMED EVIDENCE (middle scenes): each middle scene narration must add one piece of named, observable evidence — a statistic with a source, a named person, a place, a document, or a direct quote. "La situation est préoccupante" is never evidence.
+  BAD: "Des milliers de personnes sont touchées chaque année." — unverifiable, no anchor
+  BAD: "Le problème est plus profond qu'on ne le croit." — atmospheric, zero information
+  GOOD: "En 2022, l'OMS documente 4,2 millions de décès liés à la pollution de l'air intérieur — plus que le tabac."
+  GOOD: "Marco T., ancien directeur de la division, confirme dans ses mémoires : les tests étaient falsifiés dès 2009."
+- SYSTEMIC CAUSE (final scene): the last scene narration must name the underlying structural reason why the problem exists — not restate the symptom. The viewer already saw the symptom in scene 1; the payoff is the mechanism that keeps it alive.
+  BAD: "Le problème persiste malgré les alertes." — restates scene 1
+  BAD: "Il reste encore beaucoup à faire." — generic, no information
+  GOOD: "La réglementation qui devrait l'arrêter a été rédigée par le lobby qu'elle était censée encadrer — article 12, alinéa 3, inséré en commission en 2017."`;
+
+		case "absurd":
+		case "mashup":
+			return `${visualStyle.toUpperCase()} NARRATION RULES:
+- PUNCHLINE DELIVERY (final scene): the last narration line IS the joke — do not add any sentence after the punchline. Never explain why it is funny. Never add a reaction caption ("c'est dingue", "incroyable", "voilà voilà"). The punchline lands and the video stops.
+  BAD: "Et c'est comme ça qu'un chevalier médiéval a gagné le meilleur employé du trimestre. La vie est bizarre." ← the second sentence kills it
+  BAD: "Résultat : zéro. On vous l'avait bien dit." ← meta-comment after the punchline
+  GOOD: "Et c'est comme ça qu'un chevalier médiéval a gagné le meilleur employé du trimestre." ← full stop, nothing after
+- NO ESCALATION DESCRIPTION: never write narration that describes how absurd or chaotic the situation is becoming. Show the specific impossible thing — the narration names the concrete impossible detail, not the vibe.
+  BAD: "La situation devient de plus en plus folle." — describes the vibe, not a concrete beat
+  GOOD: "Le chevalier remplit son formulaire RH à la plume d'oie. La RH lui envoie un PDF." ← two concrete specific things`;
+
+		case "construction":
+		case "before_after":
+		case "restoration":
+		case "makeover":
+			return `TRANSFORMATION NARRATION RULES:
+- SPECIFIC DEFECTS (hook scene): the opening narration must name the exact defect, damage, or starting state — not vague degradation. The viewer needs a named detail to recognise in the reveal.
+  BAD: "L'espace est dans un état déplorable." — zero anchor for the callback
+  GOOD: "Infiltration côté nord, traces noires sur deux mètres. Câblage apparent depuis 1987. La fenêtre du fond est murée au contreplaqué."
+- REVEAL CALLBACK (final scene): the last scene narration must explicitly name and close the loop on the specific defects from the hook. Generic reveal narration is forbidden — the viewer needs to hear the exact thing that was broken, now fixed.
+  BAD: "Le résultat final est saisissant." — no callback, could describe any transformation
+  BAD: "L'espace est méconnaissable." — vague, zero connection to scene 1
+  GOOD: "Le mur nord est sec. Le câblage est sous gaine. La fenêtre murée depuis 1987 laisse entrer la lumière." ← closes every defect named in scene 1
+  ${visualStyle === "makeover" ? "- SUBJECT REACTION: include the subject's first spoken or visible reaction to the reveal — their expression or line closes the emotional loop, not just the visual result." : ""}${visualStyle === "restoration" ? "- HISTORICAL STAKES: the final narration must name what would have been permanently lost without the restoration — the object's historical identity is the emotional engine." : ""}`.trim();
+
+		case "liminal":
+		case "weirdcore":
+		case "analog_horror":
+		case "archive_vhs":
+			return `ATMOSPHERIC NARRATION RULES (${visualStyle.toUpperCase()}):
+- LEAVE UNANSWERED (final scene): the last narration must name one specific thing that has NO explanation — not an abstract feeling of dread, but a concrete named detail that should have a reason and does not. The viewer must leave with an unresolved specific, not a vibe summary.
+  BAD: "Le silence reprend. L'ombre retombe. Quelque chose n'a pas de réponse." — atmospheric wrap-up, closes everything
+  BAD: "On ne sait toujours pas ce qui s'est passé." — meta-comment, kills immersion
+  GOOD: "La date sur le dernier enregistrement est trois semaines après la fermeture du bâtiment." ← specific, named, no explanation, stays open
+  GOOD: "Le numéro de chambre dans le carnet ne correspond à aucune chambre de l'hôtel." ← same structure
+- NO CLOSURE LANGUAGE: forbidden final narration words and phrases — "le silence reprend", "l'obscurité retombe", "on ne saura jamais", "le mystère reste entier", "tout redevient calme", "rien n'a changé". These are atmospheric wrappers that signal the video is over and defuse the tension.`;
+
+		default:
+			return "";
+	}
+}
 
 export function buildCtaNarrationRule(
 	_visualStyle: CanonicalVisualStyle,

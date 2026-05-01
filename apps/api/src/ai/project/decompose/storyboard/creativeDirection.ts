@@ -14,22 +14,24 @@ import {
 	type VideoTone,
 	type VideoVisualStyle,
 } from "@framly/shared";
-import { tryParseJson } from "../utils/helpers";
+import { tryParseJson } from "../utils/json";
 import {
 	buildEmotionalVisualInstruction,
 	buildOutputSettingsInstruction,
-	buildStoryboardLanguageInstruction,
+} from "../utils/helpers";
+import {
 	formatCreativeDirectionForPrompt,
 	normalizeCreativeDirectionPayload,
 	normalizeDirectorScenePlan,
 	type ParsedCreativeDirection,
-} from "../utils/helpers";
+} from "../utils/creativeDirection";
+import { buildStoryboardLanguageInstruction } from "../utils/storyboard";
 import {
-		buildCharacterInstruction,
-	getNarrativeRoleDurationGuidance,
+	buildCharacterInstruction,
 	buildNarrativeRoleInstruction,
 	buildPromptContinuityPack,
 	buildTitleRules,
+	getStylePacingInstruction,
 	resolveScenePlan,
 } from "../index";
 import {
@@ -39,8 +41,11 @@ import {
 } from "../../textGeneration";
 import {
 	buildBriefAnalysisDirectionInstruction,
+	isStreetInterviewBrief,
 	isVlogBrief,
 } from "../rules/briefProductionRules";
+import { buildFormatCreativeRules } from "../rules/storyboardFormatRules";
+import { validateStoryboard } from "../quality/storyboardValidator";
 
 export interface StoryboardPromptOptions {
 	prompt: string;
@@ -115,20 +120,18 @@ export async function resolveCreativeDirectionPlan(
 		.map((value) => value?.trim())
 		.filter(Boolean)
 		.join(", ");
+	const isStreetInterview = isStreetInterviewBrief(briefAnalysis, visualStyle);
 	const style = generatedStyle
 		? [VIDEO_TEMPLATE_STYLES[template], generatedStyle].filter(Boolean).join(", ")
-		: normalizedVisualStyle === "street_interview"
-			? VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle]
+		: isStreetInterview
+			? VIDEO_VISUAL_STYLE_STYLES.street_interview
 			: [
 					VIDEO_TEMPLATE_STYLES[template],
 					VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle],
 				]
 					.filter(Boolean)
 					.join(", ");
-	const continuityPack = buildPromptContinuityPack(
-		prompt,
-		normalizedVisualStyle,
-	);
+	const continuityPack = buildPromptContinuityPack();
 	const isVlog = isVlogBrief(briefAnalysis);
 	const plannedScenes = resolveScenePlan(
 		prompt,
@@ -172,11 +175,12 @@ ${outputSettingsInstruction}
 ${emotionalVisualInstruction}
 ${storyboardLanguageInstruction}
 ${briefAnalysisInstruction}
-Target scene durations and rough roles:
+Style pacing: ${getStylePacingInstruction(normalizedVisualStyle, isVlog)}
+Scene plan — durations are LOCKED by the planner, do not override them:
 ${plannedScenes
 	.map(
 		(scene) =>
-			`- Scene ${scene.order}: ${scene.duration}s LOCKED, narrativeRole=${scene.narrativeRole}, intent=${scene.intent}, baseline role=${scene.goal}, duration guidance=${getNarrativeRoleDurationGuidance(scene.narrativeRole ?? scene.goal)}`,
+			`- Scene ${scene.order}: LOCKED ${scene.duration}s | storyPhase=${scene.storyPhase} | narrativeRole=${scene.narrativeRole} | intent=${scene.intent} | goal=${scene.goal}`,
 	)
 	.join("\n")}
 
@@ -191,7 +195,6 @@ Rules:
 - Do not add category tropes unless the user asked for them.
 - Extract concrete must-preserve details: place, object, character, mood, reveal, transformation, and specific sequence.
 - Build exactly ${resolvedSceneCount} scene briefs.
-- Keep the locked duration for every scene. Do not lengthen or shorten any scene.
 - Each scene brief must preserve one concrete beat from the user's prompt when possible.
 - Each scene brief should read like a filmable beat, not a vague summary.
 - Each scene must carry its baseline role into narrativeRole. Prefer the exact narrativeRole listed above for that scene.
@@ -205,6 +208,7 @@ Rules:
 - For large-scale physical events (explosions, collapses, floods, fires visible from outside): include at least one scene showing the event from an exterior wide angle — the scale of the event itself, not only its effect on characters. This exterior shot can be short (3–5s) and placed just before or during the moment of impact.
 - Keep everything concise and useful for the next prompter call.
 - Generate 6 to 10 concise social hashtags for TikTok/Reels/Shorts. They must be relevant to the actual video idea, include no spaces, include no accents, and start with #.
+- Generate a concise YouTube description for the final video. Keep it to 1 or 2 sentences, grounded in the actual video idea, with no hashtags and no markdown.
 
 SCENE 1 HOOK — Scene 1 must be the single most scroll-stopping image in the entire video. Not setup, not preparation, not the "before" state. Ask: would this image stop a scroll as a thumbnail with zero context? If the story has a peak tension or extreme visual, open on it — the viewer does not need context first. BAD: "diver adjusts mask before entering the cave". GOOD: "gloved hands jammed against stone walls on both sides with no visible space ahead, torch flickering in the dark". Whenever possible, scene 1 must match or visually preview the tiktokHook field.
 
@@ -213,6 +217,8 @@ NO CONSECUTIVE SAME-INTENT — no two adjacent scenes may share the same intent 
 PAYOFF CAP — the payoff block (all scenes with intent=payoff) must not exceed 30% of total video duration in seconds. Count the seconds. If payoff scenes total more than 30% of the video, either merge two into one or inject a narrative turn into the longest one so it earns its duration.
 
 MIDDLE TWIST — for any run of 3+ consecutive non-escalation scenes (intent=observe, discover, or develop), at least one must include a concrete TWIST — something that changes how the viewer reads all previous scenes. Not "more of the same but bigger". BAD: observe shadows → discover stalactite → reveal full chamber (same "wow" logic three times). GOOD: observe shadows → realize the "rock formation" is actually a wreck hull → reveal the full wreck scale (each scene recontextualizes the one before it).
+
+${buildFormatCreativeRules(normalizedVisualStyle, briefAnalysis)}
 
 VLOG INTERACTION FLOOR — when the brief analysis marks format=vlog or cameraMode=phone_vlog, the storyboard cannot be mostly observation or scenery. Every scene should contain a live incident unless the user explicitly asked for a static monologue. At minimum, 70% of scenes must contain a concrete interaction beat: the creator asks or answers someone, gets interrupted, touches/grabs/opens/pushes an object, dodges or backs away, hides, runs/flees, is blocked by a door/person/sound/object, or makes a visible decision under pressure. Use dialogue only when it is plausible in the moment; do not force dialogue into every scene. The storyboardBrief and userBeat must name the interaction, not just the place. BAD: "she shows the corridor to camera". GOOD: "she whispers to camera, pushes the stairwell door, a voice behind it answers 'not that way', and she backs up fast."
 
@@ -262,6 +268,7 @@ Return valid JSON only with:
   "tiktokHook": string,
   "videoTitle": string — see TITLE RULES above,
   "socialHashtags": string[],
+  "youtubeDescription": string,
   "scenes": [
     {
       "order": number,
@@ -295,11 +302,40 @@ Return valid JSON only with:
 	});
 	const parsedCreativeDirection =
 		tryParseJson<ParsedCreativeDirection>(creativeDirectionRaw);
+
+	// Durations are owned by the planner (resolveScenePlan → rebalanceDurations).
+	// The LLM is not allowed to override them — lockDurations: true enforces this.
 	const directorScenePlan = normalizeDirectorScenePlan(
 		parsedCreativeDirection,
 		plannedScenes,
 		{ lockDurations: true },
 	);
+
+	const validation = validateStoryboard(directorScenePlan, targetDurationSeconds);
+	if (!validation.valid) {
+		for (const issue of validation.issues) {
+			console.warn(
+				`[storyboardValidator] ${traceGroupId} scene=${issue.scene ?? "—"} rule=${issue.rule}: ${issue.detail}`,
+			);
+		}
+	}
+
+	// Durations are locked so syncedPlannedScenes === plannedScenes in practice,
+	// but we keep the sync for safety in case normalizeDirectorScenePlan ever changes.
+	const syncedPlannedScenes = plannedScenes.map((scene, i) => ({
+		...scene,
+		duration: directorScenePlan[i]?.duration ?? scene.duration,
+	}));
+
+	const finalOutputSettingsInstruction = buildOutputSettingsInstruction({
+		plannedScenes: syncedPlannedScenes,
+		targetDurationSeconds,
+		audioMode,
+		subtitleEnabled,
+		keepSourceAudioWhenAvailable,
+		ambienceTrackId,
+	});
+
 	const creativeDirection = {
 		...normalizeCreativeDirectionPayload(parsedCreativeDirection),
 		scenes: directorScenePlan,
@@ -309,12 +345,12 @@ Return valid JSON only with:
 		traceGroupId,
 		style,
 		continuityPack,
-		plannedScenes,
+		plannedScenes: syncedPlannedScenes,
 		directorScenePlan,
 		creativeDirection,
 		creativeDirectionPrompt:
 			formatCreativeDirectionForPrompt(creativeDirection),
-		outputSettingsInstruction,
+		outputSettingsInstruction: finalOutputSettingsInstruction,
 		emotionalVisualInstruction,
 		normalizedVisualStyle,
 		characterInstruction: buildCharacterInstruction(

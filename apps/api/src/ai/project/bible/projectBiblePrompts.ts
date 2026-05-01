@@ -170,7 +170,10 @@ Return strict JSON only with this shape:
     {
       "id": "exact storyboard scene id",
       "order": 1,
-      "characterIds": ["casting ids that are present or emotionally central in the scene"],
+      "dramaticRole": "hook | setup | development | climax | payoff",
+      "characterIds": ["all casting ids present or emotionally central in the scene"],
+      "foregroundCharacterIds": ["max 2 ids — characters the camera primarily focuses on"],
+      "backgroundCharacterIds": ["ids present in scene but not the primary visual focus"],
       "locationId": "one location id from the provided locations, or null if none fits",
       "composition": "short staging note or null",
       "emotionalState": "short scene emotion phrase or null",
@@ -187,11 +190,14 @@ Return strict JSON only with this shape:
 }
 
 Rules:
-- Use only the provided casting ids when filling characterIds.
+- Use only the provided casting ids when filling characterIds, foregroundCharacterIds, and backgroundCharacterIds.
 - Use only the provided location ids when filling locationId.
 - Never leave characterIds empty if a recurring casting member is clearly present or emotionally central in the storyboard beat.
 - If a scene centers on background passengers only and no recurring casting member matters, characterIds may be empty.
-- Excluded elements should be concrete and scene-specific, not vague opposites like "darkness" when the story is at night.
+- dramaticRole: assign based on narrative function — "hook" (opening grab), "setup" (establishing stakes), "development" (conflict builds), "climax" (peak tension/action), "payoff" (resolution or reveal).
+- foregroundCharacterIds: max 2, the characters the camera primarily frames. Support figures (hosts, officials, drivers, waiters, referees, interviewers) should only appear in foreground if they are the scene's dramatic subject.
+- backgroundCharacterIds: characters present in the scene but not the primary visual focus.
+- Excluded elements should be concrete and scene-specific, not vague abstract concepts.
 - Prefer specific narrative exclusions such as "panic not yet visible", "lifeboat not yet present", or an absent character id/label.
 - visibleConflict/mustReveal/startState/endState should describe what is visibly happening in this scene, not abstract theme words.
 - Write all values in English — they feed directly into AI image and video generation prompts.

@@ -65,6 +65,7 @@ export type ProjectBriefCameraMode =
 	| "third_person"
 	| "first_person_pov"
 	| "phone_vlog"
+	| "raw_handheld"
 	| "fixed_interview"
 	| "macro_detail"
 	| "surveillance";
@@ -184,8 +185,11 @@ export interface ProjectSettingProfile {
 export interface ProjectSceneDirective {
 	storyboardSceneId?: string | null;
 	sceneOrder: number;
+	dramaticRole?: string | null;
 	locationId?: string | null;
 	focusCharacterIds: string[];
+	foregroundCharacterIds?: string[];
+	backgroundCharacterIds?: string[];
 	composition: string | null;
 	emotionalState: string | null;
 	relationshipDynamic: string | null;
@@ -261,6 +265,8 @@ export interface ProjectBriefAnalysis {
 		imageGrammar: string[];
 		videoGrammar: string[];
 		forbiddenRules: string[];
+		/** Visual rendering aesthetic when visualStyle encodes a format grammar (e.g. street_interview, pov, vlog). Null when visualStyle is already the aesthetic. */
+		aestheticStyle: VideoVisualStyle | null;
 	};
 	productionHints: {
 		likelyNeedsConsistentCharacter: boolean;
@@ -269,6 +275,8 @@ export interface ProjectBriefAnalysis {
 		recommendedTemplate: VideoTemplate;
 		recommendedTone: VideoTone;
 		recommendedDuration: TargetDurationOption;
+		/** How this video proves its point: contrast, process, accumulation, testimony, or atmosphere. Helps distinguish transformation sub-cases. */
+		proofMode: "contrast" | "process" | "accumulation" | "testimony" | "atmosphere" | null;
 	};
 }
 
@@ -406,6 +414,7 @@ export interface Project {
 	targetDurationSeconds?: TargetDurationOption;
 	prompt: string;
 	socialHashtags: string[];
+	youtubeDescription: string | null;
 	briefAnalysis: ProjectBriefAnalysis | null;
 	storyboardScenes: StoryboardSceneBrief[];
 	casting: ProjectCharacterProfile[];
@@ -457,6 +466,7 @@ export interface DecomposeProjectBody {
 	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
 	socialHashtags?: string[];
+	youtubeDescription?: string | null;
 	briefAnalysis?: ProjectBriefAnalysis | null;
 }
 
@@ -503,6 +513,7 @@ export interface CreateProjectBody {
 	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
 	socialHashtags?: string[];
+	youtubeDescription?: string | null;
 	decomposeTraceGroupId?: string;
 	briefAnalysis?: ProjectBriefAnalysis | null;
 }
@@ -526,6 +537,7 @@ export interface CreateStoryboardProjectBody {
 	storyboardScenes: StoryboardSceneBrief[];
 	videoTitle?: string;
 	socialHashtags?: string[];
+	youtubeDescription?: string | null;
 	briefAnalysis?: ProjectBriefAnalysis | null;
 }
 
