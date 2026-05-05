@@ -45,6 +45,8 @@ const TEMPLATE_ICONS = {
 } as const;
 
 const IN_PROGRESS_STATUSES: ProjectListItem["status"][] = [
+	"generating_storyboard",
+	"decomposing",
 	"generating_audio",
 	"generating_images",
 	"generating_videos",
@@ -95,6 +97,14 @@ export const ProjectItem = ({
 		storyboard_ready: {
 			label: copy.dashboard.videoItem.statusLabels.storyboard_ready,
 			variant: "outline",
+		},
+		decomposing: {
+			label: copy.dashboard.videoItem.statusLabels.decomposing,
+			variant: "primaryGlass",
+		},
+		generating_storyboard: {
+			label: copy.dashboard.videoItem.statusLabels.generating_storyboard,
+			variant: "primaryGlass",
 		},
 		generating_audio: {
 			label: copy.dashboard.videoItem.statusLabels.generating_audio,

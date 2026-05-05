@@ -20,10 +20,6 @@ export function getXAIVideoStatusApiUrl(requestId: string): string {
 export const XAI_VIDEO_POLL_INTERVAL_MS = 5_000;
 export const XAI_VIDEO_POLL_TIMEOUT_MS = 10 * 60 * 1000;
 
-export function resolveXAIImageResolution(lowQuality: boolean): "1k" | "2k" {
-	return lowQuality ? "1k" : "2k";
-}
-
 export function mapXAIVideoDuration(duration: SceneDurationOption): number {
 	return Math.min(15, Math.max(1, Math.round(duration)));
 }

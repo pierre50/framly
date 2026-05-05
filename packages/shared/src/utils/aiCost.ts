@@ -11,10 +11,33 @@ interface TokenPrice {
 }
 
 const TEXT_MODEL_PRICES: { pattern: RegExp; price: TokenPrice }[] = [
+	// OpenAI GPT-5 family (most specific first)
+	{
+		pattern: /^gpt-5-nano(?:$|-)/i,
+		price: { inputUsdPerMillion: 0.05, outputUsdPerMillion: 0.4 },
+	},
+	{
+		pattern: /^gpt-5-mini(?:$|-)/i,
+		price: { inputUsdPerMillion: 0.25, outputUsdPerMillion: 2 },
+	},
+	{
+		pattern: /^gpt-5(?:$|-)/i,
+		price: { inputUsdPerMillion: 1.25, outputUsdPerMillion: 10 },
+	},
+	// OpenAI GPT-4.1 family
+	{
+		pattern: /^gpt-4\.1-nano(?:$|-)/i,
+		price: { inputUsdPerMillion: 0.1, outputUsdPerMillion: 0.4 },
+	},
+	{
+		pattern: /^gpt-4\.1-mini(?:$|-)/i,
+		price: { inputUsdPerMillion: 0.4, outputUsdPerMillion: 1.6 },
+	},
 	{
 		pattern: /^gpt-4\.1(?:$|-)/i,
 		price: { inputUsdPerMillion: 2, outputUsdPerMillion: 8 },
 	},
+	// OpenAI GPT-4o family
 	{
 		pattern: /^gpt-4o-mini(?:$|-)/i,
 		price: { inputUsdPerMillion: 0.15, outputUsdPerMillion: 0.6 },
@@ -23,6 +46,29 @@ const TEXT_MODEL_PRICES: { pattern: RegExp; price: TokenPrice }[] = [
 		pattern: /^gpt-4o(?:$|-)/i,
 		price: { inputUsdPerMillion: 2.5, outputUsdPerMillion: 10 },
 	},
+	// OpenAI reasoning models
+	{
+		pattern: /^o4-mini(?:$|-)/i,
+		price: { inputUsdPerMillion: 1.1, outputUsdPerMillion: 4.4 },
+	},
+	{
+		pattern: /^o3(?:$|-)/i,
+		price: { inputUsdPerMillion: 2, outputUsdPerMillion: 8 },
+	},
+	// xAI Grok text models
+	{
+		pattern: /^grok-3-mini(?:$|-)/i,
+		price: { inputUsdPerMillion: 0.3, outputUsdPerMillion: 0.5 },
+	},
+	{
+		pattern: /^grok-[34](?:$|-)/i,
+		price: { inputUsdPerMillion: 3, outputUsdPerMillion: 15 },
+	},
+	{
+		pattern: /^grok-2(?:$|-)/i,
+		price: { inputUsdPerMillion: 2, outputUsdPerMillion: 10 },
+	},
+	// Anthropic
 	{
 		pattern: /claude.*haiku/i,
 		price: { inputUsdPerMillion: 1, outputUsdPerMillion: 5 },
@@ -38,15 +84,6 @@ const XAI_GROK_VIDEO_ESTIMATED_USD_PER_SECOND = 0.05;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function getBoolean(value: unknown): boolean | null {
-	if (typeof value === "boolean") return value;
-	if (typeof value === "string") {
-		if (value.toLowerCase() === "true") return true;
-		if (value.toLowerCase() === "false") return false;
-	}
-	return null;
 }
 
 function getNumber(value: unknown): number | null {
@@ -90,8 +127,6 @@ function estimateImageCost(call: ProjectAiCall): number | null {
 	const payload = isRecord(call.requestPayload) ? call.requestPayload : {};
 	const model = call.model?.toLowerCase() ?? "";
 	const provider = call.provider.toLowerCase();
-	const lowQuality = getBoolean(payload.lowQuality) ?? false;
-
 	if (provider === "fal") {
 		const megapixels = parseImageMegapixels(payload.imageSize) ?? 1;
 		const pricePerMegapixel = model.includes("flux-general") ? 0.075 : 0.025;
@@ -99,7 +134,7 @@ function estimateImageCost(call: ProjectAiCall): number | null {
 	}
 
 	if (provider === "openai" && model.includes("gpt-image-1")) {
-		return lowQuality ? 0.016 : 0.063;
+		return 0.063;
 	}
 
 	if (provider === "grok" || model.includes("grok-imagine-image")) {

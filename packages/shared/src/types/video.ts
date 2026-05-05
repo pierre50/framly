@@ -42,6 +42,7 @@ export type VideoVisualStyle =
 	| "disposable_film"
 	| "street_interview"
 	| "editorial"
+	| "tutorial"
 	| LegacyVideoVisualStyle;
 export type VideoAudioMode = "narration" | "none";
 export type ProjectVoiceGender = "female" | "male";
@@ -119,6 +120,8 @@ export type ProjectStatus =
 	| "setup_draft"
 	| "pending"
 	| "storyboard_ready"
+	| "decomposing"
+	| "generating_storyboard"
 	| "generating_audio"
 	| "audio_ready"
 	| "generating_images"
@@ -130,9 +133,10 @@ export type ProjectStatus =
 	| "error";
 export type ProjectLanguage = "fr" | "en";
 export type ProjectOutputLanguage = ProjectLanguage;
-export type ProjectLastVisitedStep = 1 | 2 | 3 | 4 | 5 | 6;
+export type ProjectLastVisitedStep = 1 | 2 | 3 | 4;
 export type ProjectDirtyStep = 1 | 2 | 3 | 4;
 export type ProjectVideoIdentityRisk = "normal" | "fragile_form" | "pov";
+export type ProjectAmbienceSource = "builtin" | "custom";
 export type SceneStatus =
 	| "pending"
 	| "generating_audio"
@@ -151,6 +155,20 @@ export type SceneTransitionType =
 	| "reveal"
 	| "payoff";
 export type SceneSignalMap = Record<string, string | null>;
+
+export interface ProjectCharacterReferenceImage {
+	id: string;
+	projectId: string;
+	userId: string;
+	characterId: string;
+	fileName: string;
+	storagePath: string;
+	mimeType: string;
+	sizeBytes: number;
+	previewUrl: string | null;
+	createdAt: string;
+	updatedAt: string;
+}
 
 export interface ProjectCharacterProfile {
 	id: string;
@@ -258,7 +276,9 @@ export interface ProjectBriefAnalysis {
 		cameraGrammar: string[];
 		sceneCadence: {
 			targetSceneCount: number | null;
-			targetSceneCountsByDuration: Partial<Record<TargetDurationOption, number>>;
+			targetSceneCountsByDuration: Partial<
+				Record<TargetDurationOption, number>
+			>;
 			preferredDurations: SceneDurationOption[];
 		};
 		narrationGrammar: string[];
@@ -276,7 +296,13 @@ export interface ProjectBriefAnalysis {
 		recommendedTone: VideoTone;
 		recommendedDuration: TargetDurationOption;
 		/** How this video proves its point: contrast, process, accumulation, testimony, or atmosphere. Helps distinguish transformation sub-cases. */
-		proofMode: "contrast" | "process" | "accumulation" | "testimony" | "atmosphere" | null;
+		proofMode:
+			| "contrast"
+			| "process"
+			| "accumulation"
+			| "testimony"
+			| "atmosphere"
+			| null;
 	};
 }
 
@@ -408,8 +434,8 @@ export interface Project {
 	voiceGender: ProjectVoiceGender;
 	keepSourceAudioWhenAvailable: boolean;
 	subtitleEnabled: boolean;
-	lowQuality: boolean;
 	ambienceTrackId: string | null;
+	customAmbienceTrackId: string | null;
 	sceneCount: SceneCountOption;
 	targetDurationSeconds?: TargetDurationOption;
 	prompt: string;
@@ -418,6 +444,7 @@ export interface Project {
 	briefAnalysis: ProjectBriefAnalysis | null;
 	storyboardScenes: StoryboardSceneBrief[];
 	casting: ProjectCharacterProfile[];
+	characterReferenceImages: ProjectCharacterReferenceImage[];
 	continuity: ProjectContinuityBible | null;
 	scenes: VideoScene[];
 	finalVideoUrl: string | null;
@@ -463,8 +490,8 @@ export interface DecomposeProjectBody {
 	voiceGender?: ProjectVoiceGender;
 	keepSourceAudioWhenAvailable?: boolean;
 	subtitleEnabled?: boolean;
-	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
+	customAmbienceTrackId?: string | null;
 	socialHashtags?: string[];
 	youtubeDescription?: string | null;
 	briefAnalysis?: ProjectBriefAnalysis | null;
@@ -484,8 +511,8 @@ export interface GenerateStoryboardBody {
 	voiceGender?: ProjectVoiceGender;
 	keepSourceAudioWhenAvailable?: boolean;
 	subtitleEnabled?: boolean;
-	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
+	customAmbienceTrackId?: string | null;
 	briefAnalysis?: ProjectBriefAnalysis | null;
 }
 
@@ -510,8 +537,8 @@ export interface CreateProjectBody {
 	keepSourceAudioWhenAvailable?: boolean;
 	targetDurationSeconds?: TargetDurationOption;
 	subtitleEnabled?: boolean;
-	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
+	customAmbienceTrackId?: string | null;
 	socialHashtags?: string[];
 	youtubeDescription?: string | null;
 	decomposeTraceGroupId?: string;
@@ -531,8 +558,8 @@ export interface CreateStoryboardProjectBody {
 	keepSourceAudioWhenAvailable?: boolean;
 	targetDurationSeconds?: TargetDurationOption;
 	subtitleEnabled?: boolean;
-	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
+	customAmbienceTrackId?: string | null;
 	decomposeTraceGroupId?: string;
 	storyboardScenes: StoryboardSceneBrief[];
 	videoTitle?: string;
@@ -564,8 +591,8 @@ export interface UpdateProjectSetupBody {
 	voiceGender?: ProjectVoiceGender;
 	keepSourceAudioWhenAvailable?: boolean;
 	subtitleEnabled?: boolean;
-	lowQuality?: boolean;
 	ambienceTrackId?: string | null;
+	customAmbienceTrackId?: string | null;
 }
 
 export interface UpdateProjectArchiveBody {

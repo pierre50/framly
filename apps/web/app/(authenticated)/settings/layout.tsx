@@ -1,6 +1,6 @@
 "use client";
 
-import { CreditCard, ShieldCheck, User } from "lucide-react";
+import { CreditCard, Music4, ShieldCheck, User } from "lucide-react";
 import { usePathname } from "next/navigation";
 import type React from "react";
 import { Button } from "@/components/ui/Button";
@@ -23,6 +23,12 @@ export default function SettingsLayout({
 			href: "/settings",
 			icon: User,
 			active: pathname === "/settings",
+		},
+		{
+			name: copy.settings.layout.tabs.audio,
+			href: "/settings/audio",
+			icon: Music4,
+			active: pathname === "/settings/audio",
 		},
 		{
 			name: copy.settings.layout.tabs.billing,

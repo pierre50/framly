@@ -13,10 +13,7 @@ import {
 } from "./xai";
 
 export const FAL_KLING_MODEL_HQ = "fal-ai/kling-video/v2/master/image-to-video";
-export const FAL_KLING_MODEL_LQ =
-	"fal-ai/kling-video/v1/standard/image-to-video";
 export const OPENAI_VIDEO_MODEL_HQ = "sora-2-pro";
-export const OPENAI_VIDEO_MODEL_LQ = "sora-2";
 const OPENAI_VIDEO_API_URL = "https://api.openai.com/v1/videos";
 const FALLBACK_FAKE_VIDEO_URL =
 	"https://samplelib.com/lib/preview/mp4/sample-5s.mp4";
@@ -72,27 +69,6 @@ export function sanitizePromptForModeration(prompt: string): string {
 // Vaut mieux un mouvement générique correct qu'un placeholder qui casse l'énergie.
 const DEFAULT_VIDEO_PROMPT =
 	"Subtle cinematic camera move around the main subject, gentle push in with slight parallax, one clear readable action or reaction, cloth, hair, particles, or environmental elements moving naturally, preserve the subject identity and composition";
-const XAI_NO_SUBTITLE_DIRECTIVE =
-	"No subtitles, no captions, no text overlays, no burned-in text, no on-screen writing.";
-
-function enforceXAIVideoNoSubtitle(prompt: string): string {
-	const trimmedPrompt = prompt.trim();
-	if (!trimmedPrompt) return XAI_NO_SUBTITLE_DIRECTIVE;
-
-	const normalizedPrompt = trimmedPrompt.toLowerCase();
-	const alreadyBlocksSubtitles =
-		normalizedPrompt.includes("no subtitles") ||
-		normalizedPrompt.includes("no subtitle") ||
-		normalizedPrompt.includes("no captions") ||
-		normalizedPrompt.includes("no text overlays") ||
-		normalizedPrompt.includes("no burned-in text") ||
-		normalizedPrompt.includes("no on-screen writing");
-
-	return alreadyBlocksSubtitles
-		? trimmedPrompt
-		: `${trimmedPrompt}. ${XAI_NO_SUBTITLE_DIRECTIVE}`;
-}
-
 interface KlingOutput {
 	video: { url: string };
 }
@@ -144,7 +120,6 @@ interface GenerateVideoOptions {
 	provider?: VideoGenerationProvider;
 	openaiApiKey?: string;
 	xaiApiKey?: string;
-	lowQuality?: boolean;
 	cancellationRequested?: () => Promise<boolean>;
 }
 
@@ -240,7 +215,6 @@ async function createOpenAIVideoJob(
 	finalPrompt: string,
 	imageUrl: string,
 	duration: SceneDurationOption,
-	lowQuality: boolean,
 ): Promise<string> {
 	const inputReference = await prepareOpenAIReferenceImage(imageUrl);
 	const response = await fetch(OPENAI_VIDEO_API_URL, {
@@ -252,7 +226,7 @@ async function createOpenAIVideoJob(
 			const formData = new FormData();
 			formData.append(
 				"model",
-				lowQuality ? OPENAI_VIDEO_MODEL_LQ : OPENAI_VIDEO_MODEL_HQ,
+				OPENAI_VIDEO_MODEL_HQ,
 			);
 			formData.append("prompt", finalPrompt);
 			formData.append("size", "720x1280");
@@ -356,7 +330,6 @@ async function createXAIVideoGeneration(
 	finalPrompt: string,
 	imageUrl: string,
 	duration: SceneDurationOption,
-	_lowQuality: boolean,
 ): Promise<string> {
 	const response = await fetch(XAI_VIDEO_GENERATIONS_API_URL, {
 		method: "POST",
@@ -441,12 +414,9 @@ async function generateXAIGrokVideo(
 	duration: SceneDurationOption,
 	videoPrompt: string | undefined,
 	apiKey: string,
-	lowQuality = false,
 	cancellationRequested?: () => Promise<boolean>,
 ): Promise<GeneratedVideoAsset> {
-	const finalPrompt = enforceXAIVideoNoSubtitle(
-		videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT,
-	);
+	const finalPrompt = videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT;
 
 	async function run(prompt: string): Promise<GeneratedVideoAsset> {
 		await throwIfCancellationRequested(cancellationRequested);
@@ -455,7 +425,6 @@ async function generateXAIGrokVideo(
 			prompt,
 			imageUrl,
 			duration,
-			lowQuality,
 		);
 		const completedVideo = await pollXAIVideoGeneration(
 			apiKey,
@@ -475,12 +444,7 @@ async function generateXAIGrokVideo(
 		};
 	}
 
-	try {
-		return await run(finalPrompt);
-	} catch (err) {
-		if (!isModerationError(err)) throw err;
-		return run(sanitizePromptForModeration(finalPrompt));
-	}
+	return run(finalPrompt);
 }
 
 async function falSubscribe(
@@ -503,25 +467,14 @@ async function generateFalVideo(
 	imageUrl: string,
 	duration: SceneDurationOption,
 	videoPrompt?: string,
-	lowQuality = false,
 ): Promise<GeneratedVideoAsset> {
 	// Kling supporte "5" ou "10" uniquement.
 	// Les scènes de 7s sont rendues en 10s — l'assemblage FFmpeg gère la suite.
 	const klingDuration: "5" | "10" = duration <= 5 ? "5" : "10";
-	const model = lowQuality ? FAL_KLING_MODEL_LQ : FAL_KLING_MODEL_HQ;
+	const model = FAL_KLING_MODEL_HQ;
 	const finalPrompt = videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT;
 
-	try {
-		return await falSubscribe(model, imageUrl, finalPrompt, klingDuration);
-	} catch (err) {
-		if (!isModerationError(err)) throw err;
-		return falSubscribe(
-			model,
-			imageUrl,
-			sanitizePromptForModeration(finalPrompt),
-			klingDuration,
-		);
-	}
+	return falSubscribe(model, imageUrl, finalPrompt, klingDuration);
 }
 
 async function generateOpenAIVideo(
@@ -529,7 +482,6 @@ async function generateOpenAIVideo(
 	duration: SceneDurationOption,
 	videoPrompt: string | undefined,
 	apiKey: string,
-	lowQuality = false,
 	cancellationRequested?: () => Promise<boolean>,
 ): Promise<GeneratedVideoAsset> {
 	const finalPrompt = videoPrompt?.trim() || DEFAULT_VIDEO_PROMPT;
@@ -541,19 +493,13 @@ async function generateOpenAIVideo(
 			prompt,
 			imageUrl,
 			duration,
-			lowQuality,
 		);
 		await pollOpenAIVideoJob(apiKey, jobId, cancellationRequested);
 		await throwIfCancellationRequested(cancellationRequested);
 		return downloadOpenAIVideo(apiKey, jobId);
 	}
 
-	try {
-		return await run(finalPrompt);
-	} catch (err) {
-		if (!isModerationError(err)) throw err;
-		return run(sanitizePromptForModeration(finalPrompt));
-	}
+	return run(finalPrompt);
 }
 
 export async function generateVideo({
@@ -564,7 +510,6 @@ export async function generateVideo({
 	provider = "fal",
 	openaiApiKey,
 	xaiApiKey,
-	lowQuality = false,
 	cancellationRequested,
 }: GenerateVideoOptions): Promise<GeneratedVideoAsset> {
 	if (isFakeMode(fakeData)) {
@@ -594,7 +539,6 @@ export async function generateVideo({
 			duration,
 			videoPrompt,
 			openaiApiKey,
-			lowQuality,
 			cancellationRequested,
 		);
 	}
@@ -609,10 +553,9 @@ export async function generateVideo({
 			duration,
 			videoPrompt,
 			xaiApiKey,
-			lowQuality,
 			cancellationRequested,
 		);
 	}
 
-	return generateFalVideo(imageUrl, duration, videoPrompt, lowQuality);
+	return generateFalVideo(imageUrl, duration, videoPrompt);
 }

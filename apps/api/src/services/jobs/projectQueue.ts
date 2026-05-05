@@ -1,17 +1,34 @@
 import Bull from "bull";
 import type { FastifyInstance } from "fastify";
+import type { StoryboardSceneBrief } from "@framly/shared";
 import type { ImageGenerationProvider } from "../../ai/project/generateImage";
 import {
 	createQueuedProjectJob,
 	type PersistedProjectJobPhase,
 } from "./projectJobStore";
 
+export interface DecomposeJobParams {
+	prompt: string;
+	template: string;
+	sceneCount?: number;
+	targetDurationSeconds?: number;
+	sceneBriefs?: StoryboardSceneBrief[];
+	language: string;
+	tone: string;
+	visualStyle: string;
+	audioMode: string;
+	keepSourceAudioWhenAvailable: boolean;
+	subtitleEnabled: boolean;
+	ambienceTrackId?: string | null;
+}
+
 export interface ProjectJobData {
 	projectId: string;
 	userId: string;
-	phase: "audio" | "images" | "videos" | "assemble";
+	phase: "audio" | "images" | "videos" | "assemble" | "decompose" | "storyboard";
 	sceneIds?: string[];
 	imageProvider?: ImageGenerationProvider;
+	decomposeParams?: DecomposeJobParams;
 }
 
 let fastifyInstance: FastifyInstance;
@@ -42,7 +59,7 @@ export async function enqueueProjectGeneration(
 		await createQueuedProjectJob(fastifyInstance, {
 			projectId: data.projectId,
 			bullJobId: job.id.toString(),
-			phase: data.phase as PersistedProjectJobPhase,
+			phase: data.phase,
 			provider: data.imageProvider ?? null,
 			meta: {
 				sceneIds: data.sceneIds ?? [],

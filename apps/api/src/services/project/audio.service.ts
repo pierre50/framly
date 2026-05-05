@@ -56,7 +56,6 @@ async function uploadAudioBuffer(
 
 function resolveAudioModel(
 	provider: AudioGenerationProvider,
-	lowQuality: boolean,
 ): string {
 	switch (provider) {
 		case "fal":
@@ -68,7 +67,7 @@ function resolveAudioModel(
 		case "grok":
 			return XAI_TTS_MODEL;
 		default:
-			return lowQuality ? "tts-1" : "tts-1-hd";
+			return "tts-1-hd";
 	}
 }
 
@@ -143,7 +142,6 @@ export async function generateAndStoreNarrationAudio(
 		language: ProjectLanguage;
 		tone: VideoTone;
 		voiceGender?: ProjectVoiceGender;
-		lowQuality?: boolean;
 		projectId?: string;
 		sceneId?: string;
 		traceGroupId?: string;
@@ -154,8 +152,7 @@ export async function generateAndStoreNarrationAudio(
 		isFakeMode(fastify.config.FAKE_DATA) || provider === "piper"
 			? "piper"
 			: provider;
-	const lowQuality = context?.lowQuality ?? false;
-	const model = resolveAudioModel(actualProvider, lowQuality);
+	const model = resolveAudioModel(actualProvider);
 	const startedAt = new Date();
 
 	try {
@@ -166,7 +163,6 @@ export async function generateAndStoreNarrationAudio(
 			actualProvider,
 			context?.language ?? "fr",
 			context?.voiceGender ?? "male",
-			lowQuality,
 		);
 		const audioDurationSeconds = await measureAudioDuration(currentAudioBuffer);
 		const narrationFitStatus = getNarrationFitStatus(
@@ -200,7 +196,6 @@ export async function generateAndStoreNarrationAudio(
 				language: context?.language ?? "fr",
 				tone: context?.tone ?? null,
 				voiceGender: context?.voiceGender ?? "male",
-				lowQuality,
 				configuredProvider: provider,
 			},
 		});
@@ -228,7 +223,6 @@ export async function generateAndStoreNarrationAudio(
 			metadata: {
 				language: context?.language ?? "fr",
 				tone: context?.tone ?? null,
-				lowQuality,
 				configuredProvider: provider,
 			},
 		});

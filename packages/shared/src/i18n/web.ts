@@ -243,6 +243,8 @@ const frCopy = {
 				setup_draft: "Brouillon",
 				pending: "En attente",
 				storyboard_ready: "Storyboard",
+				decomposing: "Génération...",
+				generating_storyboard: "Storyboard...",
 				generating_audio: "Voix...",
 				audio_ready: "Voix prêtes",
 				generating_images: "Images...",
@@ -501,6 +503,7 @@ const frCopy = {
 			logout: "Deconnexion",
 			tabs: {
 				profile: "Profil",
+				audio: "Audio",
 				billing: "Facturation",
 				security: "Sécurité",
 			},
@@ -514,6 +517,26 @@ const frCopy = {
 			save: "Enregistrer les modifications",
 			saveSuccess: "Profil mis a jour !",
 			saveError: "Erreur lors de la sauvegarde",
+		},
+		audio: {
+			title: "Musiques et ambiances",
+			description:
+				"Ajoute tes propres musiques pour les réutiliser dans le setup des projets.",
+			uploadTitle: "Déposer une musique",
+			uploadDescription:
+				"Formats acceptés : MP3, WAV, M4A ou OGG. Une musique à la fois.",
+			emptyTitle: "Aucune musique enregistrée",
+			emptyDescription:
+				"Upload une première musique pour la retrouver dans tes réglages de projet.",
+			libraryTitle: "Ma bibliothèque",
+			preview: "Aperçu",
+			delete: "Supprimer",
+			uploadSuccess: "Musique ajoutée",
+			uploadError: "Impossible d'ajouter cette musique",
+			deleteSuccess: "Musique supprimée",
+			deleteError: "Impossible de supprimer cette musique",
+			durationUnknown: "Durée inconnue",
+			openInSetup: "Disponible ensuite dans le setup projet",
 		},
 		pricing: {
 			toasts: {
@@ -1806,6 +1829,8 @@ const enOverrides = {
 				setup_draft: "Draft",
 				pending: "Pending",
 				storyboard_ready: "Storyboard",
+				decomposing: "Generating...",
+				generating_storyboard: "Storyboard...",
 				generating_audio: "Voice...",
 				audio_ready: "Voice ready",
 				generating_images: "Images...",
@@ -2061,6 +2086,7 @@ const enOverrides = {
 			logout: "Log out",
 			tabs: {
 				profile: "Profile",
+				audio: "Audio",
 				billing: "Billing",
 				security: "Security",
 			},
@@ -2074,6 +2100,26 @@ const enOverrides = {
 			save: "Save changes",
 			saveSuccess: "Profile updated!",
 			saveError: "Error while saving",
+		},
+		audio: {
+			title: "Music and ambience",
+			description:
+				"Add your own music tracks to reuse them across project setup flows.",
+			uploadTitle: "Drop a track",
+			uploadDescription:
+				"Accepted formats: MP3, WAV, M4A, or OGG. One track at a time.",
+			emptyTitle: "No saved track yet",
+			emptyDescription:
+				"Upload your first track to make it available in project settings.",
+			libraryTitle: "My library",
+			preview: "Preview",
+			delete: "Delete",
+			uploadSuccess: "Track added",
+			uploadError: "Unable to add this track",
+			deleteSuccess: "Track deleted",
+			deleteError: "Unable to delete this track",
+			durationUnknown: "Unknown duration",
+			openInSetup: "Then available in project setup",
 		},
 		pricing: {
 			toasts: {

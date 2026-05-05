@@ -63,22 +63,12 @@ export function buildVlogSpeechInstruction(params: {
 }): string {
 	if (!params.isVlog || params.isStreetInterview) return "";
 	return `VLOG SPEECH OVERRIDE:
-- In this format, the JSON field named "narration" means: the on-camera creator's spoken words / subtitle transcript.
-- Write exactly what the visible creator says to the audience in that clip. The line must be speakable while the action happens.
-- Use first person, live reaction, and direct address whenever possible. The creator is not being described from outside; they are performing the vlog.
-- Never write a location card, documentary caption, or third-person summary as narration. If the line sounds like a narrator describing the creator, rewrite it as the creator speaking naturally into the phone.
-- The creator may be any gender or presentation implied by the source brief/casting. Do not default to a woman, man, or beauty profile unless the source brief/casting says so.
-- GOOD spoken French: "Ok, je suis devant Notre-Dame… sauf qu'ils sont encore en train de la construire, et l'ouvrier vient de me crier dessus."
-- GOOD spoken French with interaction: "Attendez, il me bloque avec sa hallebarde. Monsieur, je peux juste passer ?"
-- Every narration must include either a live reaction, a decision, a direct audience aside, or an interaction attempt with someone/something nearby.
-- Across the full scene list, avoid a sequence of pure face-camera monologues. Mix speech with physical action: fleeing/backing away, opening or blocking a door, grabbing an object, hiding, asking someone a question, reacting to an answer, or trying something that visibly fails.
-- Do not make "I film / I show / I zoom / I put the phone down" the core action unless the phone itself causes the problem. The phone is the viewpoint; the scene action is the interruption, refusal, warning, object contact, blocked path, failed attempt, or decision happening during the vlog.
-- If a locked storyboard beat only says someone watches or stares, upgrade the generated scene into plausible visible friction without changing the premise: a short refusal, warning gesture, hand reaching toward the phone, spear/door/body blocking the path, crowd shifting around the creator, or object pushed into their hands.
-- Dialogue is welcome when the storyboard implies another person, voice, object, or obstacle can respond. Use short spoken exchanges or direct questions, but only where the interaction feels motivated.
-- If another person answers the creator, keep the narration as the creator's line only; put the other person's answer in videoPrompt later as visible spoken dialogue.
-- The creator speaks in the project language. Other people or creatures respond only in a language, sound, gesture, or nonverbal behavior plausible for their diegetic world. If a modern language would break the world, use gestures, confusion, refusal sounds, invented/local speech, or body language instead of modern dialogue.
-- For scenes longer than 3s, give the creator enough spoken rhythm to fill the clip: two short breath groups usually work better than one caption.
-- If the creator speaks in the videoPrompt, the spoken content must match this narration text exactly.`;
+- "narration" = the creator's spoken words into the phone, not a description of what they do.
+- Write what the creator SAYS — live reaction, direct address, or decision spoken aloud.
+- FORBIDDEN: narration that is a stage direction ("Je descends", "Je m'agenouille", "Je glisse la photo") or a title-card fragment ("Sirènes. Bombes proches."). Rewrite as speech.
+- FORBIDDEN: meta-narration that announces educational content instead of delivering it ("je chuchote comment on vit…"). Write the actual fact.
+- For historical/educational vlogs: every scene must deliver at least one concrete fact, number, or detail — not a label.
+- The creator speaks in the project language.`;
 }
 
 export function buildToneSpecificNarrationRules(tone: VideoTone): string {

@@ -513,23 +513,6 @@ export function SceneGenerationCard({
 					/>
 				</div>
 
-				{scene.narration ? (
-					<div className="flex flex-col gap-1">
-						<Typography
-							variant="xs"
-							className="uppercase tracking-[0.12em] text-muted-foreground"
-						>
-							{copy.sceneGenerationCard.narrationLabel}
-						</Typography>
-						<Typography
-							variant="sm"
-							color="muted"
-							className="line-clamp-4 leading-relaxed"
-						>
-							{scene.narration}
-						</Typography>
-					</div>
-				) : null}
 			</div>
 		</SceneCardFrame>
 	);

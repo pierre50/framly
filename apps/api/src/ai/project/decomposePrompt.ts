@@ -15,13 +15,18 @@ import {
 	type VideoTone,
 	type VideoVisualStyle,
 } from "@framly/shared";
-import { resolveScenePlan } from "./decompose";
+import { inferStoryPhase, resolveScenePlan, buildPromptContinuityPack } from "./decompose";
 import { isVlogBrief } from "./decompose/rules/briefProductionRules";
 import {
 	mapStoryboardScenesFromPlan,
 	resolveCreativeDirectionPlan,
+	type ResolvedCreativeDirectionPlan,
 	type StoryboardPromptOptions,
 } from "./decompose/storyboard/creativeDirection";
+import { VIDEO_TEMPLATE_STYLES, VIDEO_VISUAL_STYLE_STYLES } from "@framly/shared";
+import { normalizeDirectorScenePlan } from "./decompose/utils/creativeDirection";
+import { resolveManualStoryboardPlan } from "./decompose/utils/storyboard";
+import { formatCreativeDirectionForPrompt, normalizeCreativeDirectionPayload } from "./decompose/utils/creativeDirection";
 import { buildFakeDecomposition, isFakeMode } from "./decompose/dev/fakeData";
 import {
 	buildFallbackVisualStyleLabel,
@@ -29,10 +34,7 @@ import {
 	mapFakeScenesToDecomposedScenes,
 } from "./decompose/writing/sceneAssembler";
 import { generateSceneBlueprints } from "./decompose/writing/sceneWriter";
-import type {
-	TextGenerationProvider as BaseTextGenerationProvider,
-	TextGenerationLogEntry,
-} from "./textGeneration";
+import { type TextGenerationProvider as BaseTextGenerationProvider, type TextGenerationLogEntry } from "./textGeneration";
 
 interface DecomposeResult {
 	scenes: DecomposedScene[];
@@ -64,7 +66,6 @@ interface DecomposePromptOptions {
 	falApiKey?: string;
 	anthropicApiKey?: string;
 	fakeData?: string;
-	lowQuality?: boolean;
 	traceGroupId?: string;
 	onTextGenerationLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
 }
@@ -128,6 +129,49 @@ export async function generateStoryboardPrompt(
 	};
 }
 
+function buildCreativePlanFromSceneBriefs(
+	sceneBriefs: StoryboardSceneBrief[],
+	params: {
+		template: VideoTemplate;
+		visualStyle: VideoVisualStyle;
+		briefAnalysis?: ProjectBriefAnalysis | null;
+		traceGroupId: string;
+		normalizedVisualStyle: ReturnType<typeof normalizeVideoVisualStyle>;
+	},
+): ResolvedCreativeDirectionPlan {
+	const { template, briefAnalysis, traceGroupId, normalizedVisualStyle } = params;
+	const plannedScenes = resolveManualStoryboardPlan(sceneBriefs) ?? [];
+	const directorScenePlan = normalizeDirectorScenePlan(null, plannedScenes, { lockDurations: true });
+	const generatedStyle = [
+		briefAnalysis?.productionProfile.formatGrammar,
+		...(briefAnalysis?.productionProfile.cameraGrammar ?? []).slice(0, 2),
+	]
+		.map((v) => v?.trim())
+		.filter(Boolean)
+		.join(", ");
+	const style = generatedStyle
+		? [VIDEO_TEMPLATE_STYLES[template], generatedStyle].filter(Boolean).join(", ")
+		: [VIDEO_TEMPLATE_STYLES[template], VIDEO_VISUAL_STYLE_STYLES[normalizedVisualStyle]]
+				.filter(Boolean)
+				.join(", ");
+	const continuityPack = buildPromptContinuityPack();
+	const creativeDirection = { ...normalizeCreativeDirectionPayload(undefined), scenes: directorScenePlan };
+	return {
+		traceGroupId,
+		style,
+		continuityPack,
+		plannedScenes,
+		directorScenePlan,
+		creativeDirection,
+		creativeDirectionPrompt: formatCreativeDirectionForPrompt(creativeDirection),
+		outputSettingsInstruction: "",
+		emotionalVisualInstruction: "",
+		normalizedVisualStyle,
+		characterInstruction: "",
+	};
+}
+
+
 export async function decomposePrompt({
 	prompt,
 	template,
@@ -150,26 +194,24 @@ export async function decomposePrompt({
 	falApiKey,
 	anthropicApiKey,
 	fakeData,
-	lowQuality = false,
 	traceGroupId = randomUUID(),
 	onTextGenerationLog,
 }: DecomposePromptOptions): Promise<DecomposeResult> {
 	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
 	if (isFakeMode(fakeData)) {
 		const plannedScenes = sceneBriefs?.length
-			? sceneBriefs.map((scene) => ({
-					order: scene.order,
-					duration: scene.duration,
-					goal: scene.brief,
-					intent: scene.order === sceneBriefs.length ? "payoff" : "build",
-					storyPhase: (scene.order === 1
-						? "hook"
-						: scene.order === sceneBriefs.length
-							? "payoff"
-							: "build") as import("./decompose/quality/sceneQuality").StoryPhase,
-					energy: "medium",
-					ambience: "clear",
-				}))
+			? sceneBriefs.map((scene) => {
+					const intent = scene.order === sceneBriefs.length ? "payoff" : "build";
+					return {
+						order: scene.order,
+						duration: scene.duration,
+						goal: scene.brief,
+						intent,
+						storyPhase: inferStoryPhase(intent, null, scene.order, sceneBriefs.length),
+						energy: "medium",
+						ambience: "clear",
+					};
+				})
 			: resolveScenePlan(
 					prompt,
 					normalizedVisualStyle,
@@ -195,8 +237,8 @@ export async function decomposePrompt({
 		};
 	}
 
-	const creativePlan = sceneBriefs?.length
-		? null
+	const creativePlan: ResolvedCreativeDirectionPlan = sceneBriefs?.length
+		? buildCreativePlanFromSceneBriefs(sceneBriefs, { template, visualStyle, briefAnalysis, traceGroupId, normalizedVisualStyle })
 		: await resolveCreativeDirectionPlan({
 				prompt,
 				template,
@@ -216,7 +258,6 @@ export async function decomposePrompt({
 				falApiKey,
 				anthropicApiKey,
 				fakeData,
-				lowQuality,
 				traceGroupId,
 				onTextGenerationLog,
 			});
@@ -224,17 +265,12 @@ export async function decomposePrompt({
 	const sceneWriting = await generateSceneBlueprints({
 		prompt,
 		template,
-		sceneCount,
-		targetDurationSeconds,
 		sceneBriefs,
 		language,
-		character,
 		tone,
-		visualStyle,
 		audioMode,
-		keepSourceAudioWhenAvailable,
+		visualStyle,
 		subtitleEnabled,
-		ambienceTrackId,
 		briefAnalysis,
 		casting,
 		continuity,
@@ -242,7 +278,6 @@ export async function decomposePrompt({
 		openaiApiKey,
 		falApiKey,
 		anthropicApiKey,
-		lowQuality,
 		traceGroupId,
 		onTextGenerationLog,
 		creativePlan,

@@ -190,6 +190,19 @@ export type VideoUiCopy = {
 		) => string;
 		autoAdjustDuration: string;
 		emptyScene: string;
+		charactersTitle: string;
+		charactersSubtitle: string;
+		rolePrefix: string;
+		referenceCount: (count: number, max: number) => string;
+		uploadTitle: string;
+		uploadDescription: string;
+		noReferences: string;
+		deleteReference: string;
+		maxReached: string;
+		uploadSuccess: string;
+		uploadError: string;
+		deleteSuccess: string;
+		deleteError: string;
 	};
 	videoSetup: {
 		categoryLabel: string;
@@ -226,6 +239,13 @@ export type VideoUiCopy = {
 		preview: string;
 		noRecommendation: string;
 		noSearchResultPrefix: string;
+		customTracksTitle: string;
+		customTracksDescription: string;
+		customTracksEmpty: string;
+		customTracksManageCta: string;
+		customTrackBadge: string;
+		customTrackChoose: string;
+		customTrackSelected: string;
 		imageStyleLabel: string;
 		imageStyleHelp: string;
 		audioModeLabel: string;
@@ -383,7 +403,7 @@ export type VideoUiCopy = {
 };
 
 const fr: VideoUiCopy = {
-	steps: ["Setup", "Storyboard", "Script", "Images", "Vidéos", "Finale"],
+	steps: ["Setup", "Storyboard", "Scènes", "Finale"],
 	page: {
 		newProjectTitle: "Nouveau projet",
 		newProjectSubtitle:
@@ -581,6 +601,23 @@ const fr: VideoUiCopy = {
 				: `Il y a ${seconds}s de trop. Retire-les de la scène ${sceneNumber}, ou laisse Framly l'ajuster automatiquement.`,
 		autoAdjustDuration: "Auto-ajuster",
 		emptyScene: "Chaque scène doit contenir un beat clair.",
+		charactersTitle: "Personnages récurrents",
+		charactersSubtitle:
+			"Ajoute 1 à 3 photos de référence sur chaque personnage détecté pour garder une identité stable pendant la génération d'images.",
+		rolePrefix: "Rôle",
+		referenceCount: (count, max) =>
+			`${count}/${max} référence${max > 1 ? "s" : ""}`,
+		uploadTitle: "Ajouter une photo de référence",
+		uploadDescription:
+			"JPG, PNG ou WEBP. Portrait, selfie ou photo claire du personnage.",
+		noReferences:
+			"Aucune photo de référence pour l'instant. Framly utilisera seulement la description détectée.",
+		deleteReference: "Supprimer",
+		maxReached: "Maximum atteint pour ce personnage.",
+		uploadSuccess: "Photo de référence ajoutée.",
+		uploadError: "Impossible d'ajouter cette photo de référence.",
+		deleteSuccess: "Photo de référence supprimée.",
+		deleteError: "Impossible de supprimer cette photo de référence.",
 	},
 	videoSetup: {
 		categoryLabel: "Catégorie",
@@ -625,6 +662,14 @@ const fr: VideoUiCopy = {
 		noRecommendation:
 			"Aucune recommandation claire pour l'instant. Ouvre la bibliothèque pour parcourir toutes les ambiances.",
 		noSearchResultPrefix: "Aucune ambiance ne correspond à",
+		customTracksTitle: "Mes musiques",
+		customTracksDescription:
+			"Choisis une musique uploadée depuis les paramètres du compte.",
+		customTracksEmpty: "Aucune musique perso disponible pour le moment.",
+		customTracksManageCta: "Gérer mes musiques",
+		customTrackBadge: "Perso",
+		customTrackChoose: "Choisir cette musique",
+		customTrackSelected: "Musique perso sélectionnée",
 		imageStyleLabel: "Style d'image",
 		imageStyleHelp: "Change uniquement le rendu visuel global de l'image.",
 		audioModeLabel: "Mode audio",
@@ -710,6 +755,7 @@ const fr: VideoUiCopy = {
 			disposable_film: "Ex : Photos flash d'une nuit étrange",
 			street_interview: "Ex : Un inconnu raconte la leçon qui a changé sa vie",
 			editorial: "Ex : Silhouette chic dans une station-service vide",
+			tutorial: "Ex : Un golden retriever prépare des pâtes carbonara",
 		},
 		languageOptions: { fr: "Français", en: "English" },
 		categories: {
@@ -853,6 +899,11 @@ const fr: VideoUiCopy = {
 				label: "Editorial",
 				description:
 					"Image de mode ou de produit très dirigée, pose nette, lumière sculptée",
+			},
+			tutorial: {
+				label: "Tutoriel",
+				description:
+					"Recette, technique, DIY — caméra fixe sur l'espace de travail, étapes claires et apprentissage garanti",
 			},
 		},
 		templates: {
@@ -1322,8 +1373,7 @@ const fr: VideoUiCopy = {
 		youtubeDescriptionSubtitle: "À copier-coller dans la description YouTube.",
 		copyYoutubeDescription: "Copier la description YouTube",
 		youtubeDescriptionCopied: "Description YouTube copiée.",
-		youtubeDescriptionCopyError:
-			"Impossible de copier la description YouTube.",
+		youtubeDescriptionCopyError: "Impossible de copier la description YouTube.",
 		hashtagsTitle: "Hashtags",
 		hashtagsSubtitle: "À copier-coller dans la description de publication.",
 		copyHashtags: "Copier les hashtags",
@@ -1355,7 +1405,7 @@ const fr: VideoUiCopy = {
 
 const en: VideoUiCopy = {
 	...fr,
-	steps: ["Setup", "Storyboard", "Script", "Images", "Videos", "Final"],
+	steps: ["Setup", "Storyboard", "Scenes", "Final"],
 	page: {
 		newProjectTitle: "New project",
 		newProjectSubtitle:
@@ -1547,6 +1597,23 @@ const en: VideoUiCopy = {
 				: `${seconds}s need to be removed. Remove them from scene ${sceneNumber}, or let Framly auto-adjust it.`,
 		autoAdjustDuration: "Auto-adjust",
 		emptyScene: "Every scene needs a clear beat.",
+		charactersTitle: "Recurring characters",
+		charactersSubtitle:
+			"Add 1 to 3 reference photos on each detected character to keep identity stable during image generation.",
+		rolePrefix: "Role",
+		referenceCount: (count, max) =>
+			`${count}/${max} reference${max > 1 ? "s" : ""}`,
+		uploadTitle: "Add reference photo",
+		uploadDescription:
+			"JPG, PNG, or WEBP. Use a clear portrait, selfie, or clean photo of the character.",
+		noReferences:
+			"No reference photos yet. Framly will rely only on the detected description.",
+		deleteReference: "Delete",
+		maxReached: "Maximum reached for this character.",
+		uploadSuccess: "Reference photo added.",
+		uploadError: "Unable to add this reference photo.",
+		deleteSuccess: "Reference photo deleted.",
+		deleteError: "Unable to delete this reference photo.",
 	},
 	videoSetup: {
 		...fr.videoSetup,
@@ -1591,6 +1658,14 @@ const en: VideoUiCopy = {
 		noRecommendation:
 			"No clear recommendation yet. Open the library to browse all tracks.",
 		noSearchResultPrefix: "No track matches",
+		customTracksTitle: "My tracks",
+		customTracksDescription:
+			"Choose a track uploaded from your account settings.",
+		customTracksEmpty: "No personal track available yet.",
+		customTracksManageCta: "Manage my tracks",
+		customTrackBadge: "Custom",
+		customTrackChoose: "Choose this track",
+		customTrackSelected: "Custom track selected",
 		imageStyleLabel: "Image style",
 		imageStyleHelp: "Only changes the overall visual rendering of the image.",
 		audioModeLabel: "Audio mode",
@@ -1676,6 +1751,7 @@ const en: VideoUiCopy = {
 			street_interview:
 				"Ex: A stranger shares the lesson that changed their life",
 			editorial: "Ex: Chic silhouette in an empty gas station",
+			tutorial: "Ex: A golden retriever puppy cooking carbonara pasta",
 		},
 		categories: {
 			knowledge: {
@@ -1819,6 +1895,11 @@ const en: VideoUiCopy = {
 				label: "Editorial",
 				description:
 					"Strongly directed fashion or product image-making with pose and sculpted light",
+			},
+			tutorial: {
+				label: "Tutorial",
+				description:
+					"Recipe, technique, DIY — fixed camera on the workspace, clear steps, guaranteed learning",
 			},
 		},
 		templates: {

@@ -25,14 +25,24 @@ const GENERIC_ROLE_SETS: Record<number, string[]> = {
 // Format-driven, not style-driven: vlogs are identified by format=vlog / cameraMode=phone_vlog.
 // Every role is interaction-based — the creator acts, encounters, or reacts.
 
+// Vlog roles describe TYPES OF MOMENT to capture, not steps in a causal narrative.
+// The logic is montage (best-of curation), not linear story progression.
+// Each role name should answer: "what kind of moment is this, picked from the full experience?"
+// Arc order derived from chloe.vs.history structure:
+// visual shock → iconic element (own scene) → tension/proof → human/emotional → education/object
+// → unexpected → decision → SCALE CLIMAX (second-to-last) → CTA
+// Scale reveal is the climax beat, not an early setup — it lands maximum impact just before the payoff.
+// "Iconic Signal Encounter" = dedicated scene for the shareable element (plague doctor, key figure, iconic prop in action).
 const VLOG_ROLE_SETS: Record<number, string[]> = {
-	1: ["Creator Reaction"],
-	2: ["Creator Hook", "Reaction Payoff"],
-	3: ["Creator Hook", "Live Encounter", "Reaction Payoff"],
-	4: ["Creator Hook", "First Encounter", "Obstacle or Turn", "Reaction Payoff"],
-	5: ["Creator Hook", "First Encounter", "Obstacle", "Escalation", "Reaction Payoff"],
-	6: ["Creator Hook", "First Encounter", "Obstacle 1", "Obstacle 2", "Escalation", "Reaction Payoff"],
-	7: ["Creator Hook", "First Encounter", "Obstacle 1", "Obstacle 2", "Escalation", "Decision Point", "Reaction Payoff"],
+	1: ["Scroll-Stop Hook"],
+	2: ["Scroll-Stop Hook", "Direct Address Payoff"],
+	3: ["Scroll-Stop Hook", "Human Friction Beat", "Direct Address Payoff"],
+	4: ["Scroll-Stop Hook", "Iconic Signal Encounter", "Human Friction Beat", "Direct Address Payoff"],
+	5: ["Scroll-Stop Hook", "Iconic Signal Encounter", "Human Friction Beat", "Scale Reveal Climax", "Direct Address Payoff"],
+	6: ["Scroll-Stop Hook", "Iconic Signal Encounter", "Peak Tension Moment", "Human Friction Beat", "Scale Reveal Climax", "Direct Address Payoff"],
+	7: ["Scroll-Stop Hook", "Iconic Signal Encounter", "Peak Tension Moment", "Human Friction Beat", "Decision or Escape Beat", "Scale Reveal Climax", "Direct Address Payoff"],
+	8: ["Scroll-Stop Hook", "Iconic Signal Encounter", "Peak Tension Moment", "Human Friction Beat", "Iconic Object Reveal", "Decision or Escape Beat", "Scale Reveal Climax", "Direct Address Payoff"],
+	9: ["Scroll-Stop Hook", "Iconic Signal Encounter", "Peak Tension Moment", "Human Friction Beat", "Iconic Object Reveal", "Unexpected Discovery", "Decision or Escape Beat", "Scale Reveal Climax", "Direct Address Payoff"],
 };
 
 // ── Format-specific role sets ─────────────────────────────────────────────────
@@ -41,42 +51,59 @@ const VLOG_ROLE_SETS: Record<number, string[]> = {
 
 const STYLE_ROLE_SETS: Partial<Record<CanonicalVisualStyle, Record<number, string[]>>> = {
 	// ── Knowledge ──────────────────────────────────────────────────────────────
+	// Arc: counterintuitive hook → iconic evidence (own scene, position 2) → mechanism build → turning point → present-day revelation (climax)
 	historical: {
-		3: ["Counterintuitive Hook", "Mechanism Reveal", "Historical Consequence"],
-		4: ["Counterintuitive Hook", "Historical Context", "Mechanism Reveal", "Historical Consequence"],
-		5: ["Counterintuitive Hook", "Historical Context", "Cause", "Mechanism Reveal", "Historical Consequence"],
-		6: ["Counterintuitive Hook", "Historical Context", "Cause", "Mechanism Escalation", "Turning Point", "Historical Consequence"],
-		7: ["Counterintuitive Hook", "Historical Context", "Cause", "Mechanism Build", "Mechanism Escalation", "Turning Point", "Historical Consequence"],
+		3: ["Counterintuitive Hook", "Mechanism Reveal", "Present Day Revelation"],
+		4: ["Counterintuitive Hook", "Iconic Evidence Moment", "Mechanism Reveal", "Present Day Revelation"],
+		5: ["Counterintuitive Hook", "Iconic Evidence Moment", "Historical Context", "Mechanism Reveal", "Present Day Revelation"],
+		6: ["Counterintuitive Hook", "Iconic Evidence Moment", "Historical Context", "Mechanism Build", "Turning Point", "Present Day Revelation"],
+		7: ["Counterintuitive Hook", "Iconic Evidence Moment", "Historical Context", "Mechanism Build", "Mechanism Escalation", "Turning Point", "Present Day Revelation"],
 	},
+	// Arc: paradox hook → visual proof (phenomenon visible, position 2) → mechanism build → mind-bending consequence (climax)
 	science: {
-		3: ["Paradox Hook", "Mechanism Build", "Practical Consequence"],
-		4: ["Paradox Hook", "Mechanism Setup", "Proof Build", "Practical Consequence"],
-		5: ["Paradox Hook", "Mechanism Setup", "Proof 1", "Proof 2", "Practical Consequence"],
-		6: ["Paradox Hook", "Mechanism Setup", "Proof 1", "Proof 2", "Escalation", "Practical Consequence"],
-		7: ["Paradox Hook", "Mechanism Setup", "Proof 1", "Proof 2", "Proof 3", "Escalation", "Practical Consequence"],
+		3: ["Paradox Hook", "Visual Proof", "Mind-Bending Consequence"],
+		4: ["Paradox Hook", "Visual Proof", "Mechanism Build", "Mind-Bending Consequence"],
+		5: ["Paradox Hook", "Visual Proof", "Mechanism Build", "Proof Build", "Mind-Bending Consequence"],
+		6: ["Paradox Hook", "Visual Proof", "Mechanism Setup", "Proof 1", "Proof 2", "Mind-Bending Consequence"],
+		7: ["Paradox Hook", "Visual Proof", "Mechanism Setup", "Proof 1", "Proof 2", "Escalation", "Mind-Bending Consequence"],
 	},
+	// Arc: provocative hook → human face (emotion before evidence, position 2) → evidence stack → systemic revelation (climax)
 	documentary: {
-		3: ["Provocative Hook", "Evidence Build", "Systemic Cause"],
-		4: ["Provocative Hook", "Subject Context", "Evidence Build", "Systemic Cause"],
-		5: ["Provocative Hook", "Subject Context", "Evidence 1", "Evidence 2", "Systemic Cause"],
-		6: ["Provocative Hook", "Subject Context", "Evidence 1", "Evidence 2", "Turning Point", "Systemic Cause"],
-		7: ["Provocative Hook", "Subject Context", "Evidence 1", "Evidence 2", "Insider Voice", "Turning Point", "Systemic Cause"],
+		3: ["Provocative Hook", "Human Face", "Systemic Revelation"],
+		4: ["Provocative Hook", "Human Face", "Evidence Build", "Systemic Revelation"],
+		5: ["Provocative Hook", "Human Face", "Evidence 1", "Evidence 2", "Systemic Revelation"],
+		6: ["Provocative Hook", "Human Face", "Evidence 1", "Evidence 2", "Turning Point", "Systemic Revelation"],
+		7: ["Provocative Hook", "Human Face", "Evidence 1", "Evidence 2", "Insider Voice", "Turning Point", "Systemic Revelation"],
 	},
 
 	// ── Speculative ────────────────────────────────────────────────────────────
+	// Arc: extreme consequence first (hook shows outcome) → alternate reality visual (position 2) → cascade builds mechanism → present reality shock (climax)
 	what_if: {
-		3: ["Counterfactual Hook", "Evidence Build", "Present Reality Contrast"],
-		4: ["Counterfactual Hook", "Evidence Build", "Consequence Turn", "Present Reality Contrast"],
-		5: ["Counterfactual Hook", "Context Bridge", "Evidence Stack", "Consequence Turn", "Present Reality Contrast"],
-		6: ["Counterfactual Hook", "Context Bridge", "Evidence 1", "Evidence 2", "Consequence Turn", "Present Reality Contrast"],
-		7: ["Counterfactual Hook", "Context Bridge", "Evidence 1", "Evidence 2", "Divergence Turn", "Consequence Turn", "Present Reality Contrast"],
+		3: ["Extreme Consequence Hook", "Cascade Build", "Present Reality Shock"],
+		4: ["Extreme Consequence Hook", "Alternate Reality Visual", "Cascade Build", "Present Reality Shock"],
+		5: ["Extreme Consequence Hook", "Alternate Reality Visual", "Cascade 1", "Cascade 2", "Present Reality Shock"],
+		6: ["Extreme Consequence Hook", "Alternate Reality Visual", "Cascade 1", "Cascade 2", "Divergence Turn", "Present Reality Shock"],
+		7: ["Extreme Consequence Hook", "Alternate Reality Visual", "Cascade 1", "Cascade 2", "Cascade 3", "Divergence Turn", "Present Reality Shock"],
 	},
+	// Arc: world collision → world anchors → clash escalation → peak absurdity climax (second-to-last) → absurd consequence
 	mashup: {
 		3: ["World Collision Hook", "Impossible Encounter", "Absurd Consequence"],
-		4: ["World Collision Hook", "World A Anchor", "World B Anchor", "Impossible Consequence"],
-		5: ["World Collision Hook", "World A Anchor", "World B Anchor", "Clash Escalation", "Absurd Consequence"],
-		6: ["World Collision Hook", "World A Anchor", "World B Anchor", "Clash 1", "Clash 2", "Absurd Consequence"],
-		7: ["World Collision Hook", "World A Anchor", "World B Anchor", "Clash 1", "Clash 2", "Peak Absurdity", "Absurd Consequence"],
+		4: ["World Collision Hook", "World A Anchor", "Peak Absurdity Climax", "Absurd Consequence"],
+		5: ["World Collision Hook", "World A Anchor", "World B Anchor", "Peak Absurdity Climax", "Absurd Consequence"],
+		6: ["World Collision Hook", "World A Anchor", "World B Anchor", "Clash Escalation", "Peak Absurdity Climax", "Absurd Consequence"],
+		7: ["World Collision Hook", "World A Anchor", "World B Anchor", "Clash 1", "Clash 2", "Peak Absurdity Climax", "Absurd Consequence"],
+	},
+
+	// ── Tutorial ──────────────────────────────────────────────────────────────
+	// Arc: finished result first (hook) → active preparation → sequential technique steps → critical moment → final reveal
+	// Generic: works for any recipe, DIY, craft, or skill tutorial regardless of performer (human, animal, character).
+	// Camera: fixed at workspace level throughout; close-ups only during critical moment.
+	tutorial: {
+		3: ["Result Hook", "Technique Step", "Final Reveal"],
+		4: ["Result Hook", "Technique Step 1", "Critical Moment", "Final Reveal"],
+		5: ["Result Hook", "Preparation Step", "Technique Step", "Critical Moment", "Final Reveal"],
+		6: ["Result Hook", "Preparation Step", "Technique Step 1", "Technique Step 2", "Critical Moment", "Final Reveal"],
+		7: ["Result Hook", "Preparation Step", "Technique Step 1", "Technique Step 2", "Technique Step 3", "Critical Moment", "Final Reveal"],
 	},
 
 	// ── Transformation ─────────────────────────────────────────────────────────
@@ -251,6 +278,7 @@ const STYLE_PACING: Partial<
 	documentary:      { preferred: [5, 7],  description: "evidence-based: favor 5-7s" },
 	what_if:          { preferred: [5, 7],  description: "speculative reasoning: favor 5-7s" },
 	editorial:        { preferred: [5, 7],  description: "portrait rhythm: favor 5-7s" },
+	tutorial:         { preferred: [5, 7],  description: "step-by-step tutorial: favor 5-7s, extend to 10s for critical technique" },
 	construction:     { preferred: [5, 7],  description: "process rhythm: favor 5-7s" },
 	before_after:     { preferred: [5, 7],  description: "contrast rhythm: favor 5-7s" },
 	restoration:      { preferred: [5, 7],  description: "craft rhythm: favor 5-7s" },
@@ -268,12 +296,62 @@ export function getStylePacingInstruction(
 	visualStyle: CanonicalVisualStyle,
 	isVlog?: boolean,
 ): string {
-	if (isVlog) return "vlog pacing — fast-cut reactive: favor 3-5s, avoid 7-10s";
+	if (isVlog) return "vlog pacing — hook=3-5s flexible; iconic encounter=7s; friction/decisions=5s; scale climax=7-10s; closing address=5-7s";
 	const pacing = STYLE_PACING[visualStyle];
 	return pacing
 		? `${visualStyle} pacing — ${pacing.description}`
 		: "default pacing — favor 5s per scene";
 }
+
+// ── Role → duration lookup table ─────────────────────────────────────────────
+// Each entry maps a set of role keywords to a duration resolver.
+// First match wins. Add new roles by adding a new entry — no if-chain editing needed.
+
+type DurationContext = { isVlog: boolean; stylePrimary: SceneDurationOption; styleSecondary: SceneDurationOption };
+type DurationResolver = (ctx: DurationContext) => SceneDurationOption;
+
+const ROLE_DURATION_RULES: Array<{ keywords: string[]; resolve: DurationResolver }> = [
+	{
+		keywords: ["hook", "entry", "opening dissonance", "opening wonder"],
+		resolve: ({ isVlog, stylePrimary }) => isVlog ? 3 : Math.min(stylePrimary, 5) as SceneDurationOption,
+	},
+	{
+		keywords: ["payoff", "punchline", "aftertaste", "takeaway", "consequence", "relief"],
+		resolve: () => 5,
+	},
+	{
+		keywords: ["iconic signal", "iconic encounter", "iconic evidence", "alternate reality visual", "visual proof"],
+		resolve: ({ isVlog, styleSecondary }) => isVlog ? 7 : styleSecondary,
+	},
+	{
+		keywords: ["critical moment"],
+		resolve: () => 10,
+	},
+	{
+		keywords: ["technique step", "ingredients"],
+		resolve: () => 7,
+	},
+	{
+		keywords: ["reveal", "revelation", "climax", "turning point", "twist", "glitch payoff", "unresolved dread", "shift or resolution", "present reality shock", "mind-bending", "present day revelation"],
+		resolve: ({ styleSecondary }) => Math.min(styleSecondary, 7) as SceneDurationOption,
+	},
+	{
+		keywords: ["escalation", "peak", "crisis", "near-reveal", "tension", "danger", "decision", "escape", "friction"],
+		resolve: ({ stylePrimary }) => stylePrimary,
+	},
+	{
+		keywords: ["scale", "human", "emotional", "close-up", "direct address"],
+		resolve: ({ styleSecondary }) => styleSecondary,
+	},
+	{
+		keywords: ["interview", "lesson", "advice", "voice", "testimony"],
+		resolve: () => 7,
+	},
+	{
+		keywords: ["lingering", "deepening", "distortion", "aftermath", "exploration"],
+		resolve: ({ stylePrimary, styleSecondary }) => styleSecondary >= 7 ? 7 : stylePrimary,
+	},
+];
 
 // Maps a narrative role + visual style to a suggested scene duration.
 // The storyboard LLM receives this as a starting point and can override it.
@@ -283,75 +361,14 @@ export function getNarrativeRolePreferredDuration(
 	isVlog?: boolean,
 ): SceneDurationOption {
 	const role = (narrativeRole ?? "").toLowerCase();
-	// Vlogs are fast-cut reactive regardless of the underlying visual style.
-	const stylePacing = isVlog ? { preferred: [3, 5] as SceneDurationOption[] } : STYLE_PACING[visualStyle];
+	const stylePacing = isVlog ? { preferred: [5, 7] as SceneDurationOption[] } : STYLE_PACING[visualStyle];
 	const stylePrimary = (stylePacing?.preferred[0] ?? 5) as SceneDurationOption;
 	const styleSecondary = (stylePacing?.preferred[1] ?? 7) as SceneDurationOption;
+	const ctx: DurationContext = { isVlog: !!isVlog, stylePrimary, styleSecondary };
 
-	// Hook: always fast — must stop the scroll instantly
-	if (role.includes("hook") || role.includes("entry") || role.includes("opening dissonance") || role.includes("opening wonder")) {
-		return stylePrimary <= 5 ? (stylePrimary === 3 ? 3 : 5) : 5;
+	for (const { keywords, resolve } of ROLE_DURATION_RULES) {
+		if (keywords.some((kw) => role.includes(kw))) return resolve(ctx);
 	}
-
-	// Payoff / punchline / aftertaste: punchy landing, never drags
-	if (
-		role.includes("payoff") ||
-		role.includes("punchline") ||
-		role.includes("aftertaste") ||
-		role.includes("takeaway") ||
-		role.includes("consequence") ||
-		role.includes("relief")
-	) {
-		return 5;
-	}
-
-	// Revelation / climax / twist: the money shot — medium to long
-	if (
-		role.includes("reveal") ||
-		role.includes("revelation") ||
-		role.includes("climax") ||
-		role.includes("turning point") ||
-		role.includes("twist") ||
-		role.includes("glitch payoff") ||
-		role.includes("unresolved dread") ||
-		role.includes("shift or resolution")
-	) {
-		return styleSecondary <= 7 ? styleSecondary : (7 as SceneDurationOption);
-	}
-
-	// Escalation / peak / crisis: keeps tension tight
-	if (
-		role.includes("escalation") ||
-		role.includes("peak") ||
-		role.includes("crisis") ||
-		role.includes("near-reveal")
-	) {
-		return stylePrimary;
-	}
-
-	// Interview / testimony / advice: needs room for spoken word
-	if (
-		role.includes("interview") ||
-		role.includes("lesson") ||
-		role.includes("advice") ||
-		role.includes("voice") ||
-		role.includes("testimony")
-	) {
-		return 7 as SceneDurationOption;
-	}
-
-	// Atmospheric / lingering / deepening: style sets the floor
-	if (
-		role.includes("lingering") ||
-		role.includes("deepening") ||
-		role.includes("distortion") ||
-		role.includes("aftermath") ||
-		role.includes("exploration")
-	) {
-		return styleSecondary >= 7 ? (7 as SceneDurationOption) : stylePrimary;
-	}
-
-	// Setup / context / development / proof / evidence: standard style rhythm
 	return stylePrimary;
 }
 
@@ -380,32 +397,41 @@ export function getNarrativeRoleSet(
 export function buildNarrativeRoleInstruction(
 	visualStyle: CanonicalVisualStyle,
 	briefAnalysis?: ProjectBriefAnalysis | null,
+	options?: { isVlog?: boolean },
 ): string {
 	const isVlog =
+		options?.isVlog ||
 		briefAnalysis?.format === "vlog" ||
 		briefAnalysis?.cameraMode === "phone_vlog";
-	const cadence = briefAnalysis?.productionProfile.sceneCadence;
-	const generatedRules = [
-		...(briefAnalysis?.productionContract.storyboardRules ?? []),
-		...(briefAnalysis?.productionProfile.narrationGrammar ?? []),
-	]
+	// Only storyboard-level rules belong here — narration grammar is for the media writing pass.
+	const storyboardRules = (briefAnalysis?.productionContract.storyboardRules ?? [])
 		.map((rule) => rule.trim())
 		.filter(Boolean)
-		.slice(0, 10);
-	const cadenceLine = cadence?.targetSceneCount
-		? `- Use productionProfile.sceneCadence for scene count: targetSceneCount=${cadence.targetSceneCount}, targetSceneCountsByDuration=${JSON.stringify(cadence.targetSceneCountsByDuration)}.`
-		: "";
-	const rulesText = generatedRules.length
-		? `\n- Story arc rules generated by briefAnalysis:\n${generatedRules.map((rule) => `  - ${rule}`).join("\n")}`
+		.slice(0, 8);
+	const rulesText = storyboardRules.length
+		? `\n- Story arc rules generated by briefAnalysis:\n${storyboardRules.map((rule) => `  - ${rule}`).join("\n")}`
 		: "";
 	const exampleRoles = getNarrativeRoleSet(visualStyle, 5, isVlog)
 		.map((role) => normalizeNarrativeRole(role))
 		.join(" -> ");
 
+	const tutorialNote = visualStyle === "tutorial" && !isVlog
+		? `\n- TUTORIAL ARC: End-result first — the hook shows the finished product, not the ingredients. Steps are sequential and each must carry one concrete technique the viewer can replicate (knowledgeBeat required). The critical moment is the hardest or most surprising step — the one most people get wrong. Camera stays fixed at workspace level throughout; close-ups only during the critical moment. The performer's personality (funny, absurd, unexpected) lives in the narration and visible behavior, not in skipping steps — all steps must be shown.`
+		: "";
+
+	const knowledgeFormats = ["historical", "science", "documentary", "what_if"] as CanonicalVisualStyle[];
+	const knowledgeNote = !isVlog && knowledgeFormats.includes(visualStyle)
+		? `\n- KNOWLEDGE ARC: Consequence-first — open with the most counterintuitive/extreme outcome to create immediate stakes. Position 2 is always an iconic visual anchor (artifact, phenomenon, human face) that makes the story tangible before explaining mechanism. Middle scenes build the causal chain. Climax connects to the viewer's world today — not just history/theory, but what it means right now.`
+		: "";
+
+	const vlogMontageNote = isVlog
+		? `\n- VLOG MONTAGE LOGIC: roles describe TYPES OF MOMENT from the full experience, not causal steps. Arc order: visual shock → iconic element (own scene) → tension/proof → human anchor → education/object → unexpected → decision → SCALE CLIMAX → CTA. Each role:\n  - "Scroll-Stop Hook" = the contrast or tension visible in the first frame stops the scroll before a word. The image IS the hook. Narration at 2–3s names the stakes only — no intro.\n  - "Iconic Signal Encounter" = a dedicated full scene where the creator comes face-to-face with THE defining element of the context — the iconic figure, object, or situation that represents the whole experience. Most shareable image of the video. Own scene, own duration. NOT background detail.\n  - "Peak Tension Moment" = reveals WHY this moment or place is specifically significant — one concrete fact the viewer didn't have yet. NOT atmosphere alone.\n  - "Human Friction Beat" = a live encounter that creates emotional investment. The human stakes become real and personal here. Emotion before education.\n  - "Iconic Object Reveal" = a specific prop, ingredient, document, or detail gets a close-up that makes the experience concrete and tangible. The knowledge/education beat — only after emotional investment is built.\n  - "Unexpected Discovery" = the creator notices something that reframes what the viewer assumed about this place or situation.\n  - "Decision or Escape Beat" = the creator makes a choice or takes action with visible consequences — drives viewer engagement.\n  - "Scale Reveal Climax" = the WIDEST shot of the video revealing the full scope of the situation — the feast, the panorama, the crowd, the consequence, the extent. Maximum impact, second-to-last scene. What this context looks like at full scale.\n  - "Direct Address Payoff" = derives from viralAngle. For creator-series: "which [X] next?" builds the series.`
+		: "";
+
 	return `NARRATIVE ROLE CONTRACT:
 - Every scene has a compact narrativeRole that describes what the beat does for this specific video, not a fixed backend style category.
 - Prefer role names generated from the brief, storyboard, and productionProfile rules. Use the format-specific baseline order below only when the model has no stronger brief-specific structure: ${exampleRoles}.
 - Narration must perform the role, not merely describe the image; each line should reveal, explain, escalate, reframe, or pay off something.
-- If a user storyboard provides narrativeRole, treat it as locked unless the user explicitly edits it.
-${cadenceLine}${rulesText}`;
+- If a user storyboard provides narrativeRole, treat it as locked unless the user explicitly edits it.${vlogMontageNote}${tutorialNote}${knowledgeNote}
+${rulesText}`;
 }

@@ -8,7 +8,7 @@ import { apiClient } from "@/lib/api-client";
 
 const POLL_INTERVAL = 2000;
 // Safety: if the backend never picks up the job, stop force-polling after this duration.
-const PENDING_JOB_SAFETY_MS = 30000;
+const PENDING_JOB_SAFETY_MS = 8000;
 
 function isTerminal(project: Project): boolean {
 	if (project.status === "done" || project.status === "error") return true;
@@ -30,6 +30,8 @@ function isTerminal(project: Project): boolean {
 	if (hasActiveSceneGeneration) return false;
 
 	return ![
+		"generating_storyboard",
+		"decomposing",
 		"generating_audio",
 		"generating_images",
 		"generating_videos",
@@ -86,7 +88,7 @@ export function useProjectPolling(projectId: string) {
 					const backendAcknowledged =
 						!isTerminal(fetched) ||
 						fetched.status === "error" ||
-						fetched.scenes.every((s) => s.status === "error");
+						(fetched.scenes.length > 0 && fetched.scenes.every((s) => s.status === "error"));
 					if (backendAcknowledged) {
 						hasPendingJobRef.current = false;
 						if (pendingJobSafetyRef.current) {

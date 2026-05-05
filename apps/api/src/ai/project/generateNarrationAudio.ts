@@ -129,7 +129,6 @@ export async function generateNarrationAudio(
 	provider: AudioGenerationProvider = "openai",
 	language: ProjectLanguage = "fr",
 	voiceGender: ProjectVoiceGender = "male",
-	lowQuality = false,
 ): Promise<Buffer> {
 	if (provider === "fal") {
 		return generateFalNarrationAudio(
@@ -179,7 +178,7 @@ export async function generateNarrationAudio(
 	const formatted = formatForTTS(narration);
 
 	const response = await openai.audio.speech.create({
-		model: lowQuality ? "tts-1" : "tts-1-hd",
+		model: "tts-1-hd",
 		voice,
 		input: formatted,
 		response_format: "mp3",

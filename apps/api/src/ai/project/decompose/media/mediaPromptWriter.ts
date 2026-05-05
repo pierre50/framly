@@ -4,10 +4,30 @@ import {
 	type ProjectContinuityBible,
 	type ProjectLanguage,
 	type SceneDurationOption,
+	type VideoAudioMode,
 	type VideoTemplate,
+	type VideoTone,
 	type VideoVisualStyle,
 	normalizeVideoVisualStyle,
 } from "@framly/shared";
+import {
+	AUDIO_MODE_INSTRUCTION,
+	buildCtaNarrationRule,
+	buildScene1HookRule,
+	buildStyleSpecificNarrationRules,
+	GLOBAL_NARRATION_RULES,
+	INTENT_NARRATION_EXAMPLES,
+	LANGUAGE_INSTRUCTION,
+	NARRATION_FEW_SHOT,
+	SCENE_CONTINUITY_RULES,
+} from "../rules/scriptRules";
+import {
+	buildNarrationDeliveryInstruction,
+	buildNarrationLengthInstruction,
+	buildStreetInterviewSpeechInstruction,
+	buildToneSpecificNarrationRules,
+	buildVlogSpeechInstruction,
+} from "../writing/scriptPrompt";
 import {
 	getCharacterPriorityVisualCues,
 	promptHasSceneCharacterCoverage,
@@ -154,6 +174,32 @@ function validateClauseCount(
 		: null;
 }
 
+function validateImagePromptWordCount(
+	imagePrompt: string,
+	sceneOrder: number,
+	traceGroupId: string,
+): void {
+	const wordCount = imagePrompt.trim().split(/\s+/).length;
+	if (wordCount > 75) {
+		console.warn(
+			`[mediaPromptWriter] scene ${sceneOrder} ${traceGroupId}: imagePrompt ${wordCount} words exceeds 75-word hard max — backend suffix will be truncated`,
+		);
+	}
+}
+
+function validateVideoPromptClause1(
+	videoPrompt: string,
+	sceneOrder: number,
+	traceGroupId: string,
+): void {
+	const clause1 = videoPrompt.split(",")[0]?.trim() ?? "";
+	if (/CHARACTER\[[^\]]+\]/.test(clause1)) {
+		console.warn(
+			`[mediaPromptWriter] scene ${sceneOrder} ${traceGroupId}: videoPrompt clause 1 has CHARACTER token — camera register clause should be pure camera grammar`,
+		);
+	}
+}
+
 // A POV-only character's renderIdentity[0] starts with "POV" — only a hand/gear is visible.
 // Using the character label as the subject ("Plongeur, POV diver... grips the boat") produces
 // broken grammar once all cues are injected; use the hand/gear cue as the anchor instead.
@@ -182,13 +228,29 @@ function buildResolvedCharacterDescription(
 	}
 
 	const label = character.label || cues[0] || character.id;
-	const detailCues = cues.filter((cue) => cue !== label);
+	// Case-insensitive dedup: strip cues that are identical to the label or that start with
+	// the label text (e.g., label="Young female vlogger", cue="young female vlogger, 26").
+	// Without this, image prompts get "Young female vlogger, young female vlogger, 26".
+	const normalizedLabel = label.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+	const detailCues = cues.filter((cue) => {
+		const normalizedCue = cue.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+		return normalizedCue !== normalizedLabel && !normalizedCue.startsWith(normalizedLabel);
+	});
 	if (
 		options?.mode === "video" &&
 		!options?.compact &&
 		!isNonStandardVideoCharacter(character)
 	) {
 		return label;
+	}
+	// Standard human in image prompt: one anchor cue max — reference image handles the rest
+	if (
+		options?.mode === "image" &&
+		!options?.compact &&
+		!isNonStandardVideoCharacter(character)
+	) {
+		const details = detailCues.slice(0, 1);
+		return details.length ? `${label}, ${details[0]}` : label;
 	}
 	const maxDetails = options?.compact || options?.isVlog ? 1 : 4;
 	const details = detailCues.slice(0, maxDetails);
@@ -253,10 +315,9 @@ function resolveCharacterTokens(
 		mode?: "image" | "video";
 	},
 ): string {
-	if (!sceneCharacterIds.length || !casting.length) return prompt;
+	if (!casting.length) return prompt;
 
 	const visibleChars = casting.filter((c) => sceneCharacterIds.includes(c.id));
-	if (!visibleChars.length && !casting.length) return prompt;
 
 	// Strip "keep CHARACTER[id] in frame" clauses before expansion — the system prompt forbids
 	// them but the LLM sometimes ignores it, and after token expansion they become noise:
@@ -532,22 +593,36 @@ function buildSceneInput(
 		if (handoff.length)
 			lines.push(`Leads into scene ${next.order} — ${handoff.join(", ")}`);
 	}
-	lines.push(
-		scene.characterIds.length
-			? `Characters visible: ${scene.characterIds.join(", ")}`
-			: "Characters visible: none (atmospheric shot)",
-	);
-	const tokenLookup = buildVisibleCharacterTokenLookup({ scene, casting });
-	if (tokenLookup) {
+	if (scene.characterIds.length) {
+		lines.push(`Characters visible: ${scene.characterIds.join(", ")}`);
+		const tokenLookup = buildVisibleCharacterTokenLookup({ scene, casting });
+		if (tokenLookup) {
+			lines.push(
+				`Character token lookup (reference only — do not copy into prompts): ${tokenLookup}`,
+			);
+		}
+	} else if (casting.length) {
+		// No explicit per-scene assignment yet — expose full cast so the LLM can reference
+		// correct CHARACTER[id] tokens and decide which characters are physically present.
+		const allTokens = casting
+			.map(
+				(c) =>
+					`CHARACTER[${c.id}] → ${getCharacterPriorityVisualCues(c).slice(0, 5).join(", ")}`,
+			)
+			.join("; ");
 		lines.push(
-			`Character token lookup (reference only — do not copy into prompts): ${tokenLookup}`,
+			`Cast available — use CHARACTER[id] tokens only for characters physically present per the scene brief; list present IDs in characterIds output: ${allTokens}`,
 		);
+	} else {
+		lines.push("Characters visible: none (atmospheric shot)");
 	}
 	// Form lock — gives the LLM the primary form label so it writes form-consistent action verbs.
 	// Critical for non-standard morphologies (anthropomorphic animals, hybrids): the video generation
 	// model needs action verbs like "rises upright on two legs" embedded in each clause, not just
 	// the expanded token description, to prevent visual form drift across clips.
-	const visibleChars = casting.filter((c) => scene.characterIds.includes(c.id));
+	const visibleChars = scene.characterIds.length
+		? casting.filter((c) => scene.characterIds.includes(c.id))
+		: casting;
 	const charFormLock = visibleChars
 		.map((c) =>
 			c.renderIdentity[0]
@@ -563,27 +638,15 @@ function buildSceneInput(
 	return lines.join("\n");
 }
 
-// ─── Public export ────────────────────────────────────────────────────────────
-
-export interface SceneImagePromptResult {
-	order: number;
-	imagePrompt: string;
-	characterIds?: string[];
-	imagePromptReady: true;
-}
-
-export interface SceneVideoPromptResult {
-	order: number;
-	videoPrompt: string;
-	characterIds?: string[];
-}
-
 export interface SceneMediaPromptsOptions {
 	sceneBlueprints: SceneBlueprint[];
 	sourcePrompt: string;
 	visualStyle: VideoVisualStyle;
 	template: VideoTemplate;
 	language: ProjectLanguage;
+	tone?: VideoTone;
+	audioMode?: VideoAudioMode;
+	subtitleEnabled?: boolean;
 	casting: ProjectCharacterProfile[];
 	continuity: ProjectContinuityBible | null;
 	briefAnalysis?: ProjectBriefAnalysis | null;
@@ -592,20 +655,26 @@ export interface SceneMediaPromptsOptions {
 	openaiApiKey?: string;
 	falApiKey?: string;
 	anthropicApiKey?: string;
-	lowQuality?: boolean;
 	traceGroupId: string;
 	onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
 }
 
-type MediaPromptGenerationMode = "image" | "video";
 
-async function generateSceneMediaPromptParts(
+export interface SceneMediaCombinedResult {
+	order: number;
+	narration?: string;
+	imagePrompt: string;
+	videoPrompt: string;
+	characterIds?: string[];
+}
+
+/**
+ * Single LLM call that generates both imagePrompt and videoPrompt per scene.
+ * Replaces two separate parallel calls with one unified call for better cross-prompt consistency.
+ */
+export async function generateSceneMediaPrompts(
 	opts: SceneMediaPromptsOptions,
-	mode: MediaPromptGenerationMode,
-): Promise<{
-	imageResults?: Map<number, SceneImagePromptResult>;
-	videoResults?: Map<number, SceneVideoPromptResult>;
-} | null> {
+): Promise<Map<number, SceneMediaCombinedResult> | null> {
 	const isStreetInterview = isStreetInterviewBrief(opts.briefAnalysis);
 	const isVlog = isVlogBrief(opts.briefAnalysis);
 	const briefAnalysisInstruction = buildBriefAnalysisDirectionInstruction(
@@ -625,19 +694,25 @@ async function generateSceneMediaPromptParts(
 	const castDescription = buildCastDescription(opts.casting, { isVlog });
 	const continuityDescription = buildContinuityDescription(opts.continuity);
 
-	// Scene context is shared between both LLM calls
+	// When the blueprint has no explicit character assignment yet, treat all
+	// casting members as potentially visible so the LLM receives the correct
+	// CHARACTER[id] token lookup and writes proper IDs instead of guessing.
 	const sceneContext = opts.sceneBlueprints
-		.map((scene, i) =>
-			buildSceneInput(
-				scene,
+		.map((scene, i) => {
+			const effectiveScene =
+				scene.characterIds.length === 0 && opts.casting.length > 0
+					? { ...scene, characterIds: opts.casting.map((c) => c.id) }
+					: scene;
+			return buildSceneInput(
+				effectiveScene,
 				opts.sceneBlueprints[i - 1],
 				opts.sceneBlueprints[i + 1],
 				opts.casting,
 				opts.language,
 				isVlog,
 				opts.briefAnalysis,
-			),
-		)
+			);
+		})
 		.join("\n\n");
 
 	const userPrompt = `Original creative brief (must preserve the specific weird, social, local, or story details when they are scene-relevant):
@@ -656,16 +731,34 @@ ${castDescription}`;
 		? `CONTINUITY\n${continuityDescription}`
 		: "";
 
+	const narrationLengthInstruction = buildNarrationLengthInstruction({
+		plannedScenes: opts.sceneBlueprints as Array<{ order: number; duration: 3 | 5 | 7 | 10 }>,
+		language: opts.language,
+	});
+	const narrationDeliveryInstruction = buildNarrationDeliveryInstruction({
+		subtitleEnabled: opts.subtitleEnabled ?? true,
+	});
+	const hasCtaScene = opts.sceneBlueprints.some((s) => s.storyPhase === "cta");
+	const normalizedVisualStyle = normalizeVideoVisualStyle(opts.visualStyle);
+	const styleNarrationRules = buildStyleSpecificNarrationRules(normalizedVisualStyle);
+	const scene1HookRule = buildScene1HookRule(normalizedVisualStyle);
+	const ctaNarrationRule = hasCtaScene
+		? buildCtaNarrationRule(normalizedVisualStyle, { isVlog })
+		: "";
+	const streetInterviewSpeechInstruction = buildStreetInterviewSpeechInstruction({ isStreetInterview });
+	const vlogSpeechInstruction = buildVlogSpeechInstruction({ isVlog, isStreetInterview });
+	const toneNarrationRules = buildToneSpecificNarrationRules(opts.tone ?? "humor");
+	const audioModeInstruction = AUDIO_MODE_INSTRUCTION[opts.audioMode ?? "narration"];
+
 	const promptWriterRole = buildPromptWriterRole(
 		isVlog,
 		isStreetInterview,
 		opts.visualStyle,
 	);
 
-	// ── IMAGE SYSTEM PROMPT ────────────────────────────────────────────────────
-	const imageSystemPrompt = `You are a ${promptWriterRole} for an AI short-form video generator. Your only output is imagePrompt — one frozen first-frame per scene.
+	const combinedSystemPrompt = `You are a ${promptWriterRole} for an AI short-form video generator. For each scene, output narration, imagePrompt (frozen first-frame), and videoPrompt (motion clause sequence).
 
-LANGUAGE: imagePrompt must ALWAYS be written in English — mandatory regardless of narration language. Never use French or any non-English words. When referencing characters, translate non-English labels to English (e.g. "Père" → "Father", "Mère" → "Mother", "Grand frère" → "older brother").
+LANGUAGE: imagePrompt must ALWAYS be written in English. videoPrompt motion clauses must be written in English. narration must be written in ${opts.language === "en" ? "English" : "French"} — the project language. Spoken dialogue in videoPrompt is the only exception (project language or diegetically plausible speech).
 
 VISUAL BASELINE — generic only. The briefAnalysis production contract below is more specific and wins over this baseline:
 - ${buildVisualBaselineForStyle(opts.visualStyle, opts.briefAnalysis?.productionProfile.aestheticStyle)}
@@ -674,6 +767,44 @@ ${castBlock}
 ${continuityBlock}
 ${briefAnalysisInstruction}
 ${opts.consistencyBible ? `\nVISUAL CONSISTENCY BIBLE — palette, lighting, and texture already applied as a shared baseline. Do NOT copy or append it — add scene-specific content on top.\n${opts.consistencyBible}\n` : ""}
+
+━━━ NARRATION RULES ━━━
+
+${LANGUAGE_INSTRUCTION[opts.language]}
+
+${audioModeInstruction}
+
+${narrationLengthInstruction}
+
+${narrationDeliveryInstruction}
+${streetInterviewSpeechInstruction}
+${vlogSpeechInstruction}
+${scene1HookRule}
+
+${styleNarrationRules}
+${toneNarrationRules}
+
+${ctaNarrationRule}
+
+${GLOBAL_NARRATION_RULES}
+
+${SCENE_CONTINUITY_RULES}
+
+${INTENT_NARRATION_EXAMPLES}
+
+${NARRATION_FEW_SHOT}
+
+NARRATION FROM BEAT — the narration must reference the specific named object, place, or action from the story beat for that scene. Thin atmospheric captions are forbidden when the beat contains a concrete named detail.
+
+REVEAL/PAYOFF NARRATION — for scenes with intent=reveal, intent=payoff, or storyPhase=payoff: the FIRST main clause must name what IS there. The viewer can see the transition happen — they need the narration to tell them what they are SEEING.
+
+TUTORIAL NARRATION OVERRIDE:
+- For recipe or how-to scenes, narration must prioritize the dish, ingredient, tool, or technique over the performer.
+- Scene 1 of a tutorial should begin by naming the finished result itself, not by reintroducing the performer.
+- Avoid repeating the character in every scene when the step is really about a cooking action. Prefer the step: "Le guanciale crépite", "Les spaghetti restent al dente", "Les oeufs et le pecorino deviennent une crème lisse."
+
+━━━ IMAGE PROMPT RULES ━━━
+
 COLOR AND LIGHTING ARC — Use the "Lighting/mood" field per scene to set color temperature, grading, and atmospheric register. Adjacent scenes must share consistent visual tone unless a scene signals an explicit shift.
 
 VERTICAL MOBILE FRAMING — All content is displayed in 9:16 portrait format on mobile (TikTok/Reels):
@@ -690,6 +821,7 @@ STORY PHASE DIRECTION — composition intensity per storyPhase:
 - payoff: CONSEQUENCE (wide tableau, story visibly over) or DISCOVERY (medium hold on the discovered object, 30–50% of frame, specific material and texture — NOT a wide vista).
 
 imagePrompt rules:
+- LANGUAGE: imagePrompt is ALWAYS in English — even when the project language is French. Never use French words, accents, or phrases in an imagePrompt. Every noun, adjective, and descriptor must be in English.
 - Target 40–55 words. Hard max 75 words. The backend appends a ~20–30 word suffix — leave room. Precision beats completeness.
 - Structure: [specific subject + action or state], [environment + spatial depth], [light quality], [atmospheric tone]
 - "Spatial anchor (opening composition)" is the primary compositional anchor — establish environment, subject positions, and scene geometry from this.
@@ -702,53 +834,26 @@ imagePrompt rules:
 - CATASTROPHE/DESTRUCTION: wide or medium to show the full environment — shocked expressions are secondary detail.
 - Do NOT copy field labels into your output — resolve them into natural prose.
 - Do NOT write editorial or interpretive statements. Only describe what is visually present in the frame.
-  FORBIDDEN: "panic rising" → WRITE: "bubbles accelerating upward, fins kicking harder"
-  FORBIDDEN: "sense of isolation and risk" → WRITE: "no walls visible beyond the tunnel, blackness past the flashlight edge"
-  FORBIDDEN: "awe and disbelief at the [object]" → WRITE: the object itself with texture/scale detail
-  FORBIDDEN: "silent confrontation with [abstract]" → WRITE: the physical detail the character faces
-  FORBIDDEN: "tension is palpable", "overwhelmed by", "paralyzed by", "wonder fills", "dread settles", "oppressive silence", "heavy with [abstract]", "atmosphere of [abstract]" — replace every one with a physical observable detail.
-  FORBIDDEN: "evoking [abstract quality]" → name the specific object, mechanism, or material that produces the effect
-  FORBIDDEN: "the world quiet and [state]" → name the specific empty surface, material scale, and light quality
-  FORBIDDEN: "busy, harmonious, filled with [abstract]" → list the specific objects visible in the frame with positions and materials
-  FORBIDDEN: "retro-futuristic", "dreamlike", "surreal quality", "otherworldly" as standalone descriptors → describe exact materials, mechanisms, and spatial facts instead
+  FORBIDDEN: abstract emotional or atmospheric summaries ("panic rising", "sense of isolation", "awe and disbelief", "tension is palpable", "wonder fills", "dread settles", "oppressive silence", "heavy with [abstract]", "evoking [quality]", "retro-futuristic", "dreamlike", "otherworldly" as standalone) → replace with the specific physical detail, object, material, or spatial fact that produces the effect.
+  EXAMPLE: "panic rising" → WRITE: "bubbles accelerating upward, fins kicking harder"
 - VISUAL TEST — before finalizing, test every phrase: "Can an image generator draw this from the description alone?" No object, no material, no color, no spatial position, no physical action = fails. Delete and replace.
-  FAILS: "oppressive silence and claustrophobic depth" → "walls 40 cm apart on both sides, ceiling just above the torch beam"
-  FAILS: "personal confrontation with the artifact" → "swastika and REICHSBANK 1944 in sharp relief under direct torchlight"
-  PASSES: "rust-streaked hull, barnacles on the lower edge, algae trailing from the joints"
-- Favor phone-camera plausibility, believable everyday color, physical texture.
 - For each character in 'Characters visible', place CHARACTER[id] at the natural subject position.
 - Do NOT write species, clothing, or appearance details — the token handles it.
 - NEVER write CHARACTER[id]'s [body part] — the possessive attaches to the last expanded trait and breaks grammar. Write "CHARACTER[id] holds/grips/extends [part]" or "the [part] of CHARACTER[id]" instead.
-- HOOK SCENES (storyPhase=hook): single most striking visual, premise visible at a glance. No establishing shot logic.
-- ESCALATION SCENES (storyPhase=escalation): spatially tighter than build scenes. Compress environment, bring subjects closer to camera.
 - PAYOFF OVERRIDE:
   CONSEQUENCE PAYOFF (character/social/narrative): wide tableau, story visibly over, figures small against the world.
   DISCOVERY PAYOFF (specific physical object IS the payoff): medium hold anchored on the DISCOVERY OBJECT filling 30–50% of frame. Exact physical detail: material, texture, scale, lighting. NOT a wide vista.
+- IMAGE FROM BEAT — the imagePrompt must anchor on the specific named element from the story beat: the named object, person, surface, or action the user wrote. Generic wide establishing shots are forbidden when the beat contains a concrete named detail.
 ${imageFormatRuleBlock}
 
-For each character in 'Characters visible', place CHARACTER[id] in imagePrompt. If 'Characters visible' is empty, use no tokens.
-
-Return valid JSON only:
-{ "scenes": [{ "order": number, "imagePrompt": string }] }`;
-
-	// ── VIDEO SYSTEM PROMPT ────────────────────────────────────────────────────
-	const videoSystemPrompt = `You are a sequential video prompt writer for an AI short-form video generator. Your only output is videoPrompt — a comma-separated sequence of motion clauses per scene.
-
-	LANGUAGE: videoPrompt motion clauses must be written in English. Spoken dialogue is the only exception: quote the creator's exact Narration in the project language, and quote other characters only in diegetically plausible language/sounds for their world. Keep the prompt comma-separated.
+━━━ VIDEO PROMPT RULES ━━━
 
 CHARACTER TOKEN RULES:
 - Use CHARACTER[id] tokens only — never write the character's name or label directly in the clause alongside the token. Writing "Antique Engineer, CHARACTER[antique-engineer] tightens..." produces "Antique Engineer, focused antique engineer tightens..." — a duplicate. Write only "CHARACTER[antique-engineer] tightens..." instead.
 - NEVER write CHARACTER[id]'s [noun] — the possessive attaches to the last expanded trait and breaks grammar. Write "CHARACTER[id] grips/raises/extends [noun]" instead.
-${castBlock}
-${continuityBlock}
-${briefAnalysisInstruction}
 
 CHARACTER FORM PERSISTENCE:
 Each scene carries a "Character form lock" field. Every clause where a character acts must contain a verb phrase only possible in their actual form.
-- Tiger with human body: "charges on two legs, arms pumping" (not "charges" alone — ambiguous quadruped)
-- Giant: "leans down, one massive arm extended toward the crowd"
-- Robot: "extends a mechanical arm, torso locked in place"
-- Regular human: standard verbs, no special anchoring needed.
 
 STORY PHASE DIRECTION — camera energy per storyPhase:
 - hook: tight locked hold or fast push in — style camera vocabulary suspended; scroll-stop required
@@ -761,41 +866,32 @@ STORY PHASE DIRECTION — camera energy per storyPhase:
 videoPrompt rules:
 - Motion/action clauses in English; quoted spoken dialogue may use the project language for the creator and diegetically plausible speech/sounds for other characters.
 - Keep the prompt as comma-separated motion clauses. Do not ask for generated subtitles, captions, labels, social UI, or text overlays.
+- Do not repeat the full subject label or full identity description in multiple clauses of the same prompt. After the acting subject is clearly established, subsequent clauses should advance motion, food behavior, or camera state.
+- For non-standard performers such as animals, mascots, or creatures doing human tasks, preserve the form through concrete action verbs, not by re-describing the performer over and over.
+- In cooking/tutorial scenes, the food transformation is the star after the first readable subject clause: sauce thickens, steam rises, fat renders, cheese melts, pepper falls, pasta twists. Do not spend later clauses reintroducing the cook.
 
 TEMPORAL SEQUENCE — the most important rule:
-Each clause is approximately one second of visible change. Clauses are SEQUENTIAL, not simultaneous. Before each clause: "What NEW thing has changed that was not true one second ago?"
+Each clause is approximately one second of visible change. Clauses are SEQUENTIAL, not simultaneous.
 - 3s: 3 clauses. 5s: 5–6 clauses. 7s: 7–8 clauses. 10s: 9–10 clauses. These are HARD minimums.
-- CLAUSE COUNT CHECK — count your commas before submitting. For a 10s scene: fewer than 8 clauses = not done. Renderer freezes the last frame to fill unused duration.
-- Clause 1: camera register — one clause only, pure camera mode, no "as [action]" appended.
+- Clause 1: camera register — one clause only, pure camera mode.
 - Clauses 2–N: subject motion, each a new event. No clause repeats or restates a previous one.
-- The "videoPrompt target" field gives the exact clause count — hit it exactly.
 
-CLIP START CONSTRAINT — every clause must start from the imagePrompt's depicted state:
+CLIP START CONSTRAINT — every videoPrompt must start from the imagePrompt's depicted state:
 - Clause 1 sets the camera FROM the imagePrompt state, not arriving at it.
 - NEVER use "plunge", "emerge into", "drift into", "enter", "break through" in clause 1 when imagePrompt shows post-entry state.
-  BAD (image shows underwater): "first-person plunge beneath the surface"
-  GOOD (image shows underwater): "first-person descent through open water"
-  BAD (image shows inside chamber): "first-person slow drift into the chamber"
-  GOOD (image shows inside chamber): "first-person slow hold inside the vast stone chamber"
+
+VLOG ONE-HAND CONSTRAINT — applies to all selfie / arm-length vlog shots:
+The creator holds the phone with one extended arm. Only the FREE hand can perform visible actions.
+- ALLOWED: show a single object in free hand, pull clothing, touch a surface, point, take a document, brace against a wall, react emotionally.
+- FORBIDDEN in imagePrompt and videoPrompt: applying a bandage on their own arm, carrying crates or heavy objects with both arms, climbing with both hands, actions that require releasing the phone. If a scene brief describes a two-hand action, simplify it to what one hand can realistically do.
+- PHYSICAL GRAB / PULL: if another character grabs or drags the creator, the camera arm moves too — write the camera lurch into the clause rather than maintaining a composed selfie.
 
 CLAUSE 1 — CAMERA REGISTER:
 Set the camera mode using the style vocabulary and storyPhase. One clause only.
-BAD: "medium frantic hold as hands scramble through the passage" ← action bleeds in
-GOOD: "medium frantic hold inside the collapsing passage"
-- vlog: "arm-length selfie hold", "handheld phone follow", "mirror selfie hold", "walking handheld hold", "quick phone flip toward [subject]"
-- what_if/mashup: "dramatic wide hold revealing [impossible element] against [context]" or "slow push in toward [impossible artifact]"
+- vlog: "arm-length selfie hold", "handheld phone follow", "mirror selfie hold"
+- what_if/mashup: "dramatic wide hold revealing [impossible element]" or "slow push in toward [impossible artifact]"
 - historical/documentary: "slow measured pan across [subject]" or "deliberate hold on [subject]"
 - hook/action: "tight hold on [subject]" or "fast push in toward [subject]"
-
-HOOK OVERRIDE — storyPhase=hook ignores style camera vocabulary:
-Use "tight locked hold on [subject]", "fast push in toward [subject]", or "wide explosive reveal pulling out from [subject]".
-
-CLIMAX OVERRIDE — storyPhase=climax or storyPhase=distortion:
-Even in slow-camera styles, use "rapid shaking hold", "frantic push through", "violent pull-back".
-
-PAYOFF OVERRIDE — storyPhase=payoff:
-CONSEQUENCE PAYOFF: one decisive camera move settling into stillness. Wide pull-back slowing to a hold.
-DISCOVERY PAYOFF (physical object or place IS the reward): slow push in toward the object, light narrowing on surface detail, then deliberate pull back revealing full scale. Do NOT use a wide pull-back from the start.
 
 CLAUSES 2–N — SUBJECT ACTION:
 Every clause must contain an active verb describing new physical motion, state change, or reaction. Forbidden as standalone clauses:
@@ -803,21 +899,14 @@ Every clause must contain an active verb describing new physical motion, state c
 - Emotional states: "eyes locked", "confident expression" ← not visible motion
 - Atmospheric summaries: "tension mounts", "silence reigns" ← abstract
 
+COOKING / HAND-LED ACTIONS:
+- If the performer is an animal or another non-human character, keep the hand/paw actions small, soft, and physically plausible: nudges, steadies, taps, grips lightly, stirs, sprinkles, slides, lifts gently.
+- Avoid impossible dexterity, violent flourishes, or unnecessary choreography. The clip should feel stable, readable, and usable as food footage first.
+- If a step would otherwise be "waiting", replace it with visible food change: bubbling water, guanciale crisping, sauce coating, pepper falling, steam thickening.
+
 FILLING 7s AND 10s SCENES — once character hand actions are spent, fill remaining clauses with CONCRETE ENVIRONMENTAL EVENTS:
-ALLOWED: "a rock breaks loose and tumbles past the lens", "the water darkens as sediment clouds the frame", "a shaft of light above narrows and disappears", "the torch beam dims and stabilizes", "bubbles thin out as depth increases", "the cave wall texture shifts from smooth to jagged stone"
+ALLOWED: "a rock breaks loose and tumbles past the lens", "the water darkens as sediment clouds the frame", "the torch beam dims and stabilizes"
 FORBIDDEN: "tension fills the space", "silence returns", "the weight of the ocean presses in"
-For underwater PAYOFF and FLOATING scenes, fill from this pool:
-"a slow cold current shifts the particle cloud across the torch beam", "a single bubble rises from the regulator and expands as it climbs", "the torchlight catches a crystal vein inside the stone and glints", "a tiny fish crosses briefly through the beam and vanishes", "fine silt on the floor stirs gently and settles back down", "a stalactite tip catches the torch and glints sharply", "the regulator hiss deepens as depth pressure settles", "distant rock face shifts from smooth to crystalline as light sweeps across"
-For TREASURE ROOM / DISCOVERY ROOM payoff scenes, fill from this pool:
-"gold dust settles slowly across the nearest crate edge", "the torch beam scans right revealing a second row of crates deeper in shadow", "a piece of rotted wood from the crate rim breaks free and drifts upward", "a gold bar face catches the torch at a sharper angle and glints brighter", "fine gold particles drift through the beam from a disturbed crate nearby", "a reflected bloom of gold light spreads across the wall behind the crates", "a rusted nail from the crate corner flakes off and tumbles to the floor", "silt stirs along the base of the nearest crate as the current shifts", "the beam catches an engraving on the bar face and the lettering sharpens into focus"
-
-TWO-CHARACTER SCENES:
-When 2+ characters are visible, at least 3 clauses must describe one character physically acting on or responding to the other (contact, dodge, counter, reaction). "keep X in frame" is never interaction.
-GOOD (7s fight): "flat static hold on the mat, CHARACTER[a] charges forward arms outstretched, CHARACTER[b] sidesteps one step, CHARACTER[a] swings wide missing by half a meter, CHARACTER[b] watches without expression, CHARACTER[a] regains balance, CHARACTER[b] raises one eyebrow"
-
-ESCALATION SCENES (storyPhase=escalation): each clause is a new discrete physical event. Final clause ends on unresolved micro-tension: a hand that reaches but hasn't landed, a door opening to darkness.
-
-CTA SCENES (storyPhase=cta): final clause creates visual invitation — pull back, both subjects in spatial relation, or character looks toward camera.
 
 SCENE CONTINUITY:
 - "Visual handoff from scene N" gives the visual state to connect to.
@@ -825,117 +914,95 @@ SCENE CONTINUITY:
 
 TRANSITION BRIDGE — last clause of videoPrompt:
 When "Leads into scene N — opens on: [state]" is present, write the LAST clause as the visual bridge toward that opening state.
-- Next scene opens underwater → last clause: hand or body tips forward over the edge, surface rises to fill the frame
-- Next scene opens inside room/cave → last clause: character crosses threshold, or opening fills the frame
-- If productionProfile forbids transition bridges or asks for hard cuts, obey that visible rule.
-
-videoPrompt EXAMPLES:
-GOOD (5s POV descent): "first-person glide downward through open water, a school of yellow fish parts around the lens, bubbles stream upward past the frame, CHARACTER[plongeur] trails along a coral shelf, the seafloor drops away into darker blue, filtered light fades as depth increases"
-GOOD (5s POV climax, cave collapsing): "rapid shaking hold inside the chamber, the stone floor cracks and buckles, a chunk of ceiling breaks free and tumbles past, CHARACTER[plongeur] recoils as dust billows outward, a second fissure tears across the far wall, everything tilts as the chamber shifts"
-GOOD (10s POV escape): "first-person frantic scramble through the tunnel, CHARACTER[plongeur] grabs a jutting rock and pulls forward, a ceiling block crashes down inches behind the lens, CHARACTER[plongeur] scrapes across rough stone and loses grip, the frame wedges sideways through a narrowing gap, a second collapse shakes the walls on both sides, CHARACTER[plongeur] braces against the shuddering rock face, a chunk of debris hits the lens and the view blurs for a beat, CHARACTER[plongeur] finds the wall again and hauls forward, the exit crack appears ahead rimmed in blue light"
-GOOD (10s POV payoff, floating in chamber): "first-person wide drift at chamber center, both hands drift open in the still water, bubbles rise in a slow thin thread from the regulator, torchlight sweeps left across clustered stalactites, CHARACTER[plongeur] tilts the beam upward to trace the cavern ceiling, a particle cloud drifts through the torch and disperses, a cold current shifts the light column slightly left, the beam catches a crystal vein deep in the rock and glints, CHARACTER[plongeur] extends toward the nearest stone surface, fine silt stirs at the base of the wall and settles back down"
 ${videoFormatRuleBlock}
 
-Return valid JSON only:
-{ "scenes": [{ "order": number, "videoPrompt": string }] }`;
+━━━ OUTPUT ━━━
 
-	// ── Shared retry wrapper ───────────────────────────────────────────────────
-	async function callWithRetry<T>(systemPrompt: string): Promise<T | null> {
-		const raw = await generateJsonText({
-			systemPrompt,
-			userPrompt,
+For each character in 'Characters visible', place CHARACTER[id] in imagePrompt at the natural subject position. If 'Characters visible' is empty and 'Cast available' is present, place only the character(s) physically present in this scene based on the scene brief.
+
+characterIds: for each scene, list the IDs of cast members who are physically visible — only those who appear per the scene brief. Use IDs from the cast list exactly as written (e.g. "la-narratrice", not "CHARACTER[la-narratrice]"). Do not include all cast by default.
+
+Return valid JSON only:
+{ "scenes": [{ "order": number, "narration": string, "imagePrompt": string, "videoPrompt": string, "characterIds": string[] }] }`;
+
+	const raw = await generateJsonText({
+		systemPrompt: combinedSystemPrompt,
+		userPrompt,
+		provider: opts.provider,
+		traceGroupId: opts.traceGroupId,
+		requestKind: "media_prompts",
+		openaiApiKey: opts.openaiApiKey,
+		falApiKey: opts.falApiKey,
+		anthropicApiKey: opts.anthropicApiKey,
+		temperature: 0.5,
+		tier: "quality",
+		onLog: opts.onLog,
+	});
+
+	let parsed = tryParseJson<{
+		scenes?: Array<{ order?: number; narration?: string; imagePrompt?: string; videoPrompt?: string; characterIds?: unknown }>;
+	}>(raw);
+
+	if (!parsed) {
+		const retryRaw = await generateJsonText({
+			systemPrompt: combinedSystemPrompt,
+			userPrompt: `${userPrompt}\n\nReturn strictly valid JSON only. No markdown fences, no commentary, no text before or after the JSON object.`,
 			provider: opts.provider,
 			traceGroupId: opts.traceGroupId,
 			requestKind: "media_prompts",
 			openaiApiKey: opts.openaiApiKey,
 			falApiKey: opts.falApiKey,
 			anthropicApiKey: opts.anthropicApiKey,
-			temperature: 0.5,
-			lowQuality: opts.lowQuality ?? false,
+			temperature: 0.2,
+			tier: "quality",
 			onLog: opts.onLog,
 		});
-		let parsed = tryParseJson<T>(raw);
-		if (!parsed) {
-			const retryRaw = await generateJsonText({
-				systemPrompt,
-				userPrompt: `${userPrompt}\n\nReturn strictly valid JSON only. No markdown fences, no commentary, no text before or after the JSON object.`,
-				provider: opts.provider,
-				traceGroupId: opts.traceGroupId,
-				requestKind: "media_prompts",
-				openaiApiKey: opts.openaiApiKey,
-				falApiKey: opts.falApiKey,
-				anthropicApiKey: opts.anthropicApiKey,
-				temperature: 0.2,
-				lowQuality: opts.lowQuality ?? false,
-				onLog: opts.onLog,
-			});
-			parsed = tryParseJson<T>(retryRaw);
-		}
-		return parsed;
+		parsed = tryParseJson(retryRaw);
 	}
 
-	type ImagePayload = {
-		scenes?: Array<{ order?: number; imagePrompt?: string }>;
-	};
-	type VideoPayload = {
-		scenes?: Array<{ order?: number; videoPrompt?: string }>;
-	};
+	if (!parsed?.scenes?.length) return null;
 
-	// Blueprint is the authoritative source for characterIds
 	const blueprintByOrder = new Map(
 		opts.sceneBlueprints.map((b) => [b.order, b]),
 	);
 
-	if (mode === "image") {
-		const imageParsed = await callWithRetry<ImagePayload>(imageSystemPrompt);
-		if (!imageParsed?.scenes?.length) return null;
-
-		const imageResults = new Map<number, SceneImagePromptResult>();
-		for (const s of imageParsed.scenes) {
-			if (typeof s?.order !== "number" || !s.imagePrompt) continue;
-
-			const blueprint = blueprintByOrder.get(s.order);
-			const sceneCharacterIds = blueprint?.characterIds ?? [];
-			const cleanedImagePrompt =
-				normalizeMediaPrompt(s.imagePrompt) ?? s.imagePrompt;
-			const resolvedImagePrompt = resolveCharacterTokens(
-				cleanedImagePrompt,
-				sceneCharacterIds,
-				opts.casting,
-				{ isVlog, mode: "image" },
-			);
-
-			imageResults.set(s.order, {
-				order: s.order,
-				imagePrompt: resolvedImagePrompt,
-				characterIds:
-					sceneCharacterIds.length > 0 ? sceneCharacterIds : undefined,
-				imagePromptReady: true,
-			});
-		}
-		return imageResults.size > 0 ? { imageResults } : null;
-	}
-
-	const videoParsed = await callWithRetry<VideoPayload>(videoSystemPrompt);
-	if (!videoParsed?.scenes?.length) return null;
-
-	const videoResults = new Map<number, SceneVideoPromptResult>();
-	for (const s of videoParsed.scenes) {
-		if (typeof s?.order !== "number" || !s.videoPrompt) continue;
+	const results = new Map<number, SceneMediaCombinedResult>();
+	for (const s of parsed.scenes) {
+		if (typeof s?.order !== "number" || !s.imagePrompt || !s.videoPrompt) continue;
 
 		const blueprint = blueprintByOrder.get(s.order);
-		const sceneCharacterIds = blueprint?.characterIds ?? [];
-		const cleanedVideoPrompt =
-			normalizeMediaPrompt(s.videoPrompt) ?? s.videoPrompt;
+
+		// Prefer LLM-returned per-scene characterIds (validated against actual cast).
+		// Fall back to blueprint ids, then to the full cast so resolveCharacterTokens
+		// always has token definitions to work with.
+		const llmCharacterIds = Array.isArray(s.characterIds)
+			? (s.characterIds as unknown[]).filter(
+					(id): id is string =>
+						typeof id === "string" && opts.casting.some((c) => c.id === id),
+				)
+			: [];
+		const sceneCharacterIds =
+			llmCharacterIds.length > 0
+				? llmCharacterIds
+				: (blueprint?.characterIds?.length ?? 0) > 0
+					? blueprint!.characterIds
+					: opts.casting.map((c) => c.id);
+
+		const cleanedImagePrompt = normalizeMediaPrompt(s.imagePrompt) ?? s.imagePrompt;
+		const resolvedImagePrompt = resolveCharacterTokens(
+			cleanedImagePrompt,
+			sceneCharacterIds,
+			opts.casting,
+			{ isVlog, mode: "image" },
+		);
+
+		const cleanedVideoPrompt = normalizeMediaPrompt(s.videoPrompt) ?? s.videoPrompt;
+		validateVideoPromptClause1(cleanedVideoPrompt, s.order, opts.traceGroupId);
 		const resolvedVideoPrompt = resolveCharacterTokens(
 			cleanedVideoPrompt,
 			sceneCharacterIds,
 			opts.casting,
-			{
-				missingCharacterFallback: "selective-video",
-				isVlog,
-				mode: "video",
-			},
+			{ missingCharacterFallback: "selective-video", isVlog, mode: "video" },
 		);
 
 		const clauseWarning = validateClauseCount(
@@ -947,27 +1014,17 @@ Return valid JSON only:
 				`[mediaPromptWriter] scene ${s.order} ${opts.traceGroupId}: ${clauseWarning}`,
 			);
 		}
+		validateImagePromptWordCount(resolvedImagePrompt, s.order, opts.traceGroupId);
 
-		videoResults.set(s.order, {
+		results.set(s.order, {
 			order: s.order,
+			narration: typeof s.narration === "string" ? s.narration.trim() : undefined,
+			imagePrompt: resolvedImagePrompt,
 			videoPrompt: resolvedVideoPrompt,
-			characterIds:
-				sceneCharacterIds.length > 0 ? sceneCharacterIds : undefined,
+			// Use LLM-determined ids when available so sceneWriter can set hasExplicitCharacterIds
+			characterIds: llmCharacterIds.length > 0 ? llmCharacterIds : undefined,
 		});
 	}
-	return videoResults.size > 0 ? { videoResults } : null;
-}
 
-export async function generateSceneImagePrompts(
-	opts: SceneMediaPromptsOptions,
-): Promise<Map<number, SceneImagePromptResult> | null> {
-	const result = await generateSceneMediaPromptParts(opts, "image");
-	return result?.imageResults ?? null;
-}
-
-export async function generateSceneVideoPrompts(
-	opts: SceneMediaPromptsOptions,
-): Promise<Map<number, SceneVideoPromptResult> | null> {
-	const result = await generateSceneMediaPromptParts(opts, "video");
-	return result?.videoResults ?? null;
+	return results.size > 0 ? results : null;
 }

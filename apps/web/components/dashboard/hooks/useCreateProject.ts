@@ -61,7 +61,6 @@ export const useCreateProject = () => {
 				keepSourceAudioWhenAvailable: payload.keepSourceAudioWhenAvailable,
 				targetDurationSeconds: payload.targetDurationSeconds,
 				subtitleEnabled: payload.subtitleEnabled,
-				lowQuality: payload.lowQuality,
 				ambienceTrackId: payload.ambienceTrackId,
 				decomposeTraceGroupId: traceGroupId,
 				scenes,

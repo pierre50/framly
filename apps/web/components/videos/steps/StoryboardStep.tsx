@@ -1,6 +1,10 @@
 "use client";
 
-import type { StoryboardSceneBrief } from "@framly/shared";
+import type {
+	ProjectCharacterProfile,
+	ProjectCharacterReferenceImage,
+	StoryboardSceneBrief,
+} from "@framly/shared";
 import { getVideoUiCopy } from "@framly/shared";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -8,6 +12,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Typography } from "@/components/ui/Typography";
 import { useLanguage } from "@/context/LanguageContext";
 import { ProjectStepFooter } from "./ProjectStepFooter";
+import { StoryboardCharactersPanel } from "./StoryboardCharactersPanel";
 
 interface StoryboardStepProps {
 	scenes: StoryboardSceneBrief[];
@@ -19,6 +24,15 @@ interface StoryboardStepProps {
 	onAddScene: () => void;
 	onRemoveScene: (index: number) => void;
 	onMoveScene: (index: number, direction: "up" | "down") => void;
+	casting?: ProjectCharacterProfile[];
+	characterReferenceImages?: ProjectCharacterReferenceImage[];
+	uploadingCharacterId?: string | null;
+	deletingReferenceImageId?: string | null;
+	onUploadReferenceImage?: (characterId: string, file: File) => Promise<void>;
+	onDeleteReferenceImage?: (
+		characterId: string,
+		referenceImageId: string,
+	) => Promise<void>;
 	continueDisabledOverride?: boolean;
 }
 
@@ -59,6 +73,12 @@ export function StoryboardStep({
 	onAddScene,
 	onRemoveScene,
 	onMoveScene,
+	casting = [],
+	characterReferenceImages = [],
+	uploadingCharacterId = null,
+	deletingReferenceImageId = null,
+	onUploadReferenceImage,
+	onDeleteReferenceImage,
 	continueDisabledOverride,
 }: StoryboardStepProps) {
 	const { language } = useLanguage();
@@ -198,7 +218,9 @@ export function StoryboardStep({
 						</div>
 
 						<div className="flex flex-col gap-2">
-							<Typography variant="sm">{copy.storyboardStep.briefLabel}</Typography>
+							<Typography variant="sm">
+								{copy.storyboardStep.briefLabel}
+							</Typography>
 							<Textarea
 								value={scene.brief}
 								onChange={(event) =>
@@ -219,28 +241,32 @@ export function StoryboardStep({
 						</div>
 
 						<div className="flex flex-col gap-2">
-							<Typography variant="sm">{copy.storyboardStep.durationLabel}</Typography>
+							<Typography variant="sm">
+								{copy.storyboardStep.durationLabel}
+							</Typography>
 							<div className="flex gap-2">
 								{Array.from(new Set([...DURATION_OPTIONS, scene.duration]))
 									.sort((left, right) => left - right)
 									.map((duration) => (
-									<Button
-										key={duration}
-										type="button"
-										variant={scene.duration === duration ? "primary" : "outline"}
-										size="sm"
-										className="min-w-14"
-										onClick={() =>
-											onChangeScene(index, {
-												...scene,
-												order: index + 1,
-												duration,
-											})
-										}
-									>
-										{duration}s
-									</Button>
-								))}
+										<Button
+											key={duration}
+											type="button"
+											variant={
+												scene.duration === duration ? "primary" : "outline"
+											}
+											size="sm"
+											className="min-w-14"
+											onClick={() =>
+												onChangeScene(index, {
+													...scene,
+													order: index + 1,
+													duration,
+												})
+											}
+										>
+											{duration}s
+										</Button>
+									))}
 							</div>
 						</div>
 					</div>
@@ -265,6 +291,18 @@ export function StoryboardStep({
 					</div>
 				</button>
 			</div>
+
+			{onUploadReferenceImage && onDeleteReferenceImage ? (
+				<StoryboardCharactersPanel
+					casting={casting}
+					referenceImages={characterReferenceImages}
+					copy={copy}
+					uploadingCharacterId={uploadingCharacterId}
+					deletingReferenceImageId={deletingReferenceImageId}
+					onUploadReferenceImage={onUploadReferenceImage}
+					onDeleteReferenceImage={onDeleteReferenceImage}
+				/>
+			) : null}
 
 			<ProjectStepFooter
 				onBack={onBack}

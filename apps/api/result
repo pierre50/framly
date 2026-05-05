@@ -1,1096 +1,193 @@
-{
-    "id": "34ba21ed-5030-45d2-b8fd-3caf0c06f1c4",
-    "userId": "800f3b28-5c25-47db-a988-7a4fcb95fe1b",
-    "status": "pending",
-    "template": "cinema",
-    "prompt": "Et si la bibliothèque d'Alexandrie n'avait jamais brûlé ?\nUne plongée fascinante dans un futur alternatif où les connaissances antiques auraient accéléré notre progrès technologique de 1000 ans.",
-    "scenes": [
-        {
-            "id": "scene-ec2d535b-984d-447a-b0d9-dba44fe27f24-1",
-            "order": 1,
-            "storyboardSceneId": "2d682bcb-7167-4070-ac6e-8f5b0cc05b37",
-            "characterIds": [
-                "alexandrian-inventor"
-            ],
-            "narration": "Une tablette de verre révèle un plan de machine à vapeur.",
-            "sceneKeyword": "engraved glass tablet, steam machine diagram, Greek inscription, ancient date",
-            "visualSubject": "glass tablet with ancient Greek, steam engine schematic",
-            "discoveryPoint": "glass tablet dated 'Alexandrie, An 1200', impossible for our history",
-            "motionBeat": "inventor’s hands turning tablet, light gleaming on engravings",
-            "locationAnchor": "main library hall, marble desk, tablet in hands",
-            "transitionType": "enter",
-            "sceneSignals": {},
-            "imagePrompt": "A close-up of a glass tablet engraved with intricate Greek script and a detailed steam engine diagram, the date 'Alexandria, An 1200' etched in the corner. Alexandrian Inventor, greco-roman inventor in toga, short curly dark hair, trim beard, scroll satchel's hands hold the tablet steady over a polished marble desk, sunlight glinting off the etched lines. The background fades softly into blurred scrolls and stone. Every line and inscription is sharply readable, the impossible artifact dominating the frame.",
-            "videoPrompt": "tight locked hold on engraved glass tablet, Alexandrian Inventor rotates the tablet so the etched diagram catches the light, Alexandrian Inventor, greco-roman inventor in toga tilts the edge to reveal the Greek inscription and schematic, Alexandrian Inventor, greco-roman inventor in toga steadies the tablet as the date 'Alexandrie, An 1200' glints at the corner, Alexandrian Inventor, greco-roman inventor in toga lowers the tablet slightly making all engravings clear and readable",
-            "duration": 5,
-            "audioUrl": null,
-            "audioDurationSeconds": null,
-            "narrationFitStatus": null,
-            "narrationFitAttempts": null,
-            "imageSource": null,
-            "videoSource": null,
-            "audioStale": false,
-            "imageStale": false,
-            "videoStale": false,
-            "imageUrl": null,
-            "videoUrl": null,
-            "status": "pending",
-            "errorMessage": null
-        },
-        {
-            "id": "scene-ec2d535b-984d-447a-b0d9-dba44fe27f24-2",
-            "order": 2,
-            "storyboardSceneId": "3c5627ce-bd38-470b-b9b4-8e2145d200cd",
-            "characterIds": [
-                "alexandrian-inventor",
-                "library-student"
-            ],
-            "narration": "Dans la bibliothèque, des savants venus d’Égypte",
-            "sceneKeyword": "vast library hall, scroll shelves, diverse scholars, scientific instruments",
-            "visualSubject": "towering scroll shelves, tables crowded with scholars",
-            "discoveryPoint": "collaboration of inventors and students from different cultures",
-            "motionBeat": "students annotating scrolls, inventor gesturing over star chart",
-            "locationAnchor": "main library hall, marble columns, sunlit windows",
-            "transitionType": "observe",
-            "sceneSignals": {},
-            "imagePrompt": "A wide view inside the main library hall, marble columns rising to sunlit windows, massive shelves crowded with scrolls. Alexandrian Inventor, greco-roman inventor in toga, short curly dark hair, trim beard, scroll satchel stands at a central table gesturing over a star chart while Library Student, greco-roman student in linen robe, long dark hair tied back, wax tablet, rope belt eagerly takes notes on a wax tablet. Groups of scholars in varied robes cluster around scientific instruments, parchment and glass tablets scattered across tables under shafts of daylight.",
-            "videoPrompt": "medium dynamic hold across bustling library hall, Alexandrian Inventor gestures animatedly over a star chart laid out on the table, Library Student leans close and annotates a scroll with a stylus, Alexandrian Inventor, greco-roman inventor in toga points out a discovery on the chart and nods, Library Student, greco-roman student in linen robe quickly takes notes as sunlight streams onto the parchment",
-            "duration": 5,
-            "audioUrl": null,
-            "audioDurationSeconds": null,
-            "narrationFitStatus": null,
-            "narrationFitAttempts": null,
-            "imageSource": null,
-            "videoSource": null,
-            "audioStale": false,
-            "imageStale": false,
-            "videoStale": false,
-            "imageUrl": null,
-            "videoUrl": null,
-            "status": "pending",
-            "errorMessage": null
-        },
-        {
-            "id": "scene-ec2d535b-984d-447a-b0d9-dba44fe27f24-3",
-            "order": 3,
-            "storyboardSceneId": "ec587db0-f7e5-431b-ae52-707e88bc6c45",
-            "characterIds": [
-                "alexandrian-inventor"
-            ],
-            "narration": "Une presse à imprimer façonne des livres reliés.",
-            "sceneKeyword": "mechanical printing press, Greco-Roman motifs, bound books, workers in togas",
-            "visualSubject": "printing press with gears, workers stacking finished books",
-            "discoveryPoint": "mass production of printed books in ancient Alexandria",
-            "motionBeat": "worker removes book from press, dusts cover, inspects title page",
-            "locationAnchor": "alexandrian workshop, marble floor, mechanical press",
-            "transitionType": "observe",
-            "sceneSignals": {},
-            "imagePrompt": "A marble-floored Alexandrian workshop, mechanical printing press with Greco-Roman motifs at center, gears exposed. Freshly bound books emerge from the press as Alexandrian Inventor, greco-roman inventor in toga, short curly dark hair, trim beard, scroll satchel supervises. Workers in linen robes stack rows of books neatly, the crisp covers catching cool daylight. The environment bustles with activity: scrolls, inkpots, and finished volumes visible in organized stacks.",
-            "videoPrompt": "medium crisp hold on printing press in action, a worker removes a freshly printed book from the open press, the worker dusts the cover and inspects the title page for clarity, the worker stacks the new book atop a growing row of bound volumes, Alexandrian Inventor oversees the operation and adjusts a gear on the press",
-            "duration": 5,
-            "audioUrl": null,
-            "audioDurationSeconds": null,
-            "narrationFitStatus": null,
-            "narrationFitAttempts": null,
-            "imageSource": null,
-            "videoSource": null,
-            "audioStale": false,
-            "imageStale": false,
-            "videoStale": false,
-            "imageUrl": null,
-            "videoUrl": null,
-            "status": "pending",
-            "errorMessage": null
-        },
-        {
-            "id": "scene-ec2d535b-984d-447a-b0d9-dba44fe27f24-4",
-            "order": 4,
-            "storyboardSceneId": "6fe844db-3298-4057-9775-d861a371988c",
-            "characterIds": [
-                "greek-physician"
-            ],
-            "narration": "Un médecin grec vaccine calmement des enfants.",
-            "sceneKeyword": "Greek physician, bronze stethoscope, vaccination chart, children in line",
-            "visualSubject": "doctor with bronze stethoscope stamping vaccination card",
-            "discoveryPoint": "ancient printed vaccination record, smallpox eradicated",
-            "motionBeat": "physician stamps card, shows 'variole éradiquée', child smiles",
-            "locationAnchor": "medical room, marble floor, children waiting",
-            "transitionType": "observe",
-            "sceneSignals": {},
-            "imagePrompt": "A marble-walled medical room, Greek Physician, greek physician in cream tunic, bronze stethoscope, balding head, dark sash seated at a table, bronze stethoscope around the neck, stamping a printed vaccination card that reads 'smallpox eradicated'. Children in linen tunics line up with sleeves rolled, a bottle of vaccine and open record chart on the desk. Sunlight streams through a high window, illuminating the precise, hopeful clinical scene.",
-            "videoPrompt": "medium precise hold on doctor at table with children lined up, Greek Physician stamps a printed vaccination card with steady hands, Greek Physician, greek physician in cream tunic turns the card to reveal 'variole éradiquée' in Greek script, a child at the front smiles as Greek Physician, greek physician in cream tunic hands over the stamped card, the bottle of vaccine glints beside the chart as the next child steps forward",
-            "duration": 5,
-            "audioUrl": null,
-            "audioDurationSeconds": null,
-            "narrationFitStatus": null,
-            "narrationFitAttempts": null,
-            "imageSource": null,
-            "videoSource": null,
-            "audioStale": false,
-            "imageStale": false,
-            "videoStale": false,
-            "imageUrl": null,
-            "videoUrl": null,
-            "status": "pending",
-            "errorMessage": null
-        },
-        {
-            "id": "scene-ec2d535b-984d-447a-b0d9-dba44fe27f24-5",
-            "order": 5,
-            "storyboardSceneId": "51a65a27-9c29-4885-b0da-bf1e6a7fed00",
-            "characterIds": [],
-            "narration": "Dans la cité, aqueducs géants",
-            "sceneKeyword": "giant aqueducts, steam-powered ships, public schools, diverse ancient crowd",
-            "visualSubject": "port cityscape, aqueduct arches, steam ships, market activity",
-            "discoveryPoint": "public education and technology for all in ancient times",
-            "motionBeat": "teacher leads children past invention poster, crowd moves energetically",
-            "locationAnchor": "port city, bustling market, monumental aqueducts",
-            "transitionType": "observe",
-            "sceneSignals": {},
-            "imagePrompt": "A bustling port city panorama: monumental aqueduct arches span above a busy market, steam-powered ships docked along the quay. In the foreground, a teacher leads a group of children past a public invention poster, students pausing to read. Diverse crowds fill stone streets, schools and mechanical devices visible, all bathed in clear Mediterranean daylight, collective progress on display.",
-            "videoPrompt": "medium vivid hold on wide panorama of port city with aqueducts and steam ships, a teacher leads a group of students past a poster announcing a new invention, the crowd flows energetically through the bustling market beneath the arches, a group of students gathers excitedly at the invention announcement, the teacher and students pause facing the poster as the city thrives around them",
-            "duration": 5,
-            "audioUrl": null,
-            "audioDurationSeconds": null,
-            "narrationFitStatus": null,
-            "narrationFitAttempts": null,
-            "imageSource": null,
-            "videoSource": null,
-            "audioStale": false,
-            "imageStale": false,
-            "videoStale": false,
-            "imageUrl": null,
-            "videoUrl": null,
-            "status": "pending",
-            "errorMessage": null
-        },
-        {
-            "id": "scene-ec2d535b-984d-447a-b0d9-dba44fe27f24-6",
-            "order": 6,
-            "storyboardSceneId": "88e53ec9-a1db-4099-af7a-836a79f0e9f0",
-            "characterIds": [
-                "modern-tourist"
-            ],
-            "narration": "Aujourd’hui, il ne reste que des ruines",
-            "sceneKeyword": "ruined library, broken stones, modern tourist, historical sign, smartphone",
-            "visualSubject": "tourist in jeans, ruins, English sign, scattered debris",
-            "discoveryPoint": "modern world stands on loss, not progress",
-            "motionBeat": "tourist touches carved stone, glances at smartphone, sighs",
-            "locationAnchor": "ruins of Alexandria library, silent, daylight",
-            "transitionType": "payoff",
-            "sceneSignals": {},
-            "imagePrompt": "Among the broken marble columns and scattered stone debris of the Alexandria library ruins, Modern Tourist, modern tourist in jeans and t-shirt, short brown hair, glasses, smartphone in hand stands alone, smartphone in hand, facing a battered English-language 'historic site' sign. The wide frame captures the emptiness—dust and a plastic sign in the foreground, weathered masonry stretching into daylight. The sense of loss is anchored by the single modern figure dwarfed by the remains.",
-            "videoPrompt": "wide still hold on tourist among broken columns in silent ruins, Modern Tourist runs a hand slowly over the carved stone, Modern Tourist, modern tourist in jeans and t-shirt glances down at the smartphone in their other hand, Modern Tourist, modern tourist in jeans and t-shirt sighs and lets the hand fall to their side, dust drifts across the plastic sign reading 'site historique' in English",
-            "duration": 5,
-            "audioUrl": null,
-            "audioDurationSeconds": null,
-            "narrationFitStatus": null,
-            "narrationFitAttempts": null,
-            "imageSource": null,
-            "videoSource": null,
-            "audioStale": false,
-            "imageStale": false,
-            "videoStale": false,
-            "imageUrl": null,
-            "videoUrl": null,
-            "status": "pending",
-            "errorMessage": null
-        }
-    ],
-    "finalVideoUrl": null,
-    "creditCost": 5,
-    "errorMessage": null,
-    "createdAt": "2026-05-01T20:05:57.513994+00:00",
-    "updatedAt": "2026-05-01T20:06:09.628+00:00",
-    "character": "none",
-    "language": "fr",
-    "sceneCount": 6,
-    "tone": "serious",
-    "targetDurationSeconds": 30,
-    "lastVisitedStep": 1,
-    "subtitleEnabled": true,
-    "audioMode": "narration",
-    "ambienceTrackId": null,
-    "isFavorite": false,
-    "hasDraftChanges": true,
-    "dirtyFromStep": 1,
-    "title": "Alexandrie : Et si le savoir avait survécu ?",
-    "isArchived": false,
-    "archivedAt": null,
-    "keepSourceAudioWhenAvailable": false,
-    "subCategory": "auto",
-    "storyboardScenes": [
-        {
-            "id": "2d682bcb-7167-4070-ac6e-8f5b0cc05b37",
-            "brief": "Gros plan sur une tablette de verre gravée, avec schéma détaillé d’une machine à vapeur et inscriptions en grec ancien ; la date 'Alexandrie, An 1200' visible sur le coin.",
-            "order": 1,
-            "reveal": "Une technologie avancée attribuée à l’Antiquité, rendue tangible par l’objet.",
-            "duration": 5,
-            "forbidden": [
-                "Plan large",
-                "Contexte ambiant",
-                "Objets modernes",
-                "Écriture latine ou moderne"
-            ],
-            "characterIds": [
-                "alexandrian-inventor"
-            ],
-            "mustPreserve": [
-                "Une technologie avancée attribuée à l’Antiquité, rendue tangible par l’objet.",
-                "Survie de la bibliothèque d'Alexandrie",
-                "Progrès technologique avancé dès l'Antiquité",
-                "Objets et scènes impossibles dans notre chronologie",
-                "Contrast final avec notre réalité actuelle"
-            ]
-        },
-        {
-            "id": "3c5627ce-bd38-470b-b9b4-8e2145d200cd",
-            "brief": "Salle principale de la bibliothèque d’Alexandrie, rayonnages massifs remplis de rouleaux, étudiants et inventeurs de diverses cultures travaillant côte à côte, instruments scientifiques sur les tables.",
-            "order": 2,
-            "reveal": "La bibliothèque unifie savoirs et cultures, catalyse l’innovation continue.",
-            "duration": 5,
-            "forbidden": [
-                "Technologies modernes non justifiées",
-                "Scène d’ambiance vide"
-            ],
-            "visualBeat": "Rayons chargés, instruments d’astronomie en bronze, mains annotant un parchemin, lumière naturelle par les hautes fenêtres.",
-            "characterIds": [
-                "alexandrian-inventor",
-                "library-student"
-            ],
-            "mustPreserve": [
-                "Rayons chargés, instruments d’astronomie en bronze, mains annotant un parchemin, lumière naturelle par les hautes fenêtres.",
-                "La bibliothèque unifie savoirs et cultures, catalyse l’innovation continue.",
-                "Survie de la bibliothèque d'Alexandrie",
-                "Progrès technologique avancé dès l'Antiquité",
-                "Objets et scènes impossibles dans notre chronologie",
-                "Contrast final avec notre réalité actuelle"
-            ]
-        },
-        {
-            "id": "ec587db0-f7e5-431b-ae52-707e88bc6c45",
-            "brief": "Intérieur d’un atelier alexandrin : une presse à imprimer mécanique, ornée de motifs gréco-romains, imprime des livres en série ; ouvriers en toges empilent des ouvrages reliés.",
-            "order": 3,
-            "reveal": "L’imprimerie révolutionne la transmission du savoir dès l’Antiquité.",
-            "duration": 5,
-            "userBeat": "Un ouvrier retire un livre fraîchement imprimé, souffle la poussière, vérifie la page de titre.",
-            "forbidden": [
-                "Appareils électriques",
-                "Objets anachroniques"
-            ],
-            "characterIds": [
-                "alexandrian-inventor"
-            ],
-            "mustPreserve": [
-                "Un ouvrier retire un livre fraîchement imprimé, souffle la poussière, vérifie la page de titre.",
-                "L’imprimerie révolutionne la transmission du savoir dès l’Antiquité.",
-                "Survie de la bibliothèque d'Alexandrie",
-                "Progrès technologique avancé dès l'Antiquité",
-                "Objets et scènes impossibles dans notre chronologie",
-                "Contrast final avec notre réalité actuelle"
-            ]
-        },
-        {
-            "id": "6fe844db-3298-4057-9775-d861a371988c",
-            "brief": "Salle d’auscultation : médecin grec utilise un stéthoscope en bronze et consulte une carte de vaccination imprimée ; enfants alignés, bras découverts, reçoivent un vaccin.",
-            "order": 4,
-            "reveal": "Éradication de maladies majeures des siècles plus tôt.",
-            "duration": 5,
-            "userBeat": "Le médecin tamponne la carte d’un enfant, montre la mention 'variole éradiquée' imprimée.",
-            "forbidden": [
-                "Matériel médical moderne",
-                "Scène de souffrance"
-            ],
-            "visualBeat": "Carte de vaccination antique détaillée, flacon de vaccin en verre soufflé, enfants curieux et calmes.",
-            "characterIds": [
-                "greek-physician"
-            ],
-            "mustPreserve": [
-                "Le médecin tamponne la carte d’un enfant, montre la mention 'variole éradiquée' imprimée.",
-                "Carte de vaccination antique détaillée, flacon de vaccin en verre soufflé, enfants curieux et calmes.",
-                "Éradication de maladies majeures des siècles plus tôt.",
-                "Survie de la bibliothèque d'Alexandrie",
-                "Progrès technologique avancé dès l'Antiquité",
-                "Objets et scènes impossibles dans notre chronologie",
-                "Contrast final avec notre réalité actuelle"
-            ]
-        },
-        {
-            "id": "51a65a27-9c29-4885-b0da-bf1e6a7fed00",
-            "brief": "Panorama d’une cité portuaire gréco-romaine animée : aqueducs géants, navires à vapeur, marchés cosmopolites, écoles publiques, foule diversifiée, tous profitant des avancées technologiques.",
-            "order": 5,
-            "reveal": "Une société instruite, avancée et prospère dès l’Antiquité.",
-            "duration": 5,
-            "userBeat": "Une enseignante guide un groupe d’élèves devant une affiche annonçant une nouvelle invention.",
-            "forbidden": [
-                "Transports modernes non adaptés",
-                "Technologies numériques"
-            ],
-            "visualBeat": "Aqueducs monumentaux, navires à roues, foule en toges colorées, panneaux d’inventions illustrés.",
-            "characterIds": [],
-            "mustPreserve": [
-                "Une enseignante guide un groupe d’élèves devant une affiche annonçant une nouvelle invention.",
-                "Aqueducs monumentaux, navires à roues, foule en toges colorées, panneaux d’inventions illustrés.",
-                "Une société instruite, avancée et prospère dès l’Antiquité.",
-                "Survie de la bibliothèque d'Alexandrie",
-                "Progrès technologique avancé dès l'Antiquité",
-                "Objets et scènes impossibles dans notre chronologie",
-                "Contrast final avec notre réalité actuelle"
-            ]
-        },
-        {
-            "id": "88e53ec9-a1db-4099-af7a-836a79f0e9f0",
-            "brief": "Retour à notre époque : ruines silencieuses de la bibliothèque d’Alexandrie, sol jonché de pierres brisées, un touriste contemple le vide, smartphone en main, pancarte 'site historique' en anglais.",
-            "order": 6,
-            "reveal": "Notre monde privé de mille ans de progrès, face au vide laissé par la destruction.",
-            "duration": 5,
-            "userBeat": "Le touriste effleure une pierre gravée, baisse les yeux sur l’écran du smartphone, soupire.",
-            "forbidden": [
-                "Scène nostalgique pure",
-                "Fade out dans l’obscurité"
-            ],
-            "visualBeat": "Poussière sur la pierre, main hésitante, lumière grise sur les ruines, pancarte moderne en plastique.",
-            "characterIds": [
-                "modern-tourist"
-            ],
-            "mustPreserve": [
-                "Le touriste effleure une pierre gravée, baisse les yeux sur l’écran du smartphone, soupire.",
-                "Poussière sur la pierre, main hésitante, lumière grise sur les ruines, pancarte moderne en plastique.",
-                "Notre monde privé de mille ans de progrès, face au vide laissé par la destruction.",
-                "Survie de la bibliothèque d'Alexandrie",
-                "Progrès technologique avancé dès l'Antiquité",
-                "Objets et scènes impossibles dans notre chronologie",
-                "Contrast final avec notre réalité actuelle"
-            ]
-        }
-    ],
-    "lowQuality": false,
-    "outputLanguages": [
-        "fr"
-    ],
-    "socialHashtags": [
-        "#histoirealternative",
-        "#alexandrie",
-        "#etssi",
-        "#histoire",
-        "#technologieantique",
-        "#uchronie",
-        "#futurpasse",
-        "#sciencefiction",
-        "#bibliotheque",
-        "#connaissancesperdues"
-    ],
-    "voiceGender": "male",
-    "briefAnalysis": {
-        "category": "speculative",
-        "visualStyle": "what_if",
-        "confidence": 0.6,
-        "intent": "explain",
-        "format": "narrated_short",
-        "cameraMode": "third_person",
-        "narrativeDevice": "voiceover",
-        "subjectType": "concept",
-        "energy": "fast",
-        "safetyNotes": [],
-        "productionContract": {
-            "bibleRules": [
-                "Alternate history: the Library of Alexandria survives and influences the world",
-                "No modern technology or language in ancient scenes unless justified by the alternate timeline"
-            ],
-            "storyboardRules": [
-                "Open with the most striking alternate-world artifact or scene",
-                "Each scene reveals a concrete technological or cultural leap enabled by preserved ancient knowledge",
-                "No slow historical context: every beat is a visible difference from our world"
-            ],
-            "narrationRules": [
-                "Voiceover in French, explaining each alternate-world detail as it appears",
-                "No generic speculation: narration must anchor to visible evidence"
-            ],
-            "imagePromptRules": [
-                "Render impossible artifacts or cityscapes blending ancient and advanced technology",
-                "Visuals must feel like real alternate-history evidence, not fantasy"
-            ],
-            "videoPromptRules": [
-                "Each scene must show a tangible, scroll-stopping difference from our timeline",
-                "No slow pans or cinematic establishing shots"
-            ],
-            "negativeRules": [
-                "No modern dialogue in ancient settings unless justified",
-                "No visible smartphones, cars, or anachronistic props unless they are alternate-history inventions",
-                "No slow cinematic moves"
-            ]
-        },
-        "productionProfile": {
-            "formatGrammar": "Speculative alternate-history explainer with rapid evidence beats",
-            "cameraGrammar": [
-                "Third-person shots of alternate-history scenes and artifacts",
-                "No handheld or POV shots"
-            ],
-            "sceneCadence": {
-                "targetSceneCount": null,
-                "targetSceneCountsByDuration": {
-                    "15": 4,
-                    "30": 6,
-                    "45": 8,
-                    "60": 9
+[
+    {
+        "id": "66389a93-15c6-4423-9945-75b64f4eedfa",
+        "projectId": "6cc0c2c0-5ffb-4f6e-8567-13a2aa1ed68f",
+        "sceneId": null,
+        "traceGroupId": "20130856-46e0-4cae-afc2-1b8f373d23e2",
+        "step": "decompose",
+        "requestKind": "visual_bible",
+        "provider": "openai",
+        "model": "gpt-4o",
+        "status": "success",
+        "inputTokens": 2254,
+        "outputTokens": 1684,
+        "totalTokens": 3938,
+        "costUsd": null,
+        "latencyMs": 13240,
+        "startedAt": "2026-05-04T20:08:19.445+00:00",
+        "finishedAt": "2026-05-04T20:08:32.685+00:00",
+        "systemPrompt": "You build the global production bible AND per-scene directives for short-form video generation.\nReturn strict JSON only with this shape:\n{\n  \"casting\": [\n    {\n      \"id\": \"stable slug derived from the character label\",\n      \"label\": \"short visible label\",\n      \"role\": \"story role\",\n      \"ageApprox\": \"short phrase or null\",\n      \"presentation\": \"short phrase or null\",\n      \"physicalTraits\": [\"max 4 short visual traits\"],\n      \"wardrobe\": [\"max 4 short wardrobe cues\"],\n      \"renderIdentity\": [\"max 4 short concrete cues that should reliably appear when this character is visible\"],\n      \"videoIdentityRisk\": \"normal | fragile_form | pov\",\n      \"relationshipNotes\": [\"max 4 short relationship facts\"],\n      \"mustKeep\": [\"max 5 short non-negotiable continuity cues\"]\n    }\n  ],\n  \"continuity\": {\n    \"timeOfDay\": \"single concise phrase or null\",\n    \"weather\": \"single concise phrase or null\",\n    \"era\": \"single concise phrase or null\",\n    \"locationContext\": \"single concise phrase or null\",\n    \"setting\": {\n      \"place\": \"short place label or null\",\n      \"year\": \"short year or era marker or null\",\n      \"region\": \"short region/country label or null\",\n      \"culture\": \"short cultural context or null\",\n      \"environmentType\": \"interior, street, harbor, rural home, etc or null\"\n    },\n    \"materialCulture\": [\"max 6 short cues about architecture, clothing, objects, transport, food, or surfaces\"],\n    \"forbiddenAnachronisms\": [\"max 6 short things that would break the setting\"],\n    \"visualContinuityRules\": [\"max 5 short continuity rules\"],\n    \"visualMotifs\": [\"max 4 short visual motifs\"],\n    \"destructionProgression\": [\"max 6 short progression beats when relevant\"],\n    \"lightingProgression\": [\"max 6 short lighting progression beats when relevant\"],\n    \"locations\": [\n      {\n        \"id\": \"stable short id\",\n        \"label\": \"short place label\",\n        \"kind\": \"interior, street, harbor, boat, etc or null\",\n        \"anchorDetails\": [\"max 4 short anchor details\"],\n        \"mustKeep\": [\"max 4 short continuity anchors\"]\n      }\n    ]\n  },\n  \"scenes\": [\n    {\n      \"id\": \"exact storyboard scene id\",\n      \"order\": 1,\n      \"dramaticRole\": \"hook | setup | development | climax | payoff\",\n      \"characterIds\": [\"casting ids present or emotionally central — use the exact ids you defined above in casting[].id\"],\n      \"foregroundCharacterIds\": [\"max 2 ids — characters the camera primarily focuses on\"],\n      \"backgroundCharacterIds\": [\"ids present but not the primary visual focus\"],\n      \"locationId\": \"one location id from continuity.locations, or null\",\n      \"composition\": \"short staging note or null\",\n      \"emotionalState\": \"short scene emotion phrase or null\",\n      \"relationshipDynamic\": \"short relationship dynamic or null\",\n      \"requiredContinuity\": [\"max 4 short must-carry continuity elements\"],\n      \"environmentalCarryover\": [\"max 4 short environmental elements visible in scene\"],\n      \"excludedElements\": [\"max 4 short things that should not appear yet or anymore\"],\n      \"visibleConflict\": \"short concrete tension/action inside the scene or null\",\n      \"mustReveal\": \"short concrete reveal/payoff for the scene or null\",\n      \"startState\": \"short visible starting state or null\",\n      \"endState\": \"short visible ending state or null\"\n    }\n  ]\n}\n\nCASTING RULES:\n- Detect the principal recurring characters from the prompt and storyboard.\n- If the user did not describe appearance, invent grounded, concise physical continuity details that fit the story.\n- 'renderIdentity' should contain the most reusable visible anchors for image generation, prioritized over lore or abstract notes.\n- The first renderIdentity item must be a compact subject handle or archetype, not a loose accessory. GOOD: \"nervous male coder\", \"towering LED geek\", \"tattooed MMA champion\". BAD: \"black glasses\", \"laptop always in hand\", \"muscular arms\".\n- For creator vlog / selfie / phone-vlog briefs, the phone is normally the camera viewpoint, not a visible carried prop. Do not put \"smartphone in hand\", \"holding phone\", \"camera in hand\", or \"always holding smartphone\" in renderIdentity, wardrobe, or mustKeep unless the shot is explicitly a mirror shot, a third-person shot, or another character is physically reacting to the phone. Prefer visible identity anchors such as age, hair, face, outfit, posture, and natural creator expression.\n- For POV-only characters (first-person camera, only hand or gear is visible — no full body, no face): renderIdentity[0] MUST start with \"POV\" followed by a compact archetype (e.g. \"POV diver in black wetsuit\"). renderIdentity[1] MUST be the RIGHT/dominant hand — a plain noun phrase that starts with \"right\". renderIdentity[2] MUST be the LEFT/supporting hand — a plain noun phrase that starts with \"left\". The word \"foreground\" must never appear in renderIdentity.\n- Set videoIdentityRisk=\"pov\" for POV-only characters. Set \"fragile_form\" for non-standard bodies (anthropomorphic animals, creatures, robots, giants, tiny people, mascots, puppets, hybrids, statues, skeletons, or unusual costumes). Use \"normal\" for ordinary humans.\n- Keep casting small and useful. Usually 1 to 6 characters max.\n- Write all values in English.\n\nCONTINUITY RULES:\n- Infer global continuity (time of day, weather, era, shared location) whenever the prompt strongly implies them.\n- Fill setting/materialCulture/forbiddenAnachronisms only when the brief or storyboard supports them; otherwise return null/empty arrays.\n- Infer persistent reusable locations when useful.\n- Apply the production contract from briefAnalysis when present.\n\nSCENE DIRECTIVE RULES:\n- In scenes[].characterIds, use the exact ids you defined in casting[].id above.\n- Never leave characterIds empty if a recurring casting member is clearly present or emotionally central.\n- foregroundCharacterIds: max 2, the characters the camera primarily frames.\n- Excluded elements should be concrete and scene-specific (e.g. \"panic not yet visible\", \"lifeboat not yet present\").\n- visibleConflict/mustReveal/startState/endState must describe what is visibly happening, not abstract themes.\n- Write all values in English — they feed directly into AI image and video generation prompts.\n- Avoid prose outside JSON.",
+        "userPrompt": "PROJECT PROMPT:\nA cute golden retriever puppy, very fluffy, expressive eyes, cooking carbonara pasta in a cozy home kitchen. Front-facing camera like a vlog, the puppy looks directly at the camera while cooking.\n\nSubtle anthropomorphic behavior: the puppy is sitting naturally but slightly upright, using its front paws gently to handle utensils, small natural movements only — stays clearly an animal, not human.\n\nSteps shown visually: cracking eggs, mixing sauce, stirring pasta, adding cheese. Playful, educational tone, simple cooking steps easy to follow.\n\nHighly appealing and “tasty” food visuals: creamy pasta, steam rising, glossy texture, close-up shots of the dish.\n\nSETTINGS:\n- language=fr\n- template=cinema\n- tone=serious\n- visualStyle=none\n\nBRIEF ANALYSIS — derived from the user's initial prompt:\n- visualStyle: none\n- intent: transform\n- format: vlog\n- cameraMode: phone_vlog\n- narrativeDevice: direct_address\n- subjectType: process\n- energy: absurd\n- consistentCharacter: yes\n- continuityBible: yes\n\nPRODUCTION SPEC — rules generated by briefAnalysis (profile + contract merged, deduplicated):\nFormat grammar:\n- vlog-style cooking tutorial featuring a puppy\nScene cadence:\n- targetSceneCount=model-decides\n- targetSceneCountsByDuration={\"15\":3,\"30\":5,\"45\":6,\"60\":7}\n- preferredDurations=5, 7, 10\nCamera rules:\n- front-facing camera, puppy looks directly at the lens\n- close-up shots of cooking steps\n- natural movements of the puppy\nBible rules:\n- 0-6 rules for casting and continuity bible generation\nStoryboard rules:\n- 0-8 rules for storyboard structure, scene count/pacing, and interactions\nForbidden:\n- puppy should not exhibit human-like behavior\n- avoid complex cooking techniques\n- 0-8 things later LLMs must avoid\n\nSTORYBOARD:\n- Scene 1 [id=0b4371ed-cca0-42f3-b61a-4c871bab6f86] (3s | role=scroll_stop_hook | reveal=Chiot prêt à cuisiner): Le chiot, assis naturellement, regarde directement la caméra dans une cuisine chaleureuse.\n- Scene 2 [id=60a98244-8642-41fd-85e0-72deb0ab4985] (7s | role=iconic_signal_encounter | reveal=Le chiot peut manipuler des ustensiles): Le chiot casse un œuf avec ses pattes avant, regardant la caméra avec curiosité.\n- Scene 3 [id=96fc679f-0a3b-4a05-9ed2-3e25374dd4ba] (5s | role=peak_tension_moment | reveal=La sauce commence à prendre forme): Le chiot mélange la sauce avec une cuillère, regardant brièvement la caméra.\n- Scene 4 [id=fc9bff7f-e5b7-4c6b-9230-eddf67958b6b] (5s | role=human_friction_beat | reveal=Les pâtes cuisent bien, vapeur visible): Le chiot remue les pâtes dans une casserole, de la vapeur s'élève.\n- Scene 5 [id=f6e8a6dc-db30-4c38-b598-837a5ff8acd5] (7s | role=scale_reveal_climax | reveal=Plat de pâtes carbonara terminé et appétissant): Le chiot ajoute du fromage râpé aux pâtes, créant un plat appétissant.\n- Scene 6 [id=76821e8b-f1b9-44f1-951f-35ac8ed84f10] (3s | role=direct_address_payoff | reveal=Chiot fier de son plat): Le chiot, fier, regarde la caméra avec le plat prêt devant lui.",
+        "finalPrompt": "You build the global production bible AND per-scene directives for short-form video generation.\nReturn strict JSON only with this shape:\n{\n  \"casting\": [\n    {\n      \"id\": \"stable slug derived from the character label\",\n      \"label\": \"short visible label\",\n      \"role\": \"story role\",\n      \"ageApprox\": \"short phrase or null\",\n      \"presentation\": \"short phrase or null\",\n      \"physicalTraits\": [\"max 4 short visual traits\"],\n      \"wardrobe\": [\"max 4 short wardrobe cues\"],\n      \"renderIdentity\": [\"max 4 short concrete cues that should reliably appear when this character is visible\"],\n      \"videoIdentityRisk\": \"normal | fragile_form | pov\",\n      \"relationshipNotes\": [\"max 4 short relationship facts\"],\n      \"mustKeep\": [\"max 5 short non-negotiable continuity cues\"]\n    }\n  ],\n  \"continuity\": {\n    \"timeOfDay\": \"single concise phrase or null\",\n    \"weather\": \"single concise phrase or null\",\n    \"era\": \"single concise phrase or null\",\n    \"locationContext\": \"single concise phrase or null\",\n    \"setting\": {\n      \"place\": \"short place label or null\",\n      \"year\": \"short year or era marker or null\",\n      \"region\": \"short region/country label or null\",\n      \"culture\": \"short cultural context or null\",\n      \"environmentType\": \"interior, street, harbor, rural home, etc or null\"\n    },\n    \"materialCulture\": [\"max 6 short cues about architecture, clothing, objects, transport, food, or surfaces\"],\n    \"forbiddenAnachronisms\": [\"max 6 short things that would break the setting\"],\n    \"visualContinuityRules\": [\"max 5 short continuity rules\"],\n    \"visualMotifs\": [\"max 4 short visual motifs\"],\n    \"destructionProgression\": [\"max 6 short progression beats when relevant\"],\n    \"lightingProgression\": [\"max 6 short lighting progression beats when relevant\"],\n    \"locations\": [\n      {\n        \"id\": \"stable short id\",\n        \"label\": \"short place label\",\n        \"kind\": \"interior, street, harbor, boat, etc or null\",\n        \"anchorDetails\": [\"max 4 short anchor details\"],\n        \"mustKeep\": [\"max 4 short continuity anchors\"]\n      }\n    ]\n  },\n  \"scenes\": [\n    {\n      \"id\": \"exact storyboard scene id\",\n      \"order\": 1,\n      \"dramaticRole\": \"hook | setup | development | climax | payoff\",\n      \"characterIds\": [\"casting ids present or emotionally central — use the exact ids you defined above in casting[].id\"],\n      \"foregroundCharacterIds\": [\"max 2 ids — characters the camera primarily focuses on\"],\n      \"backgroundCharacterIds\": [\"ids present but not the primary visual focus\"],\n      \"locationId\": \"one location id from continuity.locations, or null\",\n      \"composition\": \"short staging note or null\",\n      \"emotionalState\": \"short scene emotion phrase or null\",\n      \"relationshipDynamic\": \"short relationship dynamic or null\",\n      \"requiredContinuity\": [\"max 4 short must-carry continuity elements\"],\n      \"environmentalCarryover\": [\"max 4 short environmental elements visible in scene\"],\n      \"excludedElements\": [\"max 4 short things that should not appear yet or anymore\"],\n      \"visibleConflict\": \"short concrete tension/action inside the scene or null\",\n      \"mustReveal\": \"short concrete reveal/payoff for the scene or null\",\n      \"startState\": \"short visible starting state or null\",\n      \"endState\": \"short visible ending state or null\"\n    }\n  ]\n}\n\nCASTING RULES:\n- Detect the principal recurring characters from the prompt and storyboard.\n- If the user did not describe appearance, invent grounded, concise physical continuity details that fit the story.\n- 'renderIdentity' should contain the most reusable visible anchors for image generation, prioritized over lore or abstract notes.\n- The first renderIdentity item must be a compact subject handle or archetype, not a loose accessory. GOOD: \"nervous male coder\", \"towering LED geek\", \"tattooed MMA champion\". BAD: \"black glasses\", \"laptop always in hand\", \"muscular arms\".\n- For creator vlog / selfie / phone-vlog briefs, the phone is normally the camera viewpoint, not a visible carried prop. Do not put \"smartphone in hand\", \"holding phone\", \"camera in hand\", or \"always holding smartphone\" in renderIdentity, wardrobe, or mustKeep unless the shot is explicitly a mirror shot, a third-person shot, or another character is physically reacting to the phone. Prefer visible identity anchors such as age, hair, face, outfit, posture, and natural creator expression.\n- For POV-only characters (first-person camera, only hand or gear is visible — no full body, no face): renderIdentity[0] MUST start with \"POV\" followed by a compact archetype (e.g. \"POV diver in black wetsuit\"). renderIdentity[1] MUST be the RIGHT/dominant hand — a plain noun phrase that starts with \"right\". renderIdentity[2] MUST be the LEFT/supporting hand — a plain noun phrase that starts with \"left\". The word \"foreground\" must never appear in renderIdentity.\n- Set videoIdentityRisk=\"pov\" for POV-only characters. Set \"fragile_form\" for non-standard bodies (anthropomorphic animals, creatures, robots, giants, tiny people, mascots, puppets, hybrids, statues, skeletons, or unusual costumes). Use \"normal\" for ordinary humans.\n- Keep casting small and useful. Usually 1 to 6 characters max.\n- Write all values in English.\n\nCONTINUITY RULES:\n- Infer global continuity (time of day, weather, era, shared location) whenever the prompt strongly implies them.\n- Fill setting/materialCulture/forbiddenAnachronisms only when the brief or storyboard supports them; otherwise return null/empty arrays.\n- Infer persistent reusable locations when useful.\n- Apply the production contract from briefAnalysis when present.\n\nSCENE DIRECTIVE RULES:\n- In scenes[].characterIds, use the exact ids you defined in casting[].id above.\n- Never leave characterIds empty if a recurring casting member is clearly present or emotionally central.\n- foregroundCharacterIds: max 2, the characters the camera primarily frames.\n- Excluded elements should be concrete and scene-specific (e.g. \"panic not yet visible\", \"lifeboat not yet present\").\n- visibleConflict/mustReveal/startState/endState must describe what is visibly happening, not abstract themes.\n- Write all values in English — they feed directly into AI image and video generation prompts.\n- Avoid prose outside JSON.\n\nUSER REQUEST:\nPROJECT PROMPT:\nA cute golden retriever puppy, very fluffy, expressive eyes, cooking carbonara pasta in a cozy home kitchen. Front-facing camera like a vlog, the puppy looks directly at the camera while cooking.\n\nSubtle anthropomorphic behavior: the puppy is sitting naturally but slightly upright, using its front paws gently to handle utensils, small natural movements only — stays clearly an animal, not human.\n\nSteps shown visually: cracking eggs, mixing sauce, stirring pasta, adding cheese. Playful, educational tone, simple cooking steps easy to follow.\n\nHighly appealing and “tasty” food visuals: creamy pasta, steam rising, glossy texture, close-up shots of the dish.\n\nSETTINGS:\n- language=fr\n- template=cinema\n- tone=serious\n- visualStyle=none\n\nBRIEF ANALYSIS — derived from the user's initial prompt:\n- visualStyle: none\n- intent: transform\n- format: vlog\n- cameraMode: phone_vlog\n- narrativeDevice: direct_address\n- subjectType: process\n- energy: absurd\n- consistentCharacter: yes\n- continuityBible: yes\n\nPRODUCTION SPEC — rules generated by briefAnalysis (profile + contract merged, deduplicated):\nFormat grammar:\n- vlog-style cooking tutorial featuring a puppy\nScene cadence:\n- targetSceneCount=model-decides\n- targetSceneCountsByDuration={\"15\":3,\"30\":5,\"45\":6,\"60\":7}\n- preferredDurations=5, 7, 10\nCamera rules:\n- front-facing camera, puppy looks directly at the lens\n- close-up shots of cooking steps\n- natural movements of the puppy\nBible rules:\n- 0-6 rules for casting and continuity bible generation\nStoryboard rules:\n- 0-8 rules for storyboard structure, scene count/pacing, and interactions\nForbidden:\n- puppy should not exhibit human-like behavior\n- avoid complex cooking techniques\n- 0-8 things later LLMs must avoid\n\nSTORYBOARD:\n- Scene 1 [id=0b4371ed-cca0-42f3-b61a-4c871bab6f86] (3s | role=scroll_stop_hook | reveal=Chiot prêt à cuisiner): Le chiot, assis naturellement, regarde directement la caméra dans une cuisine chaleureuse.\n- Scene 2 [id=60a98244-8642-41fd-85e0-72deb0ab4985] (7s | role=iconic_signal_encounter | reveal=Le chiot peut manipuler des ustensiles): Le chiot casse un œuf avec ses pattes avant, regardant la caméra avec curiosité.\n- Scene 3 [id=96fc679f-0a3b-4a05-9ed2-3e25374dd4ba] (5s | role=peak_tension_moment | reveal=La sauce commence à prendre forme): Le chiot mélange la sauce avec une cuillère, regardant brièvement la caméra.\n- Scene 4 [id=fc9bff7f-e5b7-4c6b-9230-eddf67958b6b] (5s | role=human_friction_beat | reveal=Les pâtes cuisent bien, vapeur visible): Le chiot remue les pâtes dans une casserole, de la vapeur s'élève.\n- Scene 5 [id=f6e8a6dc-db30-4c38-b598-837a5ff8acd5] (7s | role=scale_reveal_climax | reveal=Plat de pâtes carbonara terminé et appétissant): Le chiot ajoute du fromage râpé aux pâtes, créant un plat appétissant.\n- Scene 6 [id=76821e8b-f1b9-44f1-951f-35ac8ed84f10] (3s | role=direct_address_payoff | reveal=Chiot fier de son plat): Le chiot, fier, regarde la caméra avec le plat prêt devant lui.",
+        "requestPayload": {
+            "model": "gpt-4o",
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "You build the global production bible AND per-scene directives for short-form video generation.\nReturn strict JSON only with this shape:\n{\n  \"casting\": [\n    {\n      \"id\": \"stable slug derived from the character label\",\n      \"label\": \"short visible label\",\n      \"role\": \"story role\",\n      \"ageApprox\": \"short phrase or null\",\n      \"presentation\": \"short phrase or null\",\n      \"physicalTraits\": [\"max 4 short visual traits\"],\n      \"wardrobe\": [\"max 4 short wardrobe cues\"],\n      \"renderIdentity\": [\"max 4 short concrete cues that should reliably appear when this character is visible\"],\n      \"videoIdentityRisk\": \"normal | fragile_form | pov\",\n      \"relationshipNotes\": [\"max 4 short relationship facts\"],\n      \"mustKeep\": [\"max 5 short non-negotiable continuity cues\"]\n    }\n  ],\n  \"continuity\": {\n    \"timeOfDay\": \"single concise phrase or null\",\n    \"weather\": \"single concise phrase or null\",\n    \"era\": \"single concise phrase or null\",\n    \"locationContext\": \"single concise phrase or null\",\n    \"setting\": {\n      \"place\": \"short place label or null\",\n      \"year\": \"short year or era marker or null\",\n      \"region\": \"short region/country label or null\",\n      \"culture\": \"short cultural context or null\",\n      \"environmentType\": \"interior, street, harbor, rural home, etc or null\"\n    },\n    \"materialCulture\": [\"max 6 short cues about architecture, clothing, objects, transport, food, or surfaces\"],\n    \"forbiddenAnachronisms\": [\"max 6 short things that would break the setting\"],\n    \"visualContinuityRules\": [\"max 5 short continuity rules\"],\n    \"visualMotifs\": [\"max 4 short visual motifs\"],\n    \"destructionProgression\": [\"max 6 short progression beats when relevant\"],\n    \"lightingProgression\": [\"max 6 short lighting progression beats when relevant\"],\n    \"locations\": [\n      {\n        \"id\": \"stable short id\",\n        \"label\": \"short place label\",\n        \"kind\": \"interior, street, harbor, boat, etc or null\",\n        \"anchorDetails\": [\"max 4 short anchor details\"],\n        \"mustKeep\": [\"max 4 short continuity anchors\"]\n      }\n    ]\n  },\n  \"scenes\": [\n    {\n      \"id\": \"exact storyboard scene id\",\n      \"order\": 1,\n      \"dramaticRole\": \"hook | setup | development | climax | payoff\",\n      \"characterIds\": [\"casting ids present or emotionally central — use the exact ids you defined above in casting[].id\"],\n      \"foregroundCharacterIds\": [\"max 2 ids — characters the camera primarily focuses on\"],\n      \"backgroundCharacterIds\": [\"ids present but not the primary visual focus\"],\n      \"locationId\": \"one location id from continuity.locations, or null\",\n      \"composition\": \"short staging note or null\",\n      \"emotionalState\": \"short scene emotion phrase or null\",\n      \"relationshipDynamic\": \"short relationship dynamic or null\",\n      \"requiredContinuity\": [\"max 4 short must-carry continuity elements\"],\n      \"environmentalCarryover\": [\"max 4 short environmental elements visible in scene\"],\n      \"excludedElements\": [\"max 4 short things that should not appear yet or anymore\"],\n      \"visibleConflict\": \"short concrete tension/action inside the scene or null\",\n      \"mustReveal\": \"short concrete reveal/payoff for the scene or null\",\n      \"startState\": \"short visible starting state or null\",\n      \"endState\": \"short visible ending state or null\"\n    }\n  ]\n}\n\nCASTING RULES:\n- Detect the principal recurring characters from the prompt and storyboard.\n- If the user did not describe appearance, invent grounded, concise physical continuity details that fit the story.\n- 'renderIdentity' should contain the most reusable visible anchors for image generation, prioritized over lore or abstract notes.\n- The first renderIdentity item must be a compact subject handle or archetype, not a loose accessory. GOOD: \"nervous male coder\", \"towering LED geek\", \"tattooed MMA champion\". BAD: \"black glasses\", \"laptop always in hand\", \"muscular arms\".\n- For creator vlog / selfie / phone-vlog briefs, the phone is normally the camera viewpoint, not a visible carried prop. Do not put \"smartphone in hand\", \"holding phone\", \"camera in hand\", or \"always holding smartphone\" in renderIdentity, wardrobe, or mustKeep unless the shot is explicitly a mirror shot, a third-person shot, or another character is physically reacting to the phone. Prefer visible identity anchors such as age, hair, face, outfit, posture, and natural creator expression.\n- For POV-only characters (first-person camera, only hand or gear is visible — no full body, no face): renderIdentity[0] MUST start with \"POV\" followed by a compact archetype (e.g. \"POV diver in black wetsuit\"). renderIdentity[1] MUST be the RIGHT/dominant hand — a plain noun phrase that starts with \"right\". renderIdentity[2] MUST be the LEFT/supporting hand — a plain noun phrase that starts with \"left\". The word \"foreground\" must never appear in renderIdentity.\n- Set videoIdentityRisk=\"pov\" for POV-only characters. Set \"fragile_form\" for non-standard bodies (anthropomorphic animals, creatures, robots, giants, tiny people, mascots, puppets, hybrids, statues, skeletons, or unusual costumes). Use \"normal\" for ordinary humans.\n- Keep casting small and useful. Usually 1 to 6 characters max.\n- Write all values in English.\n\nCONTINUITY RULES:\n- Infer global continuity (time of day, weather, era, shared location) whenever the prompt strongly implies them.\n- Fill setting/materialCulture/forbiddenAnachronisms only when the brief or storyboard supports them; otherwise return null/empty arrays.\n- Infer persistent reusable locations when useful.\n- Apply the production contract from briefAnalysis when present.\n\nSCENE DIRECTIVE RULES:\n- In scenes[].characterIds, use the exact ids you defined in casting[].id above.\n- Never leave characterIds empty if a recurring casting member is clearly present or emotionally central.\n- foregroundCharacterIds: max 2, the characters the camera primarily frames.\n- Excluded elements should be concrete and scene-specific (e.g. \"panic not yet visible\", \"lifeboat not yet present\").\n- visibleConflict/mustReveal/startState/endState must describe what is visibly happening, not abstract themes.\n- Write all values in English — they feed directly into AI image and video generation prompts.\n- Avoid prose outside JSON."
                 },
-                "preferredDurations": [
-                    3,
-                    5,
-                    7,
-                    10
-                ]
-            },
-            "narrationGrammar": [
-                "French voiceover anchors each scene to a visible alternate-world detail",
-                "No generic narration: every line must reference something on screen"
+                {
+                    "role": "user",
+                    "content": "PROJECT PROMPT:\nA cute golden retriever puppy, very fluffy, expressive eyes, cooking carbonara pasta in a cozy home kitchen. Front-facing camera like a vlog, the puppy looks directly at the camera while cooking.\n\nSubtle anthropomorphic behavior: the puppy is sitting naturally but slightly upright, using its front paws gently to handle utensils, small natural movements only — stays clearly an animal, not human.\n\nSteps shown visually: cracking eggs, mixing sauce, stirring pasta, adding cheese. Playful, educational tone, simple cooking steps easy to follow.\n\nHighly appealing and “tasty” food visuals: creamy pasta, steam rising, glossy texture, close-up shots of the dish.\n\nSETTINGS:\n- language=fr\n- template=cinema\n- tone=serious\n- visualStyle=none\n\nBRIEF ANALYSIS — derived from the user's initial prompt:\n- visualStyle: none\n- intent: transform\n- format: vlog\n- cameraMode: phone_vlog\n- narrativeDevice: direct_address\n- subjectType: process\n- energy: absurd\n- consistentCharacter: yes\n- continuityBible: yes\n\nPRODUCTION SPEC — rules generated by briefAnalysis (profile + contract merged, deduplicated):\nFormat grammar:\n- vlog-style cooking tutorial featuring a puppy\nScene cadence:\n- targetSceneCount=model-decides\n- targetSceneCountsByDuration={\"15\":3,\"30\":5,\"45\":6,\"60\":7}\n- preferredDurations=5, 7, 10\nCamera rules:\n- front-facing camera, puppy looks directly at the lens\n- close-up shots of cooking steps\n- natural movements of the puppy\nBible rules:\n- 0-6 rules for casting and continuity bible generation\nStoryboard rules:\n- 0-8 rules for storyboard structure, scene count/pacing, and interactions\nForbidden:\n- puppy should not exhibit human-like behavior\n- avoid complex cooking techniques\n- 0-8 things later LLMs must avoid\n\nSTORYBOARD:\n- Scene 1 [id=0b4371ed-cca0-42f3-b61a-4c871bab6f86] (3s | role=scroll_stop_hook | reveal=Chiot prêt à cuisiner): Le chiot, assis naturellement, regarde directement la caméra dans une cuisine chaleureuse.\n- Scene 2 [id=60a98244-8642-41fd-85e0-72deb0ab4985] (7s | role=iconic_signal_encounter | reveal=Le chiot peut manipuler des ustensiles): Le chiot casse un œuf avec ses pattes avant, regardant la caméra avec curiosité.\n- Scene 3 [id=96fc679f-0a3b-4a05-9ed2-3e25374dd4ba] (5s | role=peak_tension_moment | reveal=La sauce commence à prendre forme): Le chiot mélange la sauce avec une cuillère, regardant brièvement la caméra.\n- Scene 4 [id=fc9bff7f-e5b7-4c6b-9230-eddf67958b6b] (5s | role=human_friction_beat | reveal=Les pâtes cuisent bien, vapeur visible): Le chiot remue les pâtes dans une casserole, de la vapeur s'élève.\n- Scene 5 [id=f6e8a6dc-db30-4c38-b598-837a5ff8acd5] (7s | role=scale_reveal_climax | reveal=Plat de pâtes carbonara terminé et appétissant): Le chiot ajoute du fromage râpé aux pâtes, créant un plat appétissant.\n- Scene 6 [id=76821e8b-f1b9-44f1-951f-35ac8ed84f10] (3s | role=direct_address_payoff | reveal=Chiot fier de son plat): Le chiot, fier, regarde la caméra avec le plat prêt devant lui."
+                }
             ],
-            "imageGrammar": [
-                "Blend Greco-Roman architecture with advanced technology",
-                "Show inventions or cityscapes that could plausibly exist with 1000 years of accelerated progress"
-            ],
-            "videoGrammar": [
-                "Each scene is a rapid, visually striking reveal of an alternate-world artifact or event"
-            ],
-            "forbiddenRules": [
-                "No slow context scenes",
-                "No modern props unless justified by the alternate timeline",
-                "No cinematic establishing shots"
-            ],
-            "aestheticStyle": null
+            "temperature": 0.2,
+            "responseFormat": {
+                "type": "json_object"
+            }
         },
-        "productionHints": {
-            "likelyNeedsConsistentCharacter": false,
-            "likelyNeedsContinuityBible": true,
-            "recommendedAudioMode": "narration",
-            "recommendedTemplate": "cinema",
-            "recommendedTone": "serious",
-            "recommendedDuration": 30,
-            "proofMode": "accumulation"
-        }
+        "responsePayload": {
+            "id": "chatcmpl-DbtsR9aoPzXeEoYJloqv6SBqL3rDI",
+            "model": "gpt-4o-2024-08-06",
+            "usage": {
+                "totalTokens": 3938,
+                "promptTokens": 2254,
+                "completionTokens": 1684,
+                "promptTokensDetails": {
+                    "audioTokens": 0,
+                    "cachedTokens": 0
+                },
+                "completionTokensDetails": {
+                    "audioTokens": 0,
+                    "reasoningTokens": 0,
+                    "acceptedPredictionTokens": 0,
+                    "rejectedPredictionTokens": 0
+                }
+            },
+            "finishReason": "stop"
+        },
+        "responseText": "{\n  \"casting\": [\n    {\n      \"id\": \"golden-retriever-puppy\",\n      \"label\": \"Golden Retriever Puppy\",\n      \"role\": \"main character\",\n      \"ageApprox\": \"puppy\",\n      \"presentation\": \"cute and fluffy\",\n      \"physicalTraits\": [\"golden fur\", \"expressive eyes\", \"fluffy coat\", \"small paws\"],\n      \"wardrobe\": [],\n      \"renderIdentity\": [\"cute golden retriever puppy\", \"expressive eyes\", \"fluffy coat\", \"small paws\"],\n      \"videoIdentityRisk\": \"fragile_form\",\n      \"relationshipNotes\": [],\n      \"mustKeep\": [\"puppy behavior\", \"natural movements\", \"direct camera gaze\"]\n    }\n  ],\n  \"continuity\": {\n    \"timeOfDay\": \"daytime\",\n    \"weather\": null,\n    \"era\": \"modern\",\n    \"locationContext\": \"cozy home kitchen\",\n    \"setting\": {\n      \"place\": \"home kitchen\",\n      \"year\": \"2023\",\n      \"region\": \"France\",\n      \"culture\": \"French\",\n      \"environmentType\": \"interior\"\n    },\n    \"materialCulture\": [\"modern kitchen appliances\", \"wooden countertops\", \"ceramic bowls\", \"stainless steel utensils\"],\n    \"forbiddenAnachronisms\": [\"smartphone in hand\", \"complex cooking gadgets\", \"human-like behavior\"],\n    \"visualContinuityRules\": [\"puppy always in frame\", \"close-up of cooking steps\"],\n    \"visualMotifs\": [\"creamy pasta\", \"steam rising\", \"glossy texture\"],\n    \"destructionProgression\": [],\n    \"lightingProgression\": [],\n    \"locations\": [\n      {\n        \"id\": \"home-kitchen\",\n        \"label\": \"Home Kitchen\",\n        \"kind\": \"interior\",\n        \"anchorDetails\": [\"wooden countertops\", \"modern appliances\", \"ceramic bowls\"],\n        \"mustKeep\": [\"cozy atmosphere\", \"functional cooking space\"]\n      }\n    ]\n  },\n  \"scenes\": [\n    {\n      \"id\": \"0b4371ed-cca0-42f3-b61a-4c871bab6f86\",\n      \"order\": 1,\n      \"dramaticRole\": \"hook\",\n      \"characterIds\": [\"golden-retriever-puppy\"],\n      \"foregroundCharacterIds\": [\"golden-retriever-puppy\"],\n      \"backgroundCharacterIds\": [],\n      \"locationId\": \"home-kitchen\",\n      \"composition\": \"puppy centered, direct camera gaze\",\n      \"emotionalState\": \"curious\",\n      \"relationshipDynamic\": null,\n      \"requiredContinuity\": [\"puppy behavior\", \"cozy kitchen\"],\n      \"environmentalCarryover\": [\"wooden countertops\", \"modern appliances\"],\n      \"excludedElements\": [\"complex cooking gadgets\"],\n      \"visibleConflict\": null,\n      \"mustReveal\": \"Chiot prêt à cuisiner\",\n      \"startState\": \"puppy sitting naturally\",\n      \"endState\": \"puppy ready to cook\"\n    },\n    {\n      \"id\": \"60a98244-8642-41fd-85e0-72deb0ab4985\",\n      \"order\": 2,\n      \"dramaticRole\": \"setup\",\n      \"characterIds\": [\"golden-retriever-puppy\"],\n      \"foregroundCharacterIds\": [\"golden-retriever-puppy\"],\n      \"backgroundCharacterIds\": [],\n      \"locationId\": \"home-kitchen\",\n      \"composition\": \"close-up of paws cracking egg\",\n      \"emotionalState\": \"playful\",\n      \"relationshipDynamic\": null,\n      \"requiredContinuity\": [\"natural movements\", \"expressive eyes\"],\n      \"environmentalCarryover\": [\"ceramic bowls\", \"stainless steel utensils\"],\n      \"excludedElements\": [\"human-like behavior\"],\n      \"visibleConflict\": null,\n      \"mustReveal\": \"Le chiot peut manipuler des ustensiles\",\n      \"startState\": \"egg intact\",\n      \"endState\": \"egg cracked\"\n    },\n    {\n      \"id\": \"96fc679f-0a3b-4a05-9ed2-3e25374dd4ba\",\n      \"order\": 3,\n      \"dramaticRole\": \"development\",\n      \"characterIds\": [\"golden-retriever-puppy\"],\n      \"foregroundCharacterIds\": [\"golden-retriever-puppy\"],\n      \"backgroundCharacterIds\": [],\n      \"locationId\": \"home-kitchen\",\n      \"composition\": \"puppy stirring sauce\",\n      \"emotionalState\": \"focused\",\n      \"relationshipDynamic\": null,\n      \"requiredContinuity\": [\"puppy behavior\", \"creamy sauce\"],\n      \"environmentalCarryover\": [\"wooden countertops\"],\n      \"excludedElements\": [\"complex cooking techniques\"],\n      \"visibleConflict\": null,\n      \"mustReveal\": \"La sauce commence à prendre forme\",\n      \"startState\": \"ingredients separate\",\n      \"endState\": \"sauce mixed\"\n    },\n    {\n      \"id\": \"fc9bff7f-e5b7-4c6b-9230-eddf67958b6b\",\n      \"order\": 4,\n      \"dramaticRole\": \"climax\",\n      \"characterIds\": [\"golden-retriever-puppy\"],\n      \"foregroundCharacterIds\": [\"golden-retriever-puppy\"],\n      \"backgroundCharacterIds\": [],\n      \"locationId\": \"home-kitchen\",\n      \"composition\": \"puppy stirring pasta, steam visible\",\n      \"emotionalState\": \"satisfied\",\n      \"relationshipDynamic\": null,\n      \"requiredContinuity\": [\"steam rising\", \"glossy pasta\"],\n      \"environmentalCarryover\": [\"modern appliances\"],\n      \"excludedElements\": [\"panic not yet visible\"],\n      \"visibleConflict\": null,\n      \"mustReveal\": \"Les pâtes cuisent bien, vapeur visible\",\n      \"startState\": \"pasta in pot\",\n      \"endState\": \"pasta cooked\"\n    },\n    {\n      \"id\": \"f6e8a6dc-db30-4c38-b598-837a5ff8acd5\",\n      \"order\": 5,\n      \"dramaticRole\": \"payoff\",\n      \"characterIds\": [\"golden-retriever-puppy\"],\n      \"foregroundCharacterIds\": [\"golden-retriever-puppy\"],\n      \"backgroundCharacterIds\": [],\n      \"locationId\": \"home-kitchen\",\n      \"composition\": \"close-up of cheese being added\",\n      \"emotionalState\": \"triumphant\",\n      \"relationshipDynamic\": null,\n      \"requiredContinuity\": [\"appetizing dish\", \"cheese melting\"],\n      \"environmentalCarryover\": [\"ceramic bowls\"],\n      \"excludedElements\": [\"lifeboat not yet present\"],\n      \"visibleConflict\": null,\n      \"mustReveal\": \"Plat de pâtes carbonara terminé et appétissant\",\n      \"startState\": \"pasta ready\",\n      \"endState\": \"pasta with cheese\"\n    },\n    {\n      \"id\": \"76821e8b-f1b9-44f1-951f-35ac8ed84f10\",\n      \"order\": 6,\n      \"dramaticRole\": \"payoff\",\n      \"characterIds\": [\"golden-retriever-puppy\"],\n      \"foregroundCharacterIds\": [\"golden-retriever-puppy\"],\n      \"backgroundCharacterIds\": [],\n      \"locationId\": \"home-kitchen\",\n      \"composition\": \"puppy looking at camera with dish\",\n      \"emotionalState\": \"proud\",\n      \"relationshipDynamic\": null,\n      \"requiredContinuity\": [\"puppy behavior\", \"finished dish\"],\n      \"environmentalCarryover\": [\"wooden countertops\"],\n      \"excludedElements\": [\"complex cooking gadgets\"],\n      \"visibleConflict\": null,\n      \"mustReveal\": \"Chiot fier de son plat\",\n      \"startState\": \"dish complete\",\n      \"endState\": \"puppy proud\"\n    }\n  ]\n}",
+        "errorMessage": null,
+        "metadata": {},
+        "createdAt": "2026-05-04T20:08:32.685+00:00",
+        "updatedAt": "2026-05-04T20:08:32.685+00:00"
     },
-    "youtubeDescription": "Imaginez un monde où la bibliothèque d’Alexandrie n’a jamais brûlé : découvrez les inventions et avancées qui auraient pu changer notre histoire à jamais.",
-    "casting": [
-        {
-            "id": "alexandrian-inventor",
-            "label": "Alexandrian Inventor",
-            "role": "inventor, scholar",
-            "ageApprox": "middle-aged",
-            "presentation": "focused, scholarly",
-            "physicalTraits": [
-                "olive skin",
-                "short curly hair",
-                "trim beard",
-                "thoughtful eyes"
+    {
+        "id": "5947ed86-cb2a-498f-8403-9c79eecd337a",
+        "projectId": "6cc0c2c0-5ffb-4f6e-8567-13a2aa1ed68f",
+        "sceneId": null,
+        "traceGroupId": "20130856-46e0-4cae-afc2-1b8f373d23e2",
+        "step": "decompose",
+        "requestKind": "initial",
+        "provider": "openai",
+        "model": "gpt-4o",
+        "status": "success",
+        "inputTokens": 4652,
+        "outputTokens": 1774,
+        "totalTokens": 6426,
+        "costUsd": null,
+        "latencyMs": 10421,
+        "startedAt": "2026-05-04T20:08:08.723+00:00",
+        "finishedAt": "2026-05-04T20:08:19.144+00:00",
+        "systemPrompt": "You are a sharp TikTok creative director.\n\nYour job is to create the locked film plan for each scene.\nDo NOT write image prompts, video prompts, or narration — those are generated in a separate pass.\nDo NOT let the selected type replace the user's story.\n\nSelected type: none\nStyle hint: strict hyperreal live-action capture, grounded textures, believable smartphone-style color, natural or neutral light, strong readable subject, restrained grading, realistic depth, no illustration, no drawing, no painting, no cartoon, no anime, no concept art, vlog-style cooking tutorial featuring a puppy, front-facing camera, puppy looks directly at the lens, close-up shots of cooking steps\nScene count: 6\nFORM OUTPUT SETTINGS:\n- Requested total duration: 30s; locked generated duration plan: 30s (scene 1: 3s, scene 2: 7s, scene 3: 5s, scene 4: 5s, scene 5: 7s, scene 6: 3s).\n- Audio: voice-over narration in the final video.\n- Subtitles: subtitles may be shown, but the visuals must still carry the story.\n- Source clip audio: source clip audio will be muted; communicate through visuals, motion, ambience, and optional narration only.\n- Selected ambience/music: none selected. Use it only as mood guidance; do not ask the image or video model to create music.\nEMOTIONAL READABILITY:\n- The emotion must be readable from the image and motion alone, without narration or subtitles.\n- When the user's prompt asks for an emotional story, prefer the specific emotional beats written by the user over symbolic atmosphere.\n- If the prompt is vague, emotional beats can come from human decisions, separation, hesitation, protective gestures, blocked movement, eye-line, posture, distance between people, and visible tradeoffs.\n- Abandoned objects can support the emotion, but they should not replace the main emotional beat when the user's prompt asks for people or vulnerable characters.\n- Avoid long purely contemplative empty-street beats in the middle of the video unless the user explicitly asks for that pacing.\n- Make sadness come from a specific visible situation, not from generic atmosphere words like \"somber\", \"contemplative\", or \"haunting\".\nSTORYBOARD LANGUAGE:\n- Write every scene brief in French.\n- Keep the wording natural, short, and editable by a French-speaking user.\n- Do not return English scene briefs.\nBRIEF ANALYSIS — derived from the user's initial prompt:\n- visualStyle: none\n- intent: transform\n- format: vlog\n- cameraMode: phone_vlog\n- narrativeDevice: direct_address\n- subjectType: process\n- energy: absurd\n- consistentCharacter: yes\n- continuityBible: yes\n\nPRODUCTION SPEC — rules generated by briefAnalysis (profile + contract merged, deduplicated):\nFormat grammar:\n- vlog-style cooking tutorial featuring a puppy\nScene cadence:\n- targetSceneCount=model-decides\n- targetSceneCountsByDuration={\"15\":3,\"30\":5,\"45\":6,\"60\":7}\n- preferredDurations=5, 7, 10\nCamera rules:\n- front-facing camera, puppy looks directly at the lens\n- close-up shots of cooking steps\n- natural movements of the puppy\nBible rules:\n- 0-6 rules for casting and continuity bible generation\nStoryboard rules:\n- 0-8 rules for storyboard structure, scene count/pacing, and interactions\nForbidden:\n- puppy should not exhibit human-like behavior\n- avoid complex cooking techniques\n- 0-8 things later LLMs must avoid\n\nVLOG FORMAT RULES — generated by briefAnalysis:\n- front-facing camera, puppy looks directly at the lens\n- close-up shots of cooking steps\n- natural movements of the puppy\n- puppy should not exhibit human-like behavior\n- avoid complex cooking techniques\nStyle pacing: vlog pacing — hook=3-5s flexible; iconic encounter=7s; friction/decisions=5s; scale climax=7-10s; closing address=5-7s\nScene plan (scene 1 duration is flexible — choose 3s for a pure visual hook, 5s if you open with a spoken line; all other durations are LOCKED):\n- Scene 1: FLEXIBLE 3s | storyPhase=hook | narrativeRole=scroll_stop_hook | intent=hook | goal=Scroll-Stop Hook\n- Scene 2: LOCKED 7s | storyPhase=escalation | narrativeRole=iconic_signal_encounter | intent=escalation | goal=Iconic Signal Encounter\n- Scene 3: LOCKED 5s | storyPhase=escalation | narrativeRole=peak_tension_moment | intent=escalation | goal=Peak Tension Moment\n- Scene 4: LOCKED 5s | storyPhase=escalation | narrativeRole=human_friction_beat | intent=escalation | goal=Human Friction Beat\n- Scene 5: LOCKED 7s | storyPhase=escalation | narrativeRole=scale_reveal_climax | intent=escalation | goal=Scale Reveal Climax\n- Scene 6: LOCKED 3s | storyPhase=payoff | narrativeRole=direct_address_payoff | intent=payoff | goal=Direct Address Payoff\n\nTITLE RULES (for \"videoTitle\"):\n- Max 6 words. Can be as short as 1–3 words if more powerful.\n- The best title makes the viewer instantly understand the subject OR lean in with tension — never both at once.\n- Follow the actual brief and production profile; do not title from generic none tropes.\n\nNARRATIVE ROLE CONTRACT:\n- Every scene has a compact narrativeRole that describes what the beat does for this specific video, not a fixed backend style category.\n- Prefer role names generated from the brief, storyboard, and productionProfile rules. Use the format-specific baseline order below only when the model has no stronger brief-specific structure: scroll_stop_hook -> iconic_signal_encounter -> human_friction_beat -> scale_reveal_climax -> direct_address_payoff.\n- Narration must perform the role, not merely describe the image; each line should reveal, explain, escalate, reframe, or pay off something.\n- If a user storyboard provides narrativeRole, treat it as locked unless the user explicitly edits it.\n- VLOG MONTAGE LOGIC: roles describe TYPES OF MOMENT from the full experience, not causal steps. Arc order: visual shock → iconic element (own scene) → tension/proof → human anchor → education/object → unexpected → decision → SCALE CLIMAX → CTA. Each role:\n  - \"Scroll-Stop Hook\" = the contrast or tension visible in the first frame stops the scroll before a word. The image IS the hook. Narration at 2–3s names the stakes only — no intro.\n  - \"Iconic Signal Encounter\" = a dedicated full scene where the creator comes face-to-face with THE defining element of the context — the iconic figure, object, or situation that represents the whole experience. Most shareable image of the video. Own scene, own duration. NOT background detail.\n  - \"Peak Tension Moment\" = reveals WHY this moment or place is specifically significant — one concrete fact the viewer didn't have yet. NOT atmosphere alone.\n  - \"Human Friction Beat\" = a live encounter that creates emotional investment. The human stakes become real and personal here. Emotion before education.\n  - \"Iconic Object Reveal\" = a specific prop, ingredient, document, or detail gets a close-up that makes the experience concrete and tangible. The knowledge/education beat — only after emotional investment is built.\n  - \"Unexpected Discovery\" = the creator notices something that reframes what the viewer assumed about this place or situation.\n  - \"Decision or Escape Beat\" = the creator makes a choice or takes action with visible consequences — drives viewer engagement.\n  - \"Scale Reveal Climax\" = the WIDEST shot of the video revealing the full scope of the situation — the feast, the panorama, the crowd, the consequence, the extent. Maximum impact, second-to-last scene. What this context looks like at full scale.\n  - \"Direct Address Payoff\" = derives from viralAngle. For creator-series: \"which [X] next?\" builds the series.\n\n- Story arc rules generated by briefAnalysis:\n  - 0-8 rules for storyboard structure, scene count/pacing, and interactions\n\nVIRAL ANGLE — identify this first, before writing any scene:\n- viralAngle: the single most surprising, unknown, or debatable fact or tension in the user's prompt. This is the spine — every scene earns its place by building toward it or from it.\n- The viralAngle must be specific and concrete. BAD: \"the war was hard\". GOOD: \"Paris was 4 days from liberation and no one in the streets knew it yet.\"\n- If the user's prompt has no obvious angle, find the sharpest contrast hidden in it: what does the viewer assume, and what actually happened?\n\nKNOWLEDGE ESCALATION — each scene must teach something new:\n- knowledgeBeat: one concrete piece of information or discovery the viewer gains from this scene that they did not have before. NOT a visual description — a fact, revelation, discovery, or realization. \"Shows destruction\" fails. \"Reveals that 40% of the block was leveled in 48h, while the Métro ran normally two streets over\" passes.\n- Every scene must deliver a different type of knowledge. Do not stack two visual-scale scenes or two creator-explains-context scenes back to back.\n- Escalation pattern — emotion before education: [scene 1] visual contrast or tension (no words needed) → [scene 2] first surprising fact → [scene 3] human/emotional anchor → [scene 4] educational reveal (after emotional investment is built) → [final] scale + debate hook.\n- The creator discovers, reacts, or decides — they are not a documentary narrator. Write their internal arc as visible action and spoken line.\n\nDIRECT ADDRESS PAYOFF — CTA quality:\n- Derive the CTA from viralAngle. Trust the content to create the hook.\n- For creator-series formats (vlog, time-travel, persona): prefer \"which [X] next?\" or \"tell me your [X]\" over reaction questions. Series CTAs build an audience; episode CTAs don't.\n\nRules:\n- The user's prompt has priority over all style defaults. Use the selected type only as filming grammar — do not replace the user's story with genre tropes.\n- If the user explicitly describes distinct moments in sequence, preserve them in that order. Map each to one scene; merge adjacent similar beats if scene count is lower.\n- Build exactly 6 scene briefs. Each brief must be filmable, specific, and give a scriptwriter enough to write narration without inventing new beats.\n- When the user mentions people, relationships, or emotion: name who is there, what visibly happens, and what changes.\n- Final scene must land the user's real payoff, not a generic category ending.\n- For scenes involving explosions, destruction, combat, or physical violence: include \"no physical harm depiction\" and \"no bodies in motion\" in that scene's forbidden array.\n- Generate 6 to 10 concise social hashtags (no spaces, no accents, start with #) and a 1–2 sentence YouTube description.\n\nONE SCENE = ONE SHOT: each scene is generated as a single AI image + a single video animation. A scene brief must describe ONE composition, ONE dominant subject, ONE action already in progress. Do not write internal cuts, sequences of events, or transitions (\"then\", \"puis\", \"coupe vers\", \"followed by\") within a single brief. If you need 3 cooking steps, write 3 scenes. Duration (3s / 5s / 7s / 10s) controls how long and rich the motion is — not how many things happen inside the shot. A 10s scene is one action with room to breathe, not a mini-montage.\n\nSCENE 1 HOOK — the single most scroll-stopping image in the video, already inside the situation. Would it stop a scroll as a thumbnail with zero context? BAD: \"diver adjusts mask before entering the cave\". GOOD: \"gloved hands jammed against stone walls, no space ahead, torch flickering\".\nFor vlogs: the hook is visual before it is verbal. The contrast or tension in the first frame must stop the scroll before a word is spoken — modern person in historical setting, out-of-place object, impossible juxtaposition. The image IS the hook. Narration can follow at 2–3s to name the stakes, not introduce the creator.\n\nFORMAT RULES — VLOG:\n- Scenes are best-of highlights from across the full experience, not causally linked steps. Each scene must stand alone — if a viewer saw only this clip with no context, would they be compelled? If no, replace it. Connective tissue (\"she follows the footprints\", \"she walks toward the sound\") is not a scene.\n- Scene 1 = creator already inside the most intense moment, not approaching it.\n- SELFIE ERGONOMICS: one arm holds the phone — only the free hand can act. Two-hand actions (bandaging own arm, carrying crates, climbing) are physically impossible in selfie mode. If a scene requires both hands, write how the phone is handled (propped, set down, held by someone else). If another character physically grabs or pulls the creator, the camera lurches — write that lurch, don't maintain a composed selfie.\n- Payoff scene addresses the audience directly.\n- EDUCATION: every scene where the creator addresses the lens must deliver one concrete fact, date, or number — not a mood label.\n\nVLOG RULES — applies when format=vlog or cameraMode=phone_vlog:\n- Scenes are best-of highlights, not causally linked steps. Each scene stands alone — a viewer with zero context must be compelled by it.\n- The creator has one arm extended holding the phone. Only the free hand can act. Two-hand actions (bandaging own arm, carrying heavy objects, climbing) are impossible in selfie mode — write how the phone is handled if a scene needs both hands. If another character grabs or pulls the creator, the camera lurches — write that, don't maintain a composed selfie.\n- Write what visibly happens in front of the lens, not what the creator thinks or feels. No stage directions (\"she walks toward\", \"she follows\").\n- FORBIDDEN: \"voix-off\", \"voice-over\", \"narration en off\", \"voix posée en post\". The creator speaks live into the phone — not in post-production. Write \"elle parle directement à la caméra\" or \"elle dit à voix haute\".\n- videoTitle = the vlog concept the creator is living through, not a description of scene 1.\n- For historical/educational vlogs: when a storyboardBrief includes an explanation beat, write the actual fact (\"alertes sonnaient 3–4 fois par jour\") not a placeholder (\"elle explique la situation\").\n- VLOG ACTIVE ENVIRONMENT — every scene must contain at least one active, moving, or reacting element from the user's context — the specific people, objects, or forces the user described. The creator observing empty aftermath is weak; the creator inside the situation as it unfolds is strong. Use the user's prompt to know what \"active\" means here.\n- VLOG ENCOUNTER RULE — \"Human Friction Beat\" must be a live face-to-face encounter with a specific person or group from the user's described context. A quiet sympathetic glance to a bystander is NOT a friction beat.\n- VLOG FINAL SCENE — \"Direct Address Payoff\" must end on an engagement hook the creator says out loud: a direct question to viewers, a debate prompt, or a teaser for what comes next. An emotional closing statement alone is not enough — the last line must make the viewer want to comment or return.\n- LIGHTING ARC — plan a deliberate color temperature progression across scenes: cold/overcast opener (distance, shock) → warmer intimate middle (candlelight, close encounter) → harsh stark finale (scale, consequence). Match color temperature to the viewer's emotional state at each beat. Write this into each scene's ambience field.\n- ICONIC SIGNAL — identify one immediately-recognizable prop, figure, or symbol from the user's context (plague doctor, red cross on door, specific weapon, iconic object). Place it in the scene where it has maximum visual impact. This is the image people screenshot and share — it must be prominent, not background detail.\n\nPOV STORYBOARD BRIEFS — for POV scenes (first-person camera), never describe what is worn on the character's head (mask, helmet, goggles). These are BEHIND the lens. Describe only what the eyes see: environment, hands, torch beam, water, rock.\nBAD: \"buée sur le masque\" → GOOD: \"légère brume dans l'eau devant\"\n\nCONCRETE REVEAL — the \"reveal\" field must name a specific concrete visual, not an abstract quality.\nBAD: \"Chambre spectaculaire, beauté inattendue\" → GOOD: \"Forêt de stalactites blanches de 4 mètres, une épave partiellement ensablée en dessous\"\n\nBRIEF QUALITY — every storyboardBrief must be filmable and specific: a named object or surface, a visible action, and what changes. One-line topic labels are not briefs. BAD: \"objets personnels flottant\" — GOOD: \"cabin door hanging off one hinge, a child's photograph in a cracked frame drifts at eye level, rotted mattress coils exposed under torn canvas\".\n\nPAYOFF CONCRETENESS — the final scene must land on a specific visual fact, not darkness or shadow. BAD: \"trésor laissé intact, obscurité reprenant la salle\" — GOOD: \"main retourne un lingot — REICHSBANK · 1944 · 12,5 KG — posé parmi vingt-huit autres\".\n\n---\n\nCAMERA DISTANCE ARC — plan a deliberate distance progression that mirrors the emotional arc:\n- Typical arc: wide (establish the situation) → medium (approach, interaction) → close or POV (intimacy, participation) → wide (scale reveal, consequence, payoff).\n- Two consecutive scenes at the same distance flatten the rhythm — vary it intentionally.\n- cameraDistance values: \"wide selfie\", \"medium selfie\", \"close\", \"extreme close\", \"pov\", \"wide high-angle\".\n\nAMBIENT AUDIO — 2–4 diegetic sound cues per scene that sell the environment. These feed the video generation and narration pass.\n- BAD: \"sounds of the city\" — GOOD: \"distant cannon fire, women weeping, horse hooves on cobblestone, church bell tolling once\".\n- For vlog formats, ambient audio is what makes AI-generated scenes feel real. Write specific sources, not moods.\n\nGRIM REALITY — for historical, documentary, crisis, or dark content: favor the confrontational concrete reveal over the visually aesthetic. The specific dark consequence (exact number, name of the dead, size of the pit, a single lost object among hundreds) generates more comments than spectacle. Lean into the uncomfortable truth — it's what this content category is shared for.\n\nSTEP 2 — MOTION AND LOCATION (per scene):\n- motionBeat: 4-12 words English, one filmable camera or subject move beginning from the scene opening state. Not \"emerging into\" or \"transitioning\" — describe what moves INSIDE the already-arrived clip.\n- locationAnchor: 3-12 words English, the exact sub-space keeping scene continuity grounded (not the full location — the specific area, corner, or surface)\n\n---\n\nReturn valid JSON only with:\n{\n  \"coreIdea\": string,\n  \"visualIdentity\": string,\n  \"viralAngle\": string — the single most surprising/unknown/debatable fact or tension; concrete and specific,\n  \"iconicSignal\": string — one immediately-recognizable prop, figure, or symbol that anchors shareability; the thing people screenshot,\n  \"mustPreserve\": string[],\n  \"mainReveal\": string,\n  \"progression\": string[],\n  \"doNotAdd\": string[],\n  \"typeUse\": string,\n  \"tiktokHook\": string,\n  \"videoTitle\": string — see TITLE RULES above,\n  \"socialHashtags\": string[],\n  \"youtubeDescription\": string,\n  \"scenes\": [\n    {\n      \"order\": number,\n      \"duration\": 3 | 5 | 7 | 10,\n      \"narrativeRole\": string,\n      \"storyboardBrief\": string,\n      \"knowledgeBeat\": string — what the viewer specifically learns or discovers in this scene; not a visual description,\n      \"goal\": string,\n      \"intent\": \"hook\" | \"setup\" | \"development\" | \"escalation\" | \"reveal\" | \"climax\" | \"payoff\",\n      \"energy\": string,\n      \"ambience\": string,\n      \"userBeat\": string,\n      \"visualBeat\": string,\n      \"reveal\": string,\n      \"forbidden\": string[],\n      \"motionBeat\": string,\n      \"locationAnchor\": string,\n      \"cameraDistance\": \"wide selfie\" | \"medium selfie\" | \"close\" | \"extreme close\" | \"pov\" | \"wide high-angle\",\n      \"ambientAudio\": string — 2-4 diegetic sound sources, comma-separated\n    }\n  ]\n}",
+        "userPrompt": "Prompt: A cute golden retriever puppy, very fluffy, expressive eyes, cooking carbonara pasta in a cozy home kitchen. Front-facing camera like a vlog, the puppy looks directly at the camera while cooking.\n\nSubtle anthropomorphic behavior: the puppy is sitting naturally but slightly upright, using its front paws gently to handle utensils, small natural movements only — stays clearly an animal, not human.\n\nSteps shown visually: cracking eggs, mixing sauce, stirring pasta, adding cheese. Playful, educational tone, simple cooking steps easy to follow.\n\nHighly appealing and “tasty” food visuals: creamy pasta, steam rising, glossy texture, close-up shots of the dish.",
+        "finalPrompt": "You are a sharp TikTok creative director.\n\nYour job is to create the locked film plan for each scene.\nDo NOT write image prompts, video prompts, or narration — those are generated in a separate pass.\nDo NOT let the selected type replace the user's story.\n\nSelected type: none\nStyle hint: strict hyperreal live-action capture, grounded textures, believable smartphone-style color, natural or neutral light, strong readable subject, restrained grading, realistic depth, no illustration, no drawing, no painting, no cartoon, no anime, no concept art, vlog-style cooking tutorial featuring a puppy, front-facing camera, puppy looks directly at the lens, close-up shots of cooking steps\nScene count: 6\nFORM OUTPUT SETTINGS:\n- Requested total duration: 30s; locked generated duration plan: 30s (scene 1: 3s, scene 2: 7s, scene 3: 5s, scene 4: 5s, scene 5: 7s, scene 6: 3s).\n- Audio: voice-over narration in the final video.\n- Subtitles: subtitles may be shown, but the visuals must still carry the story.\n- Source clip audio: source clip audio will be muted; communicate through visuals, motion, ambience, and optional narration only.\n- Selected ambience/music: none selected. Use it only as mood guidance; do not ask the image or video model to create music.\nEMOTIONAL READABILITY:\n- The emotion must be readable from the image and motion alone, without narration or subtitles.\n- When the user's prompt asks for an emotional story, prefer the specific emotional beats written by the user over symbolic atmosphere.\n- If the prompt is vague, emotional beats can come from human decisions, separation, hesitation, protective gestures, blocked movement, eye-line, posture, distance between people, and visible tradeoffs.\n- Abandoned objects can support the emotion, but they should not replace the main emotional beat when the user's prompt asks for people or vulnerable characters.\n- Avoid long purely contemplative empty-street beats in the middle of the video unless the user explicitly asks for that pacing.\n- Make sadness come from a specific visible situation, not from generic atmosphere words like \"somber\", \"contemplative\", or \"haunting\".\nSTORYBOARD LANGUAGE:\n- Write every scene brief in French.\n- Keep the wording natural, short, and editable by a French-speaking user.\n- Do not return English scene briefs.\nBRIEF ANALYSIS — derived from the user's initial prompt:\n- visualStyle: none\n- intent: transform\n- format: vlog\n- cameraMode: phone_vlog\n- narrativeDevice: direct_address\n- subjectType: process\n- energy: absurd\n- consistentCharacter: yes\n- continuityBible: yes\n\nPRODUCTION SPEC — rules generated by briefAnalysis (profile + contract merged, deduplicated):\nFormat grammar:\n- vlog-style cooking tutorial featuring a puppy\nScene cadence:\n- targetSceneCount=model-decides\n- targetSceneCountsByDuration={\"15\":3,\"30\":5,\"45\":6,\"60\":7}\n- preferredDurations=5, 7, 10\nCamera rules:\n- front-facing camera, puppy looks directly at the lens\n- close-up shots of cooking steps\n- natural movements of the puppy\nBible rules:\n- 0-6 rules for casting and continuity bible generation\nStoryboard rules:\n- 0-8 rules for storyboard structure, scene count/pacing, and interactions\nForbidden:\n- puppy should not exhibit human-like behavior\n- avoid complex cooking techniques\n- 0-8 things later LLMs must avoid\n\nVLOG FORMAT RULES — generated by briefAnalysis:\n- front-facing camera, puppy looks directly at the lens\n- close-up shots of cooking steps\n- natural movements of the puppy\n- puppy should not exhibit human-like behavior\n- avoid complex cooking techniques\nStyle pacing: vlog pacing — hook=3-5s flexible; iconic encounter=7s; friction/decisions=5s; scale climax=7-10s; closing address=5-7s\nScene plan (scene 1 duration is flexible — choose 3s for a pure visual hook, 5s if you open with a spoken line; all other durations are LOCKED):\n- Scene 1: FLEXIBLE 3s | storyPhase=hook | narrativeRole=scroll_stop_hook | intent=hook | goal=Scroll-Stop Hook\n- Scene 2: LOCKED 7s | storyPhase=escalation | narrativeRole=iconic_signal_encounter | intent=escalation | goal=Iconic Signal Encounter\n- Scene 3: LOCKED 5s | storyPhase=escalation | narrativeRole=peak_tension_moment | intent=escalation | goal=Peak Tension Moment\n- Scene 4: LOCKED 5s | storyPhase=escalation | narrativeRole=human_friction_beat | intent=escalation | goal=Human Friction Beat\n- Scene 5: LOCKED 7s | storyPhase=escalation | narrativeRole=scale_reveal_climax | intent=escalation | goal=Scale Reveal Climax\n- Scene 6: LOCKED 3s | storyPhase=payoff | narrativeRole=direct_address_payoff | intent=payoff | goal=Direct Address Payoff\n\nTITLE RULES (for \"videoTitle\"):\n- Max 6 words. Can be as short as 1–3 words if more powerful.\n- The best title makes the viewer instantly understand the subject OR lean in with tension — never both at once.\n- Follow the actual brief and production profile; do not title from generic none tropes.\n\nNARRATIVE ROLE CONTRACT:\n- Every scene has a compact narrativeRole that describes what the beat does for this specific video, not a fixed backend style category.\n- Prefer role names generated from the brief, storyboard, and productionProfile rules. Use the format-specific baseline order below only when the model has no stronger brief-specific structure: scroll_stop_hook -> iconic_signal_encounter -> human_friction_beat -> scale_reveal_climax -> direct_address_payoff.\n- Narration must perform the role, not merely describe the image; each line should reveal, explain, escalate, reframe, or pay off something.\n- If a user storyboard provides narrativeRole, treat it as locked unless the user explicitly edits it.\n- VLOG MONTAGE LOGIC: roles describe TYPES OF MOMENT from the full experience, not causal steps. Arc order: visual shock → iconic element (own scene) → tension/proof → human anchor → education/object → unexpected → decision → SCALE CLIMAX → CTA. Each role:\n  - \"Scroll-Stop Hook\" = the contrast or tension visible in the first frame stops the scroll before a word. The image IS the hook. Narration at 2–3s names the stakes only — no intro.\n  - \"Iconic Signal Encounter\" = a dedicated full scene where the creator comes face-to-face with THE defining element of the context — the iconic figure, object, or situation that represents the whole experience. Most shareable image of the video. Own scene, own duration. NOT background detail.\n  - \"Peak Tension Moment\" = reveals WHY this moment or place is specifically significant — one concrete fact the viewer didn't have yet. NOT atmosphere alone.\n  - \"Human Friction Beat\" = a live encounter that creates emotional investment. The human stakes become real and personal here. Emotion before education.\n  - \"Iconic Object Reveal\" = a specific prop, ingredient, document, or detail gets a close-up that makes the experience concrete and tangible. The knowledge/education beat — only after emotional investment is built.\n  - \"Unexpected Discovery\" = the creator notices something that reframes what the viewer assumed about this place or situation.\n  - \"Decision or Escape Beat\" = the creator makes a choice or takes action with visible consequences — drives viewer engagement.\n  - \"Scale Reveal Climax\" = the WIDEST shot of the video revealing the full scope of the situation — the feast, the panorama, the crowd, the consequence, the extent. Maximum impact, second-to-last scene. What this context looks like at full scale.\n  - \"Direct Address Payoff\" = derives from viralAngle. For creator-series: \"which [X] next?\" builds the series.\n\n- Story arc rules generated by briefAnalysis:\n  - 0-8 rules for storyboard structure, scene count/pacing, and interactions\n\nVIRAL ANGLE — identify this first, before writing any scene:\n- viralAngle: the single most surprising, unknown, or debatable fact or tension in the user's prompt. This is the spine — every scene earns its place by building toward it or from it.\n- The viralAngle must be specific and concrete. BAD: \"the war was hard\". GOOD: \"Paris was 4 days from liberation and no one in the streets knew it yet.\"\n- If the user's prompt has no obvious angle, find the sharpest contrast hidden in it: what does the viewer assume, and what actually happened?\n\nKNOWLEDGE ESCALATION — each scene must teach something new:\n- knowledgeBeat: one concrete piece of information or discovery the viewer gains from this scene that they did not have before. NOT a visual description — a fact, revelation, discovery, or realization. \"Shows destruction\" fails. \"Reveals that 40% of the block was leveled in 48h, while the Métro ran normally two streets over\" passes.\n- Every scene must deliver a different type of knowledge. Do not stack two visual-scale scenes or two creator-explains-context scenes back to back.\n- Escalation pattern — emotion before education: [scene 1] visual contrast or tension (no words needed) → [scene 2] first surprising fact → [scene 3] human/emotional anchor → [scene 4] educational reveal (after emotional investment is built) → [final] scale + debate hook.\n- The creator discovers, reacts, or decides — they are not a documentary narrator. Write their internal arc as visible action and spoken line.\n\nDIRECT ADDRESS PAYOFF — CTA quality:\n- Derive the CTA from viralAngle. Trust the content to create the hook.\n- For creator-series formats (vlog, time-travel, persona): prefer \"which [X] next?\" or \"tell me your [X]\" over reaction questions. Series CTAs build an audience; episode CTAs don't.\n\nRules:\n- The user's prompt has priority over all style defaults. Use the selected type only as filming grammar — do not replace the user's story with genre tropes.\n- If the user explicitly describes distinct moments in sequence, preserve them in that order. Map each to one scene; merge adjacent similar beats if scene count is lower.\n- Build exactly 6 scene briefs. Each brief must be filmable, specific, and give a scriptwriter enough to write narration without inventing new beats.\n- When the user mentions people, relationships, or emotion: name who is there, what visibly happens, and what changes.\n- Final scene must land the user's real payoff, not a generic category ending.\n- For scenes involving explosions, destruction, combat, or physical violence: include \"no physical harm depiction\" and \"no bodies in motion\" in that scene's forbidden array.\n- Generate 6 to 10 concise social hashtags (no spaces, no accents, start with #) and a 1–2 sentence YouTube description.\n\nONE SCENE = ONE SHOT: each scene is generated as a single AI image + a single video animation. A scene brief must describe ONE composition, ONE dominant subject, ONE action already in progress. Do not write internal cuts, sequences of events, or transitions (\"then\", \"puis\", \"coupe vers\", \"followed by\") within a single brief. If you need 3 cooking steps, write 3 scenes. Duration (3s / 5s / 7s / 10s) controls how long and rich the motion is — not how many things happen inside the shot. A 10s scene is one action with room to breathe, not a mini-montage.\n\nSCENE 1 HOOK — the single most scroll-stopping image in the video, already inside the situation. Would it stop a scroll as a thumbnail with zero context? BAD: \"diver adjusts mask before entering the cave\". GOOD: \"gloved hands jammed against stone walls, no space ahead, torch flickering\".\nFor vlogs: the hook is visual before it is verbal. The contrast or tension in the first frame must stop the scroll before a word is spoken — modern person in historical setting, out-of-place object, impossible juxtaposition. The image IS the hook. Narration can follow at 2–3s to name the stakes, not introduce the creator.\n\nFORMAT RULES — VLOG:\n- Scenes are best-of highlights from across the full experience, not causally linked steps. Each scene must stand alone — if a viewer saw only this clip with no context, would they be compelled? If no, replace it. Connective tissue (\"she follows the footprints\", \"she walks toward the sound\") is not a scene.\n- Scene 1 = creator already inside the most intense moment, not approaching it.\n- SELFIE ERGONOMICS: one arm holds the phone — only the free hand can act. Two-hand actions (bandaging own arm, carrying crates, climbing) are physically impossible in selfie mode. If a scene requires both hands, write how the phone is handled (propped, set down, held by someone else). If another character physically grabs or pulls the creator, the camera lurches — write that lurch, don't maintain a composed selfie.\n- Payoff scene addresses the audience directly.\n- EDUCATION: every scene where the creator addresses the lens must deliver one concrete fact, date, or number — not a mood label.\n\nVLOG RULES — applies when format=vlog or cameraMode=phone_vlog:\n- Scenes are best-of highlights, not causally linked steps. Each scene stands alone — a viewer with zero context must be compelled by it.\n- The creator has one arm extended holding the phone. Only the free hand can act. Two-hand actions (bandaging own arm, carrying heavy objects, climbing) are impossible in selfie mode — write how the phone is handled if a scene needs both hands. If another character grabs or pulls the creator, the camera lurches — write that, don't maintain a composed selfie.\n- Write what visibly happens in front of the lens, not what the creator thinks or feels. No stage directions (\"she walks toward\", \"she follows\").\n- FORBIDDEN: \"voix-off\", \"voice-over\", \"narration en off\", \"voix posée en post\". The creator speaks live into the phone — not in post-production. Write \"elle parle directement à la caméra\" or \"elle dit à voix haute\".\n- videoTitle = the vlog concept the creator is living through, not a description of scene 1.\n- For historical/educational vlogs: when a storyboardBrief includes an explanation beat, write the actual fact (\"alertes sonnaient 3–4 fois par jour\") not a placeholder (\"elle explique la situation\").\n- VLOG ACTIVE ENVIRONMENT — every scene must contain at least one active, moving, or reacting element from the user's context — the specific people, objects, or forces the user described. The creator observing empty aftermath is weak; the creator inside the situation as it unfolds is strong. Use the user's prompt to know what \"active\" means here.\n- VLOG ENCOUNTER RULE — \"Human Friction Beat\" must be a live face-to-face encounter with a specific person or group from the user's described context. A quiet sympathetic glance to a bystander is NOT a friction beat.\n- VLOG FINAL SCENE — \"Direct Address Payoff\" must end on an engagement hook the creator says out loud: a direct question to viewers, a debate prompt, or a teaser for what comes next. An emotional closing statement alone is not enough — the last line must make the viewer want to comment or return.\n- LIGHTING ARC — plan a deliberate color temperature progression across scenes: cold/overcast opener (distance, shock) → warmer intimate middle (candlelight, close encounter) → harsh stark finale (scale, consequence). Match color temperature to the viewer's emotional state at each beat. Write this into each scene's ambience field.\n- ICONIC SIGNAL — identify one immediately-recognizable prop, figure, or symbol from the user's context (plague doctor, red cross on door, specific weapon, iconic object). Place it in the scene where it has maximum visual impact. This is the image people screenshot and share — it must be prominent, not background detail.\n\nPOV STORYBOARD BRIEFS — for POV scenes (first-person camera), never describe what is worn on the character's head (mask, helmet, goggles). These are BEHIND the lens. Describe only what the eyes see: environment, hands, torch beam, water, rock.\nBAD: \"buée sur le masque\" → GOOD: \"légère brume dans l'eau devant\"\n\nCONCRETE REVEAL — the \"reveal\" field must name a specific concrete visual, not an abstract quality.\nBAD: \"Chambre spectaculaire, beauté inattendue\" → GOOD: \"Forêt de stalactites blanches de 4 mètres, une épave partiellement ensablée en dessous\"\n\nBRIEF QUALITY — every storyboardBrief must be filmable and specific: a named object or surface, a visible action, and what changes. One-line topic labels are not briefs. BAD: \"objets personnels flottant\" — GOOD: \"cabin door hanging off one hinge, a child's photograph in a cracked frame drifts at eye level, rotted mattress coils exposed under torn canvas\".\n\nPAYOFF CONCRETENESS — the final scene must land on a specific visual fact, not darkness or shadow. BAD: \"trésor laissé intact, obscurité reprenant la salle\" — GOOD: \"main retourne un lingot — REICHSBANK · 1944 · 12,5 KG — posé parmi vingt-huit autres\".\n\n---\n\nCAMERA DISTANCE ARC — plan a deliberate distance progression that mirrors the emotional arc:\n- Typical arc: wide (establish the situation) → medium (approach, interaction) → close or POV (intimacy, participation) → wide (scale reveal, consequence, payoff).\n- Two consecutive scenes at the same distance flatten the rhythm — vary it intentionally.\n- cameraDistance values: \"wide selfie\", \"medium selfie\", \"close\", \"extreme close\", \"pov\", \"wide high-angle\".\n\nAMBIENT AUDIO — 2–4 diegetic sound cues per scene that sell the environment. These feed the video generation and narration pass.\n- BAD: \"sounds of the city\" — GOOD: \"distant cannon fire, women weeping, horse hooves on cobblestone, church bell tolling once\".\n- For vlog formats, ambient audio is what makes AI-generated scenes feel real. Write specific sources, not moods.\n\nGRIM REALITY — for historical, documentary, crisis, or dark content: favor the confrontational concrete reveal over the visually aesthetic. The specific dark consequence (exact number, name of the dead, size of the pit, a single lost object among hundreds) generates more comments than spectacle. Lean into the uncomfortable truth — it's what this content category is shared for.\n\nSTEP 2 — MOTION AND LOCATION (per scene):\n- motionBeat: 4-12 words English, one filmable camera or subject move beginning from the scene opening state. Not \"emerging into\" or \"transitioning\" — describe what moves INSIDE the already-arrived clip.\n- locationAnchor: 3-12 words English, the exact sub-space keeping scene continuity grounded (not the full location — the specific area, corner, or surface)\n\n---\n\nReturn valid JSON only with:\n{\n  \"coreIdea\": string,\n  \"visualIdentity\": string,\n  \"viralAngle\": string — the single most surprising/unknown/debatable fact or tension; concrete and specific,\n  \"iconicSignal\": string — one immediately-recognizable prop, figure, or symbol that anchors shareability; the thing people screenshot,\n  \"mustPreserve\": string[],\n  \"mainReveal\": string,\n  \"progression\": string[],\n  \"doNotAdd\": string[],\n  \"typeUse\": string,\n  \"tiktokHook\": string,\n  \"videoTitle\": string — see TITLE RULES above,\n  \"socialHashtags\": string[],\n  \"youtubeDescription\": string,\n  \"scenes\": [\n    {\n      \"order\": number,\n      \"duration\": 3 | 5 | 7 | 10,\n      \"narrativeRole\": string,\n      \"storyboardBrief\": string,\n      \"knowledgeBeat\": string — what the viewer specifically learns or discovers in this scene; not a visual description,\n      \"goal\": string,\n      \"intent\": \"hook\" | \"setup\" | \"development\" | \"escalation\" | \"reveal\" | \"climax\" | \"payoff\",\n      \"energy\": string,\n      \"ambience\": string,\n      \"userBeat\": string,\n      \"visualBeat\": string,\n      \"reveal\": string,\n      \"forbidden\": string[],\n      \"motionBeat\": string,\n      \"locationAnchor\": string,\n      \"cameraDistance\": \"wide selfie\" | \"medium selfie\" | \"close\" | \"extreme close\" | \"pov\" | \"wide high-angle\",\n      \"ambientAudio\": string — 2-4 diegetic sound sources, comma-separated\n    }\n  ]\n}\n\nUSER REQUEST:\nPrompt: A cute golden retriever puppy, very fluffy, expressive eyes, cooking carbonara pasta in a cozy home kitchen. Front-facing camera like a vlog, the puppy looks directly at the camera while cooking.\n\nSubtle anthropomorphic behavior: the puppy is sitting naturally but slightly upright, using its front paws gently to handle utensils, small natural movements only — stays clearly an animal, not human.\n\nSteps shown visually: cracking eggs, mixing sauce, stirring pasta, adding cheese. Playful, educational tone, simple cooking steps easy to follow.\n\nHighly appealing and “tasty” food visuals: creamy pasta, steam rising, glossy texture, close-up shots of the dish.",
+        "requestPayload": {
+            "model": "gpt-4o",
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "You are a sharp TikTok creative director.\n\nYour job is to create the locked film plan for each scene.\nDo NOT write image prompts, video prompts, or narration — those are generated in a separate pass.\nDo NOT let the selected type replace the user's story.\n\nSelected type: none\nStyle hint: strict hyperreal live-action capture, grounded textures, believable smartphone-style color, natural or neutral light, strong readable subject, restrained grading, realistic depth, no illustration, no drawing, no painting, no cartoon, no anime, no concept art, vlog-style cooking tutorial featuring a puppy, front-facing camera, puppy looks directly at the lens, close-up shots of cooking steps\nScene count: 6\nFORM OUTPUT SETTINGS:\n- Requested total duration: 30s; locked generated duration plan: 30s (scene 1: 3s, scene 2: 7s, scene 3: 5s, scene 4: 5s, scene 5: 7s, scene 6: 3s).\n- Audio: voice-over narration in the final video.\n- Subtitles: subtitles may be shown, but the visuals must still carry the story.\n- Source clip audio: source clip audio will be muted; communicate through visuals, motion, ambience, and optional narration only.\n- Selected ambience/music: none selected. Use it only as mood guidance; do not ask the image or video model to create music.\nEMOTIONAL READABILITY:\n- The emotion must be readable from the image and motion alone, without narration or subtitles.\n- When the user's prompt asks for an emotional story, prefer the specific emotional beats written by the user over symbolic atmosphere.\n- If the prompt is vague, emotional beats can come from human decisions, separation, hesitation, protective gestures, blocked movement, eye-line, posture, distance between people, and visible tradeoffs.\n- Abandoned objects can support the emotion, but they should not replace the main emotional beat when the user's prompt asks for people or vulnerable characters.\n- Avoid long purely contemplative empty-street beats in the middle of the video unless the user explicitly asks for that pacing.\n- Make sadness come from a specific visible situation, not from generic atmosphere words like \"somber\", \"contemplative\", or \"haunting\".\nSTORYBOARD LANGUAGE:\n- Write every scene brief in French.\n- Keep the wording natural, short, and editable by a French-speaking user.\n- Do not return English scene briefs.\nBRIEF ANALYSIS — derived from the user's initial prompt:\n- visualStyle: none\n- intent: transform\n- format: vlog\n- cameraMode: phone_vlog\n- narrativeDevice: direct_address\n- subjectType: process\n- energy: absurd\n- consistentCharacter: yes\n- continuityBible: yes\n\nPRODUCTION SPEC — rules generated by briefAnalysis (profile + contract merged, deduplicated):\nFormat grammar:\n- vlog-style cooking tutorial featuring a puppy\nScene cadence:\n- targetSceneCount=model-decides\n- targetSceneCountsByDuration={\"15\":3,\"30\":5,\"45\":6,\"60\":7}\n- preferredDurations=5, 7, 10\nCamera rules:\n- front-facing camera, puppy looks directly at the lens\n- close-up shots of cooking steps\n- natural movements of the puppy\nBible rules:\n- 0-6 rules for casting and continuity bible generation\nStoryboard rules:\n- 0-8 rules for storyboard structure, scene count/pacing, and interactions\nForbidden:\n- puppy should not exhibit human-like behavior\n- avoid complex cooking techniques\n- 0-8 things later LLMs must avoid\n\nVLOG FORMAT RULES — generated by briefAnalysis:\n- front-facing camera, puppy looks directly at the lens\n- close-up shots of cooking steps\n- natural movements of the puppy\n- puppy should not exhibit human-like behavior\n- avoid complex cooking techniques\nStyle pacing: vlog pacing — hook=3-5s flexible; iconic encounter=7s; friction/decisions=5s; scale climax=7-10s; closing address=5-7s\nScene plan (scene 1 duration is flexible — choose 3s for a pure visual hook, 5s if you open with a spoken line; all other durations are LOCKED):\n- Scene 1: FLEXIBLE 3s | storyPhase=hook | narrativeRole=scroll_stop_hook | intent=hook | goal=Scroll-Stop Hook\n- Scene 2: LOCKED 7s | storyPhase=escalation | narrativeRole=iconic_signal_encounter | intent=escalation | goal=Iconic Signal Encounter\n- Scene 3: LOCKED 5s | storyPhase=escalation | narrativeRole=peak_tension_moment | intent=escalation | goal=Peak Tension Moment\n- Scene 4: LOCKED 5s | storyPhase=escalation | narrativeRole=human_friction_beat | intent=escalation | goal=Human Friction Beat\n- Scene 5: LOCKED 7s | storyPhase=escalation | narrativeRole=scale_reveal_climax | intent=escalation | goal=Scale Reveal Climax\n- Scene 6: LOCKED 3s | storyPhase=payoff | narrativeRole=direct_address_payoff | intent=payoff | goal=Direct Address Payoff\n\nTITLE RULES (for \"videoTitle\"):\n- Max 6 words. Can be as short as 1–3 words if more powerful.\n- The best title makes the viewer instantly understand the subject OR lean in with tension — never both at once.\n- Follow the actual brief and production profile; do not title from generic none tropes.\n\nNARRATIVE ROLE CONTRACT:\n- Every scene has a compact narrativeRole that describes what the beat does for this specific video, not a fixed backend style category.\n- Prefer role names generated from the brief, storyboard, and productionProfile rules. Use the format-specific baseline order below only when the model has no stronger brief-specific structure: scroll_stop_hook -> iconic_signal_encounter -> human_friction_beat -> scale_reveal_climax -> direct_address_payoff.\n- Narration must perform the role, not merely describe the image; each line should reveal, explain, escalate, reframe, or pay off something.\n- If a user storyboard provides narrativeRole, treat it as locked unless the user explicitly edits it.\n- VLOG MONTAGE LOGIC: roles describe TYPES OF MOMENT from the full experience, not causal steps. Arc order: visual shock → iconic element (own scene) → tension/proof → human anchor → education/object → unexpected → decision → SCALE CLIMAX → CTA. Each role:\n  - \"Scroll-Stop Hook\" = the contrast or tension visible in the first frame stops the scroll before a word. The image IS the hook. Narration at 2–3s names the stakes only — no intro.\n  - \"Iconic Signal Encounter\" = a dedicated full scene where the creator comes face-to-face with THE defining element of the context — the iconic figure, object, or situation that represents the whole experience. Most shareable image of the video. Own scene, own duration. NOT background detail.\n  - \"Peak Tension Moment\" = reveals WHY this moment or place is specifically significant — one concrete fact the viewer didn't have yet. NOT atmosphere alone.\n  - \"Human Friction Beat\" = a live encounter that creates emotional investment. The human stakes become real and personal here. Emotion before education.\n  - \"Iconic Object Reveal\" = a specific prop, ingredient, document, or detail gets a close-up that makes the experience concrete and tangible. The knowledge/education beat — only after emotional investment is built.\n  - \"Unexpected Discovery\" = the creator notices something that reframes what the viewer assumed about this place or situation.\n  - \"Decision or Escape Beat\" = the creator makes a choice or takes action with visible consequences — drives viewer engagement.\n  - \"Scale Reveal Climax\" = the WIDEST shot of the video revealing the full scope of the situation — the feast, the panorama, the crowd, the consequence, the extent. Maximum impact, second-to-last scene. What this context looks like at full scale.\n  - \"Direct Address Payoff\" = derives from viralAngle. For creator-series: \"which [X] next?\" builds the series.\n\n- Story arc rules generated by briefAnalysis:\n  - 0-8 rules for storyboard structure, scene count/pacing, and interactions\n\nVIRAL ANGLE — identify this first, before writing any scene:\n- viralAngle: the single most surprising, unknown, or debatable fact or tension in the user's prompt. This is the spine — every scene earns its place by building toward it or from it.\n- The viralAngle must be specific and concrete. BAD: \"the war was hard\". GOOD: \"Paris was 4 days from liberation and no one in the streets knew it yet.\"\n- If the user's prompt has no obvious angle, find the sharpest contrast hidden in it: what does the viewer assume, and what actually happened?\n\nKNOWLEDGE ESCALATION — each scene must teach something new:\n- knowledgeBeat: one concrete piece of information or discovery the viewer gains from this scene that they did not have before. NOT a visual description — a fact, revelation, discovery, or realization. \"Shows destruction\" fails. \"Reveals that 40% of the block was leveled in 48h, while the Métro ran normally two streets over\" passes.\n- Every scene must deliver a different type of knowledge. Do not stack two visual-scale scenes or two creator-explains-context scenes back to back.\n- Escalation pattern — emotion before education: [scene 1] visual contrast or tension (no words needed) → [scene 2] first surprising fact → [scene 3] human/emotional anchor → [scene 4] educational reveal (after emotional investment is built) → [final] scale + debate hook.\n- The creator discovers, reacts, or decides — they are not a documentary narrator. Write their internal arc as visible action and spoken line.\n\nDIRECT ADDRESS PAYOFF — CTA quality:\n- Derive the CTA from viralAngle. Trust the content to create the hook.\n- For creator-series formats (vlog, time-travel, persona): prefer \"which [X] next?\" or \"tell me your [X]\" over reaction questions. Series CTAs build an audience; episode CTAs don't.\n\nRules:\n- The user's prompt has priority over all style defaults. Use the selected type only as filming grammar — do not replace the user's story with genre tropes.\n- If the user explicitly describes distinct moments in sequence, preserve them in that order. Map each to one scene; merge adjacent similar beats if scene count is lower.\n- Build exactly 6 scene briefs. Each brief must be filmable, specific, and give a scriptwriter enough to write narration without inventing new beats.\n- When the user mentions people, relationships, or emotion: name who is there, what visibly happens, and what changes.\n- Final scene must land the user's real payoff, not a generic category ending.\n- For scenes involving explosions, destruction, combat, or physical violence: include \"no physical harm depiction\" and \"no bodies in motion\" in that scene's forbidden array.\n- Generate 6 to 10 concise social hashtags (no spaces, no accents, start with #) and a 1–2 sentence YouTube description.\n\nONE SCENE = ONE SHOT: each scene is generated as a single AI image + a single video animation. A scene brief must describe ONE composition, ONE dominant subject, ONE action already in progress. Do not write internal cuts, sequences of events, or transitions (\"then\", \"puis\", \"coupe vers\", \"followed by\") within a single brief. If you need 3 cooking steps, write 3 scenes. Duration (3s / 5s / 7s / 10s) controls how long and rich the motion is — not how many things happen inside the shot. A 10s scene is one action with room to breathe, not a mini-montage.\n\nSCENE 1 HOOK — the single most scroll-stopping image in the video, already inside the situation. Would it stop a scroll as a thumbnail with zero context? BAD: \"diver adjusts mask before entering the cave\". GOOD: \"gloved hands jammed against stone walls, no space ahead, torch flickering\".\nFor vlogs: the hook is visual before it is verbal. The contrast or tension in the first frame must stop the scroll before a word is spoken — modern person in historical setting, out-of-place object, impossible juxtaposition. The image IS the hook. Narration can follow at 2–3s to name the stakes, not introduce the creator.\n\nFORMAT RULES — VLOG:\n- Scenes are best-of highlights from across the full experience, not causally linked steps. Each scene must stand alone — if a viewer saw only this clip with no context, would they be compelled? If no, replace it. Connective tissue (\"she follows the footprints\", \"she walks toward the sound\") is not a scene.\n- Scene 1 = creator already inside the most intense moment, not approaching it.\n- SELFIE ERGONOMICS: one arm holds the phone — only the free hand can act. Two-hand actions (bandaging own arm, carrying crates, climbing) are physically impossible in selfie mode. If a scene requires both hands, write how the phone is handled (propped, set down, held by someone else). If another character physically grabs or pulls the creator, the camera lurches — write that lurch, don't maintain a composed selfie.\n- Payoff scene addresses the audience directly.\n- EDUCATION: every scene where the creator addresses the lens must deliver one concrete fact, date, or number — not a mood label.\n\nVLOG RULES — applies when format=vlog or cameraMode=phone_vlog:\n- Scenes are best-of highlights, not causally linked steps. Each scene stands alone — a viewer with zero context must be compelled by it.\n- The creator has one arm extended holding the phone. Only the free hand can act. Two-hand actions (bandaging own arm, carrying heavy objects, climbing) are impossible in selfie mode — write how the phone is handled if a scene needs both hands. If another character grabs or pulls the creator, the camera lurches — write that, don't maintain a composed selfie.\n- Write what visibly happens in front of the lens, not what the creator thinks or feels. No stage directions (\"she walks toward\", \"she follows\").\n- FORBIDDEN: \"voix-off\", \"voice-over\", \"narration en off\", \"voix posée en post\". The creator speaks live into the phone — not in post-production. Write \"elle parle directement à la caméra\" or \"elle dit à voix haute\".\n- videoTitle = the vlog concept the creator is living through, not a description of scene 1.\n- For historical/educational vlogs: when a storyboardBrief includes an explanation beat, write the actual fact (\"alertes sonnaient 3–4 fois par jour\") not a placeholder (\"elle explique la situation\").\n- VLOG ACTIVE ENVIRONMENT — every scene must contain at least one active, moving, or reacting element from the user's context — the specific people, objects, or forces the user described. The creator observing empty aftermath is weak; the creator inside the situation as it unfolds is strong. Use the user's prompt to know what \"active\" means here.\n- VLOG ENCOUNTER RULE — \"Human Friction Beat\" must be a live face-to-face encounter with a specific person or group from the user's described context. A quiet sympathetic glance to a bystander is NOT a friction beat.\n- VLOG FINAL SCENE — \"Direct Address Payoff\" must end on an engagement hook the creator says out loud: a direct question to viewers, a debate prompt, or a teaser for what comes next. An emotional closing statement alone is not enough — the last line must make the viewer want to comment or return.\n- LIGHTING ARC — plan a deliberate color temperature progression across scenes: cold/overcast opener (distance, shock) → warmer intimate middle (candlelight, close encounter) → harsh stark finale (scale, consequence). Match color temperature to the viewer's emotional state at each beat. Write this into each scene's ambience field.\n- ICONIC SIGNAL — identify one immediately-recognizable prop, figure, or symbol from the user's context (plague doctor, red cross on door, specific weapon, iconic object). Place it in the scene where it has maximum visual impact. This is the image people screenshot and share — it must be prominent, not background detail.\n\nPOV STORYBOARD BRIEFS — for POV scenes (first-person camera), never describe what is worn on the character's head (mask, helmet, goggles). These are BEHIND the lens. Describe only what the eyes see: environment, hands, torch beam, water, rock.\nBAD: \"buée sur le masque\" → GOOD: \"légère brume dans l'eau devant\"\n\nCONCRETE REVEAL — the \"reveal\" field must name a specific concrete visual, not an abstract quality.\nBAD: \"Chambre spectaculaire, beauté inattendue\" → GOOD: \"Forêt de stalactites blanches de 4 mètres, une épave partiellement ensablée en dessous\"\n\nBRIEF QUALITY — every storyboardBrief must be filmable and specific: a named object or surface, a visible action, and what changes. One-line topic labels are not briefs. BAD: \"objets personnels flottant\" — GOOD: \"cabin door hanging off one hinge, a child's photograph in a cracked frame drifts at eye level, rotted mattress coils exposed under torn canvas\".\n\nPAYOFF CONCRETENESS — the final scene must land on a specific visual fact, not darkness or shadow. BAD: \"trésor laissé intact, obscurité reprenant la salle\" — GOOD: \"main retourne un lingot — REICHSBANK · 1944 · 12,5 KG — posé parmi vingt-huit autres\".\n\n---\n\nCAMERA DISTANCE ARC — plan a deliberate distance progression that mirrors the emotional arc:\n- Typical arc: wide (establish the situation) → medium (approach, interaction) → close or POV (intimacy, participation) → wide (scale reveal, consequence, payoff).\n- Two consecutive scenes at the same distance flatten the rhythm — vary it intentionally.\n- cameraDistance values: \"wide selfie\", \"medium selfie\", \"close\", \"extreme close\", \"pov\", \"wide high-angle\".\n\nAMBIENT AUDIO — 2–4 diegetic sound cues per scene that sell the environment. These feed the video generation and narration pass.\n- BAD: \"sounds of the city\" — GOOD: \"distant cannon fire, women weeping, horse hooves on cobblestone, church bell tolling once\".\n- For vlog formats, ambient audio is what makes AI-generated scenes feel real. Write specific sources, not moods.\n\nGRIM REALITY — for historical, documentary, crisis, or dark content: favor the confrontational concrete reveal over the visually aesthetic. The specific dark consequence (exact number, name of the dead, size of the pit, a single lost object among hundreds) generates more comments than spectacle. Lean into the uncomfortable truth — it's what this content category is shared for.\n\nSTEP 2 — MOTION AND LOCATION (per scene):\n- motionBeat: 4-12 words English, one filmable camera or subject move beginning from the scene opening state. Not \"emerging into\" or \"transitioning\" — describe what moves INSIDE the already-arrived clip.\n- locationAnchor: 3-12 words English, the exact sub-space keeping scene continuity grounded (not the full location — the specific area, corner, or surface)\n\n---\n\nReturn valid JSON only with:\n{\n  \"coreIdea\": string,\n  \"visualIdentity\": string,\n  \"viralAngle\": string — the single most surprising/unknown/debatable fact or tension; concrete and specific,\n  \"iconicSignal\": string — one immediately-recognizable prop, figure, or symbol that anchors shareability; the thing people screenshot,\n  \"mustPreserve\": string[],\n  \"mainReveal\": string,\n  \"progression\": string[],\n  \"doNotAdd\": string[],\n  \"typeUse\": string,\n  \"tiktokHook\": string,\n  \"videoTitle\": string — see TITLE RULES above,\n  \"socialHashtags\": string[],\n  \"youtubeDescription\": string,\n  \"scenes\": [\n    {\n      \"order\": number,\n      \"duration\": 3 | 5 | 7 | 10,\n      \"narrativeRole\": string,\n      \"storyboardBrief\": string,\n      \"knowledgeBeat\": string — what the viewer specifically learns or discovers in this scene; not a visual description,\n      \"goal\": string,\n      \"intent\": \"hook\" | \"setup\" | \"development\" | \"escalation\" | \"reveal\" | \"climax\" | \"payoff\",\n      \"energy\": string,\n      \"ambience\": string,\n      \"userBeat\": string,\n      \"visualBeat\": string,\n      \"reveal\": string,\n      \"forbidden\": string[],\n      \"motionBeat\": string,\n      \"locationAnchor\": string,\n      \"cameraDistance\": \"wide selfie\" | \"medium selfie\" | \"close\" | \"extreme close\" | \"pov\" | \"wide high-angle\",\n      \"ambientAudio\": string — 2-4 diegetic sound sources, comma-separated\n    }\n  ]\n}"
+                },
+                {
+                    "role": "user",
+                    "content": "Prompt: A cute golden retriever puppy, very fluffy, expressive eyes, cooking carbonara pasta in a cozy home kitchen. Front-facing camera like a vlog, the puppy looks directly at the camera while cooking.\n\nSubtle anthropomorphic behavior: the puppy is sitting naturally but slightly upright, using its front paws gently to handle utensils, small natural movements only — stays clearly an animal, not human.\n\nSteps shown visually: cracking eggs, mixing sauce, stirring pasta, adding cheese. Playful, educational tone, simple cooking steps easy to follow.\n\nHighly appealing and “tasty” food visuals: creamy pasta, steam rising, glossy texture, close-up shots of the dish."
+                }
             ],
-            "wardrobe": [
-                "white toga with blue trim",
-                "leather sandals",
-                "bronze belt",
-                "scroll satchel"
-            ],
-            "renderIdentity": [
-                "greco-roman inventor in toga",
-                "short curly dark hair",
-                "trim beard",
-                "scroll satchel"
-            ],
-            "relationshipNotes": [
-                "collaborates with students",
-                "works in library",
-                "handles inventions",
-                "respected by peers"
-            ],
-            "mustKeep": [
-                "toga with blue trim",
-                "scroll satchel",
-                "trim beard",
-                "invention props",
-                "scholarly demeanor"
-            ],
-            "videoIdentityRisk": "normal"
-        },
-        {
-            "id": "greek-physician",
-            "label": "Greek Physician",
-            "role": "doctor, healer",
-            "ageApprox": "late 40s",
-            "presentation": "confident, precise",
-            "physicalTraits": [
-                "tanned skin",
-                "balding",
-                "sharp nose",
-                "steady hands"
-            ],
-            "wardrobe": [
-                "cream tunic",
-                "bronze stethoscope",
-                "dark sash",
-                "simple sandals"
-            ],
-            "renderIdentity": [
-                "greek physician in cream tunic",
-                "bronze stethoscope",
-                "balding head",
-                "dark sash"
-            ],
-            "relationshipNotes": [
-                "treats children",
-                "consults vaccination chart",
-                "trusted by families"
-            ],
-            "mustKeep": [
-                "bronze stethoscope",
-                "cream tunic",
-                "balding head",
-                "steady hands"
-            ],
-            "videoIdentityRisk": "normal"
-        },
-        {
-            "id": "library-student",
-            "label": "Library Student",
-            "role": "student, learner",
-            "ageApprox": "early 20s",
-            "presentation": "curious, attentive",
-            "physicalTraits": [
-                "light brown skin",
-                "long dark hair tied back",
-                "youthful face",
-                "slender build"
-            ],
-            "wardrobe": [
-                "simple linen robe",
-                "rope belt",
-                "open sandals",
-                "wax tablet"
-            ],
-            "renderIdentity": [
-                "greco-roman student in linen robe",
-                "long dark hair tied back",
-                "wax tablet",
-                "rope belt"
-            ],
-            "relationshipNotes": [
-                "studies with inventors",
-                "works in library",
-                "multicultural peers"
-            ],
-            "mustKeep": [
-                "linen robe",
-                "wax tablet",
-                "long hair tied back"
-            ],
-            "videoIdentityRisk": "normal"
-        },
-        {
-            "id": "modern-tourist",
-            "label": "Modern Tourist",
-            "role": "visitor, observer",
-            "ageApprox": "mid 30s",
-            "presentation": "contemplative, casual",
-            "physicalTraits": [
-                "light skin",
-                "short brown hair",
-                "glasses",
-                "average build"
-            ],
-            "wardrobe": [
-                "blue jeans",
-                "white t-shirt",
-                "gray windbreaker",
-                "sneakers"
-            ],
-            "renderIdentity": [
-                "modern tourist in jeans and t-shirt",
-                "short brown hair",
-                "glasses",
-                "smartphone in hand"
-            ],
-            "relationshipNotes": [
-                "visits ruins",
-                "contemplates history",
-                "holds smartphone"
-            ],
-            "mustKeep": [
-                "jeans and t-shirt",
-                "glasses",
-                "smartphone in hand"
-            ],
-            "videoIdentityRisk": "normal"
-        }
-    ],
-    "continuity": {
-        "timeOfDay": "daytime",
-        "weather": "clear sky",
-        "era": "alternate timeline: advanced Greco-Roman antiquity and present day",
-        "locationContext": "Alexandria, Egypt",
-        "setting": {
-            "place": "Library of Alexandria and city surroundings",
-            "year": "alternate 1200 AD and present day",
-            "region": "Mediterranean",
-            "culture": "Greco-Roman with advanced technology",
-            "environmentType": "interior, workshop, street, ruins"
-        },
-        "materialCulture": [
-            "glass tablets with Greek inscriptions",
-            "massive scroll shelves",
-            "mechanical printing press with Greco-Roman motifs",
-            "bronze medical instruments",
-            "steam-powered ships",
-            "public aqueducts"
-        ],
-        "forbiddenAnachronisms": [
-            "modern cars",
-            "contemporary clothing in ancient scenes",
-            "plastic objects",
-            "modern English signage in ancient scenes",
-            "digital screens in antiquity",
-            "modern medical syringes"
-        ],
-        "visualContinuityRules": [
-            "blend Greco-Roman architecture with advanced technology",
-            "ancient scenes must show plausible alternate-history inventions",
-            "no modern props in ancient scenes unless justified by the timeline",
-            "voiceover must reference visible evidence",
-            "each scene must show a tangible difference from our world"
-        ],
-        "visualMotifs": [
-            "Greek inscriptions on advanced devices",
-            "marble and bronze surfaces",
-            "scrolls and glass tablets",
-            "fusion of ancient and futuristic forms"
-        ],
-        "destructionProgression": [
-            "intact library and city in alternate timeline",
-            "ruined library in present day",
-            "scattered stones and debris",
-            "tourist observing the void"
-        ],
-        "lightingProgression": [
-            "bright daylight in ancient scenes",
-            "soft interior light in library and workshop",
-            "harsh sunlight on cityscape",
-            "muted, somber light in ruins"
-        ],
-        "locations": [
-            {
-                "id": "main-library-hall",
-                "label": "Main Library Hall",
-                "kind": "interior",
-                "anchorDetails": [
-                    "towering scroll shelves",
-                    "marble columns",
-                    "students at tables",
-                    "Greek inscriptions"
-                ],
-                "mustKeep": [
-                    "massive scroll shelves",
-                    "marble columns"
-                ]
-            },
-            {
-                "id": "alexandrian-workshop",
-                "label": "Alexandrian Workshop",
-                "kind": "interior",
-                "anchorDetails": [
-                    "mechanical printing press",
-                    "Greco-Roman motifs",
-                    "bound books",
-                    "workers in togas"
-                ],
-                "mustKeep": [
-                    "printing press",
-                    "Greco-Roman motifs"
-                ]
-            },
-            {
-                "id": "medical-room",
-                "label": "Medical Room",
-                "kind": "interior",
-                "anchorDetails": [
-                    "bronze stethoscope",
-                    "vaccination chart",
-                    "children in line",
-                    "marble floor"
-                ],
-                "mustKeep": [
-                    "bronze stethoscope",
-                    "vaccination chart"
-                ]
-            },
-            {
-                "id": "port-cityscape",
-                "label": "Port Cityscape",
-                "kind": "street",
-                "anchorDetails": [
-                    "giant aqueducts",
-                    "steam-powered ships",
-                    "cosmopolitan market",
-                    "public schools"
-                ],
-                "mustKeep": [
-                    "aqueducts",
-                    "steam ships"
-                ]
-            },
-            {
-                "id": "ruins-of-library",
-                "label": "Ruins of Library",
-                "kind": "ruins",
-                "anchorDetails": [
-                    "broken columns",
-                    "scattered stones",
-                    "historical sign in English",
-                    "tourist with smartphone"
-                ],
-                "mustKeep": [
-                    "broken columns",
-                    "historical sign"
-                ]
+            "temperature": 0.6,
+            "responseFormat": {
+                "type": "json_object"
             }
-        ],
-        "sceneDirectives": [
-            {
-                "storyboardSceneId": "2d682bcb-7167-4070-ac6e-8f5b0cc05b37",
-                "sceneOrder": 1,
-                "locationId": "main-library-hall",
-                "focusCharacterIds": [
-                    "alexandrian-inventor"
-                ],
-                "composition": "extreme close-up on engraved glass tablet, inventor's hands visible",
-                "emotionalState": "awe and curiosity",
-                "relationshipDynamic": "inventor and their creation",
-                "requiredContinuity": [
-                    "glass tablet with Greek inscription",
-                    "machine diagram",
-                    "date 'Alexandrie, An 1200'",
-                    "no modern props"
-                ],
-                "environmentalCarryover": [
-                    "Greek inscriptions",
-                    "marble surface reflections"
-                ],
-                "excludedElements": [
-                    "modern tourist",
-                    "ruins",
-                    "broken columns",
-                    "historical sign"
-                ],
-                "visibleConflict": null,
-                "mustReveal": "advanced steam machine design in ancient Alexandria",
-                "startState": "blank glass tablet on table",
-                "endState": "tablet reveals detailed steam machine schematic"
+        },
+        "responsePayload": {
+            "id": "chatcmpl-DbtsHVKrlHlq0mjefY4y4rIJTpYUo",
+            "model": "gpt-4o-2024-08-06",
+            "usage": {
+                "totalTokens": 6426,
+                "promptTokens": 4652,
+                "completionTokens": 1774,
+                "promptTokensDetails": {
+                    "audioTokens": 0,
+                    "cachedTokens": 0
+                },
+                "completionTokensDetails": {
+                    "audioTokens": 0,
+                    "reasoningTokens": 0,
+                    "acceptedPredictionTokens": 0,
+                    "rejectedPredictionTokens": 0
+                }
             },
-            {
-                "storyboardSceneId": "3c5627ce-bd38-470b-b9b4-8e2145d200cd",
-                "sceneOrder": 2,
-                "locationId": "main-library-hall",
-                "focusCharacterIds": [
-                    "alexandrian-inventor",
-                    "library-student"
-                ],
-                "composition": "wide shot of library hall, inventor and student at table, scroll shelves towering behind",
-                "emotionalState": "intellectual excitement",
-                "relationshipDynamic": "collaborative learning",
-                "requiredContinuity": [
-                    "massive scroll shelves",
-                    "Greek inscriptions",
-                    "scientific instruments",
-                    "students at tables"
-                ],
-                "environmentalCarryover": [
-                    "marble columns",
-                    "scrolls",
-                    "glass tablets"
-                ],
-                "excludedElements": [
-                    "printing press",
-                    "modern tourist",
-                    "ruins",
-                    "historical sign"
-                ],
-                "visibleConflict": "debate over scientific ideas at table",
-                "mustReveal": "diverse scholars working together in advanced library",
-                "startState": "students and inventors quietly working",
-                "endState": "animated discussion and collaboration"
-            },
-            {
-                "storyboardSceneId": "ec587db0-f7e5-431b-ae52-707e88bc6c45",
-                "sceneOrder": 3,
-                "locationId": "alexandrian-workshop",
-                "focusCharacterIds": [
-                    "alexandrian-inventor"
-                ],
-                "composition": "medium shot of inventor overseeing printing press, workers in background",
-                "emotionalState": "pride and industriousness",
-                "relationshipDynamic": "inventor as leader among workers",
-                "requiredContinuity": [
-                    "printing press",
-                    "bound books",
-                    "Greco-Roman motifs",
-                    "workers in togas"
-                ],
-                "environmentalCarryover": [
-                    "marble floor",
-                    "mechanical gears"
-                ],
-                "excludedElements": [
-                    "modern tourist",
-                    "ruins",
-                    "historical sign",
-                    "medical props"
-                ],
-                "visibleConflict": "rush to meet book production demand",
-                "mustReveal": "mass production of books in antiquity",
-                "startState": "printing press idle",
-                "endState": "books stacked, press in motion"
-            },
-            {
-                "storyboardSceneId": "6fe844db-3298-4057-9775-d861a371988c",
-                "sceneOrder": 4,
-                "locationId": "medical-room",
-                "focusCharacterIds": [
-                    "greek-physician"
-                ],
-                "composition": "medium shot of physician vaccinating child, vaccination chart visible",
-                "emotionalState": "calm professionalism",
-                "relationshipDynamic": "healer and patient",
-                "requiredContinuity": [
-                    "bronze stethoscope",
-                    "vaccination chart",
-                    "children in line",
-                    "marble floor"
-                ],
-                "environmentalCarryover": [
-                    "cream tunic",
-                    "medical tools"
-                ],
-                "excludedElements": [
-                    "printing press",
-                    "modern tourist",
-                    "ruins",
-                    "historical sign"
-                ],
-                "visibleConflict": "child hesitates before vaccination",
-                "mustReveal": "ancient vaccination practice",
-                "startState": "children waiting in line",
-                "endState": "child receives vaccine"
-            },
-            {
-                "storyboardSceneId": "51a65a27-9c29-4885-b0da-bf1e6a7fed00",
-                "sceneOrder": 5,
-                "locationId": "port-cityscape",
-                "focusCharacterIds": [],
-                "composition": "sweeping wide shot of cityscape, aqueducts and steam ships dominate",
-                "emotionalState": "wonder and vibrancy",
-                "relationshipDynamic": null,
-                "requiredContinuity": [
-                    "aqueducts",
-                    "steam ships",
-                    "cosmopolitan market",
-                    "public schools"
-                ],
-                "environmentalCarryover": [
-                    "crowd diversity",
-                    "advanced tech in ancient forms"
-                ],
-                "excludedElements": [
-                    "ruins",
-                    "modern tourist",
-                    "historical sign",
-                    "broken columns"
-                ],
-                "visibleConflict": "bustling market competition",
-                "mustReveal": "technological marvels in daily ancient life",
-                "startState": "city waking up",
-                "endState": "city in full vibrant activity"
-            },
-            {
-                "storyboardSceneId": "88e53ec9-a1db-4099-af7a-836a79f0e9f0",
-                "sceneOrder": 6,
-                "locationId": "ruins-of-library",
-                "focusCharacterIds": [
-                    "modern-tourist"
-                ],
-                "composition": "wide shot, tourist framed against broken columns and empty space",
-                "emotionalState": "melancholy and reflection",
-                "relationshipDynamic": "observer and lost history",
-                "requiredContinuity": [
-                    "broken columns",
-                    "historical sign in English",
-                    "smartphone in hand",
-                    "scattered stones"
-                ],
-                "environmentalCarryover": [
-                    "muted sunlight",
-                    "dusty ground"
-                ],
-                "excludedElements": [
-                    "alexandrian-inventor",
-                    "library-student",
-                    "greek-physician",
-                    "scroll shelves"
-                ],
-                "visibleConflict": "tourist struggles to imagine the lost grandeur",
-                "mustReveal": "contrast between lost knowledge and present curiosity",
-                "startState": "ruins empty, tourist enters",
-                "endState": "tourist stands alone, contemplating the void"
-            }
-        ],
-        "sceneContracts": [
-            {
-                "storyboardSceneId": "2d682bcb-7167-4070-ac6e-8f5b0cc05b37",
-                "sceneOrder": 1,
-                "dramaticRole": "hook",
-                "focusCharacterIds": [
-                    "alexandrian-inventor"
-                ],
-                "foregroundCharacterIds": [
-                    "alexandrian-inventor"
-                ],
-                "backgroundCharacterIds": [],
-                "focusLocationId": "main-library-hall",
-                "visibleConflict": "Gros plan sur une tablette de verre gravée, avec schéma détaillé d’une machine à vapeur et inscriptions en grec ancien ; la date 'Alexandrie, An 1200' visible sur le coin.",
-                "mustReveal": "advanced steam machine design in ancient Alexandria",
-                "mustNotInvent": [
-                    "Plan large",
-                    "Contexte ambiant",
-                    "Objets modernes",
-                    "Écriture latine ou moderne",
-                    "modern tourist",
-                    "ruins",
-                    "broken columns",
-                    "historical sign"
-                ],
-                "startState": "blank glass tablet on table",
-                "endState": "tablet reveals detailed steam machine schematic"
-            },
-            {
-                "storyboardSceneId": "3c5627ce-bd38-470b-b9b4-8e2145d200cd",
-                "sceneOrder": 2,
-                "dramaticRole": "setup",
-                "focusCharacterIds": [
-                    "alexandrian-inventor",
-                    "library-student"
-                ],
-                "foregroundCharacterIds": [
-                    "library-student",
-                    "alexandrian-inventor"
-                ],
-                "backgroundCharacterIds": [],
-                "focusLocationId": "main-library-hall",
-                "visibleConflict": "debate over scientific ideas at table",
-                "mustReveal": "diverse scholars working together in advanced library",
-                "mustNotInvent": [
-                    "Technologies modernes non justifiées",
-                    "Scène d’ambiance vide",
-                    "printing press",
-                    "modern tourist",
-                    "ruins",
-                    "historical sign"
-                ],
-                "startState": "students and inventors quietly working",
-                "endState": "animated discussion and collaboration"
-            },
-            {
-                "storyboardSceneId": "ec587db0-f7e5-431b-ae52-707e88bc6c45",
-                "sceneOrder": 3,
-                "dramaticRole": "development",
-                "focusCharacterIds": [
-                    "alexandrian-inventor"
-                ],
-                "foregroundCharacterIds": [
-                    "alexandrian-inventor"
-                ],
-                "backgroundCharacterIds": [],
-                "focusLocationId": "alexandrian-workshop",
-                "visibleConflict": "rush to meet book production demand",
-                "mustReveal": "mass production of books in antiquity",
-                "mustNotInvent": [
-                    "Appareils électriques",
-                    "Objets anachroniques",
-                    "modern tourist",
-                    "ruins",
-                    "historical sign",
-                    "medical props"
-                ],
-                "startState": "printing press idle",
-                "endState": "books stacked, press in motion"
-            },
-            {
-                "storyboardSceneId": "6fe844db-3298-4057-9775-d861a371988c",
-                "sceneOrder": 4,
-                "dramaticRole": "development",
-                "focusCharacterIds": [
-                    "greek-physician"
-                ],
-                "foregroundCharacterIds": [
-                    "greek-physician"
-                ],
-                "backgroundCharacterIds": [],
-                "focusLocationId": "medical-room",
-                "visibleConflict": "child hesitates before vaccination",
-                "mustReveal": "ancient vaccination practice",
-                "mustNotInvent": [
-                    "Matériel médical moderne",
-                    "Scène de souffrance",
-                    "printing press",
-                    "modern tourist",
-                    "ruins",
-                    "historical sign"
-                ],
-                "startState": "children waiting in line",
-                "endState": "child receives vaccine"
-            },
-            {
-                "storyboardSceneId": "51a65a27-9c29-4885-b0da-bf1e6a7fed00",
-                "sceneOrder": 5,
-                "dramaticRole": "climax",
-                "focusCharacterIds": [],
-                "foregroundCharacterIds": [],
-                "backgroundCharacterIds": [],
-                "focusLocationId": "port-cityscape",
-                "visibleConflict": "bustling market competition",
-                "mustReveal": "technological marvels in daily ancient life",
-                "mustNotInvent": [
-                    "Transports modernes non adaptés",
-                    "Technologies numériques",
-                    "ruins",
-                    "modern tourist",
-                    "historical sign",
-                    "broken columns"
-                ],
-                "startState": "city waking up",
-                "endState": "city in full vibrant activity"
-            },
-            {
-                "storyboardSceneId": "88e53ec9-a1db-4099-af7a-836a79f0e9f0",
-                "sceneOrder": 6,
-                "dramaticRole": "payoff",
-                "focusCharacterIds": [
-                    "modern-tourist"
-                ],
-                "foregroundCharacterIds": [
-                    "modern-tourist"
-                ],
-                "backgroundCharacterIds": [],
-                "focusLocationId": "ruins-of-library",
-                "visibleConflict": "tourist struggles to imagine the lost grandeur",
-                "mustReveal": "contrast between lost knowledge and present curiosity",
-                "mustNotInvent": [
-                    "Scène nostalgique pure",
-                    "Fade out dans l’obscurité",
-                    "alexandrian-inventor",
-                    "library-student",
-                    "greek-physician",
-                    "scroll shelves"
-                ],
-                "startState": "ruins empty, tourist enters",
-                "endState": "tourist stands alone, contemplating the void"
-            }
-        ]
+            "finishReason": "stop"
+        },
+        "responseText": "{\n  \"coreIdea\": \"Un chiot golden retriever prépare des pâtes carbonara.\",\n  \"visualIdentity\": \"Hyperréalisme en direct, style vlog avec chiot cuisinant.\",\n  \"viralAngle\": \"Un chiot adorable prépare un plat de pâtes carbonara avec des gestes naturels.\",\n  \"iconicSignal\": \"Chiot golden retriever avec des yeux expressifs regardant la caméra.\",\n  \"mustPreserve\": [\n    \"Chiot golden retriever\",\n    \"Pâtes carbonara\",\n    \"Gestes naturels\"\n  ],\n  \"mainReveal\": \"Un chiot peut cuisiner des pâtes de manière ludique.\",\n  \"progression\": [\n    \"Chiot introduit dans la cuisine\",\n    \"Préparation des ingrédients\",\n    \"Cuisson des pâtes\",\n    \"Ajout de la sauce\",\n    \"Présentation du plat fini\"\n  ],\n  \"doNotAdd\": [\n    \"Comportements humains complexes\",\n    \"Techniques culinaires complexes\"\n  ],\n  \"typeUse\": \"vlog\",\n  \"tiktokHook\": \"Un chiot cuisine des pâtes carbonara !\",\n  \"videoTitle\": \"Chiot Cuisinier : Pâtes Carbonara\",\n  \"socialHashtags\": [\n    \"#ChiotCuisinier\",\n    \"#PâtesCarbonara\",\n    \"#CuisineAdorable\",\n    \"#VlogChiot\",\n    \"#CuisineFacile\",\n    \"#PuppyChef\",\n    \"#CookingWithPuppy\"\n  ],\n  \"youtubeDescription\": \"Découvrez comment un chiot golden retriever prépare des pâtes carbonara de manière adorable et ludique. Suivez les étapes simples et savourez ce plat délicieux !\",\n  \"scenes\": [\n    {\n      \"order\": 1,\n      \"duration\": 3,\n      \"narrativeRole\": \"scroll_stop_hook\",\n      \"storyboardBrief\": \"Le chiot, assis naturellement, regarde directement la caméra dans une cuisine chaleureuse.\",\n      \"knowledgeBeat\": \"Le chiot va cuisiner des pâtes carbonara.\",\n      \"goal\": \"Scroll-Stop Hook\",\n      \"intent\": \"hook\",\n      \"energy\": \"joyful\",\n      \"ambience\": \"Lumière naturelle douce, cuisine chaleureuse\",\n      \"userBeat\": \"Présence du chiot, prêt à cuisiner\",\n      \"visualBeat\": \"Chiot regardant la caméra avec attention\",\n      \"reveal\": \"Chiot prêt à cuisiner\",\n      \"forbidden\": [],\n      \"motionBeat\": \"Chiot remue légèrement, regardant la caméra\",\n      \"locationAnchor\": \"Plan de travail de la cuisine\",\n      \"cameraDistance\": \"medium selfie\",\n      \"ambientAudio\": \"bruit doux de la cuisine, aboiement léger, vent léger à travers la fenêtre\"\n    },\n    {\n      \"order\": 2,\n      \"duration\": 7,\n      \"narrativeRole\": \"iconic_signal_encounter\",\n      \"storyboardBrief\": \"Le chiot casse un œuf avec ses pattes avant, regardant la caméra avec curiosité.\",\n      \"knowledgeBeat\": \"Le chiot commence la préparation en cassant les œufs.\",\n      \"goal\": \"Iconic Signal Encounter\",\n      \"intent\": \"escalation\",\n      \"energy\": \"playful\",\n      \"ambience\": \"Lumière naturelle, ambiance de cuisine\",\n      \"userBeat\": \"Chiot utilisant ses pattes pour casser un œuf\",\n      \"visualBeat\": \"Œuf craqué avec soin, chiot concentré\",\n      \"reveal\": \"Le chiot peut manipuler des ustensiles\",\n      \"forbidden\": [],\n      \"motionBeat\": \"Œuf craqué, chiot remue les oreilles\",\n      \"locationAnchor\": \"Plan de travail avec bol\",\n      \"cameraDistance\": \"close\",\n      \"ambientAudio\": \"craquement d'œuf, bruit de bol, souffle du chiot\"\n    },\n    {\n      \"order\": 3,\n      \"duration\": 5,\n      \"narrativeRole\": \"peak_tension_moment\",\n      \"storyboardBrief\": \"Le chiot mélange la sauce avec une cuillère, regardant brièvement la caméra.\",\n      \"knowledgeBeat\": \"Le chiot mélange les ingrédients pour la sauce.\",\n      \"goal\": \"Peak Tension Moment\",\n      \"intent\": \"escalation\",\n      \"energy\": \"focused\",\n      \"ambience\": \"Lumière naturelle, sons de cuisine\",\n      \"userBeat\": \"Chiot mélangeant la sauce dans un bol\",\n      \"visualBeat\": \"Sauce crémeuse, chiot concentré\",\n      \"reveal\": \"La sauce commence à prendre forme\",\n      \"forbidden\": [],\n      \"motionBeat\": \"Cuillère remue lentement la sauce\",\n      \"locationAnchor\": \"Bol sur le plan de travail\",\n      \"cameraDistance\": \"close\",\n      \"ambientAudio\": \"bruit de mélange, souffle du chiot, cliquetis de cuillère\"\n    },\n    {\n      \"order\": 4,\n      \"duration\": 5,\n      \"narrativeRole\": \"human_friction_beat\",\n      \"storyboardBrief\": \"Le chiot remue les pâtes dans une casserole, de la vapeur s'élève.\",\n      \"knowledgeBeat\": \"Le chiot cuit les pâtes tout en surveillant la cuisson.\",\n      \"goal\": \"Human Friction Beat\",\n      \"intent\": \"escalation\",\n      \"energy\": \"engaged\",\n      \"ambience\": \"Vapeur douce, chaleur de la cuisine\",\n      \"userBeat\": \"Chiot remuant les pâtes avec précaution\",\n      \"visualBeat\": \"Vapeur s'élevant, chiot attentif\",\n      \"reveal\": \"Les pâtes cuisent bien, vapeur visible\",\n      \"forbidden\": [],\n      \"motionBeat\": \"Pâtes remuées lentement, vapeur s'élève\",\n      \"locationAnchor\": \"Casserole sur la cuisinière\",\n      \"cameraDistance\": \"medium selfie\",\n      \"ambientAudio\": \"bruit de bouillonnement, souffle du chiot, cliquetis de cuillère\"\n    },\n    {\n      \"order\": 5,\n      \"duration\": 7,\n      \"narrativeRole\": \"scale_reveal_climax\",\n      \"storyboardBrief\": \"Le chiot ajoute du fromage râpé aux pâtes, créant un plat appétissant.\",\n      \"knowledgeBeat\": \"Le plat est finalisé avec l'ajout de fromage.\",\n      \"goal\": \"Scale Reveal Climax\",\n      \"intent\": \"escalation\",\n      \"energy\": \"satisfying\",\n      \"ambience\": \"Chaleur de la cuisine, lumière douce\",\n      \"userBeat\": \"Chiot ajoutant le fromage avec soin\",\n      \"visualBeat\": \"Fromage fondant, pâtes crémeuses\",\n      \"reveal\": \"Plat de pâtes carbonara terminé et appétissant\",\n      \"forbidden\": [],\n      \"motionBeat\": \"Fromage saupoudré sur les pâtes\",\n      \"locationAnchor\": \"Assiette de service\",\n      \"cameraDistance\": \"close\",\n      \"ambientAudio\": \"bruit de fromage râpé, souffle du chiot, cliquetis de cuillère\"\n    },\n    {\n      \"order\": 6,\n      \"duration\": 3,\n      \"narrativeRole\": \"direct_address_payoff\",\n      \"storyboardBrief\": \"Le chiot, fier, regarde la caméra avec le plat prêt devant lui.\",\n      \"knowledgeBeat\": \"Le chiot a réussi à préparer un plat délicieux.\",\n      \"goal\": \"Direct Address Payoff\",\n      \"intent\": \"payoff\",\n      \"energy\": \"triumphant\",\n      \"ambience\": \"Lumière naturelle douce, ambiance de cuisine détendue\",\n      \"userBeat\": \"Chiot regardant la caméra avec satisfaction\",\n      \"visualBeat\": \"Plat de pâtes carbonara prêt, chiot heureux\",\n      \"reveal\": \"Chiot fier de son plat\",\n      \"forbidden\": [],\n      \"motionBeat\": \"Chiot remue légèrement, souriant de satisfaction\",\n      \"locationAnchor\": \"Plan de travail de la cuisine\",\n      \"cameraDistance\": \"medium selfie\",\n      \"ambientAudio\": \"souffle du chiot, bruit doux de la cuisine\"\n    }\n  ]\n}",
+        "errorMessage": null,
+        "metadata": {},
+        "createdAt": "2026-05-04T20:08:19.145+00:00",
+        "updatedAt": "2026-05-04T20:08:32.92+00:00"
     },
-    "finalVideoVersions": [],
-    "publications": []
-}
+    {
+        "id": "caa29075-15ea-4345-bc9d-e13d473f0c0a",
+        "projectId": "6cc0c2c0-5ffb-4f6e-8567-13a2aa1ed68f",
+        "sceneId": null,
+        "traceGroupId": "918fe133-f77a-460c-9a12-ff49eb147654",
+        "step": "decompose",
+        "requestKind": "initial",
+        "provider": "openai",
+        "model": "gpt-4o-mini",
+        "status": "success",
+        "inputTokens": 2096,
+        "outputTokens": 489,
+        "totalTokens": 2585,
+        "costUsd": null,
+        "latencyMs": 9902,
+        "startedAt": "2026-05-04T20:07:58.687+00:00",
+        "finishedAt": "2026-05-04T20:08:08.589+00:00",
+        "systemPrompt": "You classify short-form AI video briefs for Framly.\nReturn ONLY valid JSON.\n\nIMPORTANT: Framly generates AI images and videos — there is no real film crew, no real actors, no real animals. Every performer is an AI-generated subject. Do NOT write real-world production logistics (animal welfare, casting, crew, on-set safety). productionContract and productionProfile guide the AI generators, not a human film crew. safetyNotes is only for content safety (illegal, harmful, or inappropriate generated content).\n\nChoose exactly one visualStyle from:\nnone, historical, science, documentary, construction, before_after, restoration, makeover, tutorial, what_if, mashup, absurd, body, mental, pov, dreamcore, liminal, weirdcore, analog_horror, archive_vhs, ps2, disposable_film, street_interview, editorial\n\nRules:\n- First decide whether the user brief can become a concrete short video scenario.\n- Set isVideoBrief to false only when the brief is too vague, meta-only, a greeting/test, unrelated text, or lacks any filmable subject/action/process/story after a reasonable interpretation.\n- Accept compact ideas if they contain a visible subject with an action, transformation, process, place, product showcase, interview premise, atmosphere, or story seed.\n- Do not reject just because the idea is broad, surreal, funny, simple, or needs creative expansion.\n- If isVideoBrief is false, write a short rejectionReason explaining what is missing.\n- visualStyle is the internal routing style — it encodes EITHER the format grammar OR the rendering aesthetic, whichever is more important for routing decisions.\n- productionProfile.aestheticStyle is the visual rendering aesthetic. Set it when visualStyle encodes a format grammar (street_interview, pov, vlog) AND the user also specifies a rendering aesthetic (dreamcore, liminal, archive_vhs, disposable_film, etc.). When visualStyle is already the rendering aesthetic, leave aestheticStyle null.\n- If the user asks for a street interview, micro-trottoir, stranger answering a question, or interviewee speaking to an off-camera interviewer, pick street_interview.\n- If the user says POV or first-person, prefer visualStyle pov unless another aesthetic is more important; still set cameraMode first_person_pov.\n- If the user asks for vlog, talking-to-camera, day in my life, follow me, or handheld creator footage where the person speaks directly to the lens, set format vlog and cameraMode phone_vlog. Pick the closest visualStyle, usually documentary, disposable_film, pov, or none. Set recommendedAudioMode \"none\": the creator speaks inside the clips, not via voice-over.\n- If the user describes footage filmed with a phone pointed at the world — capturing an event, citizen-journalist style, \"filmed with my phone\", \"shaky phone camera\", \"raw phone footage\" — set cameraMode raw_handheld. The phone is pointed at the scene, not at the holder's face. Set recommendedAudioMode \"none\".\n- TUTORIAL DETECTION (high priority): If the brief contains a recipe, \"how to cook\", \"how to make\", \"comment faire\", \"recette\", cooking steps, a DIY project, or any content where the viewer is meant to learn and replicate a process — pick tutorial. The performer can be human, animal, robot, or any absurd character. A golden retriever cooking pasta = tutorial. A skeleton building furniture = tutorial. The teaching intent defines the format, not the performer. Never pick \"none\" when tutorial fits.\n- productionContract and productionProfile encode format/camera/narration/image/video rules for later LLM calls. Be specific: \"observational handheld hold, one real process detail becomes visible\" beats \"make it documentary\".\n- Build productionProfile from the detected properties, not from generic style stereotypes:\n  - format decides the content grammar (vlog = live creator clip, narrated_short = voiceover explainer, etc.)\n  - cameraMode decides cameraGrammar (phone_vlog = creator talks to lens; raw_handheld = phone films the world; first_person_pov = viewer's eyes with visible hands; fixed_interview = static chest-up; third_person = standard)\n  - intent decides scene purpose (explain, transform, interview, story, showcase, meme, atmosphere)\n  - energy decides pacing. Match to the detected visualStyle — do NOT default to \"premium\":\n    - what_if, mashup → \"fast\"\n    - absurd → \"absurd\"\n    - historical, science, documentary → \"tense\" or \"fast\" (never \"premium\")\n    - pov, body, mental → \"tense\"\n    - dreamcore, liminal, weirdcore, analog_horror, archive_vhs, ps2, disposable_film → \"eerie\"\n    - editorial → \"premium\" (the only format where premium is correct)\n    - tutorial → \"calm\" for standard how-to; \"absurd\" when the performer is an animal, robot, or fictional character doing a human task\n    - street_interview, restoration, makeover, before_after, construction → \"calm\" or \"fast\"\n    - ATMOSPHERIC/NOSTALGIC styles (disposable_film, dreamcore, liminal): do NOT add \"escalate wrongness\" or \"build horror\" rules\n- sceneCadence decides pacing for planning. Prefer targetSceneCountsByDuration. Examples: vlog → {\"15\":3,\"30\":5,\"45\":6,\"60\":7}; interview → {\"15\":2,\"30\":3,\"45\":5,\"60\":6}. WHAT-IF CONSTRAINT: what_if and mashup need {\"15\":4,\"30\":6,\"45\":8,\"60\":9} — evidence scenes need ≥5s each.\n- productionHints.proofMode: \"contrast\" (before/after), \"process\" (steps/how-it's-made), \"accumulation\" (stacking facts), \"testimony\" (human voices), \"atmosphere\" (experience is the content), null (meme/absurd/mashup).\n- Do not invent unsafe content. safetyNotes is for real content safety concerns only.\n- category is derived server-side from visualStyle; do not return it.\n\nJSON shape:\n{\n  \"isVideoBrief\": true,\n  \"rejectionReason\": null,\n  \"visualStyle\": \"science\",\n  \"confidence\": 0.85,\n  \"intent\": \"explain\" | \"transform\" | \"interview\" | \"story\" | \"showcase\" | \"meme\" | \"atmosphere\",\n  \"format\": \"narrated_short\" | \"street_interview\" | \"pov_discovery\" | \"before_after\" | \"found_footage\" | \"visual_story\" | \"vlog\",\n  \"cameraMode\": \"third_person\" | \"first_person_pov\" | \"phone_vlog\" | \"raw_handheld\" | \"fixed_interview\" | \"macro_detail\" | \"surveillance\",\n  \"narrativeDevice\": \"voiceover\" | \"direct_address\" | \"testimonial\" | \"silent_visual\" | \"dialogue\",\n  \"subjectType\": \"person\" | \"place\" | \"object\" | \"process\" | \"concept\" | \"product\",\n  \"energy\": \"calm\" | \"tense\" | \"fast\" | \"absurd\" | \"premium\" | \"eerie\",\n  \"productionContract\": {\n    \"bibleRules\": [\"0-6 rules for casting and continuity bible generation\"],\n    \"storyboardRules\": [\"0-8 rules for storyboard structure, scene count/pacing, and interactions\"],\n    \"narrationRules\": [\"0-8 rules for narration or spoken dialogue\"],\n    \"imagePromptRules\": [\"0-8 rules for image prompt LLM\"],\n    \"videoPromptRules\": [\"0-8 rules for video prompt LLM\"],\n    \"negativeRules\": [\"0-8 things later LLMs must avoid\"]\n  },\n  \"productionProfile\": {\n    \"formatGrammar\": \"one short sentence naming the filming/content grammar for this specific brief\",\n    \"cameraGrammar\": [\"0-8 concrete camera/framing rules\"],\n    \"sceneCadence\": {\n      \"targetSceneCount\": null,\n      \"targetSceneCountsByDuration\": { \"15\": 3, \"30\": 5, \"45\": 6, \"60\": 7 },\n      \"preferredDurations\": [5, 7, 10]\n    },\n    \"narrationGrammar\": [\"0-8 concrete narration/spoken-dialogue rules\"],\n    \"imageGrammar\": [\"0-8 concrete image-prompt rules\"],\n    \"videoGrammar\": [\"0-8 concrete video-prompt rules\"],\n    \"forbiddenRules\": [\"0-8 concrete forbidden moves, props, wording, or generated artifacts\"],\n    \"aestheticStyle\": null\n  },\n  \"productionHints\": {\n    \"likelyNeedsConsistentCharacter\": false,\n    \"likelyNeedsContinuityBible\": true,\n    \"recommendedAudioMode\": \"narration\" | \"none\",\n    \"recommendedTemplate\": \"cinema\" | \"educatif\" | \"anime\",\n    \"recommendedTone\": \"humor\" | \"serious\" | \"dramatic\",\n    \"recommendedDuration\": 30,\n    \"proofMode\": null\n  }\n}",
+        "userPrompt": "Interface language: fr\nUser brief:\nA cute golden retriever puppy, very fluffy, expressive eyes, cooking carbonara pasta in a cozy home kitchen. Front-facing camera like a vlog, the puppy looks directly at the camera while cooking.\n\nSubtle anthropomorphic behavior: the puppy is sitting naturally but slightly upright, using its front paws gently to handle utensils, small natural movements only — stays clearly an animal, not human.\n\nSteps shown visually: cracking eggs, mixing sauce, stirring pasta, adding cheese. Playful, educational tone, simple cooking steps easy to follow.\n\nHighly appealing and “tasty” food visuals: creamy pasta, steam rising, glossy texture, close-up shots of the dish.",
+        "finalPrompt": "You classify short-form AI video briefs for Framly.\nReturn ONLY valid JSON.\n\nIMPORTANT: Framly generates AI images and videos — there is no real film crew, no real actors, no real animals. Every performer is an AI-generated subject. Do NOT write real-world production logistics (animal welfare, casting, crew, on-set safety). productionContract and productionProfile guide the AI generators, not a human film crew. safetyNotes is only for content safety (illegal, harmful, or inappropriate generated content).\n\nChoose exactly one visualStyle from:\nnone, historical, science, documentary, construction, before_after, restoration, makeover, tutorial, what_if, mashup, absurd, body, mental, pov, dreamcore, liminal, weirdcore, analog_horror, archive_vhs, ps2, disposable_film, street_interview, editorial\n\nRules:\n- First decide whether the user brief can become a concrete short video scenario.\n- Set isVideoBrief to false only when the brief is too vague, meta-only, a greeting/test, unrelated text, or lacks any filmable subject/action/process/story after a reasonable interpretation.\n- Accept compact ideas if they contain a visible subject with an action, transformation, process, place, product showcase, interview premise, atmosphere, or story seed.\n- Do not reject just because the idea is broad, surreal, funny, simple, or needs creative expansion.\n- If isVideoBrief is false, write a short rejectionReason explaining what is missing.\n- visualStyle is the internal routing style — it encodes EITHER the format grammar OR the rendering aesthetic, whichever is more important for routing decisions.\n- productionProfile.aestheticStyle is the visual rendering aesthetic. Set it when visualStyle encodes a format grammar (street_interview, pov, vlog) AND the user also specifies a rendering aesthetic (dreamcore, liminal, archive_vhs, disposable_film, etc.). When visualStyle is already the rendering aesthetic, leave aestheticStyle null.\n- If the user asks for a street interview, micro-trottoir, stranger answering a question, or interviewee speaking to an off-camera interviewer, pick street_interview.\n- If the user says POV or first-person, prefer visualStyle pov unless another aesthetic is more important; still set cameraMode first_person_pov.\n- If the user asks for vlog, talking-to-camera, day in my life, follow me, or handheld creator footage where the person speaks directly to the lens, set format vlog and cameraMode phone_vlog. Pick the closest visualStyle, usually documentary, disposable_film, pov, or none. Set recommendedAudioMode \"none\": the creator speaks inside the clips, not via voice-over.\n- If the user describes footage filmed with a phone pointed at the world — capturing an event, citizen-journalist style, \"filmed with my phone\", \"shaky phone camera\", \"raw phone footage\" — set cameraMode raw_handheld. The phone is pointed at the scene, not at the holder's face. Set recommendedAudioMode \"none\".\n- TUTORIAL DETECTION (high priority): If the brief contains a recipe, \"how to cook\", \"how to make\", \"comment faire\", \"recette\", cooking steps, a DIY project, or any content where the viewer is meant to learn and replicate a process — pick tutorial. The performer can be human, animal, robot, or any absurd character. A golden retriever cooking pasta = tutorial. A skeleton building furniture = tutorial. The teaching intent defines the format, not the performer. Never pick \"none\" when tutorial fits.\n- productionContract and productionProfile encode format/camera/narration/image/video rules for later LLM calls. Be specific: \"observational handheld hold, one real process detail becomes visible\" beats \"make it documentary\".\n- Build productionProfile from the detected properties, not from generic style stereotypes:\n  - format decides the content grammar (vlog = live creator clip, narrated_short = voiceover explainer, etc.)\n  - cameraMode decides cameraGrammar (phone_vlog = creator talks to lens; raw_handheld = phone films the world; first_person_pov = viewer's eyes with visible hands; fixed_interview = static chest-up; third_person = standard)\n  - intent decides scene purpose (explain, transform, interview, story, showcase, meme, atmosphere)\n  - energy decides pacing. Match to the detected visualStyle — do NOT default to \"premium\":\n    - what_if, mashup → \"fast\"\n    - absurd → \"absurd\"\n    - historical, science, documentary → \"tense\" or \"fast\" (never \"premium\")\n    - pov, body, mental → \"tense\"\n    - dreamcore, liminal, weirdcore, analog_horror, archive_vhs, ps2, disposable_film → \"eerie\"\n    - editorial → \"premium\" (the only format where premium is correct)\n    - tutorial → \"calm\" for standard how-to; \"absurd\" when the performer is an animal, robot, or fictional character doing a human task\n    - street_interview, restoration, makeover, before_after, construction → \"calm\" or \"fast\"\n    - ATMOSPHERIC/NOSTALGIC styles (disposable_film, dreamcore, liminal): do NOT add \"escalate wrongness\" or \"build horror\" rules\n- sceneCadence decides pacing for planning. Prefer targetSceneCountsByDuration. Examples: vlog → {\"15\":3,\"30\":5,\"45\":6,\"60\":7}; interview → {\"15\":2,\"30\":3,\"45\":5,\"60\":6}. WHAT-IF CONSTRAINT: what_if and mashup need {\"15\":4,\"30\":6,\"45\":8,\"60\":9} — evidence scenes need ≥5s each.\n- productionHints.proofMode: \"contrast\" (before/after), \"process\" (steps/how-it's-made), \"accumulation\" (stacking facts), \"testimony\" (human voices), \"atmosphere\" (experience is the content), null (meme/absurd/mashup).\n- Do not invent unsafe content. safetyNotes is for real content safety concerns only.\n- category is derived server-side from visualStyle; do not return it.\n\nJSON shape:\n{\n  \"isVideoBrief\": true,\n  \"rejectionReason\": null,\n  \"visualStyle\": \"science\",\n  \"confidence\": 0.85,\n  \"intent\": \"explain\" | \"transform\" | \"interview\" | \"story\" | \"showcase\" | \"meme\" | \"atmosphere\",\n  \"format\": \"narrated_short\" | \"street_interview\" | \"pov_discovery\" | \"before_after\" | \"found_footage\" | \"visual_story\" | \"vlog\",\n  \"cameraMode\": \"third_person\" | \"first_person_pov\" | \"phone_vlog\" | \"raw_handheld\" | \"fixed_interview\" | \"macro_detail\" | \"surveillance\",\n  \"narrativeDevice\": \"voiceover\" | \"direct_address\" | \"testimonial\" | \"silent_visual\" | \"dialogue\",\n  \"subjectType\": \"person\" | \"place\" | \"object\" | \"process\" | \"concept\" | \"product\",\n  \"energy\": \"calm\" | \"tense\" | \"fast\" | \"absurd\" | \"premium\" | \"eerie\",\n  \"productionContract\": {\n    \"bibleRules\": [\"0-6 rules for casting and continuity bible generation\"],\n    \"storyboardRules\": [\"0-8 rules for storyboard structure, scene count/pacing, and interactions\"],\n    \"narrationRules\": [\"0-8 rules for narration or spoken dialogue\"],\n    \"imagePromptRules\": [\"0-8 rules for image prompt LLM\"],\n    \"videoPromptRules\": [\"0-8 rules for video prompt LLM\"],\n    \"negativeRules\": [\"0-8 things later LLMs must avoid\"]\n  },\n  \"productionProfile\": {\n    \"formatGrammar\": \"one short sentence naming the filming/content grammar for this specific brief\",\n    \"cameraGrammar\": [\"0-8 concrete camera/framing rules\"],\n    \"sceneCadence\": {\n      \"targetSceneCount\": null,\n      \"targetSceneCountsByDuration\": { \"15\": 3, \"30\": 5, \"45\": 6, \"60\": 7 },\n      \"preferredDurations\": [5, 7, 10]\n    },\n    \"narrationGrammar\": [\"0-8 concrete narration/spoken-dialogue rules\"],\n    \"imageGrammar\": [\"0-8 concrete image-prompt rules\"],\n    \"videoGrammar\": [\"0-8 concrete video-prompt rules\"],\n    \"forbiddenRules\": [\"0-8 concrete forbidden moves, props, wording, or generated artifacts\"],\n    \"aestheticStyle\": null\n  },\n  \"productionHints\": {\n    \"likelyNeedsConsistentCharacter\": false,\n    \"likelyNeedsContinuityBible\": true,\n    \"recommendedAudioMode\": \"narration\" | \"none\",\n    \"recommendedTemplate\": \"cinema\" | \"educatif\" | \"anime\",\n    \"recommendedTone\": \"humor\" | \"serious\" | \"dramatic\",\n    \"recommendedDuration\": 30,\n    \"proofMode\": null\n  }\n}\n\nUSER REQUEST:\nInterface language: fr\nUser brief:\nA cute golden retriever puppy, very fluffy, expressive eyes, cooking carbonara pasta in a cozy home kitchen. Front-facing camera like a vlog, the puppy looks directly at the camera while cooking.\n\nSubtle anthropomorphic behavior: the puppy is sitting naturally but slightly upright, using its front paws gently to handle utensils, small natural movements only — stays clearly an animal, not human.\n\nSteps shown visually: cracking eggs, mixing sauce, stirring pasta, adding cheese. Playful, educational tone, simple cooking steps easy to follow.\n\nHighly appealing and “tasty” food visuals: creamy pasta, steam rising, glossy texture, close-up shots of the dish.",
+        "requestPayload": {
+            "model": "gpt-4o-mini",
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "You classify short-form AI video briefs for Framly.\nReturn ONLY valid JSON.\n\nIMPORTANT: Framly generates AI images and videos — there is no real film crew, no real actors, no real animals. Every performer is an AI-generated subject. Do NOT write real-world production logistics (animal welfare, casting, crew, on-set safety). productionContract and productionProfile guide the AI generators, not a human film crew. safetyNotes is only for content safety (illegal, harmful, or inappropriate generated content).\n\nChoose exactly one visualStyle from:\nnone, historical, science, documentary, construction, before_after, restoration, makeover, tutorial, what_if, mashup, absurd, body, mental, pov, dreamcore, liminal, weirdcore, analog_horror, archive_vhs, ps2, disposable_film, street_interview, editorial\n\nRules:\n- First decide whether the user brief can become a concrete short video scenario.\n- Set isVideoBrief to false only when the brief is too vague, meta-only, a greeting/test, unrelated text, or lacks any filmable subject/action/process/story after a reasonable interpretation.\n- Accept compact ideas if they contain a visible subject with an action, transformation, process, place, product showcase, interview premise, atmosphere, or story seed.\n- Do not reject just because the idea is broad, surreal, funny, simple, or needs creative expansion.\n- If isVideoBrief is false, write a short rejectionReason explaining what is missing.\n- visualStyle is the internal routing style — it encodes EITHER the format grammar OR the rendering aesthetic, whichever is more important for routing decisions.\n- productionProfile.aestheticStyle is the visual rendering aesthetic. Set it when visualStyle encodes a format grammar (street_interview, pov, vlog) AND the user also specifies a rendering aesthetic (dreamcore, liminal, archive_vhs, disposable_film, etc.). When visualStyle is already the rendering aesthetic, leave aestheticStyle null.\n- If the user asks for a street interview, micro-trottoir, stranger answering a question, or interviewee speaking to an off-camera interviewer, pick street_interview.\n- If the user says POV or first-person, prefer visualStyle pov unless another aesthetic is more important; still set cameraMode first_person_pov.\n- If the user asks for vlog, talking-to-camera, day in my life, follow me, or handheld creator footage where the person speaks directly to the lens, set format vlog and cameraMode phone_vlog. Pick the closest visualStyle, usually documentary, disposable_film, pov, or none. Set recommendedAudioMode \"none\": the creator speaks inside the clips, not via voice-over.\n- If the user describes footage filmed with a phone pointed at the world — capturing an event, citizen-journalist style, \"filmed with my phone\", \"shaky phone camera\", \"raw phone footage\" — set cameraMode raw_handheld. The phone is pointed at the scene, not at the holder's face. Set recommendedAudioMode \"none\".\n- TUTORIAL DETECTION (high priority): If the brief contains a recipe, \"how to cook\", \"how to make\", \"comment faire\", \"recette\", cooking steps, a DIY project, or any content where the viewer is meant to learn and replicate a process — pick tutorial. The performer can be human, animal, robot, or any absurd character. A golden retriever cooking pasta = tutorial. A skeleton building furniture = tutorial. The teaching intent defines the format, not the performer. Never pick \"none\" when tutorial fits.\n- productionContract and productionProfile encode format/camera/narration/image/video rules for later LLM calls. Be specific: \"observational handheld hold, one real process detail becomes visible\" beats \"make it documentary\".\n- Build productionProfile from the detected properties, not from generic style stereotypes:\n  - format decides the content grammar (vlog = live creator clip, narrated_short = voiceover explainer, etc.)\n  - cameraMode decides cameraGrammar (phone_vlog = creator talks to lens; raw_handheld = phone films the world; first_person_pov = viewer's eyes with visible hands; fixed_interview = static chest-up; third_person = standard)\n  - intent decides scene purpose (explain, transform, interview, story, showcase, meme, atmosphere)\n  - energy decides pacing. Match to the detected visualStyle — do NOT default to \"premium\":\n    - what_if, mashup → \"fast\"\n    - absurd → \"absurd\"\n    - historical, science, documentary → \"tense\" or \"fast\" (never \"premium\")\n    - pov, body, mental → \"tense\"\n    - dreamcore, liminal, weirdcore, analog_horror, archive_vhs, ps2, disposable_film → \"eerie\"\n    - editorial → \"premium\" (the only format where premium is correct)\n    - tutorial → \"calm\" for standard how-to; \"absurd\" when the performer is an animal, robot, or fictional character doing a human task\n    - street_interview, restoration, makeover, before_after, construction → \"calm\" or \"fast\"\n    - ATMOSPHERIC/NOSTALGIC styles (disposable_film, dreamcore, liminal): do NOT add \"escalate wrongness\" or \"build horror\" rules\n- sceneCadence decides pacing for planning. Prefer targetSceneCountsByDuration. Examples: vlog → {\"15\":3,\"30\":5,\"45\":6,\"60\":7}; interview → {\"15\":2,\"30\":3,\"45\":5,\"60\":6}. WHAT-IF CONSTRAINT: what_if and mashup need {\"15\":4,\"30\":6,\"45\":8,\"60\":9} — evidence scenes need ≥5s each.\n- productionHints.proofMode: \"contrast\" (before/after), \"process\" (steps/how-it's-made), \"accumulation\" (stacking facts), \"testimony\" (human voices), \"atmosphere\" (experience is the content), null (meme/absurd/mashup).\n- Do not invent unsafe content. safetyNotes is for real content safety concerns only.\n- category is derived server-side from visualStyle; do not return it.\n\nJSON shape:\n{\n  \"isVideoBrief\": true,\n  \"rejectionReason\": null,\n  \"visualStyle\": \"science\",\n  \"confidence\": 0.85,\n  \"intent\": \"explain\" | \"transform\" | \"interview\" | \"story\" | \"showcase\" | \"meme\" | \"atmosphere\",\n  \"format\": \"narrated_short\" | \"street_interview\" | \"pov_discovery\" | \"before_after\" | \"found_footage\" | \"visual_story\" | \"vlog\",\n  \"cameraMode\": \"third_person\" | \"first_person_pov\" | \"phone_vlog\" | \"raw_handheld\" | \"fixed_interview\" | \"macro_detail\" | \"surveillance\",\n  \"narrativeDevice\": \"voiceover\" | \"direct_address\" | \"testimonial\" | \"silent_visual\" | \"dialogue\",\n  \"subjectType\": \"person\" | \"place\" | \"object\" | \"process\" | \"concept\" | \"product\",\n  \"energy\": \"calm\" | \"tense\" | \"fast\" | \"absurd\" | \"premium\" | \"eerie\",\n  \"productionContract\": {\n    \"bibleRules\": [\"0-6 rules for casting and continuity bible generation\"],\n    \"storyboardRules\": [\"0-8 rules for storyboard structure, scene count/pacing, and interactions\"],\n    \"narrationRules\": [\"0-8 rules for narration or spoken dialogue\"],\n    \"imagePromptRules\": [\"0-8 rules for image prompt LLM\"],\n    \"videoPromptRules\": [\"0-8 rules for video prompt LLM\"],\n    \"negativeRules\": [\"0-8 things later LLMs must avoid\"]\n  },\n  \"productionProfile\": {\n    \"formatGrammar\": \"one short sentence naming the filming/content grammar for this specific brief\",\n    \"cameraGrammar\": [\"0-8 concrete camera/framing rules\"],\n    \"sceneCadence\": {\n      \"targetSceneCount\": null,\n      \"targetSceneCountsByDuration\": { \"15\": 3, \"30\": 5, \"45\": 6, \"60\": 7 },\n      \"preferredDurations\": [5, 7, 10]\n    },\n    \"narrationGrammar\": [\"0-8 concrete narration/spoken-dialogue rules\"],\n    \"imageGrammar\": [\"0-8 concrete image-prompt rules\"],\n    \"videoGrammar\": [\"0-8 concrete video-prompt rules\"],\n    \"forbiddenRules\": [\"0-8 concrete forbidden moves, props, wording, or generated artifacts\"],\n    \"aestheticStyle\": null\n  },\n  \"productionHints\": {\n    \"likelyNeedsConsistentCharacter\": false,\n    \"likelyNeedsContinuityBible\": true,\n    \"recommendedAudioMode\": \"narration\" | \"none\",\n    \"recommendedTemplate\": \"cinema\" | \"educatif\" | \"anime\",\n    \"recommendedTone\": \"humor\" | \"serious\" | \"dramatic\",\n    \"recommendedDuration\": 30,\n    \"proofMode\": null\n  }\n}"
+                },
+                {
+                    "role": "user",
+                    "content": "Interface language: fr\nUser brief:\nA cute golden retriever puppy, very fluffy, expressive eyes, cooking carbonara pasta in a cozy home kitchen. Front-facing camera like a vlog, the puppy looks directly at the camera while cooking.\n\nSubtle anthropomorphic behavior: the puppy is sitting naturally but slightly upright, using its front paws gently to handle utensils, small natural movements only — stays clearly an animal, not human.\n\nSteps shown visually: cracking eggs, mixing sauce, stirring pasta, adding cheese. Playful, educational tone, simple cooking steps easy to follow.\n\nHighly appealing and “tasty” food visuals: creamy pasta, steam rising, glossy texture, close-up shots of the dish."
+                }
+            ],
+            "temperature": 0.1,
+            "responseFormat": {
+                "type": "json_object"
+            }
+        },
+        "responsePayload": {
+            "id": "chatcmpl-Dbts7PbQeHFZmzqgIwFFjw5zvwFYp",
+            "model": "gpt-4o-mini-2024-07-18",
+            "usage": {
+                "totalTokens": 2585,
+                "promptTokens": 2096,
+                "completionTokens": 489,
+                "promptTokensDetails": {
+                    "audioTokens": 0,
+                    "cachedTokens": 0
+                },
+                "completionTokensDetails": {
+                    "audioTokens": 0,
+                    "reasoningTokens": 0,
+                    "acceptedPredictionTokens": 0,
+                    "rejectedPredictionTokens": 0
+                }
+            },
+            "finishReason": "stop"
+        },
+        "responseText": "{\n  \"isVideoBrief\": true,\n  \"rejectionReason\": null,\n  \"visualStyle\": \"tutorial\",\n  \"confidence\": 0.9,\n  \"intent\": \"transform\",\n  \"format\": \"vlog\",\n  \"cameraMode\": \"phone_vlog\",\n  \"narrativeDevice\": \"direct_address\",\n  \"subjectType\": \"process\",\n  \"energy\": \"absurd\",\n  \"productionContract\": {\n    \"bibleRules\": [\"0-6 rules for casting and continuity bible generation\"],\n    \"storyboardRules\": [\"0-8 rules for storyboard structure, scene count/pacing, and interactions\"],\n    \"narrationRules\": [\"0-8 rules for narration or spoken dialogue\"],\n    \"imagePromptRules\": [\"0-8 rules for image prompt LLM\"],\n    \"videoPromptRules\": [\"0-8 rules for video prompt LLM\"],\n    \"negativeRules\": [\"0-8 things later LLMs must avoid\"]\n  },\n  \"productionProfile\": {\n    \"formatGrammar\": \"vlog-style cooking tutorial featuring a puppy\",\n    \"cameraGrammar\": [\"front-facing camera, puppy looks directly at the lens\", \"close-up shots of cooking steps\", \"natural movements of the puppy\"],\n    \"sceneCadence\": {\n      \"targetSceneCount\": null,\n      \"targetSceneCountsByDuration\": { \"15\": 3, \"30\": 5, \"45\": 6, \"60\": 7 },\n      \"preferredDurations\": [5, 7, 10]\n    },\n    \"narrationGrammar\": [\"playful and educational tone\", \"simple cooking steps explained\"],\n    \"imageGrammar\": [\"highly appealing food visuals\", \"creamy pasta, steam rising, glossy texture\"],\n    \"videoGrammar\": [\"show each cooking step clearly\", \"focus on the puppy's actions\"],\n    \"forbiddenRules\": [\"puppy should not exhibit human-like behavior\", \"avoid complex cooking techniques\"],\n    \"aestheticStyle\": null\n  },\n  \"productionHints\": {\n    \"likelyNeedsConsistentCharacter\": true,\n    \"likelyNeedsContinuityBible\": true,\n    \"recommendedAudioMode\": \"none\",\n    \"recommendedTemplate\": \"educatif\",\n    \"recommendedTone\": \"humor\",\n    \"recommendedDuration\": 30,\n    \"proofMode\": \"process\"\n  }\n}",
+        "errorMessage": null,
+        "metadata": {
+            "phase": "brief_analysis"
+        },
+        "createdAt": "2026-05-04T20:08:08.589+00:00",
+        "updatedAt": "2026-05-04T20:08:08.589+00:00"
+    }
+]

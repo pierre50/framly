@@ -85,6 +85,7 @@ export const VISUAL_STYLE_ICONS: Record<VideoVisualStyle, React.ElementType> = {
 	archive_vhs: Tv,
 	ps2: Gamepad2,
 	disposable_film: Camera,
+	tutorial: BookOpen,
 	street_interview: Podcast,
 	editorial: Newspaper,
 	readable: Sparkles,

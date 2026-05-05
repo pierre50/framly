@@ -1,9 +1,10 @@
 "use client";
 
-import type { VideoUiCopy } from "@framly/shared";
+import type { ProfileAudioTrack, VideoUiCopy } from "@framly/shared";
 import { Pause, Play } from "lucide-react";
+import Link from "next/link";
 import type { MutableRefObject } from "react";
-import { Button } from "@/components/ui/Button";
+import { buttonVariants, Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { FormField } from "@/components/ui/FormField";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -32,6 +33,8 @@ function formatDuration(durationSeconds: number | null | undefined) {
 interface ProjectSetupAmbienceSectionProps {
 	copy: VideoUiCopy;
 	ambienceTrackId: string | null;
+	customAmbienceTrackId: string | null;
+	customTracks: ProfileAudioTrack[];
 	showAllAmbienceTracks: boolean;
 	ambienceSearchTerm: string;
 	isReadOnly: boolean;
@@ -44,7 +47,9 @@ interface ProjectSetupAmbienceSectionProps {
 	onToggleLibrary: () => void;
 	onSearchTermChange: (value: string) => void;
 	onClearSearch: () => void;
-	onSelectTrack: (trackId: string | null) => void;
+	onSelectNoTrack: () => void;
+	onSelectTrack: (trackId: string) => void;
+	onSelectCustomTrack: (trackId: string) => void;
 	onToggleTrackPreview: (trackId: string) => void | Promise<void>;
 	onTrackEnded: (trackId: string) => void;
 	onTrackMetadataLoaded: (trackId: string, durationSeconds: number | null) => void;
@@ -53,6 +58,8 @@ interface ProjectSetupAmbienceSectionProps {
 export function ProjectSetupAmbienceSection({
 	copy,
 	ambienceTrackId,
+	customAmbienceTrackId,
+	customTracks,
 	showAllAmbienceTracks,
 	ambienceSearchTerm,
 	isReadOnly,
@@ -65,7 +72,9 @@ export function ProjectSetupAmbienceSection({
 	onToggleLibrary,
 	onSearchTermChange,
 	onClearSearch,
+	onSelectNoTrack,
 	onSelectTrack,
+	onSelectCustomTrack,
 	onToggleTrackPreview,
 	onTrackEnded,
 	onTrackMetadataLoaded,
@@ -111,9 +120,9 @@ export function ProjectSetupAmbienceSection({
 
 			<div className="grid gap-3 md:grid-cols-2">
 				<ToggleButton
-					selected={ambienceTrackId === null}
+					selected={ambienceTrackId === null && customAmbienceTrackId === null}
 					disabled={isReadOnly}
-					onClick={() => onSelectTrack(null)}
+					onClick={onSelectNoTrack}
 					className="flex min-h-28 flex-col items-start justify-between gap-4 p-4 text-left"
 				>
 					<div className="flex flex-col gap-1">
@@ -129,12 +138,136 @@ export function ProjectSetupAmbienceSection({
 							{copy.videoSetup.noPlayer}
 						</span>
 						<span className="text-sm font-semibold">
-							{ambienceTrackId === null
+							{ambienceTrackId === null && customAmbienceTrackId === null
 								? copy.videoSetup.selected
 								: copy.videoSetup.choose}
 						</span>
 					</div>
 				</ToggleButton>
+
+				<div className="rounded-(--radius) border border-border bg-surface/60 p-4">
+					<div className="mb-3 flex items-start justify-between gap-3">
+						<div className="space-y-1">
+							<Typography bold>{copy.videoSetup.customTracksTitle}</Typography>
+							<Typography variant="sm" color="muted">
+								{copy.videoSetup.customTracksDescription}
+							</Typography>
+						</div>
+						<Link
+							href="/settings/audio"
+							className={buttonVariants({ variant: "outline", size: "sm" })}
+						>
+							{copy.videoSetup.customTracksManageCta}
+						</Link>
+					</div>
+
+					{customTracks.length === 0 ? (
+						<Typography variant="sm" color="muted">
+							{copy.videoSetup.customTracksEmpty}
+						</Typography>
+					) : (
+						<div className="space-y-3">
+							{customTracks.map((track) => {
+								const isSelected = customAmbienceTrackId === track.id;
+								const isPlaying = playingTrackId === track.id;
+								const formattedDuration = formatDuration(track.durationSeconds);
+
+								return (
+									<div
+										key={track.id}
+										className={cn(
+											"rounded-(--radius) border transition-all",
+											isSelected
+												? "border-primary bg-primary/5 text-primary shadow-sm"
+												: "border-border text-foreground",
+											isReadOnly && "opacity-50",
+										)}
+									>
+										{/* biome-ignore lint/a11y/useMediaCaption: preview-only uploaded track */}
+										<audio
+											ref={(node) => {
+												audioRefs.current[track.id] = node;
+											}}
+											src={track.previewUrl ?? undefined}
+											preload="metadata"
+											onEnded={() => onTrackEnded(track.id)}
+											onLoadedMetadata={(event) =>
+												onTrackMetadataLoaded(
+													track.id,
+													event.currentTarget.duration || null,
+												)
+											}
+										/>
+										<div className="flex w-full items-start justify-between gap-3 p-4">
+											<div className="flex flex-col gap-1 min-w-0">
+												<div className="flex flex-wrap items-center gap-2">
+													<span className="text-sm font-semibold truncate">
+														{track.label}
+													</span>
+													<Badge variant="outline" size="xs" shape="pill">
+														{copy.videoSetup.customTrackBadge}
+													</Badge>
+													{formattedDuration ||
+													formatDuration(trackDurations[track.id]) ? (
+														<Badge variant="outline" size="xs" shape="pill">
+															{formattedDuration ??
+																formatDuration(trackDurations[track.id])}
+														</Badge>
+													) : null}
+												</div>
+												<span className="text-xs leading-snug text-muted-foreground truncate">
+													{track.fileName}
+												</span>
+											</div>
+											<button
+												type="button"
+												className={cn(
+													"relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border leading-none transition-colors [&_svg]:block",
+													isPlaying
+														? "border-success/50 bg-success/10 text-success"
+														: "border-border bg-background text-foreground",
+												)}
+												onClick={(event) => {
+													event.preventDefault();
+													event.stopPropagation();
+													void onToggleTrackPreview(track.id);
+												}}
+												aria-label={
+													isPlaying
+														? `${copy.sceneEditor.stopListening} ${track.label}`
+														: `${copy.sceneEditor.listenVoice} ${track.label}`
+												}
+											>
+												{isPlaying ? (
+													<Pause className="h-4 w-4" />
+												) : (
+													<Play className="ml-0.5 h-4 w-4" />
+												)}
+											</button>
+										</div>
+										<ToggleButton
+											selected={isSelected}
+											disabled={isReadOnly}
+											onClick={() => onSelectCustomTrack(track.id)}
+											className="flex w-full items-center justify-between rounded-t-none border-x-0 border-b-0 border-t border-border/60 px-4 py-3 text-left"
+										>
+											<span className="text-xs text-muted-foreground">
+												{isPlaying
+													? copy.videoSetup.listening
+													: copy.videoSetup.preview}
+											</span>
+											<span className="text-sm font-semibold">
+												{isSelected
+													? copy.videoSetup.customTrackSelected
+													: copy.videoSetup.customTrackChoose}
+											</span>
+										</ToggleButton>
+									</div>
+								);
+							})}
+						</div>
+					)}
+				</div>
 
 				{visibleTracks.map((track) => {
 					const isSelected = ambienceTrackId === track.id;

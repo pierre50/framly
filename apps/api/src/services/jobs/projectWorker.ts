@@ -6,11 +6,21 @@ import {
 	type ProjectLanguage,
 	type ProjectOutputLanguage,
 	VIDEO_GENERATION_CANCEL_REQUESTED,
+	type VideoAudioMode,
 	type VideoScene,
+	type VideoTemplate,
 	type VideoTone,
 	type VideoVisualStyle,
 } from "@framly/shared";
 import type { FastifyInstance } from "fastify";
+import { generateProjectBible } from "../../ai/project/bible/projectBible";
+import {
+	normalizeCharacterProfile,
+	normalizeContinuityBible,
+} from "../../ai/project/bible/projectBibleNormalization";
+import { decomposePrompt, type TextGenerationProvider } from "../../ai/project/decomposePrompt";
+import { normalizeProjectBriefAnalysis } from "../project/project.mapper";
+import { ProjectService } from "../project/project.service";
 import {
 	generateImage,
 	type ImageGenerationProvider,
@@ -20,13 +30,10 @@ import {
 } from "../../ai/project/generateImage";
 import {
 	FAL_KLING_MODEL_HQ,
-	FAL_KLING_MODEL_LQ,
 	generateVideo,
 	getModerationErrorMessage,
 	isModerationError,
 	OPENAI_VIDEO_MODEL_HQ,
-	OPENAI_VIDEO_MODEL_LQ,
-	sanitizePromptForModeration,
 	type VideoGenerationProvider,
 } from "../../ai/project/generateVideo";
 import {
@@ -38,6 +45,7 @@ import {
 	assembleAndStore,
 } from "../project/assemble.service";
 import { generateAndStoreNarrationAudio } from "../project/audio.service";
+import { ProfileAudioService } from "../profile-audio.service";
 import {
 	buildCancelledGenerationState,
 	type GenerationPhase,
@@ -83,10 +91,6 @@ function makeWriteQueue() {
 		chain = next.catch(() => {});
 		await next;
 	};
-}
-
-function sceneHasModerationRisk(scene: VideoScene): boolean {
-	return scene.sceneSignals?.contentWarning != null;
 }
 
 function isStreetInterviewGenerationContext(params: {
@@ -384,17 +388,14 @@ function resolveImageModel(provider: ImageGenerationProvider) {
 	return MODEL_TEXT_TO_IMAGE;
 }
 
-function resolveVideoModel(
-	provider: VideoGenerationProvider,
-	lowQuality: boolean,
-) {
+function resolveVideoModel(provider: VideoGenerationProvider) {
 	if (provider === "openai") {
-		return lowQuality ? OPENAI_VIDEO_MODEL_LQ : OPENAI_VIDEO_MODEL_HQ;
+		return OPENAI_VIDEO_MODEL_HQ;
 	}
 	if (provider === "grok") {
 		return XAI_VIDEO_MODEL;
 	}
-	return lowQuality ? FAL_KLING_MODEL_LQ : FAL_KLING_MODEL_HQ;
+	return FAL_KLING_MODEL_HQ;
 }
 
 function resolveLoggedVideoResolution(
@@ -403,10 +404,6 @@ function resolveLoggedVideoResolution(
 	if (provider === "grok") return XAI_DEFAULT_VIDEO_RESOLUTION;
 	if (provider === "openai") return "720x1280";
 	return null;
-}
-
-function resolveProjectLowQuality(lowQuality: boolean | null | undefined) {
-	return lowQuality ?? true;
 }
 
 function normalizeOutputLanguages(
@@ -602,7 +599,7 @@ async function runAudioPhase(
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
 		.select(
-			"scenes, prompt, template, tone, language, status, audio_mode, low_quality, voice_gender",
+			"scenes, prompt, template, tone, language, status, audio_mode, voice_gender",
 		)
 		.eq("id", videoId)
 		.single();
@@ -617,7 +614,6 @@ async function runAudioPhase(
 
 	const scenes = normalizeScenes(videoData.scenes);
 	const targetedSceneIds = sceneIds?.length ? new Set(sceneIds) : null;
-	const lowQuality = resolveProjectLowQuality(videoData.low_quality);
 	await setProjectStatus(fastify, videoId, "generating_audio");
 
 	if (await isCancellationRequested(fastify, videoId)) {
@@ -651,7 +647,6 @@ async function runAudioPhase(
 						language: videoData.language,
 						tone: videoData.tone,
 						voiceGender: videoData.voice_gender ?? "male",
-						lowQuality,
 						projectId: videoId,
 						sceneId: scene.id,
 					},
@@ -704,7 +699,7 @@ async function runImagePhase(
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
 		.select(
-			"scenes, user_id, prompt, visual_style, low_quality, brief_analysis",
+			"scenes, user_id, prompt, visual_style, brief_analysis",
 		)
 		.eq("id", videoId)
 		.single();
@@ -713,7 +708,6 @@ async function runImagePhase(
 
 	const scenes = normalizeScenes(videoData.scenes);
 	const targetedSceneIds = sceneIds?.length ? new Set(sceneIds) : null;
-	const lowQuality = resolveProjectLowQuality(videoData.low_quality);
 	await setProjectStatus(fastify, videoId, "generating_images");
 
 	const character = "none";
@@ -777,15 +771,11 @@ async function runImagePhase(
 		const provider = imageProvider ?? fastify.config.IMAGE_PROVIDER;
 		const startedAt = new Date();
 		const model = resolveImageModel(provider);
-		const rawImagePrompt =
+		const resolvedImagePrompt =
 			anchorScene.imagePrompt?.trim() ||
 			anchorScene.narration?.trim() ||
 			videoData.prompt?.trim() ||
 			"vertical 9:16 hyperreal captured frame";
-		const hasModerationRisk = sceneHasModerationRisk(anchorScene);
-		const resolvedImagePrompt = hasModerationRisk
-			? sanitizePromptForModeration(rawImagePrompt)
-			: rawImagePrompt;
 
 		await enqueue(async () => {
 			await patchScenes(fastify, videoId, scenes, [anchorScene.id], (current) => ({
@@ -803,7 +793,6 @@ async function runImagePhase(
 				provider,
 				openaiApiKey: fastify.config.OPENAI_API_KEY,
 				xaiApiKey: fastify.config.XAI_API_KEY,
-				lowQuality,
 			});
 			if (await isCancellationRequested(fastify, videoId)) {
 				await finalizeCancellation(fastify, videoId, "images", scenes);
@@ -857,11 +846,8 @@ async function runImagePhase(
 							provider === "fal"
 								? "540x960"
 								: provider === "grok"
-									? lowQuality
-										? "1k 9:16"
-										: "2k 9:16"
+									? "2k 9:16"
 									: "1024x1536",
-						lowQuality,
 						reuseAcrossScenes: true,
 					},
 					responsePayload: {
@@ -896,11 +882,8 @@ async function runImagePhase(
 						provider === "fal"
 							? "540x960"
 							: provider === "grok"
-								? lowQuality
-									? "1k 9:16"
-									: "2k 9:16"
+								? "2k 9:16"
 								: "1024x1536",
-					lowQuality,
 					reuseAcrossScenes: true,
 				},
 			});
@@ -926,15 +909,11 @@ async function runImagePhase(
 			const provider = imageProvider ?? fastify.config.IMAGE_PROVIDER;
 			const startedAt = new Date();
 			const model = resolveImageModel(provider);
-			const rawImagePrompt =
+			const resolvedImagePrompt =
 				scene.imagePrompt?.trim() ||
 				scene.narration?.trim() ||
 				videoData.prompt?.trim() ||
 				"vertical 9:16 hyperreal captured frame";
-			const hasModerationRisk = sceneHasModerationRisk(scene);
-			const resolvedImagePrompt = hasModerationRisk
-				? sanitizePromptForModeration(rawImagePrompt)
-				: rawImagePrompt;
 
 			await enqueue(async () => {
 				await patchScenes(fastify, videoId, scenes, [scene.id], (current) => ({
@@ -952,7 +931,6 @@ async function runImagePhase(
 					provider,
 					openaiApiKey: fastify.config.OPENAI_API_KEY,
 					xaiApiKey: fastify.config.XAI_API_KEY,
-					lowQuality,
 				});
 				if (await isCancellationRequested(fastify, videoId)) return;
 				const imageUrl = imageAsset.buffer
@@ -991,11 +969,8 @@ async function runImagePhase(
 								provider === "fal"
 									? "540x960"
 									: provider === "grok"
-										? lowQuality
-											? "1k 9:16"
-											: "2k 9:16"
+										? "2k 9:16"
 										: "1024x1536",
-							lowQuality,
 						},
 						responsePayload: {
 							assetUrl: imageUrl,
@@ -1027,11 +1002,8 @@ async function runImagePhase(
 							provider === "fal"
 								? "540x960"
 								: provider === "grok"
-									? lowQuality
-										? "1k 9:16"
-										: "2k 9:16"
+									? "2k 9:16"
 									: "1024x1536",
-						lowQuality,
 					},
 				});
 				fastify.log.error(err, `Scene ${scene.id} image generation failed`);
@@ -1063,7 +1035,7 @@ async function runVideoPhase(
 ) {
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
-		.select("scenes, user_id, language, low_quality")
+		.select("scenes, user_id, language")
 		.eq("id", videoId)
 		.single();
 
@@ -1071,7 +1043,6 @@ async function runVideoPhase(
 
 	const scenes = normalizeScenes(videoData.scenes);
 	const targetedSceneIdSet = sceneIds?.length ? new Set(sceneIds) : null;
-	const lowQuality = resolveProjectLowQuality(videoData.low_quality);
 	if (fastify.config.FAKE_DATA === "true") {
 		await setProjectStatus(fastify, videoId, "generating_videos");
 
@@ -1095,7 +1066,7 @@ async function runVideoPhase(
 
 			const provider = fastify.config.VIDEO_PROVIDER;
 			const startedAt = new Date();
-			const model = resolveVideoModel(provider, lowQuality);
+			const model = resolveVideoModel(provider);
 			const loggedResolution = resolveLoggedVideoResolution(provider);
 			const resolvedVideoPrompt =
 				scene.videoPrompt ||
@@ -1109,7 +1080,6 @@ async function runVideoPhase(
 				provider,
 				openaiApiKey: fastify.config.OPENAI_API_KEY,
 				xaiApiKey: fastify.config.XAI_API_KEY,
-				lowQuality,
 				cancellationRequested: () => isCancellationRequested(fastify, videoId),
 			});
 			if (await isCancellationRequested(fastify, videoId)) break;
@@ -1145,7 +1115,6 @@ async function runVideoPhase(
 					provider,
 					duration: scene.duration ?? 7,
 					imageUrl: scene.imageUrl,
-					lowQuality,
 					resolution: loggedResolution,
 				},
 				responsePayload: {
@@ -1183,7 +1152,7 @@ async function runVideoPhase(
 
 			const provider = fastify.config.VIDEO_PROVIDER;
 			const startedAt = new Date();
-			const model = resolveVideoModel(provider, lowQuality);
+			const model = resolveVideoModel(provider);
 			const loggedResolution = resolveLoggedVideoResolution(provider);
 
 			await enqueue(async () => {
@@ -1194,26 +1163,20 @@ async function runVideoPhase(
 				}));
 			});
 
-			const hasModerationRisk = sceneHasModerationRisk(scene);
 			const resolvedVideoPrompt =
 				scene.videoPrompt ||
 				scene.narration ||
 				"Natural vertical video, preserve subject identity and motion clarity";
-			const safeVideoPrompt =
-				hasModerationRisk && resolvedVideoPrompt
-					? sanitizePromptForModeration(resolvedVideoPrompt)
-					: resolvedVideoPrompt;
 
 			try {
 				const videoAsset = await generateVideo({
 					imageUrl: scene.imageUrl,
 					duration: scene.duration ?? 7,
 					fakeData: fastify.config.FAKE_DATA,
-					videoPrompt: safeVideoPrompt,
+					videoPrompt: resolvedVideoPrompt,
 					provider,
 					openaiApiKey: fastify.config.OPENAI_API_KEY,
 					xaiApiKey: fastify.config.XAI_API_KEY,
-					lowQuality,
 					cancellationRequested: () =>
 						isCancellationRequested(fastify, videoId),
 				});
@@ -1242,16 +1205,15 @@ async function runVideoPhase(
 						step: "generate_video",
 						provider,
 						model,
-						prompt: safeVideoPrompt,
+						prompt: resolvedVideoPrompt,
 						status: "success",
 						startedAt,
 						requestPayload: {
 							model,
-							prompt: safeVideoPrompt,
+							prompt: resolvedVideoPrompt,
 							provider,
 							duration: scene.duration ?? 7,
 							imageUrl: scene.imageUrl,
-							lowQuality,
 							resolution: loggedResolution,
 						},
 						responsePayload: {
@@ -1275,17 +1237,16 @@ async function runVideoPhase(
 					step: "generate_video",
 					provider,
 					model,
-					prompt: safeVideoPrompt,
+					prompt: resolvedVideoPrompt,
 					status: "error",
 					startedAt,
 					errorMessage: message,
 					requestPayload: {
 						model,
-						prompt: safeVideoPrompt,
+						prompt: resolvedVideoPrompt,
 						provider,
 						duration: scene.duration ?? 7,
 						imageUrl: scene.imageUrl,
-						lowQuality,
 						resolution: loggedResolution,
 					},
 				});
@@ -1333,7 +1294,7 @@ async function runAssemblePhase(
 	const { data: videoData } = await fastify.supabase
 		.from("projects")
 		.select(
-			"scenes, language, output_languages, tone, audio_mode, low_quality, voice_gender, ambience_track_id, subtitle_enabled, visual_style, keep_source_audio_when_available, has_draft_changes, dirty_from_step",
+			"scenes, language, output_languages, tone, audio_mode, voice_gender, ambience_track_id, custom_ambience_track_id, subtitle_enabled, visual_style, keep_source_audio_when_available, has_draft_changes, dirty_from_step",
 		)
 		.eq("id", videoId)
 		.single();
@@ -1372,6 +1333,17 @@ async function runAssemblePhase(
 		audioDurationSeconds: scene.audioDurationSeconds ?? null,
 	}));
 	const ambienceTrack = getAmbienceTrackById(videoData.ambience_track_id);
+	const profileAudioService = new ProfileAudioService(fastify);
+	const customAmbienceTrackId =
+		typeof videoData.custom_ambience_track_id === "string"
+			? videoData.custom_ambience_track_id
+			: null;
+	const customAmbienceUrl = customAmbienceTrackId
+		? (
+				await profileAudioService.getOwnedTrack(customAmbienceTrackId, userId)
+			).previewUrl
+		: null;
+	const ambienceUrl = customAmbienceUrl ?? ambienceTrack?.url ?? null;
 	let canonicalFinalVideoUrl: string | null = null;
 	for (const outputLanguage of outputLanguages) {
 		let localizedScenes = sourceAssembleScenes;
@@ -1406,7 +1378,6 @@ async function runAssemblePhase(
 								language: outputLanguage,
 								tone: (videoData.tone ?? "serious") as VideoTone,
 								voiceGender: videoData.voice_gender ?? "male",
-								lowQuality: resolveProjectLowQuality(videoData.low_quality),
 								projectId: videoId,
 								sceneId: scene.id,
 							},
@@ -1433,7 +1404,7 @@ async function runAssemblePhase(
 			userId,
 			localizedScenes,
 			{
-				ambienceUrl: ambienceTrack?.url ?? null,
+				ambienceUrl,
 				preserveSourceAudio:
 					Boolean(videoData.keep_source_audio_when_available) && !hasNarration,
 				subtitleEnabled: Boolean(videoData.subtitle_enabled),
@@ -1467,6 +1438,165 @@ async function runAssemblePhase(
 			error_message: null,
 		})
 		.eq("id", videoId);
+}
+
+// ─── Phase: storyboard ────────────────────────────────────────────────────────
+
+async function runStoryboardPhase(
+	fastify: FastifyInstance,
+	videoId: string,
+	userId: string,
+) {
+	const service = new ProjectService(fastify);
+	try {
+		await service.generateStoryboardForProject(videoId, userId);
+	} catch (err) {
+		await withProjectWriteLock(videoId, async () => {
+			await fastify.supabase
+				.from("projects")
+				.update({
+					status: "error",
+					error_message: err instanceof Error ? err.message : "Storyboard generation failed",
+				})
+				.eq("id", videoId);
+		});
+		throw err;
+	}
+}
+
+// ─── Phase: decompose ─────────────────────────────────────────────────────────
+
+async function runDecomposePhase(
+	fastify: FastifyInstance,
+	videoId: string,
+	userId: string,
+	params: import("./projectQueue").DecomposeJobParams,
+) {
+	const { data: projectData } = await fastify.supabase
+		.from("projects")
+		.select("brief_analysis, casting, continuity")
+		.eq("id", videoId)
+		.single();
+
+	const briefAnalysis = normalizeProjectBriefAnalysis(projectData?.brief_analysis);
+	let casting = Array.isArray(projectData?.casting)
+		? projectData.casting
+				.map((p: unknown) => normalizeCharacterProfile(p))
+				.filter((p): p is NonNullable<typeof p> => p !== null && p !== undefined)
+		: [];
+	let continuity = normalizeContinuityBible(projectData?.continuity);
+	let sceneBriefs = params.sceneBriefs;
+
+	const provider = (fastify.config.TEXT_PROVIDER ||
+		fastify.config.DECOMPOSE_PROVIDER ||
+		"openai") as TextGenerationProvider;
+
+	const needsBible =
+		sceneBriefs?.length &&
+		briefAnalysis?.productionHints.likelyNeedsContinuityBible !== false;
+
+	if (needsBible) {
+		const bible = await generateProjectBible({
+			prompt: params.prompt,
+			storyboardScenes: sceneBriefs!,
+			language: params.language as ProjectLanguage,
+			template: params.template as VideoTemplate,
+			tone: params.tone as VideoTone,
+			visualStyle: params.visualStyle as VideoVisualStyle,
+			character: "none",
+			briefAnalysis,
+			provider,
+			openaiApiKey: fastify.config.OPENAI_API_KEY,
+			falApiKey: fastify.config.FAL_KEY,
+			anthropicApiKey: fastify.config.ANTHROPIC_API_KEY,
+			fakeData: fastify.config.FAKE_DATA,
+			traceGroupId: randomUUID(),
+		});
+		sceneBriefs = bible.storyboardScenes;
+		casting = bible.casting;
+		continuity = bible.continuity;
+
+		await fastify.supabase
+			.from("projects")
+			.update({ storyboard_scenes: sceneBriefs, casting, continuity })
+			.eq("id", videoId);
+	}
+
+	const result = await decomposePrompt({
+		prompt: params.prompt,
+		template: params.template as VideoTemplate,
+		sceneCount: params.sceneCount as import("@framly/shared").SceneCountOption | undefined,
+		targetDurationSeconds: params.targetDurationSeconds as import("@framly/shared").TargetDurationOption | undefined,
+		sceneBriefs,
+		language: params.language as ProjectLanguage,
+		character: "none",
+		tone: params.tone as VideoTone,
+		visualStyle: params.visualStyle as VideoVisualStyle,
+		audioMode: params.audioMode as VideoAudioMode,
+		keepSourceAudioWhenAvailable: params.keepSourceAudioWhenAvailable,
+		subtitleEnabled: params.subtitleEnabled,
+		ambienceTrackId: params.ambienceTrackId ?? null,
+		briefAnalysis,
+		casting,
+		continuity,
+		provider,
+		openaiApiKey: fastify.config.OPENAI_API_KEY,
+		falApiKey: fastify.config.FAL_KEY,
+		anthropicApiKey: fastify.config.ANTHROPIC_API_KEY,
+		fakeData: fastify.config.FAKE_DATA,
+		traceGroupId: randomUUID(),
+		onTextGenerationLog: async (entry) => {
+			try {
+				await fastify.supabase.from("project_ai_calls").insert({
+					project_id: videoId,
+					user_id: userId,
+					step: entry.step,
+					provider: entry.provider,
+					model: entry.model,
+					status: entry.status,
+					latency_ms: entry.latencyMs,
+					started_at: entry.startedAt,
+					finished_at: entry.finishedAt,
+					trace_group_id: entry.traceGroupId,
+					system_prompt: entry.systemPrompt ?? null,
+					user_prompt: entry.userPrompt ?? null,
+					final_prompt: entry.finalPrompt ?? null,
+					response_text: entry.responseText ?? null,
+					input_tokens: entry.inputTokens ?? null,
+					output_tokens: entry.outputTokens ?? null,
+					error_message: entry.errorMessage ?? null,
+				});
+			} catch {
+				// non-fatal
+			}
+		},
+	});
+
+	if (result.userError || !result.scenes.length) {
+		await withProjectWriteLock(videoId, async () => {
+			await fastify.supabase
+				.from("projects")
+				.update({
+					status: "error",
+					error_message: result.userError ?? "Decompose failed",
+				})
+				.eq("id", videoId);
+		});
+		return;
+	}
+
+	await withProjectWriteLock(videoId, async () => {
+		await fastify.supabase
+			.from("projects")
+			.update({
+				scenes: result.scenes,
+				status: "pending",
+				error_message: null,
+			})
+			.eq("id", videoId);
+	});
+
+	fastify.log.info(`✅ Decompose done for project ${videoId} — ${result.scenes.length} scenes`);
 }
 
 // ─── Worker setup ─────────────────────────────────────────────────────────────
@@ -1610,7 +1740,14 @@ export async function setupProjectWorker(fastify: FastifyInstance) {
 			return { skipped: true };
 		}
 
-		if (phase === "audio") {
+		if (phase === "storyboard") {
+			await heartbeatProjectJob(fastify, bullJobId);
+			await runStoryboardPhase(fastify, projectId, job.data.userId);
+		} else if (phase === "decompose") {
+			await heartbeatProjectJob(fastify, bullJobId);
+			if (!job.data.decomposeParams) throw new Error("Missing decomposeParams");
+			await runDecomposePhase(fastify, projectId, job.data.userId, job.data.decomposeParams);
+		} else if (phase === "audio") {
 			await heartbeatProjectJob(fastify, bullJobId);
 			await runAudioPhase(
 				fastify,

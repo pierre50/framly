@@ -128,6 +128,8 @@ export const VIDEO_VISUAL_STYLE_STYLES: Record<VideoVisualStyle, string> = {
 		"raw vertical daytime smartphone street interview, chest-up medium close-up, slight three-quarter angle, interviewer-held microphone entering from frame edge, ordinary public background, calm natural daylight, attractive natural real person, no cinematic polish",
 	editorial:
 		"editorial fashion image-making, sculpted light, intentional styling, premium composition, magazine-grade polish",
+	tutorial:
+		"clear step-by-step tutorial framing, fixed workspace-level wide shot, hands and preparation area always visible, satisfying process readability, clean instructional clarity",
 	readable:
 		"instantly readable short-form composition, clean focal hierarchy, grounded visual logic, mobile-first clarity",
 	cinematic:
@@ -174,6 +176,7 @@ export const VISUAL_STYLE_OPTIONS: readonly VisualStyleOption[] = [
 	{ id: "disposable_film" },
 	{ id: "street_interview" },
 	{ id: "editorial" },
+	{ id: "tutorial" },
 ];
 
 // Central character presets are deprecated in active flows.
@@ -563,6 +566,7 @@ export function getVisualStyleCategory(
 		case "before_after":
 		case "restoration":
 		case "makeover":
+		case "tutorial":
 			return "transformation";
 		case "dreamcore":
 		case "liminal":

@@ -17,9 +17,8 @@ import {
 	type TextGenerationProvider,
 } from "../textGeneration";
 import {
+	buildCombinedBiblePrompt,
 	buildFallbackBible,
-	buildGlobalBiblePrompt,
-	buildSceneDirectivePrompt,
 	type ProjectBibleResult,
 } from "./projectBiblePrompts";
 import {
@@ -34,10 +33,23 @@ import {
 	normalizeKey,
 	normalizeSceneDirective,
 	normalizeText,
-	type ParsedGlobalBibleResponse,
-	type ParsedSceneDirectiveResponse,
+	type ParsedBibleResponse,
 	remapSceneDirectives,
 } from "./projectBibleUtils";
+
+function lookupStoryboardScene(
+	scenes: StoryboardSceneBrief[],
+	normalizedId: string | null,
+	order: number,
+	fallback?: StoryboardSceneBrief,
+): StoryboardSceneBrief {
+	return (
+		scenes.find((s) => (normalizedId && s.id === normalizedId) || s.order === order) ??
+		scenes[order - 1] ??
+		fallback ??
+		scenes[0]!
+	);
+}
 
 export async function generateProjectBible(params: {
 	prompt: string;
@@ -53,7 +65,6 @@ export async function generateProjectBible(params: {
 	falApiKey?: string;
 	anthropicApiKey?: string;
 	fakeData?: string;
-	lowQuality?: boolean;
 	traceGroupId: string;
 	onTextGenerationLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
 }): Promise<ProjectBibleResult> {
@@ -67,7 +78,7 @@ export async function generateProjectBible(params: {
 		return fallback;
 	}
 
-	const { systemPrompt, userPrompt } = buildGlobalBiblePrompt(params);
+	const { systemPrompt, userPrompt } = buildCombinedBiblePrompt(params);
 
 	try {
 		const raw = await generateJsonText({
@@ -80,10 +91,10 @@ export async function generateProjectBible(params: {
 			falApiKey: params.falApiKey,
 			anthropicApiKey: params.anthropicApiKey,
 			temperature: 0.2,
-			lowQuality: params.lowQuality,
+			tier: "quality",
 			onLog: params.onTextGenerationLog,
 		});
-		const parsed = tryParseJson<ParsedGlobalBibleResponse>(raw);
+		const parsed = tryParseJson<ParsedBibleResponse>(raw);
 		if (!parsed) {
 			throw new Error("invalid_global_bible_json");
 		}
@@ -109,110 +120,69 @@ export async function generateProjectBible(params: {
 			}
 		}
 		const effectiveCast = casting.length > 0 ? casting : fallback.casting;
-		const { systemPrompt: sceneSystemPrompt, userPrompt: sceneUserPrompt } =
-			buildSceneDirectivePrompt({
-				prompt: params.prompt,
-				storyboardScenes: params.storyboardScenes,
-				language: params.language,
-				casting: effectiveCast,
-				continuity: normalizedContinuity,
-			});
-		const rawSceneDirectives = await generateJsonText({
-			systemPrompt: sceneSystemPrompt,
-			userPrompt: sceneUserPrompt,
-			provider: params.provider,
-			traceGroupId: params.traceGroupId,
-			requestKind: "visual_bible",
-			openaiApiKey: params.openaiApiKey,
-			falApiKey: params.falApiKey,
-			anthropicApiKey: params.anthropicApiKey,
-			temperature: 0.2,
-			lowQuality: params.lowQuality,
-			onLog: params.onTextGenerationLog,
-		});
-		const parsedSceneResponse =
-			tryParseJson<ParsedSceneDirectiveResponse>(rawSceneDirectives);
 		const fallbackScene = params.storyboardScenes[0];
 		if (!fallbackScene) {
 			return fallback;
 		}
-		const parsedSceneDirectives = (parsedSceneResponse?.scenes ?? [])
+
+		const parsedSceneDirectives = (parsed.scenes ?? [])
 			.map((scene) =>
 				normalizeSceneDirective({
 					scene,
 					casting: effectiveCast,
 					locationIdMap,
 					fallbackLocationId: inferLocationIdFromScene({
-						scene:
-							params.storyboardScenes.find(
-								(item) =>
-									item.id === normalizeText(scene.id) ||
-									item.order === scene.order,
-							) ??
-							params.storyboardScenes[(scene.order ?? 1) - 1] ??
+						scene: lookupStoryboardScene(
+							params.storyboardScenes,
+							normalizeText(scene.id),
+							scene.order ?? 1,
 							fallbackScene,
+						),
 						locations: normalizedContinuity?.locations ?? [],
 					}),
 				}),
 			)
-			.filter((directive): directive is ProjectSceneDirective =>
-				Boolean(directive),
-			);
+			.filter((directive): directive is ProjectSceneDirective => Boolean(directive));
+
 		const remappedSceneDirectives = remapSceneDirectives({
 			directives: parsedSceneDirectives,
 			storyboardScenes: params.storyboardScenes,
 		});
-		const effectiveSceneDirectives = remappedSceneDirectives.flatMap(
-			(directive) => {
-				const scene =
-					params.storyboardScenes.find(
-						(item) =>
-							item.id === normalizeText(directive.storyboardSceneId) ||
-							item.order === directive.sceneOrder,
-					) ?? params.storyboardScenes[directive.sceneOrder - 1];
-				if (!scene) return [];
-				return [
-					finalizeSceneDirective({
-						directive,
-						scene,
-						casting: effectiveCast,
-						continuity: normalizedContinuity,
-					}),
-				];
-			},
-		);
-		const effectiveScenes = params.storyboardScenes.map((scene, index) => {
-			const directive = findSceneDirective({
-				directives: effectiveSceneDirectives,
-				scene,
-				index,
-			});
+
+		const effectiveSceneDirectives = remappedSceneDirectives.flatMap((directive) => {
+			const scene = lookupStoryboardScene(
+				params.storyboardScenes,
+				normalizeText(directive.storyboardSceneId),
+				directive.sceneOrder,
+			);
+			if (!scene) return [];
+			return [finalizeSceneDirective({ directive, scene, casting: effectiveCast, continuity: normalizedContinuity })];
+		});
+
+		const scenesWithContracts = params.storyboardScenes.map((scene, index) => {
+			const directive = findSceneDirective({ directives: effectiveSceneDirectives, scene, index }) ?? null;
 			const characterIds = applySceneCharacterExclusions({
-				characterIds:
-					directive?.focusCharacterIds?.length
-						? directive.focusCharacterIds
-						: inferCharacterIdsFromSceneText({ scene, casting: effectiveCast }),
+				characterIds: directive?.focusCharacterIds?.length
+					? directive.focusCharacterIds
+					: inferCharacterIdsFromSceneText({ scene, casting: effectiveCast }),
 				casting: effectiveCast,
 				excludedElements: directive?.excludedElements,
 			});
-
-			return { ...scene, characterIds };
+			const sceneWithChars = { ...scene, characterIds };
+			return {
+				scene: sceneWithChars,
+				contract: buildSceneContract({
+					scene: sceneWithChars,
+					index,
+					directive,
+					continuity: normalizedContinuity,
+					casting: effectiveCast,
+					sceneCount: params.storyboardScenes.length,
+				}),
+			};
 		});
-		const sceneContracts = effectiveScenes.map((scene, index) =>
-			buildSceneContract({
-				scene,
-				index,
-				directive:
-					findSceneDirective({
-						directives: effectiveSceneDirectives,
-						scene,
-						index,
-					}) ?? null,
-				continuity: normalizedContinuity,
-				casting: effectiveCast,
-				sceneCount: effectiveScenes.length,
-			}),
-		);
+		const effectiveScenes = scenesWithContracts.map((x) => x.scene);
+		const sceneContracts = scenesWithContracts.map((x) => x.contract);
 
 		return {
 			casting: effectiveCast,
@@ -228,7 +198,8 @@ export async function generateProjectBible(params: {
 				: fallback.continuity,
 			storyboardScenes: effectiveScenes,
 		};
-	} catch {
+	} catch (error) {
+		console.error("[generateProjectBible] failed, returning fallback:", error);
 		return fallback;
 	}
 }

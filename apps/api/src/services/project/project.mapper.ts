@@ -90,6 +90,7 @@ export function mapProjectRecord(data: Record<string, unknown>): Project {
 		youtubeDescription: normalizeYoutubeDescription(mapped.youtubeDescription),
 		briefAnalysis,
 		casting,
+		characterReferenceImages: [],
 		continuity,
 	};
 }
@@ -107,7 +108,9 @@ export function normalizeProjectBriefAnalysis(
 		!Array.isArray(raw.productionHints)
 			? (raw.productionHints as Record<string, unknown>)
 			: {};
-	const productionContract = normalizeProductionContract(raw.productionContract);
+	const productionContract = normalizeProductionContract(
+		raw.productionContract,
+	);
 
 	return {
 		category:
@@ -219,9 +222,18 @@ export function normalizeProjectBriefAnalysis(
 					? productionHints.recommendedDuration
 					: 30,
 			proofMode: (() => {
-				const allowed = ["contrast","process","accumulation","testimony","atmosphere"] as const;
-				return typeof productionHints.proofMode === "string" && allowed.includes(productionHints.proofMode as typeof allowed[number])
-					? (productionHints.proofMode as typeof allowed[number])
+				const allowed = [
+					"contrast",
+					"process",
+					"accumulation",
+					"testimony",
+					"atmosphere",
+				] as const;
+				return typeof productionHints.proofMode === "string" &&
+					allowed.includes(
+						productionHints.proofMode as (typeof allowed)[number],
+					)
+					? (productionHints.proofMode as (typeof allowed)[number])
 					: null;
 			})(),
 		},
@@ -288,14 +300,37 @@ function normalizeProductionProfile(
 			contract.negativeRules,
 		),
 		aestheticStyle: (() => {
-			const s = typeof raw.aestheticStyle === "string" ? raw.aestheticStyle : null;
+			const s =
+				typeof raw.aestheticStyle === "string" ? raw.aestheticStyle : null;
 			if (!s || s === "none") return null;
 			const allowed: string[] = [
-				"historical","science","documentary","construction","before_after","restoration",
-				"makeover","what_if","mashup","absurd","body","mental","pov","dreamcore","liminal",
-				"weirdcore","analog_horror","archive_vhs","ps2","disposable_film","street_interview","editorial","none",
+				"historical",
+				"science",
+				"documentary",
+				"construction",
+				"before_after",
+				"restoration",
+				"makeover",
+				"what_if",
+				"mashup",
+				"absurd",
+				"body",
+				"mental",
+				"pov",
+				"dreamcore",
+				"liminal",
+				"weirdcore",
+				"analog_horror",
+				"archive_vhs",
+				"ps2",
+				"disposable_film",
+				"street_interview",
+				"editorial",
+				"none",
 			];
-			return allowed.includes(s) ? (s as ProjectBriefAnalysis["productionProfile"]["aestheticStyle"]) : null;
+			return allowed.includes(s)
+				? (s as ProjectBriefAnalysis["productionProfile"]["aestheticStyle"])
+				: null;
 		})(),
 	};
 }

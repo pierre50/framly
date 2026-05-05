@@ -20,7 +20,6 @@ export async function generateVisualConsistencyBible(
 		openaiApiKey?: string;
 		falApiKey?: string;
 		anthropicApiKey?: string;
-		lowQuality?: boolean;
 		onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
 	},
 ): Promise<string | null> {
@@ -62,7 +61,7 @@ Return valid JSON only: { "bible": "..." }`,
 		falApiKey: opts.falApiKey,
 		anthropicApiKey: opts.anthropicApiKey,
 		temperature: 0.4,
-		lowQuality: opts.lowQuality ?? false,
+		tier: "quality",
 		onLog: opts.onLog,
 	});
 

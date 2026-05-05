@@ -18,6 +18,7 @@ function buildSharedCharacterTokenRules(mode: MediaPromptMode): string[] {
 		'BAD: "CHARACTER[geek], hands raised, facing forward" -> GOOD: "CHARACTER[geek] raises both hands, faces forward"',
 		'NEVER write "keep CHARACTER[id] in frame" — not an action, expands to noise.',
 		"Do NOT write species or costume details — use CHARACTER[id] and let the backend inject the description.",
+		"Once CHARACTER[id] establishes the subject, do not manually restate that same identity in later clauses of the prompt.",
 	];
 }
 
@@ -58,6 +59,7 @@ function buildCharacterPresenceRules(): string[] {
 		"For ordinary humans already established in the source image, CHARACTER[id] is mainly a continuity handle for the acting subject. Let the motion carry the clause; do not pad it with repeated hair/clothes/face details.",
 		'For ordinary vlog creators, use CHARACTER[id] for the first creator action/speaking clause, then use concise pronouns or "the creator" for later ordinary actions so identity does not overpower the motion.',
 		"Always use CHARACTER[id] for characters marked videoIdentityRisk=pov or videoIdentityRisk=fragile_form, and for obvious non-standard bodies (POV hands, anthropomorphic animals, giants, robots, hybrids, creatures, mascots) whenever they act, so the backend can preserve the form.",
+		"For videoIdentityRisk=fragile_form characters, preserve the body plan through the action itself and the CHARACTER[id] token. Do not keep rewriting the full animal/creature description in every clause.",
 		"If a character is off-image, newly entering, partially hidden, or not yet visually anchored by the source image, re-establish them through CHARACTER[id] before relying on pronouns.",
 		"If 'Characters visible' is empty, do not use any CHARACTER[id] tokens.",
 	];
@@ -89,4 +91,3 @@ export function buildCharacterRuleSections(
 
 	return sections;
 }
-

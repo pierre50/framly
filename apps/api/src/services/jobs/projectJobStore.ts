@@ -4,7 +4,9 @@ export type PersistedProjectJobPhase =
 	| "audio"
 	| "images"
 	| "videos"
-	| "assemble";
+	| "assemble"
+	| "storyboard"
+	| "decompose";
 export type PersistedProjectJobStatus =
 	| "pending"
 	| "processing"
@@ -38,6 +40,10 @@ function mapPhaseToType(phase: PersistedProjectJobPhase): string {
 			return "animate";
 		case "assemble":
 			return "assemble";
+		case "storyboard":
+			return "generate_storyboard";
+		case "decompose":
+			return "decompose";
 	}
 }
 

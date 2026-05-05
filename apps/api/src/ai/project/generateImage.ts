@@ -3,7 +3,6 @@ import type { VideoCharacter } from "@framly/shared";
 import OpenAI from "openai";
 import { isFakeMode } from "./decompose/dev/fakeData";
 import {
-	resolveXAIImageResolution,
 	XAI_IMAGE_GENERATIONS_API_URL,
 	XAI_IMAGE_MODEL,
 } from "./xai";
@@ -29,7 +28,6 @@ interface GenerateImageOptions {
 	provider?: ImageGenerationProvider;
 	openaiApiKey?: string;
 	xaiApiKey?: string;
-	lowQuality?: boolean;
 }
 
 export const MODEL_TEXT_TO_IMAGE = "fal-ai/flux-general";
@@ -51,7 +49,6 @@ export async function generateImage({
 	provider = "fal",
 	openaiApiKey,
 	xaiApiKey,
-	lowQuality = false,
 }: GenerateImageOptions): Promise<GeneratedImageAsset> {
 	if (isFakeMode(fakeData)) {
 		await new Promise((r) => setTimeout(r, 2000 + Math.random() * 2000));
@@ -67,7 +64,7 @@ export async function generateImage({
 			throw new Error("OPENAI_API_KEY manquante pour la génération d'image");
 		}
 
-		return generateOpenAIImage(imagePrompt, openaiApiKey, lowQuality);
+		return generateOpenAIImage(imagePrompt, openaiApiKey);
 	}
 
 	if (provider === "grok") {
@@ -75,7 +72,7 @@ export async function generateImage({
 			throw new Error("XAI_API_KEY manquante pour la génération d'image Grok");
 		}
 
-		return generateXAIImage(imagePrompt, xaiApiKey, lowQuality);
+		return generateXAIImage(imagePrompt, xaiApiKey);
 	}
 
 	return generateFalImage(imagePrompt, character);
@@ -108,14 +105,13 @@ async function generateFalImage(
 async function generateOpenAIImage(
 	imagePrompt: string,
 	apiKey: string,
-	lowQuality: boolean,
 ): Promise<GeneratedImageAsset> {
 	const openai = new OpenAI({ apiKey });
 	const response = await openai.images.generate({
 		model: OPENAI_IMAGE_MODEL,
 		prompt: imagePrompt,
 		size: "1024x1536",
-		quality: lowQuality ? "low" : "medium",
+		quality: "medium",
 		n: 1,
 	});
 
@@ -134,7 +130,6 @@ async function generateOpenAIImage(
 async function generateXAIImage(
 	imagePrompt: string,
 	apiKey: string,
-	lowQuality: boolean,
 ): Promise<GeneratedImageAsset> {
 	const response = await fetch(XAI_IMAGE_GENERATIONS_API_URL, {
 		method: "POST",
@@ -147,7 +142,7 @@ async function generateXAIImage(
 			prompt: imagePrompt,
 			n: 1,
 			aspect_ratio: "9:16",
-			resolution: resolveXAIImageResolution(lowQuality),
+			resolution: "2k",
 			response_format: "b64_json",
 		}),
 	});

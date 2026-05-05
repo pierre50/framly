@@ -110,6 +110,8 @@ const HOOK_NARRATION_BY_STYLE: Partial<Record<CanonicalVisualStyle, string>> = {
 		"Name the specific wrongness immediately — a spatial detail that should not be there, or one that is missing.",
 	weirdcore:
 		"Name the logic violation immediately. Do not describe the feeling — describe the impossible thing.",
+	tutorial:
+		"Open on the finished result — the most impressive visual of the completed dish, object, or skill. Start by naming the finished thing itself in the first words, ideally as a punchy noun phrase or micro-sentence. For recipes, begin with the dish name itself (example: 'Carbonara.'). Then name the specific texture or detail that makes it irresistible. Do not start with the ingredients list.",
 	before_after:
 		"Open on the worst specific defect of the before state. Name it — do not describe vague deterioration.",
 	restoration:

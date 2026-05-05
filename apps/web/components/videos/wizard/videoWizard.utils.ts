@@ -3,14 +3,13 @@
 import {
 	type DecomposedScene,
 	type getVideoUiCopy,
-	normalizeVideoVisualStyle,
 	type Project,
 	type ProjectDirtyStep,
 	type ProjectStatus,
 	type TargetDurationOption,
 } from "@framly/shared";
 
-export type VideoStep = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export type VideoStep = 0 | 1 | 2 | 3 | 4;
 export type WizardViewMode = "active" | "review" | "draft";
 
 const TARGET_DURATION_PRESETS: TargetDurationOption[] = [15, 30, 45, 60];
@@ -25,7 +24,7 @@ function getFinalStepMeta(
 ) {
 	void counts;
 	return {
-		activeIndex: 5,
+		activeIndex: 3,
 		title:
 			status === "done"
 				? copy.page.stepMeta.videoReady
@@ -132,90 +131,26 @@ export function getUnlockedStep(
 	hasNarration: boolean,
 	isScenesStepReady: boolean,
 ): Exclude<VideoStep, 0> {
-	const usesSingleImage =
-		project.briefAnalysis?.format === "street_interview" ||
-		project.briefAnalysis?.cameraMode === "fixed_interview" ||
-		normalizeVideoVisualStyle(project.briefAnalysis?.visualStyle ?? "none") ===
-			"street_interview";
-	const requiredImageScenes = usesSingleImage
-		? project.scenes.slice(0, 1)
-		: project.scenes;
-	const hasRequiredImagesReady =
-		usesSingleImage
-			? requiredImageScenes.length > 0 &&
-				requiredImageScenes.every(
-					(scene) =>
-						(!!scene.imageUrl && !scene.imageStale) || scene.status === "error",
-				) &&
-				requiredImageScenes.some((scene) => !!scene.imageUrl && !scene.imageStale)
-			: project.scenes.some(
-					(scene) => !!scene.imageUrl && !scene.imageStale,
-				);
+	void hasNarration;
+	void isScenesStepReady;
 
 	if (project.status === "setup_draft") return 1;
-	if (project.status === "done") return 6;
-	if (project.status === "assembling") return 6;
-	if (project.status === "videos_ready") return 6;
+
 	if (
-		project.status === "error" &&
-		project.scenes.some((scene) => scene.status === "done" && !!scene.videoUrl)
-	) {
-		return 6;
-	}
-	if (
-		project.status === "error" &&
-		project.scenes.some(
-			(scene) =>
-				scene.status === "error" && !!scene.imageUrl && !scene.imageStale,
-		)
-	) {
-		return 5;
-	}
-	if (
-		project.status === "generating_videos" ||
-		project.scenes.some(
-			(scene) =>
-				scene.status === "generating_video" ||
-				scene.status === "done" ||
-				!!scene.videoUrl,
-		)
-	) {
-		return 5;
-	}
-	if (hasRequiredImagesReady) {
-		return 5;
-	}
-	if (
-		project.status === "images_ready" ||
-		project.status === "audio_ready" ||
-		project.status === "generating_images" ||
-		project.scenes.some(
-			(scene) => scene.status === "generating_image" || !!scene.imageUrl,
-		) ||
-		(project.scenes.length > 0 &&
-			project.scenes.every(
-				(scene) => !!scene.imageUrl || scene.status === "error",
-			))
+		project.status === "done" ||
+		project.status === "assembling" ||
+		project.status === "videos_ready" ||
+		(project.status === "error" &&
+			project.scenes.some((scene) => scene.status === "done" && !!scene.videoUrl))
 	) {
 		return 4;
 	}
-	if (
-		project.status === "generating_audio" ||
-		project.scenes.some((scene) => scene.status === "generating_audio")
-	) {
-		return 3;
-	}
 
-	if (!hasNarration) {
-		const hasExplicitlyValidatedScenes = (project.lastVisitedStep ?? 1) >= 4;
-		return isScenesStepReady && hasExplicitlyValidatedScenes ? 4 : 3;
-	}
+	if (project.status === "generating_storyboard") return 1;
+	if (project.status === "storyboard_ready") return 2;
+	if (project.status === "decomposing") return 2;
 
-	if (project.status === "storyboard_ready") {
-		return 2;
-	}
-
-	return isScenesStepReady ? 4 : 3;
+	return 3;
 }
 
 export function getViewMode(
@@ -229,15 +164,7 @@ export function getViewMode(
 	}
 
 	if (hasDraftChanges && dirtyFromStep) {
-		const firstDirtyVisibleStep =
-			dirtyFromStep === 1
-				? 3
-				: dirtyFromStep === 2
-					? 4
-					: dirtyFromStep === 3
-						? 5
-						: 6;
-		return viewedStep < firstDirtyVisibleStep ? "active" : "draft";
+		return viewedStep < 3 ? "active" : "draft";
 	}
 
 	return "active";
@@ -285,40 +212,10 @@ export function getStepMeta(
 		case 3:
 			return {
 				activeIndex: 2,
-				title: hasNarration
-					? copy.page.stepMeta.scenesAndVoices
-					: copy.page.stepMeta.scenesOnly,
-				subtitle: hasNarration
-					? copy.page.stepMeta.scenesAndVoicesSubtitle
-					: copy.page.stepMeta.scenesOnlySubtitle,
+				title: copy.steps[2] ?? "Scènes",
+				subtitle: undefined,
 			};
 		case 4:
-			return {
-				activeIndex: 3,
-				title:
-					counts.imagesReady >= counts.imageTotal || status === "images_ready"
-						? copy.page.stepMeta.imagesReady
-						: status === "generating_images"
-							? copy.page.stepMeta.generatingImages
-							: copy.page.stepMeta.preparingImages,
-				subtitle: copy.page.stepMeta.imagesGenerated(
-					counts.imagesReady,
-					counts.imageTotal,
-				),
-			};
-		case 5:
-			return {
-				activeIndex: 4,
-				title:
-					counts.videosReady >= counts.videoTotal || status === "videos_ready"
-						? copy.page.stepMeta.videosReady
-						: copy.page.stepMeta.generatingVideos,
-				subtitle: copy.page.stepMeta.videosGenerated(
-					counts.videosReady,
-					counts.videoTotal,
-				),
-			};
-		case 6:
 			return getFinalStepMeta(status, copy, {
 				total: counts.videoTotal,
 				videosReady: counts.videosReady,
@@ -337,24 +234,16 @@ export function getDraftStepLabel(
 	hasNarration: boolean,
 	copy: ReturnType<typeof getVideoUiCopy>,
 ): string {
+	void hasNarration;
 	switch (step) {
 		case 1:
 			return copy.steps[1] ?? "Storyboard";
 		case 2:
-			return hasNarration
-				? copy.page.stepMeta.scenesAndVoices
-				: copy.page.stepMeta.scenesOnly;
 		case 3:
-			return copy.steps[3] ?? copy.page.stepMeta.imagesReady;
+			return copy.steps[2] ?? "Scènes";
 		case 4:
-			return copy.steps[4] ?? copy.page.stepMeta.videosReady;
-		case 5:
-			return copy.steps[5] ?? copy.page.stepMeta.assemblyInProgress;
-		case 6:
 			return copy.page.stepMeta.videoReady;
 		default:
-			return hasNarration
-				? copy.page.stepMeta.scenesAndVoices
-				: copy.page.stepMeta.scenesOnly;
+			return copy.steps[2] ?? "Scènes";
 	}
 }

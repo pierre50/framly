@@ -21,6 +21,8 @@ Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - generation optionnelle de narration
 - generation d'images puis de clips video
 - assemblage final en MP4 avec sous-titres et ambience optionnels, avec exports finaux multi-langues FR/EN quand demandes
+- bibliotheque audio utilisateur dans `Settings > Audio`, stockee dans Supabase, avec selection possible d'une musique perso directement depuis le setup projet
+- dans l'etape `Storyboard`, un bloc `Personnages recurrents` apparait maintenant quand le casting detecte des personnages stables; l'utilisateur peut y uploader jusqu'a `3` photos de reference privees par personnage pour preparer une future coherence d'identite inter-scenes
 - suggestions de hashtags sociaux et une description YouTube generees avec le storyboard puis affichees a l'etape Finale avec une action copier
 - dans les scene cards Images/Videos, chaque champ de prompt dispose maintenant d'un bouton icone pour copier rapidement son contenu
 - les scenes peuvent maintenant etre reordonnees avec les fleches directement depuis les etapes Narration, Images et Videos, pas seulement dans le storyboard; un changement d'ordre preserve les assets existants mais marque correctement le rendu final comme a regenerer
@@ -32,6 +34,7 @@ Le produit vivant dans le code au `2026-04-20` est deja bien structure:
 - les prompts image et video composent maintenant plus deterministement l'identite des personnages visibles cote backend: cues de casting (`renderIdentity`, `physicalTraits`, `wardrobe`, `mustKeep`) reinjectes avec priorite aux ancres visuelles stables / tenue, renfort cible des identites manquantes, preservation des `characterIds` de scene quand ils existent deja, ordre de lisibilite scene (`foreground` / `background`) derive des contrats de scene
 - le pipeline IA commence a se simplifier autour de `brief_analysis.productionProfile`: la premiere analyse LLM produit une grammaire structuree de format, camera, cadence, narration, image, video et interdits; `productionContract` reste en compatibilite courte, mais les anciennes grammaires virales locales et les grosses maps `visualStyle` ne pilotent plus les prompts media
 - la resolution des personnages dans les prompts media conserve des cues d'identite denses pour la coherence inter-scenes, mais les compose autour d'un handle personnage stable afin que l'identite reste au service du beat visuel au lieu de remplacer l'action; la bible casting expose maintenant `videoIdentityRisk` (`normal`, `fragile_form`, `pov`) et, cote video, le backend ne prefixe plus automatiquement toute identite manquante: il reserve le renfort aux tokens explicites, formes fragiles/non standard, POV, personnages ordinaires uniques ou mentions deja presentes mais trop peu ancrees
+- pour les briefs `tutorial` / recette, le pipeline pousse maintenant plus fort un hook scene 1 centre sur le resultat final nomme des les premiers mots de narration, privilegie des beats de preparation/technique actifs plutot qu'un simple `ingredients/setup`, et demande cote video de laisser la transformation culinaire prendre le dessus sur la redescription repetitive du performer
 - le telechargement de la video finale reprend le titre du projet comme nom de fichier quand il est disponible
 - edition retroactive des etapes avec invalidation differee des assets impactes
 - historique des rendus finaux par projet
@@ -72,6 +75,8 @@ Flow principal:
 - langue source: derivee de la langue d'interface au moment de creation (`fr` ou `en`)
 - langues de sortie: selection FR/EN au setup, stockee dans `outputLanguages`, avec au moins une langue
 - ambience musicale optionnelle
+- la musique de fond peut maintenant venir soit de la bibliotheque Framly integree, soit d'une musique perso uploadée par l'utilisateur puis stockee sur son profil
+- quand le casting du projet expose des personnages recurrents, chacun peut maintenant recevoir `1` a `3` images de reference privees rattachees a son `characterId` stable au niveau projet
 - qualite de generation: `lowQuality` reste stockee sur le projet cote backend, mais le toggle est actuellement masque dans le setup car le produit vise pour l'instant le rendu standard
 - en `lowQuality`, le texte source reste volontairement sur le modele de decomposition principal par defaut; le mode economique doit surtout baisser le cout image/video/audio, pas degrader la narration
 - conservation optionnelle du son source des clips quand `audioMode = none`; si une ambience est selectionnee, elle est mixee derriere ce son source plutot que de le remplacer
@@ -96,6 +101,7 @@ Le `brief` initial (`prompt` + duree cible, avec `categorie/type` deduits par l'
 
 Comportement important:
 - le storyboard est une vraie etape persistante avant la decomposition finale
+- le storyboard peut maintenant servir aussi de point d'ancrage pour la coherence personnage: Framly y affiche le casting detecte, son role et ses ancres visuelles avant generation image
 - `Script` reste une etape obligatoire meme sans voix
 - en mode sans narration avec sous-titres actifs, l'etape `Script` reste explicitement presente pour valider le texte qui alimentera les sous-titres avant les images
 - les etapes aval sont lancees explicitement par l'utilisateur
@@ -110,6 +116,7 @@ Comportement important:
 Le setup est maintenant decoupe en 2 surfaces:
 - `/projects/new`: brief minimal avec prompt et duree cible; le backend lance une analyse LLM du brief, categorise automatiquement le projet et persiste `brief_analysis`
 - `/projects/[id]` avant storyboard: etape `reglages de production` pour `template`, narration / voix, langues de sortie et ambience
+- une fois le storyboard genere, le meme ecran projet expose sous les beats un module `Personnages recurrents` branche sur le `casting` persiste et un stockage Supabase prive `project-character-references`
 - la premiere validation du brief cree un projet `setup_draft` sans storyboard ni scenes
 - l'analyse LLM du brief applique maintenant aussi un garde-fou de viabilite: si le prompt est trop vague, meta ou ne contient pas de sujet/action/processus filmable pour produire un vrai scenario video, l'API renvoie une erreur traduite au front au lieu de creer un brouillon
 - le credit n'est consomme qu'au moment ou le projet brouillon materialise son storyboard / pipeline
@@ -130,13 +137,14 @@ Le setup guide donc deja fortement la creation:
 - en `street_interview`, l'anecdote racontee peut se passer le soir, dans la rue ou le metro, mais le visuel d'interview reste un micro-trottoir calme de jour; ce n'est pas une reconstitution de l'incident
 - en generation video `street_interview`, ces contraintes provider (ligne de `narration` a prononcer, langue native `fr`/`en`, profil vocal stable, cadre telephone fixe plan poitrine 3/4, micro tenu par l'interviewer, sujet plante, micro-mouvements visage/bouche, interdiction des marches/push-in/orbit/cutaway/vue de dos et des text overlays) doivent etre produites pendant la decomposition et persistees directement dans `scene.videoPrompt`; le worker n'ajoute plus d'override cache avant l'appel provider
 - en generation video Grok, le backend n'ajoute plus de contrainte audio cachee au prompt juste avant l'appel provider; si un format doit interdire musique, ambience ou overlays, cette regle doit venir de `brief_analysis.productionProfile` puis etre visible dans `scene.videoPrompt`
-- en generation video Grok, le backend force maintenant systematiquement une directive provider-level dans le prompt final pour interdire sous-titres, captions, texte incruste et toute ecriture a l'ecran, meme si le prompt scene oublie de le rappeler
+- en generation video Grok, le backend n'ajoute plus de directive provider-level cachee au prompt final pour interdire sous-titres, captions, texte incruste ou ecriture a l'ecran: cette consigne doit deja etre visible dans `scene.videoPrompt`
 - en generation video Grok, la resolution envoyee au provider est aujourd'hui explicitement fixee a `480p` par defaut; le produit privilegie pour l'instant la vitesse/cout et journalise aussi cette resolution dans les appels IA pour garder les estimations coherentes avec le comportement reel
 - reveal progressif des reglages
 - prompt jusqu'a `5000` caracteres
 - garde locale sur certains contenus sensibles frequemment bloques par les providers
 - suggestions et bibliotheque d'ambience musicale enrichie, avec une selection plus large de moods meme, pop, classique, horror, cartoon, synth nostalgique et dance
 - suggestions d'ambience desormais plus sensibles a la categorie / au type de video, au ton et au template, avec duree visible sur les previews du setup
+- un onglet `Settings > Audio` permet maintenant d'uploader, preecouter et supprimer des musiques perso; ces tracks apparaissent ensuite dans la section ambiance du setup sous `Mes musiques`
 - duree recommandee calculee a partir du type choisi et de la densite du prompt
 
 ### Monetisation actuelle
@@ -180,6 +188,7 @@ Pages majeures:
 - `apps/web/app/(authenticated)/projects/[id]/page.tsx`
 - `apps/web/app/(authenticated)/projects/(list)/page.tsx`
 - `apps/web/app/(authenticated)/settings/page.tsx`
+- `apps/web/app/(authenticated)/settings/audio/page.tsx`
 - `apps/web/app/(authenticated)/settings/pricing/page.tsx`
 - `apps/web/app/(authenticated)/support/page.tsx`
 
@@ -187,6 +196,7 @@ Pages majeures:
 - `apps/api`
 - Fastify
 - routes auth, profiles, billing, contact, projects
+- les routes profil exposent maintenant une mini-bibliotheque audio utilisateur (`GET/POST/DELETE /profiles/me/audio-tracks`) alimentee par un bucket Supabase prive, avec URLs signees pour la preecoute
 - orchestration des jobs video via queue
 - le worker de queue accepte maintenant plusieurs jobs media concurrents et serialize seulement les ecritures critiques par projet, afin de permettre des generations image/video paralleles sur un meme projet sans ecraser le tableau `scenes`
 - `projects` est la table canonique de travail; `videos` sert a l'historique des rendus finaux
@@ -325,7 +335,7 @@ Comportement cle:
 Chaque image sert de base a un clip video par scene.
 
 Pipeline actuel:
-- `scene.videoPrompt` est le prompt final visible/editable utilise par le worker video; il n'est plus recompose par un resolver backend juste avant l'appel provider
+- `scene.videoPrompt` est le prompt final visible/editable utilise par le worker video; il n'est plus recompose ni enrichi par un resolver backend juste avant l'appel provider
 - `prompts/scenePrompts.ts` normalise uniquement les prompts persistés; le worker video utilise directement `scene.videoPrompt`
 - `scenePromptCamera.ts` ajoute une direction de cadrage quand le prompt oublie de preciser comment filmer un reveal ou un payoff
 - `generateVideo.ts` appelle le provider video
@@ -341,7 +351,7 @@ Comportement cle:
 - les prompts video privilegient mouvement, reveal, lisibilite du sujet et point d'atterrissage du plan
 - les prompts video cherchent davantage un rendu de mouvement capture / documentaire / smartphone credible plutot qu'un mouvement elegant trop cinematographique, sauf quand un style l'exige vraiment
 - les prompts video `street_interview` doivent rester beaucoup plus statiques: cadre telephone verrouille, micro tenu par l'interviewer, sujet plante qui parle naturellement; cette consigne doit etre visible dans le `scene.videoPrompt` final persiste, ce qui evite toute reinjection tardive quand on edite un prompt
-- le backend sanitize aussi certains termes moderes avant envoi provider pour limiter les blocages
+- le prompt envoye au provider est celui qui est persiste et visible dans le projet; il n'y a plus de sanitization ni de suffixe cache juste avant l'appel IA, hors `trim()` minimal et fallback legacy si un ancien projet n'a pas encore de prompt exploitable
 - cote OpenAI, les durees `5/7/10` sont mappees vers `8s/12s`, puis l'assemblage final recoupe a la bonne longueur
 - cote Grok/Replicate, les scenes gardent leur duree cible `1-15s`, sortent en `9:16`, `480p` en low quality et `720p` en high quality
 - une video importee manuellement peut remplacer la generation provider; l'URL Supabase est stockee sur `scene.videoUrl`

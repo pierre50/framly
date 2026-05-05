@@ -17,6 +17,12 @@ export const API_ERROR_CODES = {
 	noValidSceneToGenerate: "NO_VALID_SCENE_TO_GENERATE",
 	duplicatePublication: "DUPLICATE_PUBLICATION",
 	ambienceNotFound: "AMBIENCE_NOT_FOUND",
+	profileAudioTrackNotFound: "PROFILE_AUDIO_TRACK_NOT_FOUND",
+	projectCharacterNotFound: "PROJECT_CHARACTER_NOT_FOUND",
+	projectCharacterReferenceImageNotFound:
+		"PROJECT_CHARACTER_REFERENCE_IMAGE_NOT_FOUND",
+	projectCharacterReferenceLimitReached:
+		"PROJECT_CHARACTER_REFERENCE_LIMIT_REACHED",
 	profileNotFound: "PROFILE_NOT_FOUND",
 	decomposeFailed: "DECOMPOSE_FAILED",
 	invalidVideoBrief: "INVALID_VIDEO_BRIEF",
@@ -48,6 +54,11 @@ const fr: ApiErrorCopy = {
 	NO_VALID_SCENE_TO_GENERATE: "Aucune scène valide à générer",
 	DUPLICATE_PUBLICATION: "Cette publication existe déjà pour ce projet",
 	AMBIENCE_NOT_FOUND: "Ambiance introuvable",
+	PROFILE_AUDIO_TRACK_NOT_FOUND: "Musique introuvable",
+	PROJECT_CHARACTER_NOT_FOUND: "Personnage introuvable",
+	PROJECT_CHARACTER_REFERENCE_IMAGE_NOT_FOUND: "Image de référence introuvable",
+	PROJECT_CHARACTER_REFERENCE_LIMIT_REACHED:
+		"Ce personnage a déjà le nombre maximum d'images de référence",
 	PROFILE_NOT_FOUND: "Profil introuvable",
 	DECOMPOSE_FAILED:
 		"Impossible de transformer ce storyboard en scènes assez claires. Essaie de préciser un peu plus les scènes ou relance une génération.",
@@ -77,6 +88,11 @@ const en: ApiErrorCopy = {
 	NO_VALID_SCENE_TO_GENERATE: "No valid scene to generate",
 	DUPLICATE_PUBLICATION: "This publication already exists for this project",
 	AMBIENCE_NOT_FOUND: "Track not found",
+	PROFILE_AUDIO_TRACK_NOT_FOUND: "Track not found",
+	PROJECT_CHARACTER_NOT_FOUND: "Character not found",
+	PROJECT_CHARACTER_REFERENCE_IMAGE_NOT_FOUND: "Reference image not found",
+	PROJECT_CHARACTER_REFERENCE_LIMIT_REACHED:
+		"This character already has the maximum number of reference images",
 	PROFILE_NOT_FOUND: "Profile not found",
 	DECOMPOSE_FAILED:
 		"Unable to turn this storyboard into clear enough scenes. Try making the scenes a bit more specific or run the generation again.",

@@ -2,18 +2,25 @@ import type { FastifyInstance } from "fastify";
 import { OAuth2Client } from "google-auth-library";
 import { BillingService } from "./billing.service";
 import { MailService } from "./mail.service";
+import { ProfileAudioService } from "./profile-audio.service";
+import { ProjectCharacterReferenceService } from "./project-character-reference.service";
 import { ProfileService } from "./profile.service";
 
 export class AuthService {
 	private profileService: ProfileService;
 	private billingService: BillingService;
 	private mailService: MailService;
+	private profileAudioService: ProfileAudioService;
+	private projectCharacterReferenceService: ProjectCharacterReferenceService;
 	private googleClient: OAuth2Client;
 
 	constructor(private fastify: FastifyInstance) {
 		this.profileService = new ProfileService(fastify);
 		this.billingService = new BillingService(fastify);
 		this.mailService = new MailService(fastify);
+		this.profileAudioService = new ProfileAudioService(fastify);
+		this.projectCharacterReferenceService =
+			new ProjectCharacterReferenceService(fastify);
 		this.googleClient = new OAuth2Client(
 			fastify.config.GOOGLE_CLIENT_ID,
 			fastify.config.GOOGLE_CLIENT_SECRET,
@@ -344,6 +351,8 @@ export class AuthService {
 		await this.fastify.supabase.storage
 			.from("project-files")
 			.remove([`${userId}/`]);
+		await this.profileAudioService.clearUserFolder(userId);
+		await this.projectCharacterReferenceService.clearUserFolder(userId);
 
 		const { error } = await this.fastify.supabase.auth.admin.deleteUser(userId);
 		if (error) throw error;

@@ -1,6 +1,24 @@
 import type { ProjectBriefAnalysis } from "@framly/shared";
 import type { CanonicalVisualStyle } from "../index";
 
+// ── Vlog ─────────────────────────────────────────────────────────────────────
+
+function buildVlogFormatRules(
+	briefAnalysis?: ProjectBriefAnalysis | null,
+): string {
+	const isEducational =
+		briefAnalysis?.intent === "story" ||
+		briefAnalysis?.narrativeDevice === "direct_address";
+	const educationalLine = isEducational
+		? `\n- EDUCATION: every scene where the creator addresses the lens must deliver one concrete fact, date, or number — not a mood label.`
+		: "";
+	return `FORMAT RULES — VLOG:
+- Scenes are best-of highlights from across the full experience, not causally linked steps. Each scene must stand alone — if a viewer saw only this clip with no context, would they be compelled? If no, replace it. Connective tissue ("she follows the footprints", "she walks toward the sound") is not a scene.
+- Scene 1 = creator already inside the most intense moment, not approaching it.
+- SELFIE ERGONOMICS: one arm holds the phone — only the free hand can act. Two-hand actions (bandaging own arm, carrying crates, climbing) are physically impossible in selfie mode. If a scene requires both hands, write how the phone is handled (propped, set down, held by someone else). If another character physically grabs or pulls the creator, the camera lurches — write that lurch, don't maintain a composed selfie.
+- Payoff scene addresses the audience directly.${educationalLine}`;
+}
+
 // ── Knowledge family ──────────────────────────────────────────────────────────
 
 function buildHistoricalRules(): string {
@@ -92,17 +110,29 @@ function buildTransformationRules(style: CanonicalVisualStyle): string {
 					? "BEFORE/AFTER"
 					: "CONSTRUCTION";
 
+	const isConstruction = style === "construction";
+
+	const scene1Rule = isConstruction
+		? `- Scene 1 = the RAW SITE with clear scale — the footprint, the scope, the starting chaos. Construction hooks on ambition and magnitude, not on the finished result.
+  GOOD: "Empty concrete slab, marked grid lines, crane shadow overhead — the scale of what's coming visible in one frame."`
+		: `- Scene 1 = the FINISHED RESULT. Show the most impressive visual of the completed transformation — the reveal, the after, the payoff. The viewer must immediately see what was achieved before learning how.
+  BAD: "The space before renovation. Old paint, broken fixtures." — before state as hook kills desire
+  GOOD (makeover): "The subject in the final look — lighting, styling, full transformation visible in one frame."
+  GOOD (restoration): "The restored object in its final state — detail sharp, material renewed, the craftsmanship readable at a glance."
+  GOOD (before/after): "The finished space — the after. Clean, resolved, the transformation complete."`;
+
 	return `FORMAT RULES — TRANSFORMATION (${label}):
-- The "before" state must be shown with SPECIFIC DEFECTS, not vague degradation.
+${scene1Rule}
+- Scene 2 = the BEFORE state with SPECIFIC DEFECTS — the problem that made the result impressive.
   BAD: "The space looks old and worn." — no specifics
-  GOOD: "Exposed wiring hanging from a ceiling gap, a floor-to-ceiling damp stain on the north wall, one window boarded shut with plywood."
+  GOOD: "Exposed wiring, floor-to-ceiling damp stain on the north wall, one window boarded shut with plywood."
 - Each process scene must show a SPECIFIC METHOD or DECISION, not just "work happening."
-  BAD: "Workers renovate the space." — no specificity
-  GOOD: "A plasterer applies a scratch coat directly over the damp wall, skipping primer — the decision that will matter in 6 months."
-- The reveal MUST callback to the SAME SPECIFIC DETAILS from the before state, now resolved. The correspondence is what makes the transformation satisfying.
-  BAD: reveal shows a different angle or room never seen before
+  BAD: "Workers renovate the space." — no named technique
+  GOOD: "Scratch coat applied directly over the damp wall — the decision that will matter in six months."
+- The final scene MUST callback to the SAME SPECIFIC DETAILS from the before state, now resolved.
+  BAD: final scene shows a different angle never seen before
   GOOD: the same cracked wall now smooth; the same boarded window now open and lit
-- FORBIDDEN: reveals that establish a new space; process scenes with no named technique.${style === "makeover" ? "\n- The subject's reaction to the reveal is part of the payoff — show it, do not only show the result." : ""}${style === "restoration" ? "\n- The original state must tell a story that motivates the restoration. The history of the object is the emotional engine." : ""}`;
+- FORBIDDEN: starting with the before state; process scenes with no named technique.${style === "makeover" ? "\n- The subject's reaction to the reveal is part of the payoff — show it, do not only show the result." : ""}${style === "restoration" ? "\n- The history of the object is the emotional engine — one scene must name what it was and why it matters." : ""}`;
 }
 
 // ── Embodied family ───────────────────────────────────────────────────────────
@@ -218,6 +248,24 @@ function buildStreetInterviewFormatRules(): string {
 - FORBIDDEN: sequences where every person gives a variation of the same answer; setup scenes where only the question is visible.`;
 }
 
+// ── Tutorial ──────────────────────────────────────────────────────────────────
+
+function buildTutorialRules(): string {
+	return `FORMAT RULES — TUTORIAL:
+- Scene 1 = the FINISHED RESULT. Show the most impressive visual of the completed dish, object, or skill — plated, finished, ready. This is the hook and the promise. The character must already be in full outfit (apron, gear) in this scene.
+  BAD: "Puppy in apron looks at camera in front of the stove." — intro, result invisible
+  BAD: "Ingredients laid out on the counter." — raw starting state, zero promise
+  GOOD: "Macro close-up of the finished carbonara — glossy creamy sauce coating each strand, steam rising, cheese melting. Puppy in apron looks satisfied."
+- Middle scenes = one named technique step each. The step must be specific enough that the viewer could replicate it.
+  BAD: "Puppy adds ingredients to the pot." — vague action, no technique
+  BAD: "Puppy watches the pasta cook." — waiting is not a technique; cut this scene entirely
+  BAD: "Puppy stirs the sauce." — what sauce? what technique?
+  GOOD: "Pasta drained, reserved water set aside — egg and cheese mixture added off heat, tossed rapidly to emulsify without scrambling."
+  GOOD: "Guanciale rendered in a dry pan — fat released, edges crisped. No oil added."
+- FORBIDDEN: any scene where the performer is only waiting, watching, or monitoring without executing a specific technique. If the pasta is boiling, skip the wait — cut to the next active step.
+- FORBIDDEN: intro scenes, ingredient overview scenes, or the performer addressing camera before the result has appeared.`;
+}
+
 // ── Proof-mode refinements ────────────────────────────────────────────────────
 
 function buildProofModeRefinement(
@@ -244,7 +292,16 @@ function buildProofModeRefinement(
 export function buildFormatCreativeRules(
 	visualStyle: CanonicalVisualStyle,
 	briefAnalysis?: ProjectBriefAnalysis | null,
+	options?: { isVlog?: boolean },
 ): string {
+	// Vlog format overrides visual style — but not for tutorial, which has its own grammar.
+	const isVlog =
+		visualStyle !== "tutorial" &&
+		(options?.isVlog ||
+			briefAnalysis?.format === "vlog" ||
+			briefAnalysis?.cameraMode === "phone_vlog");
+	if (isVlog) return buildVlogFormatRules(briefAnalysis);
+
 	const proofMode = briefAnalysis?.productionHints.proofMode ?? null;
 	const proofRefinement = buildProofModeRefinement(proofMode);
 
@@ -282,6 +339,8 @@ export function buildFormatCreativeRules(
 			return withProof(buildAtmosphericRules(visualStyle));
 		case "absurd":
 			return buildAbsurdRules();
+		case "tutorial":
+			return buildTutorialRules();
 		case "editorial":
 			return buildEditorialRules();
 		case "street_interview":

@@ -36,12 +36,10 @@ interface FalAnyLLMResponse {
 
 const FAL_TEXT_MODEL = "anthropic/claude-3.5-sonnet";
 const OPENAI_DECOMPOSE_MODEL =
-	process.env.OPENAI_DECOMPOSE_MODEL?.trim() || "gpt-4.1";
-const OPENAI_DECOMPOSE_MODEL_LOW_QUALITY =
-	process.env.OPENAI_DECOMPOSE_MODEL_LOW_QUALITY?.trim() ||
-	OPENAI_DECOMPOSE_MODEL;
+	process.env.OPENAI_DECOMPOSE_MODEL?.trim() || "gpt-4o-mini";
+const OPENAI_QUALITY_MODEL =
+	process.env.OPENAI_QUALITY_MODEL?.trim() || "gpt-4o";
 const ANTHROPIC_MODEL = "claude-sonnet-4-6";
-const ANTHROPIC_MODEL_LOW_QUALITY = "claude-haiku-4-5-20251001";
 
 export async function generateJsonText(params: {
 	systemPrompt: string;
@@ -53,7 +51,7 @@ export async function generateJsonText(params: {
 	falApiKey?: string;
 	anthropicApiKey?: string;
 	temperature: number;
-	lowQuality?: boolean;
+	tier?: "mini" | "quality";
 	onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
 }): Promise<string | null> {
 	const {
@@ -66,7 +64,7 @@ export async function generateJsonText(params: {
 		falApiKey,
 		anthropicApiKey,
 		temperature,
-		lowQuality = false,
+		tier,
 		onLog,
 	} = params;
 	const finalPrompt = `${systemPrompt}\n\nUSER REQUEST:\n${userPrompt}`;
@@ -171,7 +169,7 @@ export async function generateJsonText(params: {
 		}
 
 		const anthropic = new Anthropic({ apiKey: anthropicApiKey });
-		const model = lowQuality ? ANTHROPIC_MODEL_LOW_QUALITY : ANTHROPIC_MODEL;
+		const model = ANTHROPIC_MODEL;
 		const startedAt = new Date();
 		try {
 			const response = await anthropic.messages.create({
@@ -267,14 +265,13 @@ export async function generateJsonText(params: {
 	}
 
 	const openai = new OpenAI({ apiKey: openaiApiKey });
-	const model = lowQuality
-		? OPENAI_DECOMPOSE_MODEL_LOW_QUALITY
-		: OPENAI_DECOMPOSE_MODEL;
+	const model = tier === "quality" ? OPENAI_QUALITY_MODEL : OPENAI_DECOMPOSE_MODEL;
+	const supportsCustomTemperature = !/^(o1|o3|o4|gpt-5)/i.test(model);
 	const startedAt = new Date();
 	try {
 		const response = await openai.chat.completions.create({
 			model,
-			temperature,
+			...(supportsCustomTemperature && { temperature }),
 			response_format: { type: "json_object" },
 			messages: [
 				{ role: "system", content: systemPrompt },

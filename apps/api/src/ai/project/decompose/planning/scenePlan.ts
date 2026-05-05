@@ -34,6 +34,31 @@ interface ScenePlanOptions {
 	productionProfile?: ProjectBriefAnalysis["productionProfile"] | null;
 }
 
+type CharacterMode = "vlog" | "street_interview" | "consistent_subject" | "none";
+
+function detectCharacterMode(
+	visualStyle: CanonicalVisualStyle | undefined,
+	options?: { isVlog?: boolean; briefAnalysis?: ProjectBriefAnalysis | null },
+): CharacterMode {
+	if (options?.isVlog) return "vlog";
+	const analysis = options?.briefAnalysis;
+	if (
+		analysis?.format === "street_interview" ||
+		analysis?.cameraMode === "fixed_interview" ||
+		visualStyle === "street_interview"
+	) return "street_interview";
+	if (analysis?.productionHints.likelyNeedsConsistentCharacter || analysis?.subjectType === "person")
+		return "consistent_subject";
+	return "none";
+}
+
+const CHARACTER_INSTRUCTIONS: Record<CharacterMode, string> = {
+	vlog:               "VLOG CENTRAL CREATOR: when the brief contains a creator/vlogger/person, keep that visible person as the recurring central subject. They should face the phone lens, speak to the audience, react in real time, and interact with the nearby world. Do not turn the vlog into empty locations, scenic cutaways, or detached third-person coverage.",
+	street_interview:   "STREET INTERVIEW SUBJECT: keep one believable human interviewee as the central subject across scenes. Do not invent a presenter or narrator; the visible person is the source speaker.",
+	consistent_subject: "BRIEF-DRIVEN CENTRAL SUBJECT: when the briefAnalysis or casting bible defines a recurring person, speaker, creator, character, object, or creature, keep that subject recognizable and active across the scenes. Do not invent a new presenter unless the brief asks for one.",
+	none:               "NO FORCED CENTRAL CHARACTER: each scene must have a strong visual subject, but only introduce a recurring human, presenter, or character when the briefAnalysis, storyboard, or casting bible requires it.",
+};
+
 export function buildCharacterInstruction(
 	_prompt: string,
 	_character: VideoCharacter,
@@ -41,24 +66,7 @@ export function buildCharacterInstruction(
 	visualStyle?: CanonicalVisualStyle,
 	options?: { isVlog?: boolean; briefAnalysis?: ProjectBriefAnalysis | null },
 ): string {
-	const analysis = options?.briefAnalysis;
-	if (options?.isVlog) {
-		return "VLOG CENTRAL CREATOR: when the brief contains a creator/vlogger/person, keep that visible person as the recurring central subject. They should face the phone lens, speak to the audience, react in real time, and interact with the nearby world. Do not turn the vlog into empty locations, scenic cutaways, or detached third-person coverage.";
-	}
-	if (
-		analysis?.format === "street_interview" ||
-		analysis?.cameraMode === "fixed_interview" ||
-		visualStyle === "street_interview"
-	) {
-		return "STREET INTERVIEW SUBJECT: keep one believable human interviewee as the central subject across scenes. Do not invent a presenter or narrator; the visible person is the source speaker.";
-	}
-	if (
-		analysis?.productionHints.likelyNeedsConsistentCharacter ||
-		analysis?.subjectType === "person"
-	) {
-		return "BRIEF-DRIVEN CENTRAL SUBJECT: when the briefAnalysis or casting bible defines a recurring person, speaker, creator, character, object, or creature, keep that subject recognizable and active across the scenes. Do not invent a new presenter unless the brief asks for one.";
-	}
-	return "NO FORCED CENTRAL CHARACTER: each scene must have a strong visual subject, but only introduce a recurring human, presenter, or character when the briefAnalysis, storyboard, or casting bible requires it.";
+	return CHARACTER_INSTRUCTIONS[detectCharacterMode(visualStyle, options)];
 }
 
 function buildFallbackSceneIntent(order: number, totalScenes: number): string {
@@ -94,6 +102,7 @@ const CTA_COMPATIBLE_STYLES = new Set<CanonicalVisualStyle>([
 	"before_after",
 	"restoration",
 	"makeover",
+	"tutorial",
 ]);
 
 function applyCTAToLastScene(
@@ -113,16 +122,12 @@ function buildFallbackSceneEnergy(order: number, totalScenes: number): string {
 }
 
 function buildFallbackSceneAmbience(intent: string): string {
-	if (intent === "hook") {
-		return "brief-specific opening beat";
+	switch (intent) {
+		case "hook":                   return "brief-specific opening beat";
+		case "payoff": case "reveal":  return "brief-specific final beat";
+		case "escalation": case "climax": return "brief-specific progression beat";
+		default:                       return "brief-specific development beat";
 	}
-	if (intent === "payoff" || intent === "reveal") {
-		return "brief-specific final beat";
-	}
-	if (intent === "escalation" || intent === "climax") {
-		return "brief-specific progression beat";
-	}
-	return "brief-specific development beat";
 }
 
 const PRODUCT_DEFAULT_SCENE_COUNTS: Record<TargetDurationOption, SceneCountOption> = {
@@ -154,14 +159,22 @@ function resolveSceneCount(
 	sceneCount?: SceneCountOption,
 	productionProfile?: ProjectBriefAnalysis["productionProfile"] | null,
 ): number {
-	const requestedCount =
-		sceneCount ??
+	const productDefault = targetDurationSeconds
+		? (PRODUCT_DEFAULT_SCENE_COUNTS[targetDurationSeconds] ?? 4)
+		: 4;
+	// Explicit user selection always wins — don't apply the floor
+	if (sceneCount != null) {
+		return clampSceneCountForTargetDuration(sceneCount, targetDurationSeconds);
+	}
+	const briefSuggestion =
 		(targetDurationSeconds
 			? productionProfile?.sceneCadence.targetSceneCountsByDuration[targetDurationSeconds]
-			: null) ??
-		productionProfile?.sceneCadence.targetSceneCount ??
-		(targetDurationSeconds ? PRODUCT_DEFAULT_SCENE_COUNTS[targetDurationSeconds] : 4);
-	return clampSceneCountForTargetDuration(requestedCount, targetDurationSeconds);
+			: null) ?? productionProfile?.sceneCadence.targetSceneCount ?? null;
+	// Brief cadence reflects format pacing, not content density.
+	// Product default is the granularity floor — prevents over-compression of dense narratives.
+	const resolved =
+		briefSuggestion != null ? Math.max(briefSuggestion, productDefault) : productDefault;
+	return clampSceneCountForTargetDuration(resolved, targetDurationSeconds);
 }
 
 export function resolveScenePlan(
@@ -177,7 +190,11 @@ export function resolveScenePlan(
 	const scenes = goals.map((goal, index) => {
 		const order = index + 1;
 		const narrativeRole = normalizeNarrativeRole(goal);
-		const intent = buildFallbackSceneIntent(order, count);
+		// For vlogs, middle scenes are high-energy independent moments, not causal story steps.
+		// Using intent=development/storyPhase=build causes the LLM to write context-setting scenes.
+		const baseIntent = buildFallbackSceneIntent(order, count);
+		const intent =
+			options?.isVlog && order > 1 && order < count ? "escalation" : baseIntent;
 		// Suggest duration based on narrative role + style pacing.
 		// The storyboard LLM will adjust these to fit the target and the content.
 		const duration = getNarrativeRolePreferredDuration(goal, visualStyle, options?.isVlog);

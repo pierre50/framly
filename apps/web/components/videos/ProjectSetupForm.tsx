@@ -44,6 +44,7 @@ import {
 	REVEAL_ANIMATION_CLASS_NAME,
 } from "@/components/videos/projectSetup.helpers";
 import { useLanguage } from "@/context/LanguageContext";
+import { useProfileAudioTracks } from "@/hooks/useProfileAudioTracks";
 
 export interface ProjectSetupValues {
 	prompt: string;
@@ -58,8 +59,8 @@ export interface ProjectSetupValues {
 	voiceGender: ProjectVoiceGender;
 	keepSourceAudioWhenAvailable: boolean;
 	subtitleEnabled: boolean;
-	lowQuality: boolean;
 	ambienceTrackId: string | null;
+	customAmbienceTrackId: string | null;
 }
 
 interface ProjectSetupFormProps {
@@ -126,10 +127,12 @@ export function ProjectSetupForm({
 	const [subtitleEnabled, setSubtitleEnabled] = useState(
 		initialValues.subtitleEnabled,
 	);
-	const [lowQuality, setLowQuality] = useState(initialValues.lowQuality);
 	const [ambienceTrackId, setAmbienceTrackId] = useState<string | null>(
 		initialValues.ambienceTrackId,
 	);
+	const [customAmbienceTrackId, setCustomAmbienceTrackId] = useState<
+		string | null
+	>(initialValues.customAmbienceTrackId);
 	const [showAllAmbienceTracks, setShowAllAmbienceTracks] = useState(false);
 	const [ambienceSearchTerm, setAmbienceSearchTerm] = useState("");
 	const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
@@ -141,6 +144,7 @@ export function ProjectSetupForm({
 			normalizeVideoVisualStyle(initialValues.visualStyle) !== "none",
 	);
 	const audioRefs = useRef<Record<string, HTMLAudioElement | null>>({});
+	const { tracks: customTracks } = useProfileAudioTracks();
 	const postTypeFieldsRef = useRef<HTMLDivElement | null>(null);
 	const shouldAutoScrollRef = useRef(false);
 	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
@@ -232,8 +236,8 @@ export function ProjectSetupForm({
 		setVoiceGender(initialValues.voiceGender);
 		setKeepSourceAudioWhenAvailable(initialValues.keepSourceAudioWhenAvailable);
 		setSubtitleEnabled(initialValues.subtitleEnabled);
-		setLowQuality(initialValues.lowQuality);
 		setAmbienceTrackId(initialValues.ambienceTrackId);
+		setCustomAmbienceTrackId(initialValues.customAmbienceTrackId);
 		setShowAllAmbienceTracks(false);
 		setAmbienceSearchTerm("");
 		setTrackDurations({});
@@ -253,8 +257,8 @@ export function ProjectSetupForm({
 		initialValues.voiceGender,
 		initialValues.keepSourceAudioWhenAvailable,
 		initialValues.subtitleEnabled,
-		initialValues.lowQuality,
 		initialValues.ambienceTrackId,
+		initialValues.customAmbienceTrackId,
 		requireVibeSelection,
 	]);
 
@@ -334,6 +338,7 @@ export function ProjectSetupForm({
 			setKeepSourceAudioWhenAvailable(true);
 			setOutputLanguages([language]);
 			setAmbienceTrackId(null);
+			setCustomAmbienceTrackId(null);
 			return;
 		}
 		if (getVisualStyleCategory(visualStyle) === nextCategory) {
@@ -365,6 +370,7 @@ export function ProjectSetupForm({
 			setOutputLanguages([language]);
 		}
 		setAmbienceTrackId(nextSuggestedTrackIds[0] ?? null);
+		setCustomAmbienceTrackId(null);
 	}
 
 	function toggleOutputLanguage(nextLanguage: ProjectOutputLanguage) {
@@ -442,6 +448,8 @@ export function ProjectSetupForm({
 						<ProjectSetupAmbienceSection
 							copy={copy}
 							ambienceTrackId={ambienceTrackId}
+							customAmbienceTrackId={customAmbienceTrackId}
+							customTracks={customTracks}
 							showAllAmbienceTracks={showAllAmbienceTracks}
 							ambienceSearchTerm={ambienceSearchTerm}
 							isReadOnly={isReadOnly}
@@ -462,7 +470,18 @@ export function ProjectSetupForm({
 							}}
 							onSearchTermChange={setAmbienceSearchTerm}
 							onClearSearch={() => setAmbienceSearchTerm("")}
-							onSelectTrack={setAmbienceTrackId}
+							onSelectNoTrack={() => {
+								setAmbienceTrackId(null);
+								setCustomAmbienceTrackId(null);
+							}}
+							onSelectTrack={(trackId) => {
+								setAmbienceTrackId(trackId);
+								setCustomAmbienceTrackId(null);
+							}}
+							onSelectCustomTrack={(trackId) => {
+								setCustomAmbienceTrackId(trackId);
+								setAmbienceTrackId(null);
+							}}
 							onToggleTrackPreview={toggleTrackPreview}
 							onTrackEnded={(trackId) =>
 								setPlayingTrackId((current) =>
@@ -558,8 +577,8 @@ export function ProjectSetupForm({
 							? true
 							: keepSourceAudioWhenAvailable,
 						subtitleEnabled,
-						lowQuality,
 						ambienceTrackId,
+						customAmbienceTrackId,
 					});
 				}}
 			/>

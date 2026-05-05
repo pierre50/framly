@@ -26,6 +26,7 @@ import { ProjectSetupTemplateSection } from "@/components/videos/setup/ProjectSe
 import { Stepper } from "@/components/videos/Stepper";
 import { type ProjectSetupLanguage as Language } from "@/components/videos/projectSetup.helpers";
 import { useLanguage } from "@/context/LanguageContext";
+import { useProfileAudioTracks } from "@/hooks/useProfileAudioTracks";
 
 export interface ProjectProductionSettingsValues {
 	template: VideoTemplate;
@@ -35,8 +36,8 @@ export interface ProjectProductionSettingsValues {
 	voiceGender: ProjectVoiceGender;
 	keepSourceAudioWhenAvailable: boolean;
 	subtitleEnabled: boolean;
-	lowQuality: boolean;
 	ambienceTrackId: string | null;
+	customAmbienceTrackId: string | null;
 }
 
 interface ProjectProductionSettingsFormProps {
@@ -106,10 +107,12 @@ export function ProjectProductionSettingsForm({
 	const [subtitleEnabled, setSubtitleEnabled] = useState(
 		initialValues.subtitleEnabled,
 	);
-	const [lowQuality, setLowQuality] = useState(initialValues.lowQuality);
 	const [ambienceTrackId, setAmbienceTrackId] = useState<string | null>(
 		initialValues.ambienceTrackId,
 	);
+	const [customAmbienceTrackId, setCustomAmbienceTrackId] = useState<
+		string | null
+	>(initialValues.customAmbienceTrackId);
 	const [showAllAmbienceTracks, setShowAllAmbienceTracks] = useState(false);
 	const [ambienceSearchTerm, setAmbienceSearchTerm] = useState("");
 	const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
@@ -117,6 +120,7 @@ export function ProjectProductionSettingsForm({
 		Record<string, number | null>
 	>({});
 	const audioRefs = useRef<Record<string, HTMLAudioElement | null>>({});
+	const { tracks: customTracks } = useProfileAudioTracks();
 	const normalizedVisualStyle = normalizeVideoVisualStyle(visualStyle);
 	const isInterviewMode = normalizedVisualStyle === "street_interview";
 	const effectiveStepperSteps = stepperSteps ?? copy.steps;
@@ -167,17 +171,17 @@ export function ProjectProductionSettingsForm({
 				: initialValues.keepSourceAudioWhenAvailable,
 		);
 		setSubtitleEnabled(initialValues.subtitleEnabled);
-		setLowQuality(initialValues.lowQuality);
 		setAmbienceTrackId(initialValues.ambienceTrackId);
+		setCustomAmbienceTrackId(initialValues.customAmbienceTrackId);
 		setShowAllAmbienceTracks(false);
 		setAmbienceSearchTerm("");
 		setTrackDurations({});
 	}, [
 		initialValues.ambienceTrackId,
 		initialValues.audioMode,
+		initialValues.customAmbienceTrackId,
 		initialValues.keepSourceAudioWhenAvailable,
 		initialValues.language,
-		initialValues.lowQuality,
 		initialValues.outputLanguages,
 		initialValues.subtitleEnabled,
 		initialValues.template,
@@ -282,6 +286,8 @@ export function ProjectProductionSettingsForm({
 			<ProjectSetupAmbienceSection
 				copy={copy}
 				ambienceTrackId={ambienceTrackId}
+				customAmbienceTrackId={customAmbienceTrackId}
+				customTracks={customTracks}
 				showAllAmbienceTracks={showAllAmbienceTracks}
 				ambienceSearchTerm={ambienceSearchTerm}
 				isReadOnly={isReadOnly}
@@ -302,7 +308,18 @@ export function ProjectProductionSettingsForm({
 				}}
 				onSearchTermChange={setAmbienceSearchTerm}
 				onClearSearch={() => setAmbienceSearchTerm("")}
-				onSelectTrack={setAmbienceTrackId}
+				onSelectNoTrack={() => {
+					setAmbienceTrackId(null);
+					setCustomAmbienceTrackId(null);
+				}}
+				onSelectTrack={(trackId) => {
+					setAmbienceTrackId(trackId);
+					setCustomAmbienceTrackId(null);
+				}}
+				onSelectCustomTrack={(trackId) => {
+					setCustomAmbienceTrackId(trackId);
+					setAmbienceTrackId(null);
+				}}
 				onToggleTrackPreview={toggleTrackPreview}
 				onTrackEnded={(trackId) =>
 					setPlayingTrackId((current) =>
@@ -342,8 +359,8 @@ export function ProjectProductionSettingsForm({
 							? true
 							: keepSourceAudioWhenAvailable,
 						subtitleEnabled,
-						lowQuality,
 						ambienceTrackId,
+						customAmbienceTrackId,
 					})
 				}
 			/>

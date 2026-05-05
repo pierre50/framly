@@ -17,7 +17,6 @@ export async function rewriteVlogNarrationsAsSpeech(
 		openaiApiKey?: string;
 		falApiKey?: string;
 		anthropicApiKey?: string;
-		lowQuality?: boolean;
 		onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
 	},
 ): Promise<Map<number, string>> {
@@ -68,7 +67,6 @@ ${scenes
 		falApiKey: opts.falApiKey,
 		anthropicApiKey: opts.anthropicApiKey,
 		temperature: 0.35,
-		lowQuality: opts.lowQuality ?? false,
 		onLog: opts.onLog,
 	});
 	const parsed = tryParseJson<{

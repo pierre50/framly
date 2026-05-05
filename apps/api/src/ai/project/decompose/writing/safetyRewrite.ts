@@ -15,7 +15,6 @@ export async function rewriteHighRiskScenePrompts(
 		openaiApiKey?: string;
 		falApiKey?: string;
 		anthropicApiKey?: string;
-		lowQuality?: boolean;
 		onLog?: (entry: TextGenerationLogEntry) => Promise<void> | void;
 	},
 ): Promise<Map<number, { imagePrompt: string; videoPrompt: string }>> {
@@ -61,7 +60,6 @@ videoPrompt: ${s.videoPrompt}`;
 		falApiKey: opts.falApiKey,
 		anthropicApiKey: opts.anthropicApiKey,
 		temperature: 0.3,
-		lowQuality: false,
 		onLog: opts.onLog,
 	});
 

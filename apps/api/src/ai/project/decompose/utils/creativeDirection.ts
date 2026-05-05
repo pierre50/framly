@@ -19,6 +19,8 @@ interface ParsedCreativeDirection {
 	videoTitle?: string;
 	socialHashtags?: string[];
 	youtubeDescription?: string;
+	viralAngle?: string;
+	iconicSignal?: string;
 	scenes?: ParsedCreativeScene[];
 }
 
@@ -35,6 +37,12 @@ interface ParsedCreativeScene {
 	visualBeat?: string;
 	reveal?: string;
 	forbidden?: string[];
+	narration?: string;
+	motionBeat?: string;
+	locationAnchor?: string;
+	knowledgeBeat?: string;
+	cameraDistance?: string;
+	ambientAudio?: string;
 }
 
 function normalizeCreativeList(value?: string[] | null): string[] {
@@ -93,6 +101,8 @@ function normalizeCreativeDirection(
 		videoTitle: value?.videoTitle?.trim() || "",
 		socialHashtags: normalizeSocialHashtags(value?.socialHashtags),
 		youtubeDescription: normalizeYoutubeDescription(value?.youtubeDescription),
+		viralAngle: value?.viralAngle?.trim() || "",
+		iconicSignal: value?.iconicSignal?.trim() || "",
 		scenes: [],
 	};
 }
@@ -111,6 +121,8 @@ export function normalizeDirectorScenePlan(
 	}>,
 	options?: {
 		lockDurations?: boolean;
+		lockNarrativeRoles?: boolean;
+		flexHookDuration?: boolean;
 	},
 ): Array<{
 	order: number;
@@ -126,20 +138,34 @@ export function normalizeDirectorScenePlan(
 	visualBeat: string;
 	reveal: string;
 	forbidden: string[];
+	narration: string;
+	motionBeat: string;
+	locationAnchor: string;
+	knowledgeBeat: string;
+	cameraDistance: string;
+	ambientAudio: string;
 }> {
 	return fallbackScenes.map((fallback, index) => {
 		const scene = value?.scenes?.[index];
+		const isHook = index === 0;
+		const llmDuration = scene?.duration as SceneDurationOption;
 		const duration =
-			options?.lockDurations ||
-			!SCENE_DURATION_OPTIONS.includes(scene?.duration as SceneDurationOption)
+			(options?.lockDurations && !(isHook && options?.flexHookDuration)) ||
+			!SCENE_DURATION_OPTIONS.includes(llmDuration)
 				? fallback.duration
-				: (scene?.duration as SceneDurationOption);
+				: llmDuration;
+
+		// Guard: use the planner's narrativeRole when lockNarrativeRoles is set (vlogs),
+		// or when the LLM returns a phrase longer than 6 words (garbage/full-brief as role).
+		const llmNarrativeRole = scene?.narrativeRole?.trim();
+		const isCompactRole = !!llmNarrativeRole && llmNarrativeRole.split(/\s+/).length <= 6;
+		const useLlmRole = !options?.lockNarrativeRoles && isCompactRole;
 
 		return {
 			order: typeof scene?.order === "number" ? scene.order : fallback.order,
 			duration,
 			narrativeRole: normalizeNarrativeRole(
-				scene?.narrativeRole ?? fallback.narrativeRole ?? fallback.goal,
+				(useLlmRole ? llmNarrativeRole : null) ?? fallback.narrativeRole ?? fallback.goal,
 			),
 			goal:
 				normalizeCompactPromptField(scene?.goal, fallback.goal) ??
@@ -163,6 +189,19 @@ export function normalizeDirectorScenePlan(
 			visualBeat: normalizeCompactPromptField(scene?.visualBeat) ?? "",
 			reveal: normalizeCompactPromptField(scene?.reveal) ?? "",
 			forbidden: normalizeCreativeList(scene?.forbidden),
+			narration: scene?.narration?.trim().replace(/\s+/g, " ") || "",
+			motionBeat:
+				normalizeCompactPromptField(scene?.motionBeat) ??
+				normalizeCompactPromptField(scene?.visualBeat) ??
+				"",
+			locationAnchor:
+				normalizeCompactPromptField(scene?.locationAnchor) ??
+				normalizeCompactPromptField(scene?.storyboardBrief?.split(".")[0]) ??
+				normalizeCompactPromptField(scene?.userBeat) ??
+				"",
+			knowledgeBeat: normalizeCompactPromptField(scene?.knowledgeBeat) ?? "",
+			cameraDistance: normalizeCompactPromptField(scene?.cameraDistance) ?? "",
+			ambientAudio: normalizeCompactPromptField(scene?.ambientAudio) ?? "",
 		};
 	});
 }
@@ -176,6 +215,8 @@ export function formatCreativeDirectionForPrompt(
 	return `CREATIVE DIRECTION BIBLE
 Core idea: ${direction.coreIdea}
 Visual identity: ${direction.visualIdentity}
+Viral angle: ${direction.viralAngle || "None"}
+Iconic signal: ${direction.iconicSignal || "None"}
 Main reveal: ${direction.mainReveal || "None"}
 Type usage: ${direction.typeUse}
 TikTok hook principle: ${direction.tiktokHook}
@@ -192,10 +233,15 @@ Locked scene plan:
 ${
 	direction.scenes.length
 		? direction.scenes
-				.map(
-					(scene) =>
-						`- Scene ${scene.order} (${scene.duration}s): narrativeRole=${scene.narrativeRole || "none"}; goal=${scene.goal}; userBeat=${scene.userBeat}; visualBeat=${scene.visualBeat}; reveal=${scene.reveal}; intent=${scene.intent}; energy=${scene.energy}; ambience=${scene.ambience}; forbidden=${(scene.forbidden || []).join("; ") || "None"}`,
-				)
+				.map((scene) => {
+					const s = scene as typeof scene & {
+						narration?: string;
+						motionBeat?: string;
+						locationAnchor?: string;
+						knowledgeBeat?: string;
+					};
+					return `- Scene ${s.order} (${s.duration}s): narrativeRole=${s.narrativeRole || "none"}; goal=${s.goal}; ${s.narration ? `LOCKED_NARRATION="${s.narration}"; ` : ""}knowledgeBeat=${s.knowledgeBeat || "none"}; cameraDistance=${s.cameraDistance || "none"}; ambientAudio=${s.ambientAudio || "none"}; userBeat=${s.userBeat}; visualBeat=${s.visualBeat}; reveal=${s.reveal}; intent=${s.intent}; energy=${s.energy}; ambience=${s.ambience}; motionBeat=${s.motionBeat || "none"}; locationAnchor=${s.locationAnchor || "none"}; forbidden=${(s.forbidden || []).join("; ") || "None"}`;
+				})
 				.join("\n")
 		: "- None"
 }

@@ -54,6 +54,7 @@ const videoUploadMimeSchema = z.enum([
 	"video/quicktime",
 	"video/webm",
 ]);
+const PROJECT_CHARACTER_REFERENCE_MAX_SIZE_BYTES = 8 * 1024 * 1024;
 
 const sceneDurationSchema = z.custom<SceneDurationOption>(
 	(value) =>
@@ -131,6 +132,9 @@ const visualStyleSchema = z.enum([
 
 const audioModeSchema = z.enum(["narration", "none"]);
 const voiceGenderSchema = z.enum(["female", "male"]);
+const customAmbienceTrackIdSchema = z
+	.string()
+	.uuid("Identifiant de musique invalide");
 const ambienceTrackIds = AMBIENCE_TRACKS.map((track) => track.id) as [
 	string,
 	...string[],
@@ -156,6 +160,17 @@ const characterProfileIdSchema = z
 			.max(80, "Identifiant personnage invalide")
 			.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/i, "Identifiant personnage invalide"),
 	);
+const projectCharacterParamsSchema = z.object({
+	id: z.string().uuid("Identifiant de projet invalide"),
+	characterId: characterProfileIdSchema,
+});
+const projectCharacterReferenceImageParamsSchema = z.object({
+	id: z.string().uuid("Identifiant de projet invalide"),
+	characterId: characterProfileIdSchema,
+	referenceImageId: z
+		.string()
+		.uuid("Identifiant d'image de référence invalide"),
+});
 
 const UUID_RE =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -252,6 +267,21 @@ function requireSafePrompt<
 	});
 }
 
+function forbidMultipleAmbienceSources<
+	T extends {
+		ambienceTrackId?: string | null;
+		customAmbienceTrackId?: string | null;
+	},
+>(body: T, ctx: z.RefinementCtx) {
+	if (!body.ambienceTrackId || !body.customAmbienceTrackId) return;
+
+	ctx.addIssue({
+		code: z.ZodIssueCode.custom,
+		message: "Choisis soit une ambiance Framly, soit une musique perso.",
+		path: ["customAmbienceTrackId"],
+	});
+}
+
 const previewAudioBodySchema = z.object({
 	scenes: z
 		.array(
@@ -329,8 +359,10 @@ const decomposeBodySchema = z
 		keepSourceAudioWhenAvailable: z.boolean().optional(),
 		subtitleEnabled: z.boolean().optional(),
 		ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
+		customAmbienceTrackId: customAmbienceTrackIdSchema.nullable().optional(),
 	})
-	.superRefine(requireSafePrompt);
+	.superRefine(requireSafePrompt)
+	.superRefine(forbidMultipleAmbienceSources);
 
 const storyboardSceneBriefSchema = z.object({
 	id: sceneIdSchema.optional(),
@@ -373,10 +405,12 @@ const createProjectBodySchema = z
 		targetDurationSeconds: targetDurationSchema.optional(),
 		subtitleEnabled: z.boolean().optional(),
 		ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
+		customAmbienceTrackId: customAmbienceTrackIdSchema.nullable().optional(),
 		socialHashtags: socialHashtagsSchema.optional(),
 		decomposeTraceGroupId: z.string().uuid().optional(),
 	})
-	.superRefine(requireNarrationWhenEnabled);
+	.superRefine(requireNarrationWhenEnabled)
+	.superRefine(forbidMultipleAmbienceSources);
 
 const createProjectDraftBodySchema = z
 	.object({
@@ -417,8 +451,10 @@ const generateStoryboardBodySchema = z
 		keepSourceAudioWhenAvailable: z.boolean().optional(),
 		subtitleEnabled: z.boolean().optional(),
 		ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
+		customAmbienceTrackId: customAmbienceTrackIdSchema.nullable().optional(),
 	})
-	.superRefine(requireSafePrompt);
+	.superRefine(requireSafePrompt)
+	.superRefine(forbidMultipleAmbienceSources);
 
 const updateStoryboardProjectBodySchema = z.object({
 	storyboardScenes: z.array(storyboardSceneBriefSchema).min(1).max(10),
@@ -434,8 +470,6 @@ const updateLastVisitedStepBodySchema = z.object({
 		z.literal(2),
 		z.literal(3),
 		z.literal(4),
-		z.literal(5),
-		z.literal(6),
 	]),
 });
 
@@ -447,16 +481,18 @@ const updateProjectMetaBodySchema = z.object({
 	title: z.string().trim().min(1, "Le nom du projet est requis").max(80),
 });
 
-const updateProjectSetupBodySchema = z.object({
-	template: templateSchema.optional(),
-	outputLanguages: outputLanguagesSchema.optional(),
-	audioMode: audioModeSchema.optional(),
-	voiceGender: voiceGenderSchema.optional(),
-	keepSourceAudioWhenAvailable: z.boolean().optional(),
-	subtitleEnabled: z.boolean().optional(),
-	lowQuality: z.boolean().optional(),
-	ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
-});
+const updateProjectSetupBodySchema = z
+	.object({
+		template: templateSchema.optional(),
+		outputLanguages: outputLanguagesSchema.optional(),
+		audioMode: audioModeSchema.optional(),
+		voiceGender: voiceGenderSchema.optional(),
+		keepSourceAudioWhenAvailable: z.boolean().optional(),
+		subtitleEnabled: z.boolean().optional(),
+		ambienceTrackId: ambienceTrackIdSchema.nullable().optional(),
+		customAmbienceTrackId: customAmbienceTrackIdSchema.nullable().optional(),
+	})
+	.superRefine(forbidMultipleAmbienceSources);
 
 const updateProjectArchiveBodySchema = z.object({
 	isArchived: z.boolean(),
@@ -552,6 +588,7 @@ const LEGACY_VIDEO_ERROR_CODES: Record<string, ApiErrorCode> = {
 	"Cette publication existe déjà pour ce projet":
 		API_ERROR_CODES.duplicatePublication,
 	"Ambiance introuvable": API_ERROR_CODES.ambienceNotFound,
+	PROFILE_AUDIO_TRACK_NOT_FOUND: API_ERROR_CODES.profileAudioTrackNotFound,
 	"Profil introuvable": API_ERROR_CODES.profileNotFound,
 	"Aucun fichier n'a été envoyé.": API_ERROR_CODES.uploadMissingFile,
 	"Le type de fichier envoyé n'est pas pris en charge.":
@@ -619,6 +656,7 @@ function sendRouteError(
 			[API_ERROR_CODES.sceneNotFound]: 404,
 			[API_ERROR_CODES.publicationNotFound]: 404,
 			[API_ERROR_CODES.ambienceNotFound]: 404,
+			[API_ERROR_CODES.profileAudioTrackNotFound]: 404,
 			[API_ERROR_CODES.profileNotFound]: 404,
 			[API_ERROR_CODES.invalidStatus]: 409,
 			[API_ERROR_CODES.scenesLockedDuringGeneration]: 409,
@@ -665,6 +703,91 @@ export async function projectRoutes(fastify: FastifyInstance) {
 			return sendRouteError(fastify, reply, error);
 		}
 	});
+
+	fastify.post<{ Params: { id: string; characterId: string } }>(
+		"/:id/characters/:characterId/reference-images",
+		async (request, reply) => {
+			const params = parseOrReply(
+				reply,
+				projectCharacterParamsSchema,
+				request.params,
+			);
+			if (!params) return;
+
+			try {
+				const { userId } = guardProjectAuthenticated(request, reply);
+				const file = await request.file();
+				if (!file) {
+					return reply.status(400).send({
+						error: translateApiError(reply, API_ERROR_CODES.uploadMissingFile),
+						code: API_ERROR_CODES.uploadMissingFile,
+					});
+				}
+
+				const mimeType = imageUploadMimeSchema.safeParse(file.mimetype);
+				if (!mimeType.success) {
+					return reply.status(400).send({
+						error: translateApiError(
+							reply,
+							API_ERROR_CODES.uploadInvalidFileType,
+						),
+						code: API_ERROR_CODES.uploadInvalidFileType,
+					});
+				}
+
+				const buffer = await file.toBuffer();
+				if (buffer.byteLength > PROJECT_CHARACTER_REFERENCE_MAX_SIZE_BYTES) {
+					return reply.status(400).send({
+						error: "Le fichier image dépasse la taille maximale autorisée.",
+					});
+				}
+
+				const referenceImage =
+					await projectService.uploadCharacterReferenceImage(
+						params.id,
+						userId,
+						params.characterId,
+						{
+							buffer,
+							fileName: file.filename,
+							mimeType: file.mimetype,
+							sizeBytes: buffer.byteLength,
+						},
+					);
+
+				return reply.status(201).send({ data: referenceImage, success: true });
+			} catch (error: unknown) {
+				return sendRouteError(fastify, reply, error);
+			}
+		},
+	);
+
+	fastify.delete<{
+		Params: { id: string; characterId: string; referenceImageId: string };
+	}>(
+		"/:id/characters/:characterId/reference-images/:referenceImageId",
+		async (request, reply) => {
+			const params = parseOrReply(
+				reply,
+				projectCharacterReferenceImageParamsSchema,
+				request.params,
+			);
+			if (!params) return;
+
+			try {
+				const { userId } = guardProjectAuthenticated(request, reply);
+				await projectService.deleteCharacterReferenceImage(
+					params.id,
+					userId,
+					params.characterId,
+					params.referenceImageId,
+				);
+				return reply.status(204).send();
+			} catch (error: unknown) {
+				return sendRouteError(fastify, reply, error);
+			}
+		},
+	);
 
 	fastify.post<{
 		Params: { id: string };
@@ -719,6 +842,24 @@ export async function projectRoutes(fastify: FastifyInstance) {
 		},
 	);
 
+	fastify.post<{ Params: { id: string }; Body: DecomposeProjectBody }>(
+		"/:id/decompose",
+		async (request, reply) => {
+			const params = parseOrReply(reply, projectIdParamSchema, request.params);
+			if (!params) return;
+			const body = parseOrReply(reply, decomposeBodySchema, request.body);
+			if (!body) return;
+
+			try {
+				const { userId } = guardProjectAuthenticated(request, reply);
+				await projectService.enqueueDecompose(params.id, userId, body);
+				return { data: { status: "decomposing" } };
+			} catch (error: unknown) {
+				return sendRouteError(fastify, reply, error);
+			}
+		},
+	);
+
 	fastify.post<{ Body: GenerateStoryboardBody }>(
 		"/storyboard/propose",
 		async (request, reply) => {
@@ -742,18 +883,25 @@ export async function projectRoutes(fastify: FastifyInstance) {
 		},
 	);
 
-	fastify.post<{ Body: CreateProjectDraftBody }>("/draft", async (request, reply) => {
-		const body = parseOrReply(reply, createProjectDraftBodySchema, request.body);
-		if (!body) return;
+	fastify.post<{ Body: CreateProjectDraftBody }>(
+		"/draft",
+		async (request, reply) => {
+			const body = parseOrReply(
+				reply,
+				createProjectDraftBodySchema,
+				request.body,
+			);
+			if (!body) return;
 
-		try {
-			const { userId } = guardProjectAuthenticated(request, reply);
-			const project = await projectService.createDraft(userId, body);
-			return { data: project };
-		} catch (error: unknown) {
-			return sendRouteError(fastify, reply, error);
-		}
-	});
+			try {
+				const { userId } = guardProjectAuthenticated(request, reply);
+				const project = await projectService.createDraft(userId, body);
+				return { data: project };
+			} catch (error: unknown) {
+				return sendRouteError(fastify, reply, error);
+			}
+		},
+	);
 
 	fastify.post<{ Params: { id: string } }>(
 		"/:id/storyboard/generate",
@@ -763,7 +911,7 @@ export async function projectRoutes(fastify: FastifyInstance) {
 
 			try {
 				const { userId } = guardProjectAuthenticated(request, reply);
-				await projectService.generateStoryboardForProject(params.id, userId);
+				await projectService.enqueueStoryboardGeneration(params.id, userId);
 				return { data: { ok: true } };
 			} catch (error: unknown) {
 				return sendRouteError(fastify, reply, error);
@@ -1222,7 +1370,11 @@ export async function projectRoutes(fastify: FastifyInstance) {
 	}>("/:id/setup", async (request, reply) => {
 		const params = parseOrReply(reply, projectIdParamSchema, request.params);
 		if (!params) return;
-		const body = parseOrReply(reply, updateProjectSetupBodySchema, request.body);
+		const body = parseOrReply(
+			reply,
+			updateProjectSetupBodySchema,
+			request.body,
+		);
 		if (!body) return;
 
 		try {

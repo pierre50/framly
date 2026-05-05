@@ -55,8 +55,9 @@ export function useProjectWizardController(projectId: string) {
 		useProjectPolling(projectId);
 	const video = project;
 	const currentProjectId = projectId;
-	const { decomposeScenes, isDecomposing } = useDecomposeScenes();
+	const { decomposeScenes, isDecomposing: isDecomposingSync } = useDecomposeScenes();
 
+	const [isDecomposePending, setIsDecomposePending] = useState(false);
 	const [isGeneratingAllAudio, setIsGeneratingAllAudio] = useState(false);
 	const [optimisticAudioGeneratingIds, setOptimisticAudioGeneratingIds] =
 		useState<Set<string>>(new Set());
@@ -100,6 +101,10 @@ export function useProjectWizardController(projectId: string) {
 
 	const imageBatchCancelRequestedRef = useRef(false);
 	const videoBatchCancelRequestedRef = useRef(false);
+	// Set when storyboard/decompose generation is triggered; cleared when the
+	// target status is reached. Robust against fast jobs (same-status transitions).
+	const isWaitingForStoryboardRef = useRef(false);
+	const isWaitingForDecomposeRef = useRef(false);
 	const hydratedStepVideoIdRef = useRef<string | null>(null);
 	const persistedLastVisitedStepRef = useRef<ProjectLastVisitedStep | null>(
 		null,
@@ -231,15 +236,74 @@ export function useProjectWizardController(projectId: string) {
 		setIsRetryingAssembly(false);
 	}, [video]);
 
+	const prevVideoStatusRef = useRef<string | null>(null);
+	useEffect(() => {
+		if (!video) return;
+		const prev = prevVideoStatusRef.current;
+		prevVideoStatusRef.current = video.status;
+
+		// Intent-based advance: fires regardless of the previous status, so fast
+		// jobs (status skips intermediate states) and same-status transitions are
+		// handled correctly.
+		if (isWaitingForStoryboardRef.current && video.status === "storyboard_ready") {
+			isWaitingForStoryboardRef.current = false;
+			setDisplayStep(2);
+			return;
+		}
+
+		if (
+			isWaitingForDecomposeRef.current &&
+			video.status !== "decomposing" &&
+			video.scenes.length > 0
+		) {
+			isWaitingForDecomposeRef.current = false;
+			setIsDecomposePending(false);
+			const scenes = video.scenes.map(toDecomposedScene);
+			setPendingScenes(scenes);
+			setImagePrompts(scenes.map((s) => s.imagePrompt));
+			setVideoPrompts(scenes.map((s) => s.videoPrompt));
+			persistedLastVisitedStepRef.current = 3;
+			setLastVisitedStep(3);
+			setDisplayStep(3);
+			return;
+		}
+
+		// Fallback transition-based advance (covers cases where refs aren't set,
+		// e.g. initial page load recovery or external status changes).
+		if (
+			(prev === "generating_storyboard" || prev === "setup_draft") &&
+			video.status === "storyboard_ready"
+		) {
+			setDisplayStep(2);
+		}
+
+		if (prev === "decomposing" && video.status !== "decomposing" && video.scenes.length > 0) {
+			setIsDecomposePending(false);
+			const scenes = video.scenes.map(toDecomposedScene);
+			setPendingScenes(scenes);
+			setImagePrompts(scenes.map((s) => s.imagePrompt));
+			setVideoPrompts(scenes.map((s) => s.videoPrompt));
+			persistedLastVisitedStepRef.current = 3;
+			setLastVisitedStep(3);
+			setDisplayStep(3);
+		}
+
+		if (video.status === "error") {
+			isWaitingForStoryboardRef.current = false;
+			isWaitingForDecomposeRef.current = false;
+			setIsDecomposePending(false);
+		}
+	}, [video]);
+
 	useEffect(() => {
 		if (
-			displayStep === 6 &&
+			displayStep === 4 &&
 			shouldAutoOpenFinalStepRef.current &&
 			video?.status === "done" &&
 			video.finalVideoUrl
 		) {
 			shouldAutoOpenFinalStepRef.current = false;
-			setDisplayStep(6);
+			setDisplayStep(4);
 		}
 	}, [displayStep, video?.finalVideoUrl, video?.status]);
 
@@ -306,6 +370,27 @@ export function useProjectWizardController(projectId: string) {
 				? current
 				: next;
 		});
+	}, [video]);
+
+	// Mirror the handleAssemble pattern: keep isGeneratingMissingImages true while generation
+	// is active, and let the polling-driven video update clear it — no gap between API call and
+	// first poll returning "generating_images".
+	useEffect(() => {
+		if (!video) return;
+		if (
+			video.status === "generating_images" ||
+			video.scenes.some((scene) => scene.status === "generating_image")
+		) return;
+		setIsGeneratingMissingImages(false);
+	}, [video]);
+
+	useEffect(() => {
+		if (!video) return;
+		if (
+			video.status === "generating_videos" ||
+			video.scenes.some((scene) => scene.status === "generating_video")
+		) return;
+		setIsGeneratingMissingVideos(false);
 	}, [video]);
 
 	useEffect(() => {
@@ -701,8 +786,8 @@ export function useProjectWizardController(projectId: string) {
 			voiceGender: values.voiceGender,
 			keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
 			subtitleEnabled: values.subtitleEnabled,
-			lowQuality: values.lowQuality,
 			ambienceTrackId: values.ambienceTrackId,
+			customAmbienceTrackId: values.customAmbienceTrackId,
 		});
 		if (!result) return;
 		const { scenes, traceGroupId } = result;
@@ -721,8 +806,8 @@ export function useProjectWizardController(projectId: string) {
 			voiceGender: values.voiceGender,
 			keepSourceAudioWhenAvailable: values.keepSourceAudioWhenAvailable,
 			subtitleEnabled: values.subtitleEnabled,
-			lowQuality: values.lowQuality,
 			ambienceTrackId: values.ambienceTrackId,
+			customAmbienceTrackId: values.customAmbienceTrackId,
 			decomposeTraceGroupId: traceGroupId,
 		});
 
@@ -769,91 +854,32 @@ export function useProjectWizardController(projectId: string) {
 			return;
 		}
 
-		const result = await decomposeScenes({
-			projectId: currentProjectId,
-			prompt: video.prompt,
-			template: video.template,
-			sceneCount: storyboardScenes.length as
-				| 1
-				| 2
-				| 3
-				| 4
-				| 5
-				| 6
-				| 7
-				| 8
-				| 9
-				| 10,
-			targetDurationSeconds: video.targetDurationSeconds,
-			sceneBriefs: storyboardScenes,
-			language: video.language,
-			character: "none",
-			tone: video.tone,
-			visualStyle: video.briefAnalysis?.visualStyle ?? "none",
-			audioMode: video.audioMode,
-			voiceGender: video.voiceGender ?? "male",
-			keepSourceAudioWhenAvailable: video.keepSourceAudioWhenAvailable,
-			subtitleEnabled: video.subtitleEnabled,
-			lowQuality: video.lowQuality ?? false,
-			ambienceTrackId: video.ambienceTrackId,
-		});
-		if (!result) return;
-		const previousScenes = video.scenes.map(toDecomposedScene);
-		const previousScenesByStoryboardId = new Map(
-			previousScenes
-				.filter((scene) => scene.storyboardSceneId)
-				.map((scene) => [scene.storyboardSceneId as string, scene]),
-		);
-		const changedStoryboardSceneIds = new Set(
-			storyboardScenes
-				.filter((scene, index) => {
-					const previousScene = persistedStoryboardScenes[index];
-					if (!previousScene) return true;
-					return !areStoryboardScenesEqual([scene], [previousScene]);
-				})
-				.map((scene) => scene.id)
-				.filter((sceneId): sceneId is string => Boolean(sceneId)),
-		);
-		const scenes = result.scenes.map((scene, index) => {
-			const previousScene =
-				(scene.storyboardSceneId
-					? previousScenesByStoryboardId.get(scene.storyboardSceneId)
-					: null) ?? previousScenes[index];
-
-			if (
-				previousScene &&
-				scene.storyboardSceneId &&
-				!changedStoryboardSceneIds.has(scene.storyboardSceneId)
-			) {
-				return {
-					...previousScene,
-					order: scene.order,
-					storyboardSceneId: scene.storyboardSceneId,
-				};
-			}
-
-			return {
-				...scene,
-				id: previousScene?.id ?? scene.id,
-				audioUrl: previousScene?.audioUrl ?? scene.audioUrl ?? null,
-				audioDurationSeconds:
-					previousScene?.audioDurationSeconds ??
-					scene.audioDurationSeconds ??
-					null,
-				status: previousScene?.status ?? scene.status ?? "pending",
-				errorMessage: previousScene?.errorMessage ?? null,
-			};
-		});
-
-		await apiClient.patch(`/projects/${currentProjectId}/scenes`, { scenes });
-
-		setPendingScenes(scenes);
-		setImagePrompts(scenes.map((scene) => scene.imagePrompt));
-		setVideoPrompts(scenes.map((scene) => scene.videoPrompt));
-		persistedLastVisitedStepRef.current = 3;
-		setLastVisitedStep(3);
-		setDisplayStep(3);
-		triggerPoll();
+		setIsDecomposePending(true);
+		isWaitingForDecomposeRef.current = true;
+		try {
+			await apiClient.post(`/projects/${currentProjectId}/decompose`, {
+				prompt: video.prompt,
+				template: video.template,
+				sceneCount: storyboardScenes.length,
+				targetDurationSeconds: video.targetDurationSeconds,
+				sceneBriefs: storyboardScenes,
+				language: video.language,
+				character: "none",
+				tone: video.tone,
+				visualStyle: video.briefAnalysis?.visualStyle ?? "none",
+				audioMode: video.audioMode,
+				voiceGender: video.voiceGender ?? "male",
+				keepSourceAudioWhenAvailable: video.keepSourceAudioWhenAvailable,
+				subtitleEnabled: video.subtitleEnabled,
+				ambienceTrackId: video.ambienceTrackId,
+			});
+			await refresh();
+			triggerPollAfterSubmit();
+		} catch {
+			setIsDecomposePending(false);
+			isWaitingForDecomposeRef.current = false;
+			toast.error(copy.page.toasts.decomposeError);
+		}
 	}
 
 	async function handleGenerateMissingImages() {
@@ -896,13 +922,14 @@ export function useProjectWizardController(projectId: string) {
 			}
 			triggerPollAfterSubmit();
 		} catch {
+			setIsGeneratingMissingImages(false);
 			setOptimisticImageGeneratingIndexes(new Set());
 			toast.error(copy.page.toasts.generateMissingImagesError);
 		} finally {
 			const wasCancelled = imageBatchCancelRequestedRef.current;
 			imageBatchCancelRequestedRef.current = false;
-			setIsGeneratingMissingImages(false);
 			if (wasCancelled) {
+				setIsGeneratingMissingImages(false);
 				setOptimisticImageGeneratingIndexes(new Set());
 				if (cancellationSucceeded) {
 					toast.success(copy.page.toasts.cancelImagesSuccess);
@@ -952,13 +979,14 @@ export function useProjectWizardController(projectId: string) {
 			}
 			triggerPollAfterSubmit();
 		} catch {
+			setIsGeneratingMissingVideos(false);
 			setOptimisticVideoGeneratingIndexes(new Set());
 			toast.error(copy.page.toasts.generateMissingVideosError);
 		} finally {
 			const wasCancelled = videoBatchCancelRequestedRef.current;
 			videoBatchCancelRequestedRef.current = false;
-			setIsGeneratingMissingVideos(false);
 			if (wasCancelled) {
+				setIsGeneratingMissingVideos(false);
 				setOptimisticVideoGeneratingIndexes(new Set());
 				if (cancellationSucceeded) {
 					toast.success(copy.page.toasts.cancelVideosSuccess);
@@ -1025,14 +1053,14 @@ export function useProjectWizardController(projectId: string) {
 		if (!video) return;
 
 		if (videoPrimaryAction === "continue") {
-			setDisplayStep(6);
+			setDisplayStep(4);
 			if (shouldAutoAssembleFromFinalStep()) {
 				await handleAssemble();
 			}
 			return;
 		}
 
-		setDisplayStep(6);
+		setDisplayStep(4);
 		await handleAssemble();
 	}
 
@@ -1208,7 +1236,7 @@ export function useProjectWizardController(projectId: string) {
 	const dirtyStepToDisplayStep = (
 		dirtyStep: ProjectDirtyStep,
 	): Exclude<VideoStep, 0> =>
-		dirtyStep === 1 ? 3 : dirtyStep === 2 ? 4 : dirtyStep === 3 ? 5 : 6;
+		dirtyStep === 1 ? 3 : dirtyStep === 2 ? 3 : dirtyStep === 3 ? 3 : 4;
 	const rawCurrentProjectStep =
 		hasDraftChanges && effectiveDirtyFromStep
 			? dirtyStepToDisplayStep(effectiveDirtyFromStep)
@@ -1236,12 +1264,13 @@ export function useProjectWizardController(projectId: string) {
 	useEffect(() => {
 		if (!video || hydratedStepVideoIdRef.current === video.id) return;
 		hydratedStepVideoIdRef.current = video.id;
-		persistedLastVisitedStepRef.current = video.lastVisitedStep;
+		const clampedLastVisitedStep = Math.min(video.lastVisitedStep, 4) as Exclude<VideoStep, 0>;
+		persistedLastVisitedStepRef.current = clampedLastVisitedStep;
 		skipNextStepPersistRef.current = true;
-		setLastVisitedStep(video.lastVisitedStep);
+		setLastVisitedStep(clampedLastVisitedStep);
 		setRawDisplayStep(
 			getVisibleStep(
-				Math.min(video.lastVisitedStep, rawProjectStep) as Exclude<
+				Math.min(clampedLastVisitedStep, rawProjectStep) as Exclude<
 					VideoStep,
 					0
 				>,
@@ -1253,7 +1282,7 @@ export function useProjectWizardController(projectId: string) {
 		setRawDisplayStep((currentStep) => {
 			if (currentStep === 0) return currentStep;
 			const nextStep = getVisibleStep(currentStep);
-			if (nextStep === 6 && video?.status === "error") return nextStep;
+			if (nextStep === 4 && video?.status === "error") return nextStep;
 			return Math.min(nextStep, projectStep) as VideoStep;
 		});
 	}, [projectStep, video?.status]);
@@ -1468,7 +1497,7 @@ export function useProjectWizardController(projectId: string) {
 				return;
 			}
 		}
-		setDisplayStep(4);
+		setDisplayStep(3);
 	}
 
 	function handleBack() {
@@ -1504,7 +1533,7 @@ export function useProjectWizardController(projectId: string) {
 		hasQueuedVideoGeneration ||
 		isCancellingGeneration;
 	const showInlineAssemblyErrorCard =
-		visibleDisplayStep === 6 && video?.status === "error";
+		visibleDisplayStep === 4 && video?.status === "error";
 	const shouldShowTopErrorBanner =
 		!isReviewMode &&
 		!allScenesErrored &&
@@ -1526,7 +1555,7 @@ export function useProjectWizardController(projectId: string) {
 		preview,
 		setDisplayStep,
 		setPreview,
-		isDecomposing,
+		isDecomposing: isDecomposingSync || isDecomposePending || video?.status === "decomposing",
 		isPromptReviewMode,
 		isStoryboardStatus,
 		hasStoryboardFlow,
@@ -1607,10 +1636,14 @@ export function useProjectWizardController(projectId: string) {
 		movePendingStoryboardScene,
 		openPreview,
 		refresh,
+		triggerPollAfterSubmit,
 		saveSceneDraft,
 		saveStoryboardDraft,
 		handleImagePromptChange,
 		handleVideoPromptChange,
 		buildSceneDraftPayload,
+		markStoryboardGenerationStarted: () => {
+			isWaitingForStoryboardRef.current = true;
+		},
 	};
 }

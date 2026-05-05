@@ -19,10 +19,8 @@ import {
 } from "@/components/videos/ProjectProductionSettingsForm";
 import { ScenePlaceholder } from "@/components/videos/ScenePlaceholder";
 import { FinalVideoStep } from "@/components/videos/steps/FinalVideoStep";
-import { ImagesStep } from "@/components/videos/steps/ImagesStep";
-import { ScenesStep } from "@/components/videos/steps/ScenesStep";
+import { ScenesMediaStep } from "@/components/videos/steps/ScenesMediaStep";
 import { StoryboardStep } from "@/components/videos/steps/StoryboardStep";
-import { VideosStep } from "@/components/videos/steps/VideosStep";
 import { apiClient } from "@/lib/api-client";
 import { useProjectWizardContext } from "./ProjectWizardProvider";
 import { inferTargetDurationSeconds } from "./videoWizard.utils";
@@ -32,6 +30,12 @@ export function ProjectWizardContent() {
 	const wizard = useProjectWizardContext();
 	const [isSubmittingProductionSettings, setIsSubmittingProductionSettings] =
 		useState(false);
+	const [uploadingCharacterId, setUploadingCharacterId] = useState<
+		string | null
+	>(null);
+	const [deletingReferenceImageId, setDeletingReferenceImageId] = useState<
+		string | null
+	>(null);
 
 	if (wizard.error) {
 		return (
@@ -61,9 +65,10 @@ export function ProjectWizardContent() {
 		project.briefAnalysis?.cameraMode === "phone_vlog";
 	const isReadOnlyBrief = wizard.isPromptReviewMode;
 	const maxNavigableStep = wizard.projectStep;
-	const isWizardStepClickable = (index: number) => index + 1 <= maxNavigableStep;
+	const isWizardStepClickable = (index: number) =>
+		index + 1 <= maxNavigableStep;
 	const handleWizardStepClick = (index: number) => {
-		const targetStep = (index + 1) as 1 | 2 | 3 | 4 | 5 | 6;
+		const targetStep = (index + 1) as 1 | 2 | 3 | 4;
 		if (targetStep <= maxNavigableStep) {
 			wizard.setDisplayStep(targetStep);
 		}
@@ -76,11 +81,12 @@ export function ProjectWizardContent() {
 			: [project.language || "fr"],
 		audioMode: isVlogFormat ? "none" : project.audioMode || "narration",
 		voiceGender: project.voiceGender || "male",
-		keepSourceAudioWhenAvailable:
-			isVlogFormat ? true : project.keepSourceAudioWhenAvailable ?? false,
+		keepSourceAudioWhenAvailable: isVlogFormat
+			? true
+			: (project.keepSourceAudioWhenAvailable ?? false),
 		subtitleEnabled: project.subtitleEnabled ?? true,
-		lowQuality: project.lowQuality ?? false,
 		ambienceTrackId: project.ambienceTrackId ?? null,
+		customAmbienceTrackId: project.customAmbienceTrackId ?? null,
 	};
 
 	async function handleBriefSubmit(values: ProjectBriefValues) {
@@ -94,14 +100,18 @@ export function ProjectWizardContent() {
 				: [values.language],
 			character: "none",
 			visualStyle: normalizeVideoVisualStyle(values.visualStyle),
-			tone: project.tone || project.briefAnalysis?.productionHints.recommendedTone || "serious",
+			tone:
+				project.tone ||
+				project.briefAnalysis?.productionHints.recommendedTone ||
+				"serious",
 			audioMode: isVlogFormat ? "none" : project.audioMode || "narration",
 			voiceGender: project.voiceGender || "male",
-			keepSourceAudioWhenAvailable:
-				isVlogFormat ? true : project.keepSourceAudioWhenAvailable ?? false,
+			keepSourceAudioWhenAvailable: isVlogFormat
+				? true
+				: (project.keepSourceAudioWhenAvailable ?? false),
 			subtitleEnabled: project.subtitleEnabled ?? true,
-			lowQuality: project.lowQuality ?? false,
 			ambienceTrackId: project.ambienceTrackId ?? null,
+			customAmbienceTrackId: project.customAmbienceTrackId ?? null,
 		});
 	}
 
@@ -109,9 +119,7 @@ export function ProjectWizardContent() {
 		values: ProjectProductionSettingsValues,
 	) {
 		const shouldRegenerateStoryboard =
-			project.status === "setup_draft" ||
-			values.template !== project.template ||
-			values.lowQuality !== (project.lowQuality ?? false);
+			project.status === "setup_draft" || values.template !== project.template;
 
 		setIsSubmittingProductionSettings(true);
 		try {
@@ -121,15 +129,56 @@ export function ProjectWizardContent() {
 			);
 
 			if (shouldRegenerateStoryboard) {
+				wizard.markStoryboardGenerationStarted();
 				await apiClient.post(`/projects/${project.id}/storyboard/generate`, {});
+				await wizard.refresh();
+				wizard.triggerPollAfterSubmit();
+				// auto-advance to step 2 happens via polling when status becomes "storyboard_ready"
+			} else {
+				await wizard.refresh();
+				wizard.setDisplayStep(2);
 			}
-
-			await wizard.refresh();
-			wizard.setDisplayStep(2);
 		} catch {
 			toast.error(wizard.copy.page.toasts.decomposeError);
 		} finally {
 			setIsSubmittingProductionSettings(false);
+		}
+	}
+
+	async function handleUploadReferenceImage(characterId: string, file: File) {
+		setUploadingCharacterId(characterId);
+		try {
+			const formData = new FormData();
+			formData.append("file", file);
+			await apiClient.post(
+				`/projects/${project.id}/characters/${characterId}/reference-images`,
+				formData,
+				true,
+			);
+			await wizard.refresh();
+			toast.success(wizard.copy.storyboardStep.uploadSuccess);
+		} catch {
+			toast.error(wizard.copy.storyboardStep.uploadError);
+		} finally {
+			setUploadingCharacterId(null);
+		}
+	}
+
+	async function handleDeleteReferenceImage(
+		characterId: string,
+		referenceImageId: string,
+	) {
+		setDeletingReferenceImageId(referenceImageId);
+		try {
+			await apiClient.delete(
+				`/projects/${project.id}/characters/${characterId}/reference-images/${referenceImageId}`,
+			);
+			await wizard.refresh();
+			toast.success(wizard.copy.storyboardStep.deleteSuccess);
+		} catch {
+			toast.error(wizard.copy.storyboardStep.deleteError);
+		} finally {
+			setDeletingReferenceImageId(null);
 		}
 	}
 
@@ -142,7 +191,9 @@ export function ProjectWizardContent() {
 					initialValues={{
 						prompt: project.prompt,
 						language: project.language || "fr",
-						visualStyle: normalizeVideoVisualStyle(project.briefAnalysis?.visualStyle ?? 'none'),
+						visualStyle: normalizeVideoVisualStyle(
+							project.briefAnalysis?.visualStyle ?? "none",
+						),
 						targetDurationSeconds: inferTargetDurationSeconds(project),
 					}}
 					title={wizard.copy.page.editBriefTitle}
@@ -163,7 +214,11 @@ export function ProjectWizardContent() {
 								<Button onClick={() => wizard.setDisplayStep(1)}>
 									{wizard.copy.page.openProductionSettings}
 								</Button>
-								<Button onClick={() => wizard.setDisplayStep(wizard.currentProjectStep)}>
+								<Button
+									onClick={() =>
+										wizard.setDisplayStep(wizard.currentProjectStep)
+									}
+								>
 									{wizard.copy.page.returnToCurrentStep}
 								</Button>
 							</div>
@@ -194,14 +249,18 @@ export function ProjectWizardContent() {
 							: wizard.copy.storyboardStep.continue
 					}
 					submitLoadingLabel={
-						project.status === "setup_draft"
-							? wizard.copy.page.updatingStoryboardFromSettings
-							: wizard.copy.page.savingProductionSettings
+						project.status === "setup_draft" ||
+						project.status === "generating_storyboard"
+							? wizard.copy.page.generatingScenes
+							: wizard.copy.page.updatingStoryboardFromSettings
 					}
-					isLoading={isSubmittingProductionSettings}
+					isLoading={
+						isSubmittingProductionSettings ||
+						project.status === "generating_storyboard"
+					}
 					prompt={project.prompt}
 					tone={project.tone}
-					visualStyle={project.briefAnalysis?.visualStyle ?? 'none'}
+					visualStyle={project.briefAnalysis?.visualStyle ?? "none"}
 					preferNoNarration={isVlogFormat}
 					stepperActiveIndex={0}
 					stepperSteps={wizard.stepperSteps}
@@ -226,36 +285,83 @@ export function ProjectWizardContent() {
 					onAddScene={wizard.addPendingStoryboardScene}
 					onRemoveScene={wizard.removePendingStoryboardScene}
 					onMoveScene={wizard.movePendingStoryboardScene}
+					casting={project.casting}
+					characterReferenceImages={project.characterReferenceImages}
+					uploadingCharacterId={uploadingCharacterId}
+					deletingReferenceImageId={deletingReferenceImageId}
+					onUploadReferenceImage={handleUploadReferenceImage}
+					onDeleteReferenceImage={handleDeleteReferenceImage}
 					continueDisabledOverride={!wizard.isStoryboardReady}
 				/>
 			);
 			break;
 		case 3:
 			body = (
-				<ScenesStep
+				<ScenesMediaStep
 					projectId={project.id}
-					scenes={wizard.editableScenes}
+					editableScenes={wizard.editableScenes}
+					scenes={wizard.scenesToRender}
+					imagePrompts={wizard.imagePrompts}
+					videoPrompts={wizard.videoPrompts}
 					hasNarration={wizard.hasNarration}
 					subtitleEnabled={project.subtitleEnabled ?? true}
 					narrationLanguage={project.language}
-					generatingIds={wizard.audioGeneratingIds}
-					isEditable={true}
-					isReviewMode={wizard.isReviewMode}
+					audioGeneratingIds={wizard.audioGeneratingIds}
 					isGeneratingAllAudio={wizard.isGeneratingAllAudio}
-					isGenerationBusy={wizard.isAudioGenerationBusy}
-					isCancellingGeneration={wizard.isCancellingGeneration}
+					isAudioGenerationBusy={wizard.isAudioGenerationBusy}
 					missingNarrationCount={wizard.missingPendingNarrationCount}
 					invalidNarrationCount={wizard.invalidPendingNarrationCount}
 					missingAudioCount={wizard.effectiveMissingPendingAudioCount}
-					isStepReady={wizard.isPendingScenesStepReady}
-					onBack={wizard.handleBack}
-					onContinue={wizard.handleStep1Continue}
-					onCancelGeneration={
-						!wizard.isReviewMode && wizard.hasQueuedAudioGeneration
-							? wizard.handleCancelQueuedGeneration
-							: undefined
+					optimisticImageGeneratingIndexes={
+						wizard.optimisticImageGeneratingIndexes
 					}
-					onGenerateAllAudio={wizard.handleGenerateAllAudio}
+					erroredImagesCount={wizard.erroredImagesCount}
+					allImageScenesErrored={wizard.allImageScenesErrored}
+					allImagesReady={wizard.allImagesReady}
+					missingImagesCount={wizard.missingImagesCount}
+					staleImagesCount={wizard.staleImagesCount}
+					isGeneratingMissingImages={wizard.isGeneratingMissingImages}
+					isImageGenerationBusy={wizard.isImageGenerationBusy}
+					useSingleImage={wizard.usesSingleImage}
+					optimisticVideoGeneratingIndexes={
+						wizard.optimisticVideoGeneratingIndexes
+					}
+					primaryAction={wizard.videoPrimaryAction}
+					isVideosReady={wizard.isVideosStepReady}
+					missingVideosCount={wizard.missingVideosCount}
+					staleVideosCount={wizard.staleVideosCount}
+					isGeneratingMissingVideos={wizard.isGeneratingMissingVideos}
+					isVideoGenerationBusy={wizard.isVideoGenerationBusy}
+					isCancellingGeneration={wizard.isCancellingGeneration}
+					isReviewMode={wizard.isReviewMode}
+					regeneratingCount={wizard.regeneratingCount}
+					onBack={wizard.handleBack}
+					onContinue={async () => {
+						if (wizard.pendingScenes && wizard.hasLocalDraftChangesUpTo(1)) {
+							try {
+								await wizard.saveSceneDraft(wizard.pendingScenes, 1);
+							} catch {
+								toast.error(wizard.copy.page.toasts.saveScenesError);
+								return;
+							}
+						}
+						if (wizard.hasLocalDraftChangesUpTo(2)) {
+							try {
+								await wizard.saveSceneDraft(
+									wizard.buildSceneDraftPayload(
+										project.scenes,
+										wizard.imagePrompts,
+										wizard.videoPrompts,
+									),
+									2,
+								);
+							} catch {
+								toast.error(wizard.copy.page.toasts.saveScenesError);
+								return;
+							}
+						}
+						await wizard.handleVideoStepContinue();
+					}}
 					onResumeCurrentStep={async () => {
 						if (wizard.pendingScenes && wizard.hasLocalDraftChangesUpTo(1)) {
 							try {
@@ -270,69 +376,19 @@ export function ProjectWizardContent() {
 					onMoveScene={wizard.moveEditableScene}
 					onBlurScene={() => {
 						if (wizard.pendingScenes && wizard.hasLocalDraftChangesUpTo(1)) {
-							wizard
-								.saveSceneDraft(wizard.pendingScenes, 1)
-								.catch(() => {
-									toast.error(wizard.copy.page.toasts.saveScenesError);
-								});
+							wizard.saveSceneDraft(wizard.pendingScenes, 1).catch(() => {
+								toast.error(wizard.copy.page.toasts.saveScenesError);
+							});
 						}
 					}}
 					onGenerateAudio={wizard.handleGenerateAudio}
-				/>
-			);
-			break;
-		case 4:
-			body = (
-				<ImagesStep
-					scenes={wizard.scenesToRender}
-					imagePrompts={wizard.imagePrompts}
-					projectId={project.id}
-					optimisticGeneratingIndexes={wizard.optimisticImageGeneratingIndexes}
-					erroredImagesCount={wizard.erroredImagesCount}
-					allImageScenesErrored={wizard.allImageScenesErrored}
-					allImagesReady={wizard.allImagesReady}
-					missingImagesCount={wizard.missingImagesCount}
-					staleImagesCount={wizard.staleImagesCount}
-					isGeneratingMissingImages={wizard.isGeneratingMissingImages}
-					isGenerationBusy={wizard.isImageGenerationBusy}
-					isCancellingGeneration={wizard.isCancellingGeneration}
-					isReviewMode={wizard.isReviewMode}
-					regeneratingCount={wizard.regeneratingCount}
-					useSingleImage={wizard.usesSingleImage}
-					onBack={wizard.handleBack}
-					onContinue={async () => {
-						try {
-							if (wizard.hasLocalDraftChangesUpTo(2)) {
-								await wizard.saveSceneDraft(
-									wizard.buildSceneDraftPayload(
-										project.scenes,
-										wizard.imagePrompts,
-										wizard.videoPrompts,
-									),
-									2,
-								);
-							}
-						} catch {
-							toast.error(wizard.copy.page.toasts.saveScenesError);
-							return;
-						}
-						wizard.setDisplayStep(5);
-					}}
-					onCancelGeneration={
-						!wizard.isReviewMode && wizard.isGeneratingMissingImages
-							? () => {
-									wizard.imageBatchCancelRequestedRef.current = true;
-								}
-							: !wizard.isReviewMode && wizard.hasQueuedImageGeneration
-								? wizard.handleCancelQueuedGeneration
-								: undefined
-					}
-					onGenerateMissingImages={wizard.handleGenerateMissingImages}
-					onResumeCurrentStep={() =>
-						wizard.setDisplayStep(wizard.currentProjectStep)
+					onGenerateAllAudio={wizard.handleGenerateAllAudio}
+					onCancelAudioGeneration={
+						!wizard.isReviewMode && wizard.hasQueuedAudioGeneration
+							? wizard.handleCancelQueuedGeneration
+							: undefined
 					}
 					onImagePromptChange={wizard.handleImagePromptChange}
-					onMoveScene={wizard.moveEditableScene}
 					onImagePromptBlur={() => {
 						if (wizard.hasLocalDraftChangesUpTo(2)) {
 							wizard
@@ -347,46 +403,17 @@ export function ProjectWizardContent() {
 								.catch(() => {});
 						}
 					}}
-					onRegenerationStart={wizard.handleRegenerationStart}
-					onRegenerationEnd={wizard.handleRegenerationEnd}
-					onAssetUploaded={wizard.refresh}
-					onPreview={wizard.openPreview}
-				/>
-			);
-			break;
-		case 5:
-			body = (
-				<VideosStep
-					scenes={wizard.scenesToRender}
-					videoPrompts={wizard.videoPrompts}
-					projectId={project.id}
-					optimisticGeneratingIndexes={wizard.optimisticVideoGeneratingIndexes}
-					primaryAction={wizard.videoPrimaryAction}
-					isReady={wizard.isVideosStepReady}
-					missingVideosCount={wizard.missingVideosCount}
-					staleVideosCount={wizard.staleVideosCount}
-					isGeneratingMissingVideos={wizard.isGeneratingMissingVideos}
-					isGenerationBusy={wizard.isVideoGenerationBusy}
-					isCancellingGeneration={wizard.isCancellingGeneration}
-					isReviewMode={wizard.isReviewMode}
-					regeneratingCount={wizard.regeneratingCount}
-					onBack={wizard.handleBack}
-					onContinue={wizard.handleVideoStepContinue}
-					onCancelGeneration={
-						!wizard.isReviewMode && wizard.isGeneratingMissingVideos
+					onCancelImageGeneration={
+						!wizard.isReviewMode && wizard.isGeneratingMissingImages
 							? () => {
-									wizard.videoBatchCancelRequestedRef.current = true;
+									wizard.imageBatchCancelRequestedRef.current = true;
 								}
-							: !wizard.isReviewMode && wizard.hasQueuedVideoGeneration
+							: !wizard.isReviewMode && wizard.hasQueuedImageGeneration
 								? wizard.handleCancelQueuedGeneration
 								: undefined
 					}
-					onGenerateMissingVideos={wizard.handleGenerateMissingVideos}
-					onResumeCurrentStep={() =>
-						wizard.setDisplayStep(wizard.currentProjectStep)
-					}
+					onGenerateMissingImages={wizard.handleGenerateMissingImages}
 					onVideoPromptChange={wizard.handleVideoPromptChange}
-					onMoveScene={wizard.moveEditableScene}
 					onVideoPromptBlur={() => {
 						if (wizard.hasLocalDraftChangesUpTo(3)) {
 							wizard
@@ -401,6 +428,16 @@ export function ProjectWizardContent() {
 								.catch(() => {});
 						}
 					}}
+					onCancelVideoGeneration={
+						!wizard.isReviewMode && wizard.isGeneratingMissingVideos
+							? () => {
+									wizard.videoBatchCancelRequestedRef.current = true;
+								}
+							: !wizard.isReviewMode && wizard.hasQueuedVideoGeneration
+								? wizard.handleCancelQueuedGeneration
+								: undefined
+					}
+					onGenerateMissingVideos={wizard.handleGenerateMissingVideos}
 					onRegenerationStart={wizard.handleRegenerationStart}
 					onRegenerationEnd={wizard.handleRegenerationEnd}
 					onAssetUploaded={wizard.refresh}
